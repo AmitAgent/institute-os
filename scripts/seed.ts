@@ -8,6 +8,7 @@ import {
   tenants,
 } from "../src/lib/db/schema";
 import { parseEnv } from "../src/lib/env";
+import { ensureRoleTemplates } from "../src/modules/identity-access/role-sync";
 import { DEV_TENANT } from "./lib/dev-tenant";
 import { loadLocalEnv } from "./lib/load-env";
 
@@ -102,6 +103,12 @@ async function main() {
           });
       }
     });
+    // The tenant row now exists, so give it its role templates (idempotent).
+    const [seeded] = await db
+      .select({ id: tenants.id })
+      .from(tenants)
+      .where(eq(tenants.slug, DEV_TENANT.tenant.slug));
+    if (seeded) await ensureRoleTemplates(db, seeded.id);
     console.log(
       `Seeded ${SEED_ROWS.length} bookkeeping rows and tenant "${DEV_TENANT.tenant.slug}" (idempotent).`,
     );

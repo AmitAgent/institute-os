@@ -1,6 +1,10 @@
 import type { ReactNode } from "react";
 import { AppShell } from "@/components/shared/app-shell";
-import { requireSession } from "@/modules/identity-access/session";
+import { requirePermission } from "@/modules/identity-access/context";
+import {
+  otherPortals,
+  visibleNav,
+} from "@/modules/identity-access/navigation-access";
 import { requireTenant } from "@/modules/tenancy/current";
 
 export default async function ParentLayout({
@@ -8,10 +12,15 @@ export default async function ParentLayout({
 }: {
   children: ReactNode;
 }) {
-  await requireSession();
+  const access = await requirePermission("portal.parent.access");
   const tenant = await requireTenant();
   return (
-    <AppShell role="parent" tenant={tenant}>
+    <AppShell
+      role="parent"
+      tenant={tenant}
+      nav={visibleNav("parent", access)}
+      portals={otherPortals("parent", access)}
+    >
       {children}
     </AppShell>
   );

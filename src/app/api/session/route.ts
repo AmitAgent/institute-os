@@ -1,14 +1,17 @@
-import { requireApiSession } from "@/modules/identity-access/session";
+import { requireApiMember } from "@/modules/identity-access/context";
 
 export const dynamic = "force-dynamic";
 
-/** Minimal private endpoint: who am I? Also the reference example of a protected route handler. */
-export async function GET(request: Request) {
-  const session = await requireApiSession(request);
-  if (session instanceof Response) return session;
-  const { id, name, email } = session.user;
+/**
+ * Minimal private endpoint: who am I in this institute? Needs an active membership (no specific permission).
+ * Also the reference example of a protected route handler.
+ */
+export async function GET() {
+  const result = await requireApiMember();
+  if (result instanceof Response) return result;
+  const { user, access } = result;
   return Response.json(
-    { user: { id, name, email } },
+    { user, permissions: [...access.permissions].sort() },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

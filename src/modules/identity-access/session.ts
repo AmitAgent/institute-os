@@ -9,7 +9,10 @@ export async function getCurrentSession() {
   return getAuth().api.getSession({ headers: await headers() });
 }
 
-/** For server components and layouts of protected pages: redirects anonymous visitors to sign-in. */
+/**
+ * Session only (no institute, no permission). Use it for pages that show no institute data, such as /no-access.
+ * Portal pages, layouts and server actions must use `requirePermission()` from ./context instead.
+ */
 export async function requireSession(nextPath?: string) {
   const session = await getCurrentSession();
   if (!session) redirect(signInUrl(nextPath));
@@ -20,7 +23,8 @@ export async function requireSession(nextPath?: string) {
  * For private route handlers: returns the session, or a ready-made 401 response.
  *   const result = await requireApiSession(request);
  *   if (result instanceof Response) return result;
- * A valid session is NOT permission to see tenant data: Phase 06 adds the membership and permission check.
+ * A valid session is NOT permission to see tenant data. Handlers that touch institute data must use
+ * `requireApiPermission()` / `requireApiMember()` from ./context (a test enforces it).
  */
 export async function requireApiSession(request: Request) {
   const session = await getAuth().api.getSession({ headers: request.headers });

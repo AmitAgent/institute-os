@@ -1,6 +1,10 @@
 import type { ReactNode } from "react";
 import { AppShell } from "@/components/shared/app-shell";
-import { requireSession } from "@/modules/identity-access/session";
+import { requirePermission } from "@/modules/identity-access/context";
+import {
+  otherPortals,
+  visibleNav,
+} from "@/modules/identity-access/navigation-access";
 import { requireTenant } from "@/modules/tenancy/current";
 
 export default async function StudentLayout({
@@ -8,10 +12,15 @@ export default async function StudentLayout({
 }: {
   children: ReactNode;
 }) {
-  await requireSession();
+  const access = await requirePermission("portal.student.access");
   const tenant = await requireTenant();
   return (
-    <AppShell role="student" tenant={tenant}>
+    <AppShell
+      role="student"
+      tenant={tenant}
+      nav={visibleNav("student", access)}
+      portals={otherPortals("student", access)}
+    >
       {children}
     </AppShell>
   );

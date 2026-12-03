@@ -1,0 +1,140 @@
+import "server-only";
+import { randomUUID } from "node:crypto";
+import { cache } from "react";
+import { headers } from "next/headers";
+import { notFound, redirect } from "next/navigation";
+import { getDb } from "@/lib/db";
+import { getCurrentTenantResult } from "@/modules/tenancy/current";
+import { resolveAccess, type AccessResult } from "./access";
+import type { PermissionKey } from "./permissions";
+import {
+  can,
+  TENANT_SCOPE,
+  type AccessContext,
+  type AccessFailure,
+  type PermissionScope,
+} from "./policy";
+import { signInUrl } from "./redirect";
+import { NO_ACCESS_PATH } from "./routes";
+import { getCurrentSession } from "./session";
+
+/**
+ * Next.js glue for authorisation (Phase 06, ADR-0005). THE way server code asks "may this request do X?".
+ *
+ *   Pages and layouts:   const access = await requirePermission("fees.read");
+ *   Route handlers:      const result = await requireApiPermission("fees.read");
+ *                        if (result instanceof Response) return result;
+ *   Server actions:      first line: await requirePermission("fees.manage");
+ *
+ * The tenant is the one the server resolved from the Host header (ADR-0003). It is only usable when the
+ * signed-in user has an ACTIVE membership in it, so a person can never reach a tenant they do not belong to
+ * by changing a URL, a form field or a header. Missing session, tenant, membership or permission all deny.
+ */
+type SessionUser = { id: string; name: string; email: string };
+
+type Resolved = {
+  user: SessionUser | null;
+  access: AccessResult;
+};
+
+function cleanRequestId(value: string | null): string {
+  return value && /^[A-Za-z0-9._-]{1,100}$/.test(value) ? value : randomUUID();
+}
+
+const resolveForRequest = cache(async (): Promise<Resolved> => {
+  const requestId = cleanRequestId((await headers()).get("x-request-id"));
+  const session = await getCurrentSession();
+  const tenant = await getCurrentTenantResult();
+  if (!tenant.ok && tenant.reason === "unavailable") {
+    throw new Error("Institute configuration is temporarily unavailable.");
+  }
+  const access = await resolveAccess(getDb(), {
+    userId: session?.user.id ?? null,
+    tenantId: tenant.ok ? tenant.config.id : null,
+    requestId,
+  });
+  const user = session
+    ? {
+        id: session.user.id,
+        name: session.user.name,
+        email: session.user.email,
+      }
+    : null;
+  return { user, access };
+});
+
+function denyPage(reason: AccessFailure, nextPath?: string): never {
+  if (reason === "unauthenticated") redirect(signInUrl(nextPath));
+  if (reason === "no_tenant") notFound();
+  redirect(NO_ACCESS_PATH);
+}
+
+/** Pages, layouts and server actions: signed in + active membership + the named permission, or redirect. */
+export async function requirePermission(
+  permission: PermissionKey,
+  options: { scope?: PermissionScope; nextPath?: string } = {},
+): Promise<AccessContext> {
+  const { access } = await resolveForRequest();
+  if (!access.ok) denyPage(access.reason, options.nextPath);
+  if (!can(access.context, permission, options.scope ?? TENANT_SCOPE)) {
+    denyPage("forbidden");
+  }
+  return access.context;
+}
+
+/** Pages that only need to know the visitor belongs to this institute (no specific permission). */
+export async function requireMember(
+  options: { nextPath?: string } = {},
+): Promise<AccessContext> {
+  const { access } = await resolveForRequest();
+  if (!access.ok) denyPage(access.reason, options.nextPath);
+  return access.context;
+}
+
+export type ApiAccess = { access: AccessContext; user: SessionUser };
+
+const noStore = { "Cache-Control": "no-store" };
+
+function apiDenied(reason: AccessFailure): Response {
+  if (reason === "unauthenticated") {
+    return Response.json(
+      { error: "unauthenticated" },
+      { status: 401, headers: noStore },
+    );
+  }
+  if (reason === "no_tenant") {
+    return Response.json(
+      { error: "not_found" },
+      { status: 404, headers: noStore },
+    );
+  }
+  // No membership and missing permission look the same, so nobody can probe who belongs where.
+  return Response.json(
+    { error: "forbidden" },
+    { status: 403, headers: noStore },
+  );
+}
+
+/** Route handlers: 401 / 404 / 403 JSON `Response`, or the access context and user. */
+export async function requireApiPermission(
+  permission: PermissionKey,
+  options: { scope?: PermissionScope } = {},
+): Promise<ApiAccess | Response> {
+  const { user, access } = await resolveForRequest();
+  if (!user || !access.ok) {
+    return apiDenied(access.ok ? "unauthenticated" : access.reason);
+  }
+  if (!can(access.context, permission, options.scope ?? TENANT_SCOPE)) {
+    return apiDenied("forbidden");
+  }
+  return { access: access.context, user };
+}
+
+/** Route handlers that only need institute membership (for example "who am I here?"). */
+export async function requireApiMember(): Promise<ApiAccess | Response> {
+  const { user, access } = await resolveForRequest();
+  if (!user || !access.ok) {
+    return apiDenied(access.ok ? "unauthenticated" : access.reason);
+  }
+  return { access: access.context, user };
+}

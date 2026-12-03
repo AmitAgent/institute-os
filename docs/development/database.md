@@ -34,14 +34,14 @@ npm run db:seed                # synthetic seed, safe to repeat
 
 ## 3. Commands
 
-| Command                                | What it does                                                                         |
-| -------------------------------------- | ------------------------------------------------------------------------------------ |
-| `npm run db:generate -- --name=<name>` | Generate a migration from schema changes (no database needed). Review the SQL.       |
-| `npm run db:migrate`                   | Apply pending migrations. Idempotent; safe in any environment; never drops data.     |
-| `npm run db:seed`                      | Upsert synthetic seed rows. Refuses production and (by default) non-local databases. |
-| `npm run db:reset`                     | **Destructive.** Empties the local DB, re-migrates, re-seeds. Local only.            |
-| `npm run db:check`                     | Verify the migration history is consistent.                                          |
-| `DATABASE_URL=... npm run test:db`     | Integration tests: builds a throwaway database from migrations, seeds twice, etc.    |
+| Command                                | What it does                                                                                                     |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `npm run db:generate -- --name=<name>` | Generate a migration from schema changes (no database needed). Review the SQL.                                   |
+| `npm run db:migrate`                   | Apply pending migrations, then sync permission keys and role templates (add-only). Idempotent; never drops data. |
+| `npm run db:seed`                      | Upsert synthetic seed rows. Refuses production and (by default) non-local databases.                             |
+| `npm run db:reset`                     | **Destructive.** Empties the local DB, re-migrates, re-seeds. Local only.                                        |
+| `npm run db:check`                     | Verify the migration history is consistent.                                                                      |
+| `DATABASE_URL=... npm run test:db`     | Integration tests: builds a throwaway database from migrations, seeds twice, etc.                                |
 
 ## 4. Making a schema change
 

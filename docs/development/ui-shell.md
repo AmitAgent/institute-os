@@ -3,22 +3,21 @@
 ## What exists
 
 - Components in `src/components/ui`: Button, Input, FormField, Table, Dialog, Alert, and the Loading, Empty and Error states.
-- Shell in `src/components/shared`: `AppShell` (skip link, header, navigation, main area), `NavLinks`, `DevRoleSwitch`.
+- Shell in `src/components/shared`: `AppShell` (skip link, header, navigation, main area), `NavLinks`, `PortalSwitcher`.
 - Four experiences, each in its own route group: public `/`, `/admin`, `/parent`, `/student`.
 - Each experience has empty placeholder sections (for example `/parent/fees`). Unknown sections return 404.
 - Root `error.tsx` and `not-found.tsx`. (The root `loading.tsx` was removed in Phase 04: it makes Next.js stream responses, turning not-found pages into HTTP 200. See ADR-0003.)
 - The shell shows the current tenant's name, logo, colours and footer from tenant configuration; nothing institute-specific is written in components.
 - Navigation is built by `navForRole(role)` in `src/lib/navigation.ts`.
 
-## Temporary: development role switch
+## Portal switcher and navigation (Phase 06)
 
-> **Temporary. Remove in Phase 06.**
+The temporary amber development role switch was removed in Phase 06.
 
-`DevRoleSwitch` (the amber bar) lets a developer jump between the four experiences before real login exists.
-
-- It is not rendered when `NODE_ENV` is `production` (tested in `tests/unit/shell.test.tsx`).
+- `PortalSwitcher` lists the other portals the signed-in person may open, and renders nothing when there are none.
+- `AppShell` takes `nav` (the links the person may open) and `portals`. The portal layouts compute both from the access
+  context (`visibleNav`, `otherPortals`). Hiding a link is a courtesy: every page checks access itself.
 - `/dev/components` (component showcase) returns 404 in production through `src/middleware.ts`.
-- It grants no access. Shells show no private data. Phase 05 and 06 add real authentication and permissions.
 
 ## Rules for new UI
 
@@ -39,7 +38,7 @@
 ## How to check by hand
 
 1. `npm run dev`, then open http://localhost:3000.
-2. Use the amber bar to visit all four experiences. Check the navigation items differ.
+2. Sign in as the owner and use the "Switch to" bar to visit the portals. Check the navigation items differ.
 3. Open `/dev/components` to see every component.
 4. Mobile: open browser developer tools, switch on the device toolbar, and test a 360px wide phone. Nothing should scroll sideways except the navigation bar and tables.
 5. Keyboard: press Tab from the top of each page. A focus outline must always be visible, the "Skip to main content" link must appear first, and the Dialog must close with Escape.

@@ -7,11 +7,14 @@
  *   here, with a rate limit, in the same change.
  *
  * The middleware only checks that a session cookie is PRESENT (it cannot reach the database). Real
- * validation happens in server code: `requireSession()` in the portal layouts and `requireApiSession()`
- * in route handlers. A forged cookie therefore passes the middleware but never reaches any data.
+ * validation happens in server code: `requirePermission()` (session, institute membership and permission)
+ * in the portal layouts, pages and server actions, and `requireApiPermission()` / `requireApiMember()` in route handlers. A forged cookie therefore passes the middleware but never reaches any data.
  */
 export const PROTECTED_PAGE_PREFIXES = ["/admin", "/parent", "/student"];
 export const PUBLIC_API_PREFIXES = ["/api/auth"];
+
+/** Where a signed-in user without access to this institute or page is sent. Not a protected path. */
+export const NO_ACCESS_PATH = "/no-access";
 
 export type PathKind =
   "dev" | "protected-page" | "private-api" | "public-api" | "open";

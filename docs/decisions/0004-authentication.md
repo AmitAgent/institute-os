@@ -1,5 +1,8 @@
 # ADR-0004: Authentication and identity model
 
+> **Update (Phase 06):** memberships and permission checks are now in place. See ADR-0005. `create-owner` now also
+> attaches the owner membership and role, and `requirePermission()` replaced `requireSession()` on portal pages.
+
 **Status:** Accepted (Phase 05)
 **Date:** 2026-12-03
 

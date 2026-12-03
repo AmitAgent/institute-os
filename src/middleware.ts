@@ -10,8 +10,9 @@ import { signInUrl } from "@/modules/identity-access/redirect";
  *  - /dev/* (component showcase) is a real 404 in production builds.
  *  - /admin, /parent, /student without a session cookie -> redirect to /sign-in?next=...
  *  - private /api/* without a session cookie -> 401 JSON. /api/auth/* stays open (see routes.ts).
- * This is only a cheap presence check. The database-validated check is requireSession() /
- * requireApiSession(), which every protected layout and handler also calls.
+ * This is only a cheap presence check. The database-validated check is requirePermission() /
+ * requireApiPermission() (session + institute membership + permission), which every protected layout,
+ * page and handler also calls.
  */
 export function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;

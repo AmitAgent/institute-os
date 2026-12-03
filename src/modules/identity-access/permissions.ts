@@ -1,0 +1,93 @@
+/**
+ * The permission catalogue (README §5, §45.3, ADR-0005). Permissions are CODE-DEFINED keys: they are
+ * listed here, copied into the `permissions` table by `syncPermissionCatalogue()`, and checked by key.
+ * Roles are tenant data that bundle these keys; a key that is not in this file can never be granted.
+ *
+ * Only modules that already exist (as placeholders) have keys today. A later phase adds its own keys
+ * here (and to the owner template) in the same change as its code. Finer keys such as approve and
+ * export arrive with the phases that need them.
+ */
+export const PERMISSIONS = {
+  "portal.admin.access": {
+    module: "portal",
+    description: "Open the admin and staff dashboard.",
+  },
+  "portal.parent.access": {
+    module: "portal",
+    description: "Open the parent portal.",
+  },
+  "portal.student.access": {
+    module: "portal",
+    description: "Open the student portal.",
+  },
+  "admissions.read": {
+    module: "admissions",
+    description: "View admission enquiries and applications.",
+  },
+  "admissions.manage": {
+    module: "admissions",
+    description: "Create and update admission enquiries and applications.",
+  },
+  "students.read": {
+    module: "students",
+    description: "View student records.",
+  },
+  "students.manage": {
+    module: "students",
+    description: "Create and update student records.",
+  },
+  "attendance.read": {
+    module: "attendance",
+    description: "View attendance.",
+  },
+  "attendance.manage": {
+    module: "attendance",
+    description: "Mark and correct attendance.",
+  },
+  "fees.read": {
+    module: "fees",
+    description: "View fee structures, invoices and payments.",
+  },
+  "fees.manage": {
+    module: "fees",
+    description: "Manage fee structures, invoices and payments.",
+  },
+  "staff.read": {
+    module: "staff",
+    description: "See who has access to the institute.",
+  },
+  "staff.manage": {
+    module: "staff",
+    description: "Give and take away access to the institute (owner only).",
+  },
+  "roles.read": {
+    module: "roles",
+    description: "View roles and their permissions.",
+  },
+  "roles.manage": {
+    module: "roles",
+    description: "Assign and remove roles (owner only).",
+  },
+  "audit.read": {
+    module: "audit",
+    description: "Read the activity log.",
+  },
+} as const satisfies Record<string, { module: string; description: string }>;
+
+export type PermissionKey = keyof typeof PERMISSIONS;
+
+export const PERMISSION_KEYS = Object.keys(PERMISSIONS) as PermissionKey[];
+
+export function isPermissionKey(value: string): value is PermissionKey {
+  return Object.prototype.hasOwnProperty.call(PERMISSIONS, value);
+}
+
+/** Which permission opens each admin section (the portal permission is checked first). */
+export const ADMIN_SECTION_PERMISSIONS: Readonly<
+  Record<string, PermissionKey>
+> = {
+  admissions: "admissions.read",
+  students: "students.read",
+  attendance: "attendance.read",
+  fees: "fees.read",
+};

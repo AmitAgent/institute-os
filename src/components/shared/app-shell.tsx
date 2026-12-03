@@ -2,19 +2,25 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { SignOutButton } from "@/components/auth/sign-out-button";
-import { DevRoleSwitch } from "@/components/shared/dev-role-switch";
 import { NavLinks } from "@/components/shared/nav-links";
+import { PortalSwitcher } from "@/components/shared/portal-switcher";
 import { messages } from "@/lib/messages";
-import { navForRole, type Role } from "@/lib/navigation";
+import { navForRole, type NavItem, type Role } from "@/lib/navigation";
 import type { TenantConfig } from "@/modules/tenancy";
 
 export function AppShell({
   role,
   tenant,
+  nav,
+  portals = [],
   children,
 }: {
   role: Role;
   tenant: TenantConfig;
+  /** Links the signed-in person may open. Defaults to the full list for the experience. */
+  nav?: NavItem[];
+  /** Other portals the signed-in person may open (portal switcher). */
+  portals?: { role: Role; href: string }[];
   children: ReactNode;
 }) {
   const { branding, settings } = tenant;
@@ -58,9 +64,9 @@ export function AppShell({
             {role !== "public" ? <SignOutButton /> : null}
           </div>
         </div>
-        <NavLinks items={navForRole(role)} />
+        <NavLinks items={nav ?? navForRole(role)} />
       </header>
-      <DevRoleSwitch current={role} />
+      <PortalSwitcher portals={portals} />
       <main
         id="main"
         tabIndex={-1}

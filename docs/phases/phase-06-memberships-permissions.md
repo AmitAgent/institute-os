@@ -1,7 +1,7 @@
 # Phase 06: Membership, roles and permission checks
 
 **Branch:** `phase/06-memberships-permissions`  
-**Status:** [ ] Not started  [ ] In progress  [ ] Complete  
+**Status:** [ ] Not started  [x] In progress  [ ] Complete  
 **Depends on:** Phase 05.
 
 ## Resume here
@@ -47,10 +47,10 @@ README §5.1-5.6, §31, §32.5-32.6, §33.2, §48 rules 8-10
 - Enumeration test: every server action and route handler uses the helper.
 
 ## Acceptance criteria
-- [ ] All protected server actions require authenticated tenant membership and permission.
-- [ ] Cross-tenant denial tests pass in CI.
-- [ ] Role and permission matrix documented.
-- [ ] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, mobile and desktop check, no secrets or real data, docs and STATUS updated, diff reviewed, pushed.
+- [x] All protected server actions require authenticated tenant membership and permission. (No server actions exist yet; every page, layout and route handler uses the helpers, and a test enforces it for future actions.)
+- [x] Cross-tenant denial tests pass in CI. (Pass locally on PostgreSQL 16; CI runs them on the pull request.)
+- [x] Role and permission matrix documented. (ADR-0005, generated from code.)
+- [ ] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, mobile and desktop check, no secrets or real data, docs and STATUS updated, diff reviewed, pushed. **Outstanding:** mobile and desktop visual check of `/no-access` and the portal switcher, and the push/PR (done by the owner).
 
 ## Rollback and recovery
 Revert the phase branch. For a migration, write down the down-path before applying it and state any data-loss risk.
