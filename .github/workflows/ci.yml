@@ -23,3 +23,42 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  database:
+    # Builds a clean PostgreSQL database from migrations, seeds it twice, and runs the
+    # database integration tests. Synthetic data only; the service database is thrown away.
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: institute
+          POSTGRES_PASSWORD: institute_ci
+          POSTGRES_DB: institute_os
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U institute -d institute_os"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://institute:institute_ci@localhost:5432/institute_os
+      APP_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Migrations are in sync with the schema
+        run: npx drizzle-kit check
+      - name: Apply migrations to a clean database
+        run: npm run db:migrate
+      - name: Seed (twice, to prove idempotency)
+        run: |
+          npm run db:seed
+          npm run db:seed
+      - name: Database integration tests
+        run: npm run test:db

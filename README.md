@@ -28,7 +28,7 @@ npm run dev                  # http://localhost:3000
 | `npm run typecheck` | TypeScript check |
 | `npm test` | Vitest |
 
-See `CONTRIBUTING.md` and `docs/decisions/0001-repository-layout.md`.
+See `CONTRIBUTING.md`, `docs/decisions/0001-repository-layout.md` and, for the database, `docs/development/database.md`.
 
 ---
 

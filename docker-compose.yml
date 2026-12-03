@@ -1,0 +1,21 @@
+# Local development database only. Bound to localhost, throwaway credentials, synthetic data only.
+#   docker compose up -d db
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: institute
+      POSTGRES_PASSWORD: institute_local
+      POSTGRES_DB: institute_os
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - institute_os_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U institute -d institute_os"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  institute_os_pgdata:

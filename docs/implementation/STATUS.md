@@ -3,29 +3,35 @@
 Update this file at the end of every working session.
 
 ```text
-Current phase: 02 - Design system and application shell (code complete, awaiting manual checks, push and CI)
-Current branch: phase/02-public-shell
-Latest commit: feat: add design system and four-portal application shell
-Completed in this session: UI components (button, input, form field, table, dialog, alert, loading/empty/error
-  states), AppShell with role-based navigation, four route groups with placeholder sections, dev-only role
-  switch, /dev/components showcase (404 in production via middleware), root loading/error/not-found,
-  messages file for translatable text, docs/development/ui-shell.md.
-Files changed: src/app/*, src/components/*, src/lib/*, src/middleware.ts, tests/unit/*, docs/development/ui-shell.md,
-  docs/implementation/STATUS.md, docs/phases/phase-02-public-shell.md
-Commands/tests run and results: format:check, lint, typecheck, test (15 passed), build - all pass locally.
-  Production build checked: dev switch absent from pages, /dev/components returns 404, unknown sections 404.
-Known bugs or incomplete work: Manual mobile/desktop and keyboard check not yet done by a person. Colour contrast
-  uses dark Tailwind shades but was not measured with a tool. Light theme only. No Hindi text yet.
-Database migration status: None (no database yet).
-Security/tenant-isolation checks: No private data in shells. Dev role switch hidden in production builds (tested).
-Next smallest task: Do the manual checks in docs/development/ui-shell.md, push, open PR, merge. Then Phase 03.
-Do not do yet: Database, authentication, real permissions, institute-specific content, Hindi translation.
+Current phase: 03 - Database connection and migration workflow (code complete, awaiting push, PR and CI)
+Current branch: phase/03-database-migrations
+Latest commit: feat: add database connection and migration workflow
+Completed in this session: Drizzle ORM + node-postgres (ADR-0002, replaces Prisma baseline of ADR-009), lazy Zod env
+  validation (src/lib/env.ts), typed client (src/lib/db), convention helpers, baseline migration 0000 (set_updated_at()
+  trigger function + app_meta table, no domain tables), hand-written down path, idempotent synthetic seed,
+  seed/reset production + non-local guards, db:* npm scripts, docker-compose.yml, CI "database" job,
+  docs/development/database.md.
+Files changed: package.json, package-lock.json, drizzle.config.ts, drizzle/*, src/lib/env.ts, src/lib/db/*, scripts/*,
+  tests/unit/{env,db-safety}.test.ts, tests/integration/migrations.test.ts, vitest*.mts, .github/workflows/ci.yml,
+  .env.example, docker-compose.yml, .prettierignore, docs/decisions/0002-*.md, docs/development/database.md
+Commands/tests run and results (local, PostgreSQL 16.15): format:check, lint, typecheck, build (without DATABASE_URL) pass;
+  npm test 33 passed; npm run test:db 6 passed (clean rebuild, re-run no-op, seed twice no duplicates, production refusal
+  for seed and reset, updated_at trigger, down path). drizzle-kit check OK.
+Known bugs or incomplete work: The GitHub CI "database" job and docker-compose.yml have NOT been run yet (no Docker or
+  GitHub access in the build sandbox). Phase 02 manual mobile/desktop check still outstanding. Drizzle is 0.x (pinned).
+  Production Postgres host and where migrations run in production are undecided (Phase 03 brief blocker).
+Database migration status: 0000_baseline_conventions (app_meta + set_updated_at). Applied locally only.
+Security/tenant-isolation checks: No secrets committed (.env.example holds throwaway local credentials only). Error
+  messages never print DATABASE_URL. Seed/reset refuse production. No tenant tables yet; RLS starts Phase 04.
+Next smallest task: Push phase/03-database-migrations, open PR, confirm both CI jobs are green, merge. Then Phase 04.
+Do not do yet: Tenant/user/domain tables, RLS policies, authentication, permissions.
 ```
 
 ## Phase log
 
-| Phase | Status                    | Commit      | Date       | Notes                                                                    |
-| ----- | ------------------------- | ----------- | ---------- | ------------------------------------------------------------------------ |
-| 00    | Not started               |             |            |                                                                          |
-| 01    | Complete                  | PR #2, #3   | 2026-12-03 | Single project layout (ADR-0001), npm, Node 22. CI green, merged to main |
-| 02    | Code complete, not pushed | see git log | 2026-12-03 | Dev role switch is temporary until Phase 06                              |
+| Phase | Status                    | Commit      | Date       | Notes                                                                     |
+| ----- | ------------------------- | ----------- | ---------- | ------------------------------------------------------------------------- |
+| 00    | Not started               |             |            |                                                                           |
+| 01    | Complete                  | PR #2, #3   | 2026-12-03 | Single project layout (ADR-0001), npm, Node 22. CI green, merged to main  |
+| 02    | Complete (merged)         | PR #4       | 2026-12-03 | Dev role switch is temporary until Phase 06. Manual UI checks outstanding |
+| 03    | Code complete, not pushed | see git log | 2026-12-03 | Drizzle chosen over Prisma (ADR-0002). CI database job not yet run        |

@@ -1,7 +1,7 @@
 # Phase 03: Database connection and migration workflow
 
 **Branch:** `phase/03-database-migrations`  
-**Status:** [ ] Not started  [ ] In progress  [ ] Complete  
+**Status:** [ ] Not started  [ ] In progress  [x] Code complete (awaiting push and CI)  
 **Depends on:** Phase 01.
 
 ## Resume here
@@ -43,8 +43,8 @@ README §32.1, §32.5, §33, §36, ADR-009
 - Seed refuses when the production flag is set.
 
 ## Acceptance criteria
-- [ ] A clean database can be created from migrations and seeded reproducibly.
-- [ ] Migration workflow documented, including rollback notes.
+- [x] A clean database can be created from migrations and seeded reproducibly.
+- [x] Migration workflow documented, including rollback notes.
 - [ ] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, mobile and desktop check, no secrets or real data, docs and STATUS updated, diff reviewed, pushed.
 
 ## Rollback and recovery
@@ -57,7 +57,7 @@ None for local. Managed Postgres free tiers have limits and are not a production
 `feat: add database connection and migration workflow` on `phase/03-database-migrations`
 
 ## Questions and blockers
-- Final ORM (Prisma vs Drizzle). Dev database provider. Production Postgres host (Hostinger-compatible option to verify).
+- ~~Final ORM~~ Decided: Drizzle (ADR-0002). Still open: shared dev database provider, production Postgres host (Hostinger-compatible option to verify), where production migrations run.
 
 ## Handoff to the next phase
 Phase 04 adds the first domain tables. Record the conventions ADR.
