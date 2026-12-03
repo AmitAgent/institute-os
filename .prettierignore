@@ -1,0 +1,10 @@
+node_modules
+.next
+out
+build
+coverage
+package-lock.json
+next-env.d.ts
+docs/architecture/architecture-overview.html
+README.md
+docs/phases
