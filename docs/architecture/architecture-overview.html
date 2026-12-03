@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Institute OS: Architecture overview</title>
+<style>
+:root{color-scheme:light dark;--bg:#F6F7F9;--panel:#fff;--ink:#16202A;--mute:#5B6877;--line:#D5DAE1;--acc:#0B6E6E;--mvp:#9A4F00;--later:#3F4FA0;--fut:#6B7480}
+@media (prefers-color-scheme:dark){:root{--bg:#10161C;--panel:#18212A;--ink:#E6EBF0;--mute:#9AA7B4;--line:#2A3641;--acc:#4FC3C3;--mvp:#F0A04B;--later:#9DAAF0;--fut:#9AA7B4}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:1rem}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{display:grid;grid-template-columns:230px minmax(0,1fr);max-width:1180px;margin:0 auto}
+nav{position:sticky;top:0;align-self:start;height:100vh;overflow:auto;padding:1.5rem 1rem;border-right:1px solid var(--line);font-size:.9rem}
+nav b{display:block;font:700 1.05rem Georgia,serif;margin-bottom:.8rem}
+nav a{display:block;padding:.25rem 0;color:var(--mute);text-decoration:none}
+nav a:hover,nav a:focus-visible{color:var(--acc);outline:none;text-decoration:underline}
+main{padding:2rem 1.5rem 4rem;max-width:880px}
+h1{font:700 2.2rem/1.2 Georgia,serif;margin:0 0 .5rem}
+h2{font:700 1.5rem/1.3 Georgia,serif;margin:3rem 0 .6rem;padding-top:1.2rem;border-top:2px solid var(--acc)}
+h3{font-size:1.05rem;margin:1.4rem 0 .3rem}
+p,li{max-width:72ch}
+.lead{color:var(--mute);font-size:1.05rem}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:1rem 1.2rem;margin:1rem 0;overflow-x:auto}
+.mermaid{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:1rem;margin:1rem 0;overflow-x:auto;text-align:center}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{text-align:left;padding:.45rem .6rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;border-bottom:2px solid var(--line)}
+.t{display:inline-block;padding:0 .45rem;border:1px solid currentColor;border-radius:3px;font-size:.8rem;white-space:nowrap}
+.mvp{color:var(--mvp)}.later{color:var(--later)}.fut{color:var(--fut)}
+.ph span{display:inline-block;margin:.15rem .6rem .15rem 0}
+.ph b{color:var(--acc);font-variant-numeric:tabular-nums}
+code{font:.88em ui-monospace,Consolas,monospace;background:var(--panel);border:1px solid var(--line);padding:0 .25rem;border-radius:3px}
+@media (max-width:820px){.wrap{display:block}nav{position:static;height:auto;border:0;border-bottom:1px solid var(--line)}main{padding:1.2rem 1rem 3rem}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav aria-label="Sections">
+<b>Institute OS</b>
+<a href="#what">What we are building</a>
+<a href="#context">System context</a>
+<a href="#modules">Modules</a>
+<a href="#tenant">Tenant isolation</a>
+<a href="#data">Data model</a>
+<a href="#finance">Payment to receipt</a>
+<a href="#carryon">AI CarryON boundary</a>
+<a href="#deploy">Deployment</a>
+<a href="#phases">Phase roadmap</a>
+<a href="#open">Open decisions</a>
+</nav>
+<main>
+<h1>Institute OS: architecture overview</h1>
+<p class="lead">One configurable, multi-tenant platform for schools and coaching centres. Amit Coaching Institute Hansi is the first pilot tenant, not a special case. Source of truth: the root <code>README.md</code> (v3.0). This page is a summary; the detailed documents live beside it in <code>docs/architecture/</code>.</p>
+<p><span class="t mvp">MVP</span> built in the pilot &nbsp; <span class="t later">Later</span> planned after the pilot is stable &nbsp; <span class="t fut">Future</span> optional</p>
+
+<h2 id="what">What we are building</h2>
+<p>A Next.js modular monolith serving four experiences from one codebase and one database: a public website, an owner and staff dashboard, a parent portal and a student portal. AI CarryON, the YouTube content subsystem, shares tenant identity but keeps its own credentials, data and permissions.</p>
+<ul>
+<li><b>Configuration over code.</b> Branches, programs, fees and roles are data. The pilot’s Branch A = School and Branch B = Coaching is seed configuration.</li>
+<li><b>One student, many enrollments.</b> Each enrollment has its own branch, program, academic placement and fee account.</li>
+<li><b>Security first.</b> The server derives tenant and permissions on every request. A browser-supplied ID is only a selector.</li>
+<li><b>AI is advisory.</b> Fees, payments, marks and access control stay in deterministic code. AI drafts; people approve.</li>
+</ul>
+
+<h2 id="context">System context</h2>
+<div class="mermaid">
+flowchart TB
+  V[Public visitor] --> W
+  O[Owner and staff] --> W
+  P[Verified guardian] --> W
+  S[Student] --> W
+  W[Next.js web app<br/>public, admin, parent, student] --> A[Auth and tenant context]
+  A --> M[Modular application services]
+  M --> DB[(PostgreSQL)]
+  M --> ST[(Private object storage)]
+  M --> WA[WhatsApp Business API]
+  M --> EM[Email provider]
+  M --> C[AI CarryON module]
+  C --> YT[YouTube APIs]
+  C --> AI[LLM, voice, transcription, image providers]
+</div>
+
+<h2 id="modules">Modules</h2>
+<p>Modules own their rules and data access. Other modules call their public service interface only. No module becomes a separate service until scale or security requires it.</p>
+<div class="panel"><table>
+<tr><th>Module</th><th>Responsibility</th><th>Stage</th></tr>
+<tr><td><code>tenancy</code>, <code>identity-access</code></td><td>Tenants, branches, programs, users, memberships, roles, guardian links</td><td><span class="t mvp">MVP</span></td></tr>
+<tr><td><code>public-site</code>, <code>admissions</code></td><td>Public pages, enquiries, applications, duplicate review</td><td><span class="t mvp">MVP</span></td></tr>
+<tr><td><code>students</code>, <code>academics-school</code>, <code>academics-coaching</code></td><td>Student master, enrollments, classes and sections vs courses and batches</td><td><span class="t mvp">MVP</span></td></tr>
+<tr><td><code>finance</code></td><td>Fee structures, invoices, payments, allocations, receipts, refunds</td><td><span class="t mvp">MVP</span></td></tr>
+<tr><td><code>attendance</code>, <code>staff</code></td><td>Attendance sessions and corrections; staff and teacher assignments</td><td><span class="t mvp">MVP</span></td></tr>
+<tr><td><code>audit</code></td><td>Append-only record of sensitive actions</td><td><span class="t mvp">MVP</span></td></tr>
+<tr><td><code>communications</code></td><td>Notices, WhatsApp and email outbox, consent, delivery status</td><td><span class="t later">Later</span></td></tr>
+<tr><td><code>timetable-learning</code>, <code>tasks-approvals</code>, <code>reporting</code></td><td>Schedules, homework, delegation, dashboards</td><td><span class="t later">Later</span></td></tr>
+<tr><td><code>ai-institute-assistant</code></td><td>Permission-aware questions; propose, confirm, execute</td><td><span class="t later">Later</span></td></tr>
+<tr><td><code>ai-carryon</code></td><td>YouTube channels, content projects, live, uploads, Shorts, AutoPilot</td><td><span class="t later">Later</span></td></tr>
+</table></div>
+
+<h2 id="tenant">Tenant isolation and request lifecycle</h2>
+<div class="mermaid">
+sequenceDiagram
+  participant B as Browser
+  participant R as Route handler
+  participant AU as Auth and permissions
+  participant SV as Domain service
+  participant DB as PostgreSQL
+  B->>R: Request with session cookie and resource IDs
+  R->>R: Validate input with Zod
+  R->>AU: Resolve session and active tenant membership
+  AU-->>R: Tenant, role, branch and program scope
+  R->>SV: Call service with trusted context
+  SV->>DB: Query scoped by tenant_id (RLS as second layer)
+  DB-->>SV: Rows
+  SV->>SV: Check resource scope, write audit event
+  SV-->>R: Only permitted fields
+  R-->>B: Response
+</div>
+<p>Isolation also covers file paths and signed URLs, job payloads, notifications, AI memory and retrieval filters, YouTube OAuth tokens, analytics and exports. A guardian sees a child only through a verified guardian-to-student link and an authorised enrollment. A shared phone number is never enough.</p>
+
+<h2 id="data">Data model (core)</h2>
+<div class="mermaid">
+erDiagram
+  TENANT ||--o{ BRANCH : has
+  TENANT ||--o{ PROGRAM : offers
+  BRANCH ||--o{ BRANCH_PROGRAM : runs
+  PROGRAM ||--o{ BRANCH_PROGRAM : offered_at
+  TENANT ||--o{ MEMBERSHIP : grants
+  USER ||--o{ MEMBERSHIP : holds
+  STUDENT ||--o{ STUDENT_GUARDIAN : linked
+  GUARDIAN ||--o{ STUDENT_GUARDIAN : linked
+  STUDENT ||--o{ ENROLLMENT : has
+  BRANCH_PROGRAM ||--o{ ENROLLMENT : placed_in
+  SCHOOL_SECTION ||--o{ ENROLLMENT : school_placement
+  ENROLLMENT ||--o{ BATCH_ASSIGNMENT : coaching_placement
+  COACHING_BATCH ||--o{ BATCH_ASSIGNMENT : contains
+  ENROLLMENT ||--|| FEE_ACCOUNT : billed_by
+  FEE_ACCOUNT ||--o{ INVOICE : issues
+  PAYMENT ||--o{ PAYMENT_ALLOCATION : split_into
+  INVOICE ||--o{ PAYMENT_ALLOCATION : settled_by
+  PAYMENT ||--o| RECEIPT : produces
+</div>
+<p>Every tenant-owned table carries <code>tenant_id</code> with composite keys that prevent cross-tenant references. Confirmed financial rows are never edited or deleted; reversals and adjustments correct them. The full schema reference is a separate document.</p>
+
+<h2 id="finance">Payment to receipt</h2>
+<div class="mermaid">
+sequenceDiagram
+  participant U as Authorised staff
+  participant F as Finance service
+  participant DB as PostgreSQL
+  participant J as Job table
+  participant W as WhatsApp provider
+  U->>F: Record payment with idempotency key
+  F->>DB: One transaction: payment, allocations, receipt number
+  F->>J: Enqueue receipt PDF and WhatsApp job
+  F-->>U: Payment confirmed
+  J->>W: Send approved template to verified guardian
+  alt Delivery fails
+    W-->>J: Failed
+    J->>J: Retry with backoff or manual resend
+    Note over DB,J: The payment stays confirmed.<br/>The parent can still download the receipt.
+  else Delivered
+    W-->>J: Status webhook
+  end
+</div>
+
+<h2 id="carryon">AI CarryON boundary</h2>
+<div class="mermaid">
+flowchart LR
+  T[Teacher: OBS, phone, camera] -. manual streaming .-> YT[YouTube]
+  subgraph Tenant workspace
+    CP[Content projects and approvals] --> AG[Metadata, thumbnail, reply agents]
+    CR[(Encrypted OAuth tokens)]
+  end
+  CP <--> YT
+  Br[Browser] -- resumable upload, no server proxy --> YT
+  AG --> DR[Draft replies for human approval]
+  X[Private ERP data: marks, fees, attendance] -. never accessible .-x AG
+</div>
+<p>CarryON never controls the teacher’s streaming hardware. Public replies start in draft-and-approve mode. Weekly AutoPilot is off by default.</p>
+
+<h2 id="deploy">Deployment</h2>
+<div class="mermaid">
+flowchart LR
+  subgraph A[Stage A: development]
+    L[Local Next.js] --> D1[(Dev PostgreSQL, synthetic data)]
+  end
+  subgraph B[Stage B: pilot]
+    H[Hostinger Node.js: Next.js app] --> D2[(Managed PostgreSQL)]
+    H --> S2[(Private object storage)]
+    CR[Cron-triggered short jobs] --> H
+  end
+  subgraph C[Stage C and later: automation]
+    WK[Worker or VPS: queue, WhatsApp, AI, FFmpeg, live-chat polling]
+    RD[(Redis, added only when needed)]
+  end
+  B --> C
+</div>
+<p>Hostinger’s managed Node.js plans are documented as having a 120-second request timeout and no permanent workers, inbound WebSockets, Docker, Redis or Python. Confirm limits for the plan you buy. Development uses free tiers, which are not a production guarantee.</p>
+
+<h2 id="phases">Phase roadmap (00–38)</h2>
+<p>Each phase gets a self-contained brief in <code>docs/phases/phase-NN-*.md</code>, so work can resume at any phase without re-explaining earlier ones.</p>
+<div class="panel ph">
+<h3>Foundation and public experience</h3>
+<span><b>00</b> Discovery and pilot validation</span><span><b>01</b> Repository and local dev</span><span><b>02</b> Design system and shell</span><span><b>03</b> Database and migrations</span><span><b>04</b> Tenant foundation</span><span><b>05</b> Authentication</span><span><b>06</b> Memberships and permissions</span><span><b>07</b> Branches and programs</span><span><b>08</b> Public website</span><span><b>09</b> Admission enquiry</span>
+<h3>Student, guardian and academic foundation</h3>
+<span><b>10</b> Student and guardian links</span><span><b>11</b> Admissions and enrollment</span><span><b>12</b> School structure</span><span><b>13</b> Coaching courses and batches</span><span><b>14</b> Staff and teacher profiles</span>
+<h3>Finance and parent value</h3>
+<span><b>15</b> Fee structures and accounts</span><span><b>16</b> Invoices and balances</span><span><b>17</b> Payments and allocation</span><span><b>18</b> Receipts and finance reports</span><span><b>19</b> Parent portal MVP</span><span><b>20</b> Attendance MVP</span><span><b>21</b> Parent attendance and notices</span>
+<h3>Academic workflows and communication</h3>
+<span><b>22</b> Exams and marks</span><span><b>23</b> Homework and resources</span><span><b>24</b> Timetable and syllabus</span><span><b>25</b> WhatsApp receipts</span><span><b>26</b> Notification centre</span><span><b>27</b> Tasks and approvals</span><span><b>28</b> Owner dashboard</span>
+<h3>AI CarryON (after ERP pilot stability)</h3>
+<span><b>29</b> CarryON settings and providers</span><span><b>30</b> YouTube OAuth</span><span><b>31</b> Metadata assistant</span><span><b>32</b> Resumable upload and status</span><span><b>33</b> Thumbnails</span><span><b>34</b> Live scheduling</span><span><b>35</b> Live chat drafts</span><span><b>36</b> Transcripts, notes, quizzes</span><span><b>37</b> Shorts candidates</span><span><b>38</b> Weekly AutoPilot</span>
+</div>
+<p><b>Pilot release boundary (README §38.5):</b> tenant foundation through parent portal and basic attendance, which is phases 00–21. WhatsApp (25) follows once provider setup and consent are confirmed. Exams, homework and timetable (22–24) come next. AI CarryON (29–38) is a later rollout. The README states that phase 37 rendering needs a separate worker; live-chat polling (35) and transcription (36) probably do too, which needs confirming. README §39 lists marks, timetable and some CarryON checks as pilot acceptance, which is wider than §38.5.</p>
+
+<h2 id="open">Open decisions</h2>
+<div class="panel"><table>
+<tr><th>Topic</th><th>Status</th></tr>
+<tr><td>Features in the spec with no phase: AI Institute Assistant, student portal, refunds and concessions, expenses and reconciliation, online payment gateway, leave and payroll, complaints, report cards and promotion, audit log, object storage setup</td><td>Propose as marked extensions; roadmap 00–38 stays intact</td></tr>
+<tr><td>Repository layout: single Next.js project (§46) or <code>apps/</code> plus <code>packages/</code> (§32.3)</td><td>Recommend the single project</td></tr>
+<tr><td>Prisma vs Drizzle; Better Auth or equivalent</td><td>Decide by proof of concept in phases 01 and 05</td></tr>
+<tr><td>Language for later AI workers (Python/LangGraph or LangGraph.js)</td><td>Recommend Python, reusing existing CarryON code</td></tr>
+<tr><td>Guardian identity across tenants, student login age policy, platform-admin access rules, data-protection law (DPDP), recovery objectives</td><td>Unconfirmed</td></tr>
+<tr><td>Institute facts: branch names, counts, fee rules, receipt style, WhatsApp account and consent, YouTube channel ownership, pricing</td><td>Validate in phase 00</td></tr>
+</table></div>
+</main>
+</div>
+<noscript><p style="padding:1rem">Diagrams need JavaScript. The Mermaid source is in this page.</p></noscript>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+<script>
+try{mermaid.initialize({startOnLoad:true,securityLevel:"strict",theme:matchMedia("(prefers-color-scheme: dark)").matches?"dark":"neutral",flowchart:{useMaxWidth:true}})}catch(e){}
+</script>
+</body>
+</html>
