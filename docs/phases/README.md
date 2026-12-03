@@ -43,21 +43,21 @@ message. Never claim tests passed unless you ran them.
 
 | Phase | Name | Brief |
 |---|---|---|
-| 10 | Student identity and guardian links | Pending |
-| 11 | Admissions and enrollment workflow | Pending |
-| 12 | School academic structure | Pending |
-| 13 | Coaching courses and batches | Pending |
-| 14 | Staff and teacher profiles | Pending |
+| 10 | Student identity and guardian links | [phase-10-student-guardian-identity.md](phase-10-student-guardian-identity.md) |
+| 11 | Admissions and enrollment workflow | [phase-11-admissions-enrollment.md](phase-11-admissions-enrollment.md) |
+| 12 | School academic structure | [phase-12-school-academic-structure.md](phase-12-school-academic-structure.md) |
+| 13 | Coaching courses and batches | [phase-13-coaching-courses-batches.md](phase-13-coaching-courses-batches.md) |
+| 14 | Staff and teacher profiles | [phase-14-staff-teacher-profiles.md](phase-14-staff-teacher-profiles.md) |
 
 ### Finance and parent value
 
 | Phase | Name | Brief |
 |---|---|---|
-| 15 | Fee structures and fee accounts | Pending |
-| 16 | Invoices and outstanding balance | Pending |
-| 17 | Payment recording and allocation | Pending |
-| 18 | Receipts and finance reports | Pending |
-| 19 | Parent portal: safe read-only MVP | Pending |
+| 15 | Fee structures and fee accounts | [phase-15-fee-structures-accounts.md](phase-15-fee-structures-accounts.md) |
+| 16 | Invoices and outstanding balance | [phase-16-invoices-balances.md](phase-16-invoices-balances.md) |
+| 17 | Payment recording and allocation | [phase-17-payment-recording-allocation.md](phase-17-payment-recording-allocation.md) |
+| 18 | Receipts and finance reports | [phase-18-receipts-finance-reports.md](phase-18-receipts-finance-reports.md) |
+| 19 | Parent portal: safe read-only MVP | [phase-19-parent-portal-mvp.md](phase-19-parent-portal-mvp.md) |
 | 20 | Attendance MVP | Pending |
 | 21 | Parent attendance view and notices | Pending |
 
