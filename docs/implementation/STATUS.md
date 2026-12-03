@@ -10,7 +10,7 @@ Completed in this session: Phase 03 merged. Drizzle ORM + node-postgres (ADR-000
   typed client, convention helpers, baseline migration 0000 (set_updated_at() trigger function + app_meta table),
   hand-written down path, idempotent synthetic seed, seed/reset production and non-local guards, db:* scripts,
   docker-compose.yml, CI "database" job, docs/development/database.md.
-Files changed: see PR #5.
+Files changed: see PR #N.
 Commands/tests run and results: format:check, lint, typecheck, build pass; npm test 33 passed;
   npm run test:db 6 passed (verified locally on PostgreSQL 16 in Docker); CI checks and database jobs run on PR.
 Known bugs or incomplete work: Phase 02 manual mobile/desktop check still outstanding. Local machine runs Node 26
@@ -30,4 +30,4 @@ Do not do yet: Authentication, memberships and permissions, branches and program
 | 00    | Not started       |           |            |                                                                           |
 | 01    | Complete          | PR #2, #3 | 2026-12-03 | Single project layout (ADR-0001), npm, Node 22. CI green, merged to main  |
 | 02    | Complete (merged) | PR #4     | 2026-12-03 | Dev role switch is temporary until Phase 06. Manual UI checks outstanding |
-| 03    | Complete          | PR #5     | 2026-12-03 | Drizzle chosen over Prisma (ADR-0002). Baseline migration only            |
+| 03    | Complete          | PR #N     | 2026-12-03 | Drizzle chosen over Prisma (ADR-0002). Baseline migration only            |
