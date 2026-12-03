@@ -7,6 +7,31 @@
 
 ---
 
+## Local development (Phase 01)
+
+Requirements: Node.js 22 (`.nvmrc`) and npm.
+
+```bash
+git clone https://github.com/AmitAgent/institute-os
+cd institute-os
+npm ci
+cp .env.example .env.local   # no values needed yet
+npm run dev                  # http://localhost:3000
+```
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Start the dev server |
+| `npm run build` | Production build |
+| `npm run lint` | ESLint |
+| `npm run format` / `format:check` | Prettier fix / check |
+| `npm run typecheck` | TypeScript check |
+| `npm test` | Vitest |
+
+See `CONTRIBUTING.md` and `docs/decisions/0001-repository-layout.md`.
+
+---
+
 ## Table of contents
 
 1. [Executive summary](#1-executive-summary)
