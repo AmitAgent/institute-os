@@ -1,7 +1,7 @@
 # Phase 04: Tenant and institute foundation
 
 **Branch:** `phase/04-tenant-foundation`  
-**Status:** [ ] Not started  [ ] In progress  [ ] Complete  
+**Status:** [ ] Not started  [ ] In progress  [x] Complete (pending merge)  
 **Depends on:** Phase 03.
 
 ## Resume here
@@ -44,9 +44,9 @@ README §3.1, §4.1-4.3, §32.5, ADR on tenancy
 - Test or lint rule: no hardcoded institute name in components.
 
 ## Acceptance criteria
-- [ ] Application can load tenant configuration without hardcoding institute-specific values in UI components.
-- [ ] Tenant resolution ADR accepted.
-- [ ] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, mobile and desktop check, no secrets or real data, docs and STATUS updated, diff reviewed, pushed.
+- [x] Application can load tenant configuration without hardcoding institute-specific values in UI components.
+- [x] Tenant resolution ADR accepted (ADR-0003).
+- [~] Common checks pass (all automated checks done; manual device check and push/PR are the owner's) (README §38.4): lint, type-check, tests, build, clean-database migration, mobile and desktop check, no secrets or real data, docs and STATUS updated, diff reviewed, pushed.
 
 ## Rollback and recovery
 Revert the phase branch. For a migration, write down the down-path before applying it and state any data-loss risk.

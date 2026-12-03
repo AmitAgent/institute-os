@@ -65,3 +65,7 @@ npm run db:seed                # synthetic seed, safe to repeat
 Run `npm run db:migrate` as a deploy step before starting the new app version. `tsx` and the scripts are dev
 dependencies today; when a production Postgres host is chosen (README §36.2, ADR-011) decide where migrations run
 (CI deploy job or a one-off command) and record it in `docs/operations/`.
+
+## Tenants in development (Phase 04)
+
+`npm run db:seed` creates the pilot tenant `amit-coaching-hansi` (name, branding, settings; no contact details). `.env.example` sets `DEFAULT_TENANT_SLUG` so `http://localhost:3000` shows it. To try another tenant locally, insert one (`tenants` + `tenant_settings` + `tenant_branding`) and open `http://<slug>.localhost:3000`. See `docs/decisions/0003-tenant-resolution.md`.

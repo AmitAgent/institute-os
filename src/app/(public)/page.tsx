@@ -1,6 +1,6 @@
-import { ExperienceHome } from "@/components/shared/placeholders";
-import { messages } from "@/lib/messages";
+import { PublicHome } from "@/components/shared/public-home";
+import { requireTenant } from "@/modules/tenancy/current";
 
-export default function Home() {
-  return <ExperienceHome title={messages.appName} role="public" />;
+export default async function Home() {
+  return <PublicHome tenant={await requireTenant()} />;
 }

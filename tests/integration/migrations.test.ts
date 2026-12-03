@@ -2,6 +2,11 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createDb } from "@/lib/db";
+import {
+  createDrizzleTenantRepository,
+  createTenantService,
+} from "@/modules/tenancy";
 
 /**
  * Builds a brand-new database from migrations, seeds it, and checks the Phase 03 acceptance criteria.
@@ -65,12 +70,16 @@ describe("clean database rebuild", () => {
       const tables = await client.query(
         "select table_name from information_schema.tables where table_schema = 'public' order by 1",
       );
-      // Baseline contains no domain tables.
-      expect(tables.rows.map((r) => r.table_name)).toEqual(["app_meta"]);
+      expect(tables.rows.map((r) => r.table_name)).toEqual([
+        "app_meta",
+        "tenant_branding",
+        "tenant_settings",
+        "tenants",
+      ]);
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(1);
+      expect(applied.rows[0].n).toBe(2);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );
@@ -100,6 +109,7 @@ describe("clean database rebuild", () => {
     expect(second).toEqual(first);
     expect(first.map((r) => r.key)).toEqual([
       "schema.conventions_version",
+      "schema.tenancy_version",
       "seed.data_classification",
       "seed.dataset",
     ]);
@@ -130,6 +140,281 @@ describe("clean database rebuild", () => {
   });
 });
 
+describe("tenancy foundation", () => {
+  const seedTenantTimes = (c: Client) =>
+    c.query(
+      `select t.slug, t.created_at, t.updated_at, b.updated_at as b_updated, s.updated_at as s_updated
+         from tenants t
+         join tenant_branding b on b.tenant_id = t.id
+         join tenant_settings s on s.tenant_id = t.id`,
+    );
+
+  it("seeds the pilot tenant once, with settings and branding, and re-seeding changes nothing", async () => {
+    runScript("scripts/seed.ts");
+    const first = await withTestDb(
+      async (c) => (await seedTenantTimes(c)).rows,
+    );
+    runScript("scripts/seed.ts");
+    const second = await withTestDb(
+      async (c) => (await seedTenantTimes(c)).rows,
+    );
+    expect(first).toHaveLength(1);
+    expect(second).toEqual(first);
+    expect(first[0].slug).toBe("amit-coaching-hansi");
+    // No-op upserts must not touch updated_at.
+    expect(first[0].updated_at).toEqual(first[0].created_at);
+  });
+
+  it("loads the seeded tenant through the real repository and service", async () => {
+    const { db, pool } = createDb(testUrl, { max: 1 });
+    try {
+      const service = createTenantService(createDrizzleTenantRepository(db), {
+        appEnv: "local",
+        defaultTenantSlug: "amit-coaching-hansi",
+      });
+      const result = await service.getByHost("localhost:3000");
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.config.name).toBe("Amit Coaching Institute Hansi");
+      expect(result.config.branding.logoPath).toBe(
+        "/tenants/amit-coaching-hansi/logo.png",
+      );
+      expect(result.config.settings.timezone).toBe("Asia/Kolkata");
+      expect(result.config.domain).toBeNull();
+    } finally {
+      await pool.end();
+    }
+  });
+
+  it("a second tenant resolves by domain with its own branding, and unknown hosts get nothing", async () => {
+    await withTestDb(async (c) => {
+      const { rows } = await c.query(
+        `insert into tenants (slug, name, primary_domain) values ('test-institute-b', 'Test Institute B', 'institute-b.example') returning id`,
+      );
+      await c.query(`insert into tenant_settings (tenant_id) values ($1)`, [
+        rows[0].id,
+      ]);
+      await c.query(
+        `insert into tenant_branding (tenant_id, brand_name, primary_color, accent_color, logo_path)
+         values ($1, 'B Brand', '#aa0000', '#00aa00', '/tenants/b/logo.png')`,
+        [rows[0].id],
+      );
+    });
+    const { db, pool } = createDb(testUrl, { max: 1 });
+    try {
+      const service = createTenantService(createDrizzleTenantRepository(db), {
+        appEnv: "production",
+      });
+      const b = await service.getByHost("www.Institute-B.example:443");
+      if (!b.ok) throw new Error("expected tenant B");
+      expect(b.config.name).toBe("Test Institute B");
+      expect(b.config.branding.primaryColor).toBe("#aa0000");
+      expect(b.config.branding.brandName).toBe("B Brand");
+      // The seeded pilot tenant has no domain, so production cannot reach it by accident.
+      expect(await service.getByHost("localhost:3000")).toEqual({
+        ok: false,
+        reason: "not_found",
+      });
+      expect(await service.getByHost("nobody.example")).toEqual({
+        ok: false,
+        reason: "not_found",
+      });
+    } finally {
+      await pool.end();
+    }
+  });
+
+  it("reports a tenant without settings or branding as misconfigured and a suspended one as inactive", async () => {
+    await withTestDb(async (c) => {
+      await c.query(
+        `insert into tenants (slug, name, primary_domain) values ('bare-tenant', 'Bare', 'bare.example')`,
+      );
+      await c.query(
+        `insert into tenants (slug, name, primary_domain, status) values ('paused-tenant', 'Paused', 'paused.example', 'suspended')`,
+      );
+      const { rows } = await c.query(
+        `select id from tenants where slug = 'paused-tenant'`,
+      );
+      await c.query(`insert into tenant_settings (tenant_id) values ($1)`, [
+        rows[0].id,
+      ]);
+      await c.query(`insert into tenant_branding (tenant_id) values ($1)`, [
+        rows[0].id,
+      ]);
+    });
+    const { db, pool } = createDb(testUrl, { max: 1 });
+    try {
+      const service = createTenantService(createDrizzleTenantRepository(db), {
+        appEnv: "production",
+      });
+      expect(await service.getByHost("bare.example")).toEqual({
+        ok: false,
+        reason: "misconfigured",
+      });
+      expect(await service.getByHost("paused.example")).toEqual({
+        ok: false,
+        reason: "inactive",
+      });
+    } finally {
+      await pool.end();
+    }
+  });
+
+  it("loads a tenant whose optional fields are all empty (no brand name, no contact details)", async () => {
+    await withTestDb(async (c) => {
+      const { rows } = await c.query(
+        `insert into tenants (slug, name, primary_domain) values ('plain-tenant', 'Plain Institute', 'plain.example') returning id`,
+      );
+      await c.query(`insert into tenant_settings (tenant_id) values ($1)`, [
+        rows[0].id,
+      ]);
+      await c.query(`insert into tenant_branding (tenant_id) values ($1)`, [
+        rows[0].id,
+      ]);
+    });
+    const { db, pool } = createDb(testUrl, { max: 1 });
+    try {
+      const service = createTenantService(createDrizzleTenantRepository(db), {
+        appEnv: "production",
+      });
+      const result = await service.getByHost("plain.example");
+      if (!result.ok) throw new Error(`expected ok, got ${result.reason}`);
+      expect(result.config.branding.brandName).toBeNull();
+      expect(result.config.branding.primaryColor).toBe("#1e3a8a");
+      expect(result.config.settings.contactPhone).toBeNull();
+      // The internal join key must not leak into the config.
+      expect(result.config.branding).not.toHaveProperty("id");
+      expect(result.config.settings).not.toHaveProperty("id");
+    } finally {
+      await pool.end();
+    }
+  });
+
+  const rejects = (sql: string, params: unknown[], constraint: RegExp) =>
+    withTestDb(async (c) => {
+      await expect(c.query(sql, params)).rejects.toThrow(constraint);
+    });
+
+  it("enforces unique slug and unique domain", async () => {
+    await rejects(
+      `insert into tenants (slug, name) values ('amit-coaching-hansi', 'Dup')`,
+      [],
+      /tenants_slug_key/,
+    );
+    await rejects(
+      `insert into tenants (slug, name, primary_domain) values ('dup-domain', 'Dup', 'institute-b.example')`,
+      [],
+      /tenants_primary_domain_key/,
+    );
+  });
+
+  it("rejects malformed slugs, domains, status, colours and logo paths", async () => {
+    const t = (slug: string, domain: string | null, status = "active") =>
+      rejects(
+        `insert into tenants (slug, name, primary_domain, status) values ($1, 'X', $2, $3)`,
+        [slug, domain, status],
+        /violates check constraint/,
+      );
+    await t("Bad Slug", null);
+    await t("-bad", null);
+    await t("ok-slug", "WWW.Upper.example");
+    await t("ok-slug", "www.example.in");
+    await t("ok-slug", "no-tld");
+    await t("ok-slug", "evil.com/path");
+    await t("ok-slug", null, "deleted");
+
+    const { id } = await withTestDb(
+      async (c) =>
+        (await c.query(`select id from tenants where slug = 'bare-tenant'`))
+          .rows[0],
+    );
+    const b = (col: string, value: string) =>
+      rejects(
+        `insert into tenant_branding (tenant_id, ${col}) values ($1, $2)`,
+        [id, value],
+        /violates check constraint/,
+      );
+    await b("primary_color", "red");
+    await b("accent_color", "#12345");
+    await b("primary_color", "#ggg000");
+    await b("logo_path", "https://evil.example/logo.png");
+    await b("logo_path", "//evil.example/logo.png");
+    await b("logo_path", "/tenants/../../etc/passwd");
+    await b("logo_path", "logo.png");
+  });
+
+  it("allows one settings row and one branding row per tenant", async () => {
+    const { id } = await withTestDb(
+      async (c) =>
+        (
+          await c.query(
+            `select id from tenants where slug = 'amit-coaching-hansi'`,
+          )
+        ).rows[0],
+    );
+    await rejects(
+      `insert into tenant_settings (tenant_id) values ($1)`,
+      [id],
+      /tenant_settings_tenant_id_key/,
+    );
+    await rejects(
+      `insert into tenant_branding (tenant_id) values ($1)`,
+      [id],
+      /tenant_branding_tenant_id_key/,
+    );
+  });
+
+  it("rejects rows that point at a tenant that does not exist", async () => {
+    const ghost = "00000000-0000-4000-8000-000000000000";
+    await rejects(
+      `insert into tenant_settings (tenant_id) values ($1)`,
+      [ghost],
+      /foreign key/,
+    );
+    await rejects(
+      `insert into tenant_branding (tenant_id) values ($1)`,
+      [ghost],
+      /foreign key/,
+    );
+  });
+
+  it("establishes the UNIQUE (tenant_id, id) pattern later tables will reference", async () => {
+    await withTestDb(async (c) => {
+      const { rows } = await c.query(
+        `select conrelid::regclass::text as tbl, pg_get_constraintdef(oid) as def
+           from pg_constraint
+          where contype = 'u' and conname in ('tenant_settings_tenant_id_id_key', 'tenant_branding_tenant_id_id_key')
+          order by 1`,
+      );
+      expect(rows).toEqual([
+        { tbl: "tenant_branding", def: "UNIQUE (tenant_id, id)" },
+        { tbl: "tenant_settings", def: "UNIQUE (tenant_id, id)" },
+      ]);
+    });
+  });
+
+  it("keeps updated_at honest on all three tables", async () => {
+    await withTestDb(async (c) => {
+      for (const table of ["tenants", "tenant_settings", "tenant_branding"]) {
+        await c.query(
+          `update ${table} set created_at = now() - interval '1 day', updated_at = now() - interval '1 day'`,
+        );
+      }
+      await c.query(
+        `update tenants set name = name || ' ' where slug = 'bare-tenant'`,
+      );
+      await c.query(`update tenant_settings set timezone = timezone`);
+      await c.query(`update tenant_branding set tagline = 'x'`);
+      for (const table of ["tenants", "tenant_settings", "tenant_branding"]) {
+        const { rows } = await c.query(
+          `select bool_or(updated_at > created_at + interval '12 hours') as bumped from ${table}`,
+        );
+        expect(rows[0].bumped, table).toBe(true);
+      }
+    });
+  });
+});
+
 describe("conventions", () => {
   it("set_updated_at trigger bumps updated_at even for raw SQL updates", async () => {
     await withTestDb(async (c) => {
@@ -150,13 +435,27 @@ describe("conventions", () => {
     });
   });
 
-  it("the documented down path removes everything the baseline created", async () => {
-    const down = readFileSync(
+  it("the documented down paths remove everything, newest migration first", async () => {
+    const down1 = readFileSync(
+      "drizzle/down/0001_tenant_foundation.down.sql",
+      "utf8",
+    );
+    const down0 = readFileSync(
       "drizzle/down/0000_baseline_conventions.down.sql",
       "utf8",
     );
     await withTestDb(async (c) => {
-      await c.query(down);
+      await c.query(down1);
+      const afterTenancy = await c.query(
+        "select table_name from information_schema.tables where table_schema = 'public' order by 1",
+      );
+      expect(afterTenancy.rows.map((r) => r.table_name)).toEqual(["app_meta"]);
+      const marker = await c.query(
+        "select count(*)::int as n from app_meta where key = 'schema.tenancy_version'",
+      );
+      expect(marker.rows[0].n).toBe(0);
+
+      await c.query(down0);
       const objects = await c.query(
         `select
            (select count(*)::int from information_schema.tables where table_schema = 'public') as tables,

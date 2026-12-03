@@ -11,7 +11,7 @@ export function NavLinks({ items }: { items: NavItem[] }) {
   return (
     <nav
       aria-label={messages.menuLabel}
-      className="border-t border-slate-200 bg-white"
+      className="border-t border-white/20 bg-white text-slate-900"
     >
       <ul className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-2">
         {items.map((item) => {
@@ -27,8 +27,8 @@ export function NavLinks({ items }: { items: NavItem[] }) {
                 className={cn(
                   "inline-flex min-h-11 items-center border-b-4 px-3 text-sm font-medium whitespace-nowrap",
                   active
-                    ? "border-indigo-700 text-indigo-900"
-                    : "border-transparent text-slate-700 hover:text-slate-900",
+                    ? "border-[var(--brand-accent)] font-semibold text-slate-950"
+                    : "border-transparent text-slate-700 hover:text-slate-950",
                 )}
               >
                 {item.label}

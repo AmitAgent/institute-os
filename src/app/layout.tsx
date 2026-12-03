@@ -1,19 +1,53 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { messages } from "@/lib/messages";
+import { brandCssVars } from "@/modules/tenancy";
+import { getCurrentTenantResult } from "@/modules/tenancy/current";
 import "./globals.css";
 
-export const metadata: Metadata = {
-  title: { default: "Institute OS", template: "%s | Institute OS" },
-  description: "Institute management platform.",
-};
+// The tenant is chosen per request from the Host header, so every page is rendered on demand.
+export const dynamic = "force-dynamic";
 
-export default function RootLayout({
+export async function generateMetadata(): Promise<Metadata> {
+  const result = await getCurrentTenantResult();
+  if (!result.ok) {
+    // Unknown host or outage: reveal nothing about any institute.
+    return {
+      title: {
+        default: messages.appName,
+        template: `%s | ${messages.appName}`,
+      },
+    };
+  }
+  const { name, branding } = result.config;
+  return {
+    title: {
+      default: name,
+      template: `%s | ${branding.shortName ?? name}`,
+    },
+    description: branding.tagline ?? name,
+    icons: branding.logoPath ? { icon: branding.logoPath } : undefined,
+  };
+}
+
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const result = await getCurrentTenantResult();
+  // Unknown host, suspended tenant or broken configuration: answer with a real HTTP 404 and no
+  // tenant data. This check lives in the root layout because a notFound() thrown deeper runs after
+  // the streamed response has started and would be sent with status 200.
+  // A database outage is different: render the shell and let the page's error boundary say so.
+  if (!result.ok && result.reason !== "unavailable") notFound();
   return (
-    <html lang="en">
-      <body>{children}</body>
+    <html lang={result.ok ? result.config.settings.defaultLanguage : "en"}>
+      <body
+        style={result.ok ? brandCssVars(result.config.branding) : undefined}
+      >
+        {children}
+      </body>
     </html>
   );
 }
