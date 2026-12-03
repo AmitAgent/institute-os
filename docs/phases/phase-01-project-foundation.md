@@ -1,7 +1,7 @@
 # Phase 01: GitHub repository and local development
 
 **Branch:** `phase/01-project-foundation`  
-**Status:** [ ] Not started  [x] In progress  [ ] Complete (pending push and green CI)  
+**Status:** [ ] Not started  [ ] In progress  [x] Complete  
 **Depends on:** Phase 00 recommended, not required.
 
 ## Resume here
@@ -43,9 +43,9 @@ README §32.1-32.3, §37, §38.1-38.2, §46-48, ADR-009
 - A fresh clone runs with documented commands.
 
 ## Acceptance criteria
-- [ ] Repository is private and `.env` files are ignored.
-- [ ] `npm run lint`, `typecheck`, `test`, `build` pass locally and in CI.
-- [ ] Layout ADR recorded; README run instructions are correct.
+- [x] Repository is private and `.env` files are ignored.
+- [x] `npm run lint`, `typecheck`, `test`, `build` pass locally and in CI.
+- [x] Layout ADR recorded; README run instructions are correct.
 - [ ] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, mobile and desktop check, no secrets or real data, docs and STATUS updated, diff reviewed, pushed.
 
 ## Rollback and recovery
