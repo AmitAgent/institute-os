@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Institute OS",
-  description: "Institute management platform (Phase 01 starter).",
+  title: { default: "Institute OS", template: "%s | Institute OS" },
+  description: "Institute management platform.",
 };
 
 export default function RootLayout({

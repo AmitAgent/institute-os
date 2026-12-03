@@ -1,0 +1,22 @@
+import { expect, test } from "vitest";
+import { navForRole, sectionLabel } from "@/lib/navigation";
+
+test("each role gets its own navigation", () => {
+  const labels = (r: Parameters<typeof navForRole>[0]) =>
+    navForRole(r).map((i) => i.label);
+  expect(labels("admin")).toContain("Students");
+  expect(labels("parent")).not.toContain("Students");
+  expect(labels("student")).toContain("Timetable");
+  expect(labels("parent")).not.toContain("Timetable");
+  expect(labels("public")).toEqual(["Home", "Admissions"]);
+});
+
+test("hrefs are built from the role base path", () => {
+  expect(navForRole("public")[1].href).toBe("/admissions");
+  expect(navForRole("admin")[1].href).toBe("/admin/admissions");
+  expect(navForRole("parent")[0].href).toBe("/parent");
+});
+
+test("unknown sections have no label", () => {
+  expect(sectionLabel("parent", "students")).toBeUndefined();
+});

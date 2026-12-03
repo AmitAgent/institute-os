@@ -1,0 +1,71 @@
+import { messages } from "@/lib/messages";
+
+export type Role = "public" | "admin" | "parent" | "student";
+
+export type NavItem = { slug: string; label: string; href: string };
+
+export const ROLES: Role[] = ["public", "admin", "parent", "student"];
+
+export const ROLE_BASE: Record<Role, string> = {
+  public: "/",
+  admin: "/admin",
+  parent: "/parent",
+  student: "/student",
+};
+
+type Section = { slug: string; label: string };
+
+const n = messages.nav;
+
+// Sections per experience, taken from README sections 14 and 6-10.
+// Each one is an empty placeholder until its own phase builds it.
+const SECTIONS: Record<Role, Section[]> = {
+  public: [{ slug: "admissions", label: n.admissions }],
+  admin: [
+    { slug: "admissions", label: n.admissions },
+    { slug: "students", label: n.students },
+    { slug: "attendance", label: n.attendance },
+    { slug: "fees", label: n.fees },
+  ],
+  parent: [
+    { slug: "attendance", label: n.attendance },
+    { slug: "fees", label: n.fees },
+    { slug: "homework", label: n.homework },
+    { slug: "results", label: n.results },
+  ],
+  student: [
+    { slug: "timetable", label: n.timetable },
+    { slug: "homework", label: n.homework },
+    { slug: "results", label: n.results },
+  ],
+};
+
+function hrefFor(role: Role, slug: string): string {
+  const base = ROLE_BASE[role];
+  if (slug === "") return base;
+  return base === "/" ? `/${slug}` : `${base}/${slug}`;
+}
+
+export function sectionsForRole(role: Role): Section[] {
+  return SECTIONS[role];
+}
+
+export function sectionLabel(role: Role, slug: string): string | undefined {
+  return SECTIONS[role].find((s) => s.slug === slug)?.label;
+}
+
+export function navForRole(role: Role): NavItem[] {
+  const home: NavItem = {
+    slug: "",
+    label: role === "admin" ? n.dashboard : n.home,
+    href: hrefFor(role, ""),
+  };
+  return [
+    home,
+    ...SECTIONS[role].map((s) => ({
+      slug: s.slug,
+      label: s.label,
+      href: hrefFor(role, s.slug),
+    })),
+  ];
+}
