@@ -6,7 +6,8 @@
 - Shell in `src/components/shared`: `AppShell` (skip link, header, navigation, main area), `NavLinks`, `DevRoleSwitch`.
 - Four experiences, each in its own route group: public `/`, `/admin`, `/parent`, `/student`.
 - Each experience has empty placeholder sections (for example `/parent/fees`). Unknown sections return 404.
-- Root `loading.tsx`, `error.tsx` and `not-found.tsx`.
+- Root `error.tsx` and `not-found.tsx`. (The root `loading.tsx` was removed in Phase 04: it makes Next.js stream responses, turning not-found pages into HTTP 200. See ADR-0003.)
+- The shell shows the current tenant's name, logo, colours and footer from tenant configuration; nothing institute-specific is written in components.
 - Navigation is built by `navForRole(role)` in `src/lib/navigation.ts`.
 
 ## Temporary: development role switch

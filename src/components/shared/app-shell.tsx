@@ -1,28 +1,58 @@
+import Image from "next/image";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { DevRoleSwitch } from "@/components/shared/dev-role-switch";
 import { NavLinks } from "@/components/shared/nav-links";
 import { messages } from "@/lib/messages";
 import { navForRole, type Role } from "@/lib/navigation";
+import type { TenantConfig } from "@/modules/tenancy";
 
 export function AppShell({
   role,
+  tenant,
   children,
 }: {
   role: Role;
+  tenant: TenantConfig;
   children: ReactNode;
 }) {
+  const { branding, settings } = tenant;
+  const contactLine = [settings.city, settings.state]
+    .filter(Boolean)
+    .join(", ");
   return (
     <div className="flex min-h-screen flex-col">
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-10 focus:rounded-md focus:bg-white focus:px-3 focus:py-2"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-10 focus:rounded-md focus:bg-white focus:px-3 focus:py-2 focus:text-slate-900"
       >
         {messages.skipToContent}
       </a>
-      <header className="bg-white">
+      <header className="border-b-4 border-[var(--brand-accent)] bg-[var(--brand-primary)] text-[var(--brand-on-primary)]">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
-          <p className="font-semibold">{messages.appName}</p>
-          <p className="text-sm text-slate-700">{messages.experiences[role]}</p>
+          <Link href="/" className="flex min-h-11 items-center gap-3">
+            {branding.logoPath ? (
+              <Image
+                src={branding.logoPath}
+                alt=""
+                width={48}
+                height={48}
+                unoptimized
+                className="h-12 w-12 shrink-0"
+              />
+            ) : null}
+            <span className="flex flex-col leading-tight">
+              {branding.brandName ? (
+                <span className="text-sm font-medium">
+                  {branding.brandName}
+                </span>
+              ) : null}
+              <span className="font-semibold">{tenant.name}</span>
+            </span>
+          </Link>
+          <p className="hidden text-sm sm:block">
+            {messages.experiences[role]}
+          </p>
         </div>
         <NavLinks items={navForRole(role)} />
       </header>
@@ -34,6 +64,15 @@ export function AppShell({
       >
         {children}
       </main>
+      <footer className="border-t border-slate-200 bg-slate-50 text-sm text-slate-700">
+        <div className="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            © {new Date().getFullYear()} {tenant.name}
+            {contactLine ? ` · ${contactLine}` : ""}
+          </p>
+          <p>{messages.footer.poweredBy}</p>
+        </div>
+      </footer>
     </div>
   );
 }

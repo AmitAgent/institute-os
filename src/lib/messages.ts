@@ -37,4 +37,11 @@ export const messages = {
     switchLabel: "Switch experience",
   },
   dialog: { close: "Close" },
+  public: {
+    admissionsCta: "Admissions",
+    contactHeading: "Contact",
+    phoneLabel: "Phone",
+    emailLabel: "Email",
+  },
+  footer: { poweredBy: "Powered by Institute OS" },
 } as const;

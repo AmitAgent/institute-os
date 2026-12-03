@@ -4,6 +4,11 @@
   color-scheme: light;
   --background: #ffffff;
   --foreground: #0f172a;
+  /* Neutral defaults; the root layout overrides these from the tenant's branding. */
+  --brand-primary: #1e3a8a;
+  --brand-on-primary: #ffffff;
+  --brand-accent: #b45309;
+  --brand-on-accent: #ffffff;
 }
 
 body {

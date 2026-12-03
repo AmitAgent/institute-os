@@ -39,4 +39,27 @@ describe("parseEnv", () => {
         .SEED_ALLOW_NON_LOCAL,
     ).toBe(true);
   });
+
+  it("accepts DEFAULT_TENANT_SLUG for local development", () => {
+    expect(
+      parseEnv({
+        DATABASE_URL: url,
+        DEFAULT_TENANT_SLUG: "amit-coaching-hansi",
+      }).DEFAULT_TENANT_SLUG,
+    ).toBe("amit-coaching-hansi");
+  });
+
+  it("refuses DEFAULT_TENANT_SLUG in staging and production", () => {
+    for (const APP_ENV of ["staging", "production"]) {
+      expect(() =>
+        parseEnv({ DATABASE_URL: url, APP_ENV, DEFAULT_TENANT_SLUG: "x-y" }),
+      ).toThrow(/DEFAULT_TENANT_SLUG/);
+    }
+  });
+
+  it("rejects a malformed DEFAULT_TENANT_SLUG", () => {
+    expect(() =>
+      parseEnv({ DATABASE_URL: url, DEFAULT_TENANT_SLUG: "Not A Slug" }),
+    ).toThrow(EnvValidationError);
+  });
 });

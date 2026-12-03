@@ -1,11 +1,6 @@
+import { notFound } from "next/navigation";
 import { SectionPlaceholder } from "@/components/shared/placeholders";
-import { sectionsForRole } from "@/lib/navigation";
-
-export const dynamicParams = false;
-
-export function generateStaticParams() {
-  return sectionsForRole("public").map((s) => ({ section: s.slug }));
-}
+import { sectionLabel } from "@/lib/navigation";
 
 export default async function Page({
   params,
@@ -13,5 +8,8 @@ export default async function Page({
   params: Promise<{ section: string }>;
 }) {
   const { section } = await params;
+  // Pages are rendered per request now (the tenant comes from the Host header), so unknown
+  // sections are rejected here instead of through generateStaticParams/dynamicParams.
+  if (!sectionLabel("public", section)) notFound();
   return <SectionPlaceholder role="public" slug={section} />;
 }

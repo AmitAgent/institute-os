@@ -20,16 +20,39 @@ const booleanFlag = z
   .default("false")
   .transform((value) => value === "true");
 
-const serverEnvSchema = z.object({
-  NODE_ENV: z
-    .enum(["development", "test", "production"])
-    .default("development"),
-  /** Which deployment this process belongs to. Controls safety guards. */
-  APP_ENV: z.enum(["local", "test", "staging", "production"]).default("local"),
-  DATABASE_URL: postgresUrl,
-  /** Explicit opt-in to seed a non-local (shared development) database. Never honoured in production. */
-  SEED_ALLOW_NON_LOCAL: booleanFlag,
-});
+const serverEnvSchema = z
+  .object({
+    NODE_ENV: z
+      .enum(["development", "test", "production"])
+      .default("development"),
+    /** Which deployment this process belongs to. Controls safety guards. */
+    APP_ENV: z
+      .enum(["local", "test", "staging", "production"])
+      .default("local"),
+    DATABASE_URL: postgresUrl,
+    /** Explicit opt-in to seed a non-local (shared development) database. Never honoured in production. */
+    SEED_ALLOW_NON_LOCAL: booleanFlag,
+    /**
+     * Development convenience: which tenant localhost serves (docs/decisions/0003-tenant-resolution.md).
+     * Only honoured when APP_ENV is local or test; setting it in staging/production is a startup error.
+     */
+    DEFAULT_TENANT_SLUG: z
+      .string()
+      .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "must be a lowercase slug")
+      .optional(),
+  })
+  .superRefine((value, ctx) => {
+    if (
+      value.DEFAULT_TENANT_SLUG !== undefined &&
+      (value.APP_ENV === "production" || value.APP_ENV === "staging")
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["DEFAULT_TENANT_SLUG"],
+        message: "must not be set when APP_ENV is staging or production",
+      });
+    }
+  });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
 
