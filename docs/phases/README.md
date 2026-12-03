@@ -58,20 +58,20 @@ message. Never claim tests passed unless you ran them.
 | 17 | Payment recording and allocation | [phase-17-payment-recording-allocation.md](phase-17-payment-recording-allocation.md) |
 | 18 | Receipts and finance reports | [phase-18-receipts-finance-reports.md](phase-18-receipts-finance-reports.md) |
 | 19 | Parent portal: safe read-only MVP | [phase-19-parent-portal-mvp.md](phase-19-parent-portal-mvp.md) |
-| 20 | Attendance MVP | Pending |
-| 21 | Parent attendance view and notices | Pending |
+| 20 | Attendance MVP | [phase-20-attendance-mvp.md](phase-20-attendance-mvp.md) |
+| 21 | Parent attendance view and notices | [phase-21-parent-attendance-notices.md](phase-21-parent-attendance-notices.md) |
 
 ### Academic workflows and communication
 
 | Phase | Name | Brief |
 |---|---|---|
-| 22 | Examinations and marks | Pending |
-| 23 | Homework and learning resources | Pending |
-| 24 | Timetable and syllabus progress | Pending |
-| 25 | WhatsApp receipt delivery | Pending |
-| 26 | Notification centre and preferences | Pending |
-| 27 | Task delegation and approvals | Pending |
-| 28 | Owner dashboard and reports | Pending |
+| 22 | Examinations and marks | [phase-22-examinations-marks.md](phase-22-examinations-marks.md) |
+| 23 | Homework and learning resources | [phase-23-homework-resources.md](phase-23-homework-resources.md) |
+| 24 | Timetable and syllabus progress | [phase-24-timetable-syllabus.md](phase-24-timetable-syllabus.md) |
+| 25 | WhatsApp receipt delivery | [phase-25-whatsapp-receipt-delivery.md](phase-25-whatsapp-receipt-delivery.md) |
+| 26 | Notification centre and preferences | [phase-26-notification-centre.md](phase-26-notification-centre.md) |
+| 27 | Task delegation and approvals | [phase-27-tasks-approvals.md](phase-27-tasks-approvals.md) |
+| 28 | Owner dashboard and reports | [phase-28-owner-dashboard.md](phase-28-owner-dashboard.md) |
 
 ### AI CarryON (after ERP pilot stability)
 
