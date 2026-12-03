@@ -3,30 +3,32 @@
 Update this file at the end of every working session.
 
 ```text
-Current phase: 04 - Tenant and institute foundation (implemented, awaiting review and merge)
-Current branch: phase/04-tenant-foundation
-Latest commit: feat: add tenant and institute configuration foundation (Phase 04)
-Completed in this session: tenants, tenant_settings, tenant_branding (migration 0001 + down path); tenant_id /
-  UNIQUE (tenant_id, id) pattern; tenancy module (host normalisation, repository, typed service, Zod validation,
-  brand theme helpers); host-based tenant resolution (ADR-0003); pilot tenant seeded idempotently with the
-  institute crest; branded shell (header, footer, public home, browser title/icon, html lang) driven by tenant config;
-  real 404 for unknown hosts and sections.
-Files changed: see the phase/04-tenant-foundation pull request.
-Commands/tests run and results: format:check, lint, typecheck, build (also without DATABASE_URL, as CI does) pass;
-  npm test (unit) all pass; npm run test:db 17 passed on PostgreSQL 16; manual: production server answered per Host header
-  (pilot vs second tenant), unknown host 404 with no tenant data, spoofed headers/cookie/query ignored; screenshots
-  checked at 1280px and 390px.
-Bugs found and fixed during the phase: logo path rule accepted protocol-relative URLs; Drizzle nulls a left-joined
-  object when its first column is null (repository now leads with the id); domain regex escaping.
-Known bugs or incomplete work: Phase 02 manual device check still outstanding. Root loading.tsx removed (see ADR-0003 #8).
-  Contact details, address and the production domain are not entered yet (unconfirmed, README 3.3). The "Aashirwad Batch"
-  brand headline is an assumption taken from the crest: confirm with Sir.
-Database migration status: 0000_baseline_conventions, 0001_tenant_foundation.
-Security/tenant-isolation checks: tenant derived from Host only; DEFAULT_TENANT_SLUG refused in staging/production;
-  colours and logo paths validated in DB and app; no secrets or personal data committed (crest is institute branding).
-  RLS deferred to Phase 06 (ADR-0003).
-Next smallest task: review and merge Phase 04, then read docs/phases/phase-05-authentication.md.
-Do not do yet: users and login (05), memberships/permissions (06), branches and programs (07), full public website (08).
+Current phase: 05 - Authentication (implemented, awaiting review and merge)
+Current branch: phase/05-authentication
+Latest commit: feat: add authentication and protected routes (Phase 05)
+Completed in this session: Better Auth + Drizzle (ADR-0004); users, sessions, accounts, verifications, rate_limits
+  (migration 0002 + down path, set_updated_at triggers, email normalisation CHECK + unique index); email/password
+  sign-in and sign-out; password reset (single use, 1 h, no enumeration, sessions revoked, dev mailer); sign-up disabled;
+  scripts/create-owner (hidden prompt or OWNER_PASSWORD); database-backed rate limiting; explicit CSRF/origin checks with
+  tenant-domain trusted origins; three-layer route protection (edge cookie check, requireSession in every portal layout
+  and page, requireApiSession + default-private /api/*); /sign-in, /forgot-password, /reset-password pages; sign-out button.
+Files changed: see the phase/05-authentication pull request.
+Commands/tests run and results: format:check, lint, typecheck, build (clean, no edge warnings; also without DATABASE_URL)
+  pass; npm test 142+ unit tests pass; npm run test:db 35 passed on PostgreSQL 16 (18 new authentication tests);
+  manual: production server checked with curl (anonymous redirect/401, forged cookie, sign-in, session, sign-out,
+  evil-origin POST 403, open-redirect attempt, reset request, unknown host 404).
+Bugs found and fixed during the phase: the library switches CSRF/origin checks off under test runners (now explicit);
+  importing better-auth/cookies in the middleware bloated the edge bundle and warned (own cookie-name check instead);
+  "//admin" lost its return path (slashes now collapsed before building next).
+Known bugs or incomplete work: Phase 02 manual device check still outstanding, and the new sign-in pages have not been
+  checked on a real phone yet. No email provider: reset mail only prints in local/test. No per-account lockout (per-IP
+  only). One AUTH_BASE_URL per deployment. A signed-in user has no tenant authority until Phase 06.
+Database migration status: 0000_baseline_conventions, 0001_tenant_foundation, 0002_authentication.
+Security/tenant-isolation checks: users are global by design (ADR-0004); no page or endpoint grants tenant data on a
+  session alone; trusted origins come from tenants.primary_domain in the database; no secrets in the repo
+  (.env.example holds placeholders); passwords are never logged; unconfigured mailer logs no token or address.
+Next smallest task: review and merge Phase 05, then read docs/phases/phase-06-memberships-permissions.md.
+Do not do yet: memberships/permissions and RLS (06), branches and programs (07), full public website (08).
 ```
 
 ## Phase log
@@ -37,4 +39,5 @@ Do not do yet: users and login (05), memberships/permissions (06), branches and 
 | 01    | Complete          | PR #2, #3 | 2026-12-03 | Single project layout (ADR-0001), npm, Node 22. CI green, merged to main  |
 | 02    | Complete (merged) | PR #4     | 2026-12-03 | Dev role switch is temporary until Phase 06. Manual UI checks outstanding |
 | 03    | Complete          | PR #5     | 2026-12-03 | Drizzle chosen over Prisma (ADR-0002). Baseline migration only            |
-| 04    | Complete (review) |           | 2026-12-03 | Host-based tenancy (ADR-0003), pilot tenant seeded, branded shell         |
+| 04    | Complete (merged) | PR #7     | 2026-12-03 | Host-based tenancy (ADR-0003), pilot tenant seeded, branded shell         |
+| 05    | Complete (review) |           | 2026-12-03 | Better Auth + Drizzle (ADR-0004), no self sign-up, global users           |

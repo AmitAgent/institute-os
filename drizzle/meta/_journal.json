@@ -15,6 +15,13 @@
       "when": 1796278492525,
       "tag": "0001_tenant_foundation",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796298820608,
+      "tag": "0002_authentication",
+      "breakpoints": true
     }
   ]
 }

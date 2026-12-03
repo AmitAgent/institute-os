@@ -1,7 +1,7 @@
 # Phase 05: Authentication
 
 **Branch:** `phase/05-authentication`  
-**Status:** [ ] Not started  [ ] In progress  [ ] Complete  
+**Status:** [ ] Not started  [x] In progress  [ ] Complete  
 **Depends on:** Phases 03 and 04.
 
 ## Resume here
@@ -47,10 +47,10 @@ README §31, §32.1, §32.6, §33.2
 - Password reset token single-use and expiring.
 
 ## Acceptance criteria
-- [ ] Unauthenticated users cannot access protected routes.
-- [ ] Owner account exists only through the setup script.
-- [ ] Auth ADR accepted.
-- [ ] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, mobile and desktop check, no secrets or real data, docs and STATUS updated, diff reviewed, pushed.
+- [x] Unauthenticated users cannot access protected routes.
+- [x] Owner account exists only through the setup script.
+- [x] Auth ADR accepted (ADR-0004).
+- [ ] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, mobile and desktop check, no secrets or real data, docs and STATUS updated, diff reviewed, pushed. **Outstanding:** mobile and desktop visual check of /sign-in, /forgot-password, /reset-password, and the push/PR (done by the owner).
 
 ## Rollback and recovery
 Revert the phase branch. For a migration, write down the down-path before applying it and state any data-loss risk.
