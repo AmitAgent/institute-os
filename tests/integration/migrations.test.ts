@@ -71,15 +71,20 @@ describe("clean database rebuild", () => {
         "select table_name from information_schema.tables where table_schema = 'public' order by 1",
       );
       expect(tables.rows.map((r) => r.table_name)).toEqual([
+        "accounts",
         "app_meta",
+        "rate_limits",
+        "sessions",
         "tenant_branding",
         "tenant_settings",
         "tenants",
+        "users",
+        "verifications",
       ]);
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(2);
+      expect(applied.rows[0].n).toBe(3);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );
@@ -109,6 +114,7 @@ describe("clean database rebuild", () => {
     expect(second).toEqual(first);
     expect(first.map((r) => r.key)).toEqual([
       "schema.conventions_version",
+      "schema.identity_version",
       "schema.tenancy_version",
       "seed.data_classification",
       "seed.dataset",
@@ -436,6 +442,10 @@ describe("conventions", () => {
   });
 
   it("the documented down paths remove everything, newest migration first", async () => {
+    const down2 = readFileSync(
+      "drizzle/down/0002_authentication.down.sql",
+      "utf8",
+    );
     const down1 = readFileSync(
       "drizzle/down/0001_tenant_foundation.down.sql",
       "utf8",
@@ -445,6 +455,21 @@ describe("conventions", () => {
       "utf8",
     );
     await withTestDb(async (c) => {
+      await c.query(down2);
+      const afterIdentity = await c.query(
+        "select table_name from information_schema.tables where table_schema = 'public' order by 1",
+      );
+      expect(afterIdentity.rows.map((r) => r.table_name)).toEqual([
+        "app_meta",
+        "tenant_branding",
+        "tenant_settings",
+        "tenants",
+      ]);
+      const identityMarker = await c.query(
+        "select count(*)::int as n from app_meta where key = 'schema.identity_version'",
+      );
+      expect(identityMarker.rows[0].n).toBe(0);
+
       await c.query(down1);
       const afterTenancy = await c.query(
         "select table_name from information_schema.tables where table_schema = 'public' order by 1",

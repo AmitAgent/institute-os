@@ -1,6 +1,8 @@
 import { ExperienceHome } from "@/components/shared/placeholders";
 import { messages } from "@/lib/messages";
+import { requireSession } from "@/modules/identity-access/session";
 
-export default function ParentHome() {
+export default async function ParentHome() {
+  await requireSession();
   return <ExperienceHome title={messages.experiences.parent} role="parent" />;
 }

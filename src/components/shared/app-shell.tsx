@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { SignOutButton } from "@/components/auth/sign-out-button";
 import { DevRoleSwitch } from "@/components/shared/dev-role-switch";
 import { NavLinks } from "@/components/shared/nav-links";
 import { messages } from "@/lib/messages";
@@ -50,9 +51,12 @@ export function AppShell({
               <span className="font-semibold">{tenant.name}</span>
             </span>
           </Link>
-          <p className="hidden text-sm sm:block">
-            {messages.experiences[role]}
-          </p>
+          <div className="flex items-center gap-3">
+            <p className="hidden text-sm sm:block">
+              {messages.experiences[role]}
+            </p>
+            {role !== "public" ? <SignOutButton /> : null}
+          </div>
         </div>
         <NavLinks items={navForRole(role)} />
       </header>

@@ -43,5 +43,36 @@ export const messages = {
     phoneLabel: "Phone",
     emailLabel: "Email",
   },
+  auth: {
+    signInTitle: "Sign in",
+    signInIntro:
+      "Staff sign in with the email address and password given to them.",
+    emailLabel: "Email address",
+    passwordLabel: "Password",
+    newPasswordLabel: "New password",
+    newPasswordHint: "At least 10 characters.",
+    signInButton: "Sign in",
+    signingIn: "Signing in…",
+    signInFailed: "The email address or password is incorrect.",
+    tooManyAttempts:
+      "Too many attempts. Please wait a few minutes and try again.",
+    genericError: "Something went wrong. Please try again.",
+    forgotLink: "Forgot your password?",
+    signOut: "Sign out",
+    forgotTitle: "Reset your password",
+    forgotIntro:
+      "Enter your email address and we will send a reset link if an account exists.",
+    sendLink: "Send reset link",
+    sending: "Sending…",
+    forgotDone:
+      "If an account exists for that email address, a reset link has been sent. The link works once and expires in one hour.",
+    resetTitle: "Choose a new password",
+    resetButton: "Save new password",
+    saving: "Saving…",
+    resetDone: "Your password has been changed. Please sign in again.",
+    resetInvalid:
+      "This reset link is invalid or has expired. Request a new one.",
+    backToSignIn: "Back to sign in",
+  },
   footer: { poweredBy: "Powered by Institute OS" },
 } as const;

@@ -40,8 +40,39 @@ const serverEnvSchema = z
       .string()
       .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "must be a lowercase slug")
       .optional(),
+    /**
+     * Secret used to sign session cookies and tokens (Phase 05, ADR-0004). At least 32 characters.
+     * Generate with `openssl rand -base64 32`. Optional here so `next build` and CI steps that never
+     * touch authentication do not need it; `getAuthConfig()` fails with a clear error when it is missing.
+     */
+    AUTH_SECRET: z
+      .string()
+      .min(32, "must be at least 32 characters (openssl rand -base64 32)")
+      .optional(),
+    /** Public URL of this deployment, e.g. https://institute.example.in. Required in staging/production. */
+    AUTH_BASE_URL: z.url().optional(),
   })
   .superRefine((value, ctx) => {
+    if (value.APP_ENV === "production" || value.APP_ENV === "staging") {
+      if (value.AUTH_SECRET === undefined) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["AUTH_SECRET"],
+          message: "is required when APP_ENV is staging or production",
+        });
+      }
+      if (
+        value.AUTH_BASE_URL === undefined ||
+        !value.AUTH_BASE_URL.startsWith("https://")
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["AUTH_BASE_URL"],
+          message:
+            "must be an https:// URL when APP_ENV is staging or production",
+        });
+      }
+    }
     if (
       value.DEFAULT_TENANT_SLUG !== undefined &&
       (value.APP_ENV === "production" || value.APP_ENV === "staging")

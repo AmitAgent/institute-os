@@ -62,4 +62,46 @@ describe("parseEnv", () => {
       parseEnv({ DATABASE_URL: url, DEFAULT_TENANT_SLUG: "Not A Slug" }),
     ).toThrow(EnvValidationError);
   });
+  describe("authentication settings", () => {
+    const secret = "x".repeat(32);
+
+    it("keeps AUTH_SECRET optional for local work and builds", () => {
+      expect(parseEnv({ DATABASE_URL: url }).AUTH_SECRET).toBeUndefined();
+    });
+
+    it("rejects a short AUTH_SECRET without echoing it", () => {
+      try {
+        parseEnv({ DATABASE_URL: url, AUTH_SECRET: "short-secret" });
+        expect.unreachable();
+      } catch (error) {
+        expect((error as Error).message).toContain("AUTH_SECRET");
+        expect((error as Error).message).not.toContain("short-secret");
+      }
+    });
+
+    it.each(["staging", "production"])(
+      "requires AUTH_SECRET and an https AUTH_BASE_URL in %s",
+      (appEnv) => {
+        expect(() => parseEnv({ DATABASE_URL: url, APP_ENV: appEnv })).toThrow(
+          /AUTH_SECRET[\s\S]*AUTH_BASE_URL/,
+        );
+        expect(() =>
+          parseEnv({
+            DATABASE_URL: url,
+            APP_ENV: appEnv,
+            AUTH_SECRET: secret,
+            AUTH_BASE_URL: "http://insecure.example.in",
+          }),
+        ).toThrow(/AUTH_BASE_URL/);
+        expect(
+          parseEnv({
+            DATABASE_URL: url,
+            APP_ENV: appEnv,
+            AUTH_SECRET: secret,
+            AUTH_BASE_URL: "https://institute.example.in",
+          }).AUTH_BASE_URL,
+        ).toBe("https://institute.example.in");
+      },
+    );
+  });
 });

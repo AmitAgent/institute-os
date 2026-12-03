@@ -1,0 +1,50 @@
+/**
+ * Which URL paths need a signed-in user. One place, secure by default (README §31.2, §32.6).
+ *
+ * - Portal pages (/admin, /parent, /student) redirect anonymous visitors to the sign-in page.
+ * - Every /api/* path is PRIVATE unless it is listed in PUBLIC_API_PREFIXES. A later phase that adds a
+ *   deliberately public endpoint (for example the admission enquiry form in Phase 09) must add its prefix
+ *   here, with a rate limit, in the same change.
+ *
+ * The middleware only checks that a session cookie is PRESENT (it cannot reach the database). Real
+ * validation happens in server code: `requireSession()` in the portal layouts and `requireApiSession()`
+ * in route handlers. A forged cookie therefore passes the middleware but never reaches any data.
+ */
+export const PROTECTED_PAGE_PREFIXES = ["/admin", "/parent", "/student"];
+export const PUBLIC_API_PREFIXES = ["/api/auth"];
+
+export type PathKind =
+  "dev" | "protected-page" | "private-api" | "public-api" | "open";
+
+function hasPrefix(pathname: string, prefix: string): boolean {
+  return pathname === prefix || pathname.startsWith(`${prefix}/`);
+}
+
+export function classifyPath(rawPathname: string): PathKind {
+  // Collapse duplicate slashes and a trailing slash so "//admin" and "/admin/" cannot slip past.
+  const pathname = rawPathname.replace(/\/{2,}/g, "/").replace(/(.)\/$/, "$1");
+  if (hasPrefix(pathname, "/dev")) return "dev";
+  if (PROTECTED_PAGE_PREFIXES.some((p) => hasPrefix(pathname, p)))
+    return "protected-page";
+  if (hasPrefix(pathname, "/api")) {
+    return PUBLIC_API_PREFIXES.some((p) => hasPrefix(pathname, p))
+      ? "public-api"
+      : "private-api";
+  }
+  return "open";
+}
+
+/**
+ * Better Auth session cookie names: plain on http (local development), "__Secure-" prefixed on https.
+ * Checked here instead of importing the library's helper, which pulls a JWT library into the edge bundle.
+ */
+export const SESSION_COOKIE_NAMES = [
+  "better-auth.session_token",
+  "__Secure-better-auth.session_token",
+] as const;
+
+export function hasSessionCookie(
+  read: (name: string) => string | undefined,
+): boolean {
+  return SESSION_COOKIE_NAMES.some((name) => Boolean(read(name)?.trim()));
+}
