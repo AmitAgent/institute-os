@@ -1,0 +1,44 @@
+# UI system and application shell (Phase 02)
+
+## What exists
+
+- Components in `src/components/ui`: Button, Input, FormField, Table, Dialog, Alert, and the Loading, Empty and Error states.
+- Shell in `src/components/shared`: `AppShell` (skip link, header, navigation, main area), `NavLinks`, `DevRoleSwitch`.
+- Four experiences, each in its own route group: public `/`, `/admin`, `/parent`, `/student`.
+- Each experience has empty placeholder sections (for example `/parent/fees`). Unknown sections return 404.
+- Root `loading.tsx`, `error.tsx` and `not-found.tsx`.
+- Navigation is built by `navForRole(role)` in `src/lib/navigation.ts`.
+
+## Temporary: development role switch
+
+> **Temporary. Remove in Phase 06.**
+
+`DevRoleSwitch` (the amber bar) lets a developer jump between the four experiences before real login exists.
+
+- It is not rendered when `NODE_ENV` is `production` (tested in `tests/unit/shell.test.tsx`).
+- `/dev/components` (component showcase) returns 404 in production through `src/middleware.ts`.
+- It grants no access. Shells show no private data. Phase 05 and 06 add real authentication and permissions.
+
+## Rules for new UI
+
+- Use the components in `src/components/ui`. Do not copy styles between pages.
+- Controls are at least 44px tall (`min-h-11`) for touch use.
+- Keep user-facing text in `src/lib/messages.ts` so it is easy to translate. Hindi is not added yet.
+- Do not hardcode institute names or other institute-specific text in components. Phase 04 supplies it.
+- Keep keyboard focus visible. Do not remove the `:focus-visible` style in `globals.css`.
+- Do not fetch private data inside a shell or layout.
+
+## Decisions made in this phase
+
+- Light theme only (`color-scheme: light`). Dark mode is not supported yet, so colours stay predictable.
+- System font stack. No web fonts, to keep pages light on low-bandwidth connections.
+- Native `<dialog>` for the Dialog component (built-in focus handling and Escape key).
+- Navigation is a horizontally scrollable top bar on all screen sizes. A sidebar can be added later if needed.
+
+## How to check by hand
+
+1. `npm run dev`, then open http://localhost:3000.
+2. Use the amber bar to visit all four experiences. Check the navigation items differ.
+3. Open `/dev/components` to see every component.
+4. Mobile: open browser developer tools, switch on the device toolbar, and test a 360px wide phone. Nothing should scroll sideways except the navigation bar and tables.
+5. Keyboard: press Tab from the top of each page. A focus outline must always be visible, the "Skip to main content" link must appear first, and the Dialog must close with Escape.

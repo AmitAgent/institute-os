@@ -1,0 +1,40 @@
+// All user-facing shell text lives here so it is easy to translate later.
+export const messages = {
+  appName: "Institute OS",
+  skipToContent: "Skip to main content",
+  menuLabel: "Main navigation",
+  experiences: {
+    public: "Public website",
+    admin: "Admin",
+    parent: "Parent portal",
+    student: "Student portal",
+  },
+  nav: {
+    home: "Home",
+    dashboard: "Dashboard",
+    admissions: "Admissions",
+    students: "Students",
+    attendance: "Attendance",
+    fees: "Fees",
+    homework: "Homework",
+    results: "Results",
+    timetable: "Timetable",
+  },
+  states: {
+    loading: "Loading…",
+    emptyTitle: "Nothing here yet",
+    emptyBody: "This section will be available in a later phase.",
+    errorTitle: "Something went wrong",
+    errorBody: "Please try again.",
+    retry: "Try again",
+    notFoundTitle: "Page not found",
+    notFoundBody: "The page you are looking for does not exist.",
+    backHome: "Back to home",
+  },
+  dev: {
+    label: "Development only",
+    note: "Temporary role switch. It is replaced by real permissions in Phase 06.",
+    switchLabel: "Switch experience",
+  },
+  dialog: { close: "Close" },
+} as const;

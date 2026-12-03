@@ -1,7 +1,7 @@
 # Phase 02: Design system and application shell
 
 **Branch:** `phase/02-public-shell`  
-**Status:** [ ] Not started  [ ] In progress  [ ] Complete  
+**Status:** [ ] Not started  [x] In progress  [ ] Complete (pending manual checks, push and CI)  
 **Depends on:** Phase 01.
 
 ## Resume here
@@ -40,7 +40,7 @@ README §14, §30, §32.2, §48 rule 15-16
 - Render tests for components; keyboard navigation check; manual check at phone width.
 
 ## Acceptance criteria
-- [ ] All four shells render and navigation is role-appropriate (via the dev stub).
+- [x] All four shells render and navigation is role-appropriate (via the dev stub).
 - [ ] UI checked on mobile and desktop.
 - [ ] Accessibility basics pass (labels, contrast, focus).
 - [ ] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, mobile and desktop check, no secrets or real data, docs and STATUS updated, diff reviewed, pushed.
