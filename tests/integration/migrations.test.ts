@@ -73,18 +73,24 @@ describe("clean database rebuild", () => {
       expect(tables.rows.map((r) => r.table_name)).toEqual([
         "accounts",
         "app_meta",
+        "audit_logs",
+        "permissions",
         "rate_limits",
+        "role_permissions",
+        "roles",
         "sessions",
         "tenant_branding",
+        "tenant_memberships",
         "tenant_settings",
         "tenants",
+        "user_role_assignments",
         "users",
         "verifications",
       ]);
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(3);
+      expect(applied.rows[0].n).toBe(4);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );
@@ -112,7 +118,14 @@ describe("clean database rebuild", () => {
         ).rows,
     );
     expect(second).toEqual(first);
+    // Seeding also gives the pilot institute its role templates, once (Phase 06).
+    const roles = await withTestDb(
+      async (c) =>
+        (await c.query("select count(*)::int as n from roles")).rows[0].n,
+    );
+    expect(roles).toBe(8);
     expect(first.map((r) => r.key)).toEqual([
+      "schema.access_version",
       "schema.conventions_version",
       "schema.identity_version",
       "schema.tenancy_version",
@@ -442,6 +455,10 @@ describe("conventions", () => {
   });
 
   it("the documented down paths remove everything, newest migration first", async () => {
+    const down3 = readFileSync(
+      "drizzle/down/0003_memberships_permissions.down.sql",
+      "utf8",
+    );
     const down2 = readFileSync(
       "drizzle/down/0002_authentication.down.sql",
       "utf8",
@@ -455,6 +472,26 @@ describe("conventions", () => {
       "utf8",
     );
     await withTestDb(async (c) => {
+      await c.query(down3);
+      const afterAccess = await c.query(
+        "select table_name from information_schema.tables where table_schema = 'public' order by 1",
+      );
+      expect(afterAccess.rows.map((r) => r.table_name)).toEqual([
+        "accounts",
+        "app_meta",
+        "rate_limits",
+        "sessions",
+        "tenant_branding",
+        "tenant_settings",
+        "tenants",
+        "users",
+        "verifications",
+      ]);
+      const accessMarker = await c.query(
+        "select count(*)::int as n from app_meta where key = 'schema.access_version'",
+      );
+      expect(accessMarker.rows[0].n).toBe(0);
+
       await c.query(down2);
       const afterIdentity = await c.query(
         "select table_name from information_schema.tables where table_schema = 'public' order by 1",

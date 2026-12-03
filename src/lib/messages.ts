@@ -31,10 +31,11 @@ export const messages = {
     notFoundBody: "The page you are looking for does not exist.",
     backHome: "Back to home",
   },
-  dev: {
-    label: "Development only",
-    note: "Temporary role switch. It is replaced by real permissions in Phase 06.",
-    switchLabel: "Switch experience",
+  portalSwitcher: { label: "Switch to" },
+  noAccess: {
+    title: "No access",
+    body: "You are signed in, but you do not have access to this part of this institute. Ask the institute owner to give you access.",
+    signedInAs: "Signed in as",
   },
   dialog: { close: "Close" },
   public: {

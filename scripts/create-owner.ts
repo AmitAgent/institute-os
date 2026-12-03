@@ -1,87 +1,69 @@
-import { createInterface } from "node:readline";
 import { parseArgs } from "node:util";
+import { eq } from "drizzle-orm";
 import { createDb } from "../src/lib/db";
+import { schema } from "../src/lib/db";
 import { parseEnv } from "../src/lib/env";
 import { createAuth } from "../src/modules/identity-access/auth";
 import { createUnconfiguredMailer } from "../src/modules/identity-access/mailer";
+import { bootstrapOwnerUnchecked } from "../src/modules/identity-access/membership-store";
+import { ensureRoleTemplates } from "../src/modules/identity-access/role-sync";
 import {
   UserAlreadyExistsError,
   createUserWithPassword,
+  findUserByEmail,
 } from "../src/modules/identity-access/users";
 import { loadLocalEnv } from "./lib/load-env";
+import { readNewPassword } from "./lib/password-prompt";
 
 /**
- * Secure setup script for the first owner account (Phase 05).
+ * Secure setup script for the first owner of an institute (Phase 05 + 06).
  *
- *   npm run create-owner -- --email owner@example.in --name "Owner Name"
+ *   npm run create-owner -- --email owner@example.in --name "Owner Name" --tenant amit-coaching-hansi
  *
- * The password is NEVER a command-line argument and is never stored in code or files:
- *   - set OWNER_PASSWORD in the environment for this one run, or
- *   - leave it unset and type it at the hidden prompt (asked twice).
- * Safe to run in production (that is its purpose). It only creates a user that does not exist yet and
- * never changes an existing account. Tenant membership and the owner role are attached in Phase 06.
+ * What it does, in order:
+ *   1. Creates the login (only if the email has no account yet). The password is NEVER a command-line argument
+ *      and never stored in code or files: set OWNER_PASSWORD for this one run, or type it at the hidden prompt
+ *      (asked twice). An existing account is left exactly as it is: no password prompt, no change.
+ *   2. Makes sure the institute has its role templates.
+ *   3. Gives the user an active membership of that institute with the owner role. Safe to repeat.
+ *
+ * `--tenant` may be left out in local/test when DEFAULT_TENANT_SLUG is set. In staging/production it is required.
+ * Safe to run in production (that is its purpose).
  */
-
-function promptHidden(question: string): Promise<string> {
-  return new Promise((resolve, reject) => {
-    if (!process.stdin.isTTY) {
-      reject(
-        new Error(
-          "No terminal available for the password prompt. Set OWNER_PASSWORD for this run instead.",
-        ),
-      );
-      return;
-    }
-    const rl = createInterface({
-      input: process.stdin,
-      output: process.stdout,
-    });
-    const write = (rl as unknown as { _writeToOutput: (s: string) => void })
-      ._writeToOutput;
-    process.stdout.write(question);
-    (rl as unknown as { _writeToOutput: (s: string) => void })._writeToOutput =
-      () => undefined; // do not echo the typed characters
-    rl.question("", (answer) => {
-      (
-        rl as unknown as { _writeToOutput: (s: string) => void }
-      )._writeToOutput = write;
-      process.stdout.write("\n");
-      rl.close();
-      resolve(answer);
-    });
-  });
-}
-
-async function readPassword(): Promise<string> {
-  const fromEnv = process.env.OWNER_PASSWORD;
-  if (fromEnv) return fromEnv;
-  const first = await promptHidden("Password (min 10 characters): ");
-  const second = await promptHidden("Repeat password: ");
-  if (first !== second) throw new Error("The two passwords do not match.");
-  return first;
-}
-
 async function main() {
   loadLocalEnv();
   const { values } = parseArgs({
     options: {
       email: { type: "string" },
       name: { type: "string" },
+      tenant: { type: "string" },
     },
   });
-  if (!values.email || !values.name) {
+  const env = parseEnv();
+  const isLocal = env.APP_ENV === "local" || env.APP_ENV === "test";
+  const tenantSlug =
+    values.tenant ?? (isLocal ? env.DEFAULT_TENANT_SLUG : undefined);
+  if (!values.email || !values.name || !tenantSlug) {
     throw new Error(
-      'Usage: npm run create-owner -- --email <email> --name "<full name>"',
+      'Usage: npm run create-owner -- --email <email> --name "<full name>" --tenant <institute-slug>',
     );
   }
-  const env = parseEnv();
   if (!env.AUTH_SECRET) {
     throw new Error("AUTH_SECRET is not set (see .env.example).");
   }
-  const password = await readPassword();
 
   const { db, pool } = createDb(env.DATABASE_URL, { max: 1 });
   try {
+    const [tenant] = await db
+      .select({ id: schema.tenants.id, name: schema.tenants.name })
+      .from(schema.tenants)
+      .where(eq(schema.tenants.slug, tenantSlug));
+    if (!tenant) {
+      throw new Error(
+        `No institute with slug "${tenantSlug}". Locally, run npm run db:seed first.`,
+      );
+    }
+
     const auth = createAuth({
       db,
       secret: env.AUTH_SECRET,
@@ -90,12 +72,37 @@ async function main() {
       mailer: createUnconfiguredMailer(),
       loadTenantOrigins: async () => [],
     });
-    const user = await createUserWithPassword(auth, {
-      name: values.name,
-      email: values.email,
-      password,
-    });
-    console.log(`Created owner account ${user.email}. You can sign in now.`);
+
+    let user = await findUserByEmail(auth, values.email);
+    let createdAccount = false;
+    if (!user) {
+      const password = await readNewPassword();
+      const created = await createUserWithPassword(auth, {
+        name: values.name,
+        email: values.email,
+        password,
+      });
+      user = { ...created, name: values.name };
+      createdAccount = true;
+    }
+
+    await ensureRoleTemplates(db, tenant.id);
+    const result = await bootstrapOwnerUnchecked(
+      db,
+      { tenantId: tenant.id, userId: user.id },
+      { userId: null, source: "script" },
+    );
+
+    console.log(
+      createdAccount
+        ? `Created the account for ${user.email}.`
+        : `The account for ${user.email} already existed and was not changed.`,
+    );
+    console.log(
+      result.membership === "none" && result.role === "none"
+        ? `${user.email} was already an owner of ${tenant.name}. Nothing to do.`
+        : `${user.email} is now an owner of ${tenant.name}. You can sign in.`,
+    );
   } finally {
     await pool.end();
   }

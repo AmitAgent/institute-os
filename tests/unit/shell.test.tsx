@@ -36,28 +36,50 @@ test("parent shell shows parent navigation and marks the current page", () => {
   ).toBeTruthy();
 });
 
-test("dev role switch shows in development", () => {
+test("there is no development role switch any more", () => {
   render(
     <AppShell role="admin" tenant={tenant}>
       x
     </AppShell>,
   );
-  expect(
-    screen.getByRole("region", { name: "Switch experience" }),
-  ).toBeTruthy();
+  expect(screen.queryByText("Development only")).toBeNull();
+  expect(screen.queryByRole("navigation", { name: "Switch to" })).toBeNull();
 });
 
-test("dev role switch is hidden in production", () => {
-  vi.stubEnv("NODE_ENV", "production");
+test("the portal switcher lists only the portals it is given", () => {
   render(
-    <AppShell role="admin" tenant={tenant}>
+    <AppShell
+      role="admin"
+      tenant={tenant}
+      portals={[{ role: "parent", href: "/parent" }]}
+    >
       x
     </AppShell>,
   );
+  const switcher = screen.getByRole("navigation", { name: "Switch to" });
   expect(
-    screen.queryByRole("region", { name: "Switch experience" }),
-  ).toBeNull();
-  expect(screen.queryByText("Development only")).toBeNull();
+    within(switcher)
+      .getAllByRole("link")
+      .map((a) => a.textContent),
+  ).toEqual(["Parent portal"]);
+});
+
+test("the shell shows exactly the navigation it is given", () => {
+  render(
+    <AppShell
+      role="admin"
+      tenant={tenant}
+      nav={[{ slug: "", label: "Dashboard", href: "/admin" }]}
+    >
+      x
+    </AppShell>,
+  );
+  const nav = screen.getByRole("navigation", { name: "Main navigation" });
+  expect(
+    within(nav)
+      .getAllByRole("link")
+      .map((a) => a.textContent),
+  ).toEqual(["Dashboard"]);
 });
 
 test("header shows the tenant's name and the footer is tenant-driven", () => {

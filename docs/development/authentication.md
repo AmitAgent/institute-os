@@ -8,7 +8,7 @@ Decisions and limits: `docs/decisions/0004-authentication.md`.
 # .env.local needs a throwaway secret of 32+ characters:
 #   AUTH_SECRET="$(openssl rand -base64 32)"
 npm run db:migrate
-npm run create-owner -- --email owner@example.test --name "Test Owner"   # asks for the password (hidden)
+npm run create-owner -- --email owner@example.test --name "Test Owner" --tenant amit-coaching-hansi   # asks for the password (hidden)
 npm run dev                                                              # open http://localhost:3000/sign-in
 ```
 
@@ -27,8 +27,9 @@ script or a command-line argument. Use synthetic addresses in development.
 
 ## Adding a protected page or endpoint
 
-- Page or layout under `(admin)`, `(parent)`, `(student)`: `await requireSession()` first (a test enforces this).
-- Route handler: `const s = await requireApiSession(request); if (s instanceof Response) return s;`.
+Since Phase 06 a session is **not** enough. Use `requirePermission()` and friends from
+`src/modules/identity-access/context.ts`. See `docs/development/access-control.md`.
+
 - A deliberately public endpoint must be added to `PUBLIC_API_PREFIXES` in
   `src/modules/identity-access/routes.ts` and needs its own rate limit.
-- A session is **not** permission to see tenant data. Phase 06 adds memberships and permissions.
+- `requireSession()` / `requireApiSession()` remain for session-only needs (for example the `/no-access` page).

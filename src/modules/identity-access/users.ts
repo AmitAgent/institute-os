@@ -9,6 +9,23 @@ export class UserAlreadyExistsError extends Error {
   }
 }
 
+/** Looks a user up by email (any letter case). Returns null when there is none. */
+export async function findUserByEmail(
+  auth: Auth,
+  email: string,
+): Promise<{ id: string; email: string; name: string } | null> {
+  const normalised = emailSchema.parse(email);
+  const ctx = await auth.$context;
+  const found = await ctx.internalAdapter.findUserByEmail(normalised);
+  return found
+    ? {
+        id: found.user.id,
+        email: found.user.email,
+        name: found.user.name,
+      }
+    : null;
+}
+
 const createUserSchema = z.object({
   name: nameSchema,
   email: emailSchema,
@@ -20,7 +37,7 @@ export type CreateUserInput = z.input<typeof createUserSchema>;
 /**
  * Creates a global user with a password login. This is the ONLY way an account is created in Phase 05
  * (the public sign-up endpoint is disabled). It is used by `scripts/create-owner.ts`. It never overwrites
- * an existing user. Tenant membership and the owner role are attached in Phase 06.
+ * an existing user. Tenant membership and the owner role are attached by `bootstrapOwnerUnchecked` (Phase 06).
  */
 export async function createUserWithPassword(
   auth: Auth,

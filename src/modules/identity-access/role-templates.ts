@@ -1,0 +1,105 @@
+import { PERMISSION_KEYS, type PermissionKey } from "./permissions";
+
+/**
+ * Role TEMPLATES (README §5.2). They are starting points copied into every tenant as ordinary `roles`
+ * rows, so each institute can change them. Nothing in the code treats a role name as special except
+ * the owner safeguards (`OWNER_ROLE_KEY`). The platform administrator is a platform-level actor, not a
+ * tenant role, and is not part of this list.
+ *
+ * The owner's permissions are listed explicitly (every key), never a wildcard (README §5.1 / Phase 06 brief).
+ *
+ * Branch and program scope arrives in Phase 07. Until then branch coordinator and teacher roles are
+ * limited by WHICH permissions they hold, not by branch or class.
+ */
+export const OWNER_ROLE_KEY = "owner";
+
+export type RoleTemplate = {
+  key: string;
+  name: string;
+  description: string;
+  permissions: readonly PermissionKey[];
+};
+
+export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
+  {
+    key: OWNER_ROLE_KEY,
+    name: "Institute owner",
+    description: "Full control of the institute, including who has access.",
+    permissions: PERMISSION_KEYS,
+  },
+  {
+    key: "principal",
+    name: "Principal / academic head",
+    description: "Academic and operational oversight. Cannot change access.",
+    permissions: [
+      "portal.admin.access",
+      "admissions.read",
+      "students.read",
+      "attendance.read",
+      "fees.read",
+      "staff.read",
+      "roles.read",
+      "audit.read",
+    ],
+  },
+  {
+    key: "accountant",
+    name: "Central accountant",
+    description: "Financial operations.",
+    permissions: [
+      "portal.admin.access",
+      "students.read",
+      "fees.read",
+      "fees.manage",
+    ],
+  },
+  {
+    key: "admission_assistant",
+    name: "Admission assistant",
+    description: "Enquiries and application processing.",
+    permissions: [
+      "portal.admin.access",
+      "admissions.read",
+      "admissions.manage",
+      "students.read",
+    ],
+  },
+  {
+    key: "branch_coordinator",
+    name: "Branch coordinator",
+    description:
+      "Branch operations. Limited to a branch once branches exist (Phase 07).",
+    permissions: [
+      "portal.admin.access",
+      "admissions.read",
+      "students.read",
+      "students.manage",
+      "attendance.read",
+      "attendance.manage",
+    ],
+  },
+  {
+    key: "teacher",
+    name: "Teacher",
+    description:
+      "Classes and attendance. Limited to assigned classes once they exist (Phase 12-13).",
+    permissions: [
+      "portal.admin.access",
+      "students.read",
+      "attendance.read",
+      "attendance.manage",
+    ],
+  },
+  {
+    key: "parent",
+    name: "Parent / guardian",
+    description: "Parent portal. Linked children are added in Phase 10.",
+    permissions: ["portal.parent.access"],
+  },
+  {
+    key: "student",
+    name: "Student",
+    description: "Student portal.",
+    permissions: ["portal.student.access"],
+  },
+];
