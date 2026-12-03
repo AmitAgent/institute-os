@@ -18,7 +18,7 @@ message. Never claim tests passed unless you ran them.
 
 ## Rules
 - The phase order and scope come from README §38.3 and are not changed here.
-- Briefs are written in batches. A brief marked Pending has no file yet.
+- All 39 briefs exist (Phase 00 to 38).
 - If a brief and the README disagree, the README wins. Record the conflict in `docs/architecture/` and fix the brief.
 - Note: README §47.2 names `docs/implementation/phase-XX.md`. This repository keeps briefs in `docs/phases/`, and keeps `STATUS.md` in `docs/implementation/`.
 
@@ -77,16 +77,16 @@ message. Never claim tests passed unless you ran them.
 
 | Phase | Name | Brief |
 |---|---|---|
-| 29 | AI CarryON settings and provider adapters | Pending |
-| 30 | YouTube OAuth and channel connection | Pending |
-| 31 | Video metadata assistant | Pending |
-| 32 | Manual media upload and publishing status | Pending |
-| 33 | Thumbnail workflow | Pending |
-| 34 | Live broadcast scheduling support | Pending |
-| 35 | Live chat draft assistant | Pending |
-| 36 | Transcripts, notes and quiz generation | Pending |
-| 37 | Shorts candidate workflow | Pending |
-| 38 | Weekly AutoPilot (opt-in, approval-first) | Pending |
+| 29 | AI CarryON settings and provider adapters | [phase-29-carryon-settings-providers.md](phase-29-carryon-settings-providers.md) |
+| 30 | YouTube OAuth and channel connection | [phase-30-youtube-oauth.md](phase-30-youtube-oauth.md) |
+| 31 | Video metadata assistant | [phase-31-video-metadata-assistant.md](phase-31-video-metadata-assistant.md) |
+| 32 | Manual media upload and publishing status | [phase-32-media-upload-status.md](phase-32-media-upload-status.md) |
+| 33 | Thumbnail workflow | [phase-33-thumbnail-workflow.md](phase-33-thumbnail-workflow.md) |
+| 34 | Live broadcast scheduling support | [phase-34-live-broadcast-scheduling.md](phase-34-live-broadcast-scheduling.md) |
+| 35 | Live chat draft assistant | [phase-35-live-chat-draft-assistant.md](phase-35-live-chat-draft-assistant.md) |
+| 36 | Transcripts, notes and quiz generation | [phase-36-transcripts-notes-quizzes.md](phase-36-transcripts-notes-quizzes.md) |
+| 37 | Shorts candidate workflow | [phase-37-shorts-candidate-workflow.md](phase-37-shorts-candidate-workflow.md) |
+| 38 | Weekly AutoPilot (opt-in, approval-first) | [phase-38-weekly-autopilot.md](phase-38-weekly-autopilot.md) |
 
 ## Features in the README with no phase yet
 These are required by the specification but not placed in Phases 00-38. Decide where they go before the phase that needs them. They are not added to the roadmap here.
