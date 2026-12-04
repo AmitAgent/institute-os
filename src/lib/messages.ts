@@ -113,6 +113,7 @@ export const messages = {
     contactEmail: "Email",
     addBranch: "Add a branch",
     createBranch: "Create branch",
+    details: "Details",
     saveBranch: "Save changes",
     addProgram: "Add a program",
     createProgram: "Create program",

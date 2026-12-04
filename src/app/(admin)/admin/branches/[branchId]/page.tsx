@@ -58,7 +58,7 @@ export default async function BranchPage({
       {canManage && !archived ? (
         <section aria-labelledby="details" className="flex flex-col gap-3">
           <h2 id="details" className="text-lg font-semibold">
-            {m.saveBranch}
+            {m.details}
           </h2>
           <BranchForm action={updateBranchAction} branch={{ ...branch }} />
         </section>
