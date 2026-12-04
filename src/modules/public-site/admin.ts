@@ -11,6 +11,8 @@ import {
 } from "@/modules/identity-access/policy";
 import {
   branchPublicSchema,
+  instituteContactSchema,
+  type InstituteContactInput,
   programPublicSchema,
   updatePublicSiteSchema,
   type BranchPublicInput,
@@ -100,6 +102,89 @@ export async function updatePublicSite(
       resourceId: before.id,
       previousValues: previous,
       newValues: next,
+    });
+    return { changed: true };
+  });
+}
+
+// ---------------------------------------------------------------- institute contact
+
+export type InstituteContact = {
+  contactPhone: string | null;
+  contactEmail: string | null;
+  addressLine: string | null;
+  city: string | null;
+  state: string | null;
+  postalCode: string | null;
+};
+
+const CONTACT_FIELDS = [
+  "contactPhone",
+  "contactEmail",
+  "addressLine",
+  "city",
+  "state",
+  "postalCode",
+] as const;
+
+export async function getInstituteContact(
+  db: Database,
+  context: AccessContext,
+): Promise<InstituteContact> {
+  assertCanAcrossAllBranches(context, PERMISSION);
+  const [row] = await db
+    .select({
+      contactPhone: schema.tenantSettings.contactPhone,
+      contactEmail: schema.tenantSettings.contactEmail,
+      addressLine: schema.tenantSettings.addressLine,
+      city: schema.tenantSettings.city,
+      state: schema.tenantSettings.state,
+      postalCode: schema.tenantSettings.postalCode,
+    })
+    .from(schema.tenantSettings)
+    .where(eq(schema.tenantSettings.tenantId, context.tenantId));
+  return (
+    row ?? {
+      contactPhone: null,
+      contactEmail: null,
+      addressLine: null,
+      city: null,
+      state: null,
+      postalCode: null,
+    }
+  );
+}
+
+/**
+ * Saves the institute's contact details. They are shown on the public website only while the contact approval
+ * is on. The audit row names the fields that changed but never their values (phone numbers and addresses).
+ */
+export async function updateInstituteContact(
+  db: Database,
+  context: AccessContext,
+  input: InstituteContactInput,
+): Promise<{ changed: boolean }> {
+  assertCanAcrossAllBranches(context, PERMISSION);
+  const data = instituteContactSchema.parse(input);
+  return db.transaction(async (tx) => {
+    const [before] = await tx
+      .select()
+      .from(schema.tenantSettings)
+      .where(eq(schema.tenantSettings.tenantId, context.tenantId))
+      .for("update");
+    if (!before) throw new Error("Institute settings are missing.");
+    const changed = CONTACT_FIELDS.filter((key) => before[key] !== data[key]);
+    if (changed.length === 0) return { changed: false };
+    await tx
+      .update(schema.tenantSettings)
+      .set(data)
+      .where(eq(schema.tenantSettings.id, before.id));
+    await writeAuditLog(tx, {
+      ...auditBase(context),
+      action: "institute.contact_updated",
+      resourceType: "tenant_settings",
+      resourceId: before.id,
+      newValues: { changedFields: changed },
     });
     return { changed: true };
   });

@@ -1,5 +1,8 @@
 import Link from "next/link";
-import { PublicSiteForm } from "@/components/public/admin-forms";
+import {
+  InstituteContactForm,
+  PublicSiteForm,
+} from "@/components/public/admin-forms";
 import { Alert } from "@/components/ui/alert";
 import { Table } from "@/components/ui/table";
 import { getDb } from "@/lib/db";
@@ -9,10 +12,14 @@ import { hasAllBranches } from "@/modules/identity-access/policy";
 import {
   MAX_ABOUT,
   MAX_INTRO,
+  getInstituteContact,
   getPublicOverview,
   getPublicSiteSettings,
 } from "@/modules/public-site";
-import { updatePublicSiteAction } from "./actions";
+import {
+  updateInstituteContactAction,
+  updatePublicSiteAction,
+} from "./actions";
 
 const m = messages.publicSite;
 
@@ -23,8 +30,9 @@ export default async function PublicSitePage() {
     return <Alert variant="info">{m.needsPermission}</Alert>;
   }
   const db = getDb();
-  const [settings, overview] = await Promise.all([
+  const [settings, contact, overview] = await Promise.all([
     getPublicSiteSettings(db, access),
+    getInstituteContact(db, access),
     getPublicOverview(db, access),
   ]);
 
@@ -57,6 +65,20 @@ export default async function PublicSitePage() {
       </section>
 
       <section
+        aria-labelledby="contact-heading"
+        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+      >
+        <h2 id="contact-heading" className="text-lg font-semibold">
+          {m.instituteContactHeading}
+        </h2>
+        <p className="text-sm text-slate-700">{m.instituteContactIntro}</p>
+        <InstituteContactForm
+          action={updateInstituteContactAction}
+          contact={contact}
+        />
+      </section>
+
+      <section
         aria-labelledby="listing-heading"
         className="flex flex-col gap-3 border-t border-slate-300 pt-4"
       >
@@ -64,6 +86,7 @@ export default async function PublicSitePage() {
           {m.listingHeading}
         </h2>
         <p className="text-sm text-slate-700">{m.listingIntro}</p>
+        <h3 className="text-base font-semibold">{m.programsHeading}</h3>
         <Table
           caption={m.programsHeading}
           headers={[m.colName, m.colPublic, ""]}
@@ -82,6 +105,7 @@ export default async function PublicSitePage() {
             </Link>,
           ])}
         />
+        <h3 className="mt-2 text-base font-semibold">{m.branchesHeading}</h3>
         <Table
           caption={m.branchesHeading}
           headers={[m.colName, m.colPublic, m.colContact, ""]}

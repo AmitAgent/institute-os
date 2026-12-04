@@ -29,6 +29,7 @@ import {
   getPublicSite,
   setBranchPublic,
   setProgramPublic,
+  updateInstituteContact,
   updatePublicSite,
 } from "@/modules/public-site";
 
@@ -397,6 +398,87 @@ describe("institute text and contact", () => {
     await expect(
       sql("update tenant_settings set public_about = repeat('x', 4001)"),
     ).rejects.toThrow(/tenant_settings_public_text_length/);
+  });
+});
+
+describe("institute contact details", () => {
+  it("are saved, shown only while approved, and never put in the audit log", async () => {
+    await updateInstituteContact(handle.db, owner, {
+      contactPhone: "+91 77777 12345",
+      contactEmail: "info@example.in",
+      addressLine: "9 New Road",
+      city: "Hansi",
+      state: "Haryana",
+      postalCode: "125033",
+    });
+    // Approval is still on from the previous test, so the new details are public now.
+    let site = await getPublicSite(handle.db, ids.alpha);
+    expect(site.contact).toMatchObject({
+      phone: "+91 77777 12345",
+      email: "info@example.in",
+      address: { line: "9 New Road", city: "Hansi", postalCode: "125033" },
+    });
+    await updatePublicSite(handle.db, owner, {
+      publicIntro: "Welcome.",
+      publicAbout: "First.\n\nSecond.",
+      contactApproved: false,
+    });
+    site = await getPublicSite(handle.db, ids.alpha);
+    expect(site.contact).toBeNull();
+    expect(JSON.stringify(site)).not.toMatch(/77777|info@example|New Road/);
+
+    const rows = await auditRows("institute.contact_updated", ids.alpha);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.new_values).toEqual({
+      changedFields: [
+        "contactPhone",
+        "contactEmail",
+        "addressLine",
+        "city",
+        "state",
+        "postalCode",
+      ],
+    });
+    expect(JSON.stringify(rows[0])).not.toMatch(/77777|info@example|New Road/);
+    // restore approval for the later tests
+    await updatePublicSite(handle.db, owner, {
+      publicIntro: "Welcome.",
+      publicAbout: "First.\n\nSecond.",
+      contactApproved: true,
+    });
+  });
+
+  it("refuse a bad phone or email, and a person who may not publish", async () => {
+    await expect(
+      updateInstituteContact(handle.db, owner, {
+        contactPhone: "call me",
+        contactEmail: "not-an-email",
+      }),
+    ).rejects.toBeInstanceOf(ZodError);
+    for (const person of [principal, teacher, limited]) {
+      await expect(
+        updateInstituteContact(handle.db, person, {
+          contactPhone: "+91 1 2 3 4 5 6",
+        }),
+      ).rejects.toBeInstanceOf(AccessDeniedError);
+    }
+  });
+
+  it("saving the same details again writes no audit row", async () => {
+    const before = (await auditRows("institute.contact_updated", ids.alpha))
+      .length;
+    const result = await updateInstituteContact(handle.db, owner, {
+      contactPhone: "+91 77777 12345",
+      contactEmail: "info@example.in",
+      addressLine: "9 New Road",
+      city: "Hansi",
+      state: "Haryana",
+      postalCode: "125033",
+    });
+    expect(result.changed).toBe(false);
+    expect(
+      (await auditRows("institute.contact_updated", ids.alpha)).length,
+    ).toBe(before);
   });
 });
 

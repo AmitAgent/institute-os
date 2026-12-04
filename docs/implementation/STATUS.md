@@ -11,11 +11,11 @@ Completed in this session: migration 0005 (public intro/about and contact approv
   listing, down path); permission public_site.manage (owner only); module src/modules/public-site (public-queries: tenant id only,
   named public columns, listed and active rows, no ids; admin: audited, permission plus all-branches checks); public pages /, /about,
   /programs, /programs/<code>, /branches, /branches/<code>, /contact, robots.txt, per-page titles and descriptions; admin screen
-  /admin/public-site and a "Public website" section on each branch and program page; tenant footer place name and home contact card now
+  /admin/public-site (text, institute contact form, listing overview) and a "Public website" section on each branch and program page; tenant footer place name and home contact card now
   need approval; ADR-0007 and docs/development/public-site.md.
 Files changed: see the phase/08-public-website diff.
-Commands/tests run and results: format, lint, typecheck, build pass; npm test 229 unit tests pass; npm run test:db 107 passed on PostgreSQL 16
-  (15 new public-site tests; migration test updated for 6 migrations and the 0005 down path). Mutation checks (change broken on purpose, tests
+Commands/tests run and results: format, lint, typecheck, build pass; npm test 229 unit tests pass; npm run test:db 110 passed on PostgreSQL 16
+  (18 new public-site tests, including the institute contact form; migration test updated for 6 migrations and the 0005 down path). Mutation checks (change broken on purpose, tests
   must fail, then restored): ignoring branch contact approval and dropping the tenant filter on programs each made tests fail. Manual, production
   server on a seeded database: nothing public by default; with content published and contact unapproved, no phone number appeared anywhere;
   approval showed only the approved branch's phone; unlisting gave 404; about text with HTML was escaped; signed in as owner, the three admin

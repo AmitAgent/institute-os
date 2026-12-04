@@ -16,7 +16,7 @@ Every page shows a friendly "coming soon" message when its content is empty. Not
 
 ## Publishing (owner)
 
-1. Sign in and open **Public site**. Write the intro and about text. Leave "Show the institute's phone, email and address" off until approved.
+1. Sign in and open **Public site**. Write the intro and about text, and fill in **Institute contact**. Leave "Show the institute's phone, email and address" off until the details are approved. Never type phone numbers or emails into the About text: that text is always public, and only the contact fields are controlled by the approval box.
 2. Open each program, tick **List this on the public website**, write the public summary, save.
 3. Open each branch, tick **List this**, and tick the phone and email approval only if they are approved.
 4. Open `/` in a private window to see what visitors see.

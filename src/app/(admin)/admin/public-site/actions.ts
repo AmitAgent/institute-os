@@ -8,6 +8,7 @@ import { successState, type FormState } from "@/modules/organisation";
 import {
   setBranchPublic,
   setProgramPublic,
+  updateInstituteContact,
   updatePublicSite,
 } from "@/modules/public-site";
 
@@ -37,6 +38,27 @@ export async function updatePublicSiteAction(
       publicIntro: text(form, "publicIntro"),
       publicAbout: text(form, "publicAbout"),
       contactApproved: ticked(form, "contactApproved"),
+    });
+  } catch (error) {
+    return failureState(error, form);
+  }
+  refresh();
+  return successState(messages.publicSite.saved);
+}
+
+export async function updateInstituteContactAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("public_site.manage");
+  try {
+    await updateInstituteContact(getDb(), access, {
+      contactPhone: text(form, "contactPhone"),
+      contactEmail: text(form, "contactEmail"),
+      addressLine: text(form, "addressLine"),
+      city: text(form, "city"),
+      state: text(form, "state"),
+      postalCode: text(form, "postalCode"),
     });
   } catch (error) {
     return failureState(error, form);

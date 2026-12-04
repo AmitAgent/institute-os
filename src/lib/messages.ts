@@ -90,6 +90,15 @@ export const messages = {
     aboutHint:
       "Shown on the About page. Plain text; blank lines start a new paragraph.",
     contactHeading: "Contact details",
+    instituteContactHeading: "Institute contact",
+    instituteContactIntro:
+      "The institute's own phone, email and address. They appear on the public website only while the box in Website text above is ticked.",
+    phone: "Phone",
+    email: "Email",
+    addressLine: "Address",
+    city: "City",
+    state: "State",
+    postalCode: "Postal code",
     contactApprovedLabel:
       "Show the institute's phone, email and address on the public website",
     contactApprovedHint:

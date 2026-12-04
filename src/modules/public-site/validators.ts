@@ -1,4 +1,10 @@
 import { z } from "zod";
+import {
+  optionalEmail,
+  optionalPhone,
+  optionalPostalCode,
+  optionalText as contactText,
+} from "@/modules/organisation/validators";
 
 /** Input rules for the public website's editable content (ADR-0007). The database has matching limits. */
 const optionalText = (max: number) =>
@@ -31,6 +37,17 @@ export const branchPublicSchema = z
     message: "List the branch before approving its contact details.",
   });
 
+/** The institute's own contact details (stored in tenant_settings, shown publicly only once approved). */
+export const instituteContactSchema = z.object({
+  contactPhone: optionalPhone,
+  contactEmail: optionalEmail,
+  addressLine: contactText(200),
+  city: contactText(80),
+  state: contactText(80),
+  postalCode: optionalPostalCode,
+});
+
+export type InstituteContactInput = z.input<typeof instituteContactSchema>;
 export type UpdatePublicSiteInput = z.input<typeof updatePublicSiteSchema>;
 export type ProgramPublicInput = z.input<typeof programPublicSchema>;
 export type BranchPublicInput = z.input<typeof branchPublicSchema>;

@@ -8,6 +8,7 @@ export {
   MAX_INTRO,
   MAX_PROGRAM_SUMMARY,
   type BranchPublicInput,
+  type InstituteContactInput,
   type ProgramPublicInput,
   type UpdatePublicSiteInput,
 } from "./validators";

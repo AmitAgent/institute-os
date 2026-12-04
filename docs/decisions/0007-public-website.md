@@ -27,7 +27,7 @@ details are not confirmed yet (Phase 08 brief), so nothing may be public by acci
    public query file reads any other table. Integration tests cover defaults, listing, archive, contact approval, a second institute and audit.
 6. **Editing needs `public_site.manage` and an unlimited branch scope** (owner only for now; matrix in ADR-0005). Every change is audited in
    the same transaction. The audit row holds booleans and the _length_ of changed text, not the text.
-7. **Admin screens:** `/admin/public-site` (text, contact approval, overview) and a "Public website" section on each branch and program page.
+7. **Admin screens:** `/admin/public-site` (text, the institute contact form, contact approval, overview) and a "Public website" section on each branch and program page.
 8. **SEO and speed, within limits.** Per-page titles and descriptions, `lang` from the tenant, semantic headings, a skip link, and a
    `robots.txt` that disallows the staff, parent and student areas. Pages are rendered per request because the tenant comes from the Host
    header (ADR-0003); they are small (about 106 kB first load) and need no client JavaScript of their own.
@@ -36,6 +36,7 @@ details are not confirmed yet (Phase 08 brief), so nothing may be public by acci
 
 - Contact details that earlier phases showed on the home page are now hidden until approved. That is the intended behaviour change.
 - No `sitemap.xml` yet: it needs the production domain (ADR-0003 consequences). Add it when the domain is attached.
+- The About and intro text are always public. Staff must not put contact details or private information in them; the screen says so. Contact details belong in the Institute contact fields, which the approval box controls. The audit log names changed contact fields but never their values.
 - No photo or logo upload (Phase 08 scope): the logo stays a site-relative path from branding.
 - Principals cannot edit the public site yet; grant `public_site.manage` to a role when the institute asks (there is no screen to edit roles yet).
 - Public pages are not cached between requests. If traffic grows, cache per tenant with a short lifetime and revalidate after a save.

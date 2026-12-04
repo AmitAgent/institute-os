@@ -1,5 +1,6 @@
 "use client";
 import { useId } from "react";
+import { FormField } from "@/components/ui/form-field";
 import {
   ActionForm,
   fieldError,
@@ -225,6 +226,97 @@ export function BranchPublicForm({
             saved={contactApproved}
             error={fieldError(state, "contactApproved")}
           />
+        </>
+      )}
+    </ActionForm>
+  );
+}
+
+export function InstituteContactForm({
+  action,
+  contact,
+}: {
+  action: FormAction;
+  contact: {
+    contactPhone: string | null;
+    contactEmail: string | null;
+    addressLine: string | null;
+    city: string | null;
+    state: string | null;
+    postalCode: string | null;
+  };
+}) {
+  return (
+    <ActionForm action={action} submitLabel={m.save} pendingLabel={m.saving}>
+      {(state) => (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField
+              label={m.phone}
+              name="contactPhone"
+              type="tel"
+              maxLength={20}
+              autoComplete="off"
+              defaultValue={fieldValue(
+                state,
+                "contactPhone",
+                contact.contactPhone ?? "",
+              )}
+              error={fieldError(state, "contactPhone")}
+            />
+            <FormField
+              label={m.email}
+              name="contactEmail"
+              type="email"
+              maxLength={254}
+              autoComplete="off"
+              defaultValue={fieldValue(
+                state,
+                "contactEmail",
+                contact.contactEmail ?? "",
+              )}
+              error={fieldError(state, "contactEmail")}
+            />
+          </div>
+          <FormField
+            label={m.addressLine}
+            name="addressLine"
+            maxLength={200}
+            autoComplete="off"
+            defaultValue={fieldValue(
+              state,
+              "addressLine",
+              contact.addressLine ?? "",
+            )}
+            error={fieldError(state, "addressLine")}
+          />
+          <div className="grid gap-4 sm:grid-cols-3">
+            <FormField
+              label={m.city}
+              name="city"
+              maxLength={80}
+              defaultValue={fieldValue(state, "city", contact.city ?? "")}
+              error={fieldError(state, "city")}
+            />
+            <FormField
+              label={m.state}
+              name="state"
+              maxLength={80}
+              defaultValue={fieldValue(state, "state", contact.state ?? "")}
+              error={fieldError(state, "state")}
+            />
+            <FormField
+              label={m.postalCode}
+              name="postalCode"
+              maxLength={10}
+              defaultValue={fieldValue(
+                state,
+                "postalCode",
+                contact.postalCode ?? "",
+              )}
+              error={fieldError(state, "postalCode")}
+            />
+          </div>
         </>
       )}
     </ActionForm>
