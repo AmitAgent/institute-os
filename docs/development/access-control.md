@@ -33,11 +33,13 @@ npm run access -- list   --tenant amit-coaching-hansi
 npm run access -- grant  --tenant amit-coaching-hansi --email teacher@example.in --role teacher --name "Teacher Name"
 npm run access -- revoke --tenant amit-coaching-hansi --email teacher@example.in
 npm run access -- remove-role --tenant amit-coaching-hansi --email teacher@example.in --role teacher
+npm run access -- set-branches --tenant amit-coaching-hansi --email teacher@example.in --branches branch-a   # or --all-branches
 ```
 
 - `--tenant` may be left out locally when `DEFAULT_TENANT_SLUG` is set.
 - A new login asks for a password (hidden prompt) or reads `OWNER_PASSWORD` for that one run. Use synthetic emails in development.
 - Revoking applies on the person's next request. The last active owner cannot be removed.
+- `set-branches` limits a person to some branches, or gives them all again (Phase 07, `docs/development/organisation.md`). The owner cannot be limited.
 - Every change is written to `audit_logs`.
 
 ## Trying it locally

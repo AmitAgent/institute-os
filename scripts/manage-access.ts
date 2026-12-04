@@ -1,17 +1,21 @@
 import { parseArgs } from "node:util";
-import { eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { createDb, schema } from "../src/lib/db";
 import { parseEnv } from "../src/lib/env";
 import { createAuth } from "../src/modules/identity-access/auth";
 import { createUnconfiguredMailer } from "../src/modules/identity-access/mailer";
 import {
+  BranchNotFoundError,
+  EmptyBranchScopeError,
   LastOwnerError,
   MembershipNotFoundError,
+  OwnerBranchScopeError,
   RoleNotFoundError,
   assignRoleUnchecked,
   grantMembershipUnchecked,
   listMembers,
   revokeMembershipUnchecked,
+  setBranchScopeUnchecked,
   unassignRoleUnchecked,
 } from "../src/modules/identity-access/membership-store";
 import { ensureRoleTemplates } from "../src/modules/identity-access/role-sync";
@@ -30,6 +34,8 @@ import { readNewPassword } from "./lib/password-prompt";
  *   npm run access -- grant  --tenant <slug> --email <email> --role <role> [--name "<full name>"]
  *   npm run access -- revoke --tenant <slug> --email <email>
  *   npm run access -- remove-role --tenant <slug> --email <email> --role <role>
+ *   npm run access -- set-branches --tenant <slug> --email <email> --branches <code>[,<code>...]
+ *   npm run access -- set-branches --tenant <slug> --email <email> --all-branches
  *
  * `grant` gives an active membership plus the role. If the email has no account yet, add --name and you are
  * asked for a password (hidden prompt, or OWNER_PASSWORD for this run). `revoke` takes effect on the person's
@@ -39,7 +45,9 @@ const USAGE = `Usage:
   npm run access -- list   --tenant <slug>
   npm run access -- grant  --tenant <slug> --email <email> --role <role> [--name "<full name>"]
   npm run access -- revoke --tenant <slug> --email <email>
-  npm run access -- remove-role --tenant <slug> --email <email> --role <role>`;
+  npm run access -- remove-role --tenant <slug> --email <email> --role <role>
+  npm run access -- set-branches --tenant <slug> --email <email> --branches <code>[,<code>...]
+  npm run access -- set-branches --tenant <slug> --email <email> --all-branches`;
 
 async function main() {
   loadLocalEnv();
@@ -50,6 +58,8 @@ async function main() {
       role: { type: "string" },
       name: { type: "string" },
       reason: { type: "string" },
+      branches: { type: "string" },
+      "all-branches": { type: "boolean" },
     },
     allowPositionals: true,
   });
@@ -75,7 +85,7 @@ async function main() {
       if (members.length === 0) console.log("No members yet.");
       for (const m of members) {
         console.log(
-          `${m.email} (${m.name}) ${m.status}  roles: ${m.roles.join(", ") || "none"}`,
+          `${m.email} (${m.name}) ${m.status}  roles: ${m.roles.join(", ") || "none"}  branches: ${m.branchScope === "all" ? "all" : "limited"}`,
         );
       }
       return;
@@ -175,6 +185,57 @@ async function main() {
       return;
     }
 
+    if (command === "set-branches") {
+      const everyBranch = values["all-branches"] === true;
+      if (everyBranch === Boolean(values.branches)) throw new Error(USAGE);
+      let branchIds: string[] | null = null;
+      if (!everyBranch) {
+        const codes = [
+          ...new Set(
+            values
+              .branches!.split(",")
+              .map((c) => c.trim().toLowerCase())
+              .filter(Boolean),
+          ),
+        ];
+        if (codes.length === 0) throw new EmptyBranchScopeError();
+        const found = await db
+          .select({ id: schema.branches.id, code: schema.branches.code })
+          .from(schema.branches)
+          .where(
+            and(
+              eq(schema.branches.tenantId, tenant.id),
+              inArray(schema.branches.code, codes),
+            ),
+          );
+        const missing = codes.filter((c) => !found.some((f) => f.code === c));
+        if (missing.length > 0) {
+          throw new Error(
+            `No branch with code: ${missing.join(", ")}. Nothing was changed.`,
+          );
+        }
+        branchIds = found.map((f) => f.id);
+      }
+      const result = await setBranchScopeUnchecked(
+        db,
+        {
+          tenantId: tenant.id,
+          userId: user.id,
+          branchIds,
+          reason: values.reason,
+        },
+        actor,
+      );
+      console.log(
+        result.change === "none"
+          ? `${user.email} already had that branch access. Nothing changed.`
+          : result.change === "all"
+            ? `${user.email} can now work in every branch of ${tenant.name}.`
+            : `${user.email} is now limited to: ${values.branches}. It applies from their next request.`,
+      );
+      return;
+    }
+
     throw new Error(USAGE);
   } finally {
     await pool.end();
@@ -185,7 +246,10 @@ main().catch((error: unknown) => {
   if (
     error instanceof LastOwnerError ||
     error instanceof MembershipNotFoundError ||
-    error instanceof RoleNotFoundError
+    error instanceof RoleNotFoundError ||
+    error instanceof BranchNotFoundError ||
+    error instanceof EmptyBranchScopeError ||
+    error instanceof OwnerBranchScopeError
   ) {
     console.error(`${error.message} Nothing was changed.`);
   } else if (error instanceof Error && error.name === "ZodError") {

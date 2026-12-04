@@ -1,7 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { schema, type Database } from "@/lib/db";
 import { isPermissionKey, type PermissionKey } from "./permissions";
-import type { AccessContext, AccessFailure } from "./policy";
+import type { AccessContext, AccessFailure, BranchScope } from "./policy";
 
 /**
  * Builds the access context for one request: who (session user), where (the tenant the server resolved
@@ -18,7 +18,10 @@ export async function loadAccessContext(
   input: { userId: string; tenantId: string; requestId?: string },
 ): Promise<AccessContext | null> {
   const [membership] = await db
-    .select({ id: schema.tenantMemberships.id })
+    .select({
+      id: schema.tenantMemberships.id,
+      branchScope: schema.tenantMemberships.branchScope,
+    })
     .from(schema.tenantMemberships)
     .where(
       and(
@@ -59,6 +62,12 @@ export async function loadAccessContext(
       ),
     );
 
+  const branchScope = await loadBranchScope(db, {
+    tenantId: input.tenantId,
+    membershipId: membership.id,
+    scope: membership.branchScope,
+  });
+
   // Keys the code no longer knows are ignored: deny by default.
   const permissions = new Set<PermissionKey>(
     rows.map((r) => r.key).filter(isPermissionKey),
@@ -68,6 +77,7 @@ export async function loadAccessContext(
     tenantId: input.tenantId,
     membershipId: membership.id,
     permissions,
+    branchScope,
     ...(input.requestId ? { requestId: input.requestId } : {}),
   };
 }
@@ -90,4 +100,28 @@ export async function resolveAccess(
   return context
     ? { ok: true, context }
     : { ok: false, reason: "no_membership" };
+}
+
+/**
+ * `all` unless the membership is explicitly `limited`. Anything else in the column is treated as limited
+ * with no branches (fail closed), although a CHECK constraint keeps other values out.
+ */
+async function loadBranchScope(
+  db: Database,
+  input: { tenantId: string; membershipId: string; scope: string },
+): Promise<BranchScope> {
+  if (input.scope === "all") return { kind: "all" };
+  const rows = await db
+    .select({ branchId: schema.branchPermissions.branchId })
+    .from(schema.branchPermissions)
+    .where(
+      and(
+        eq(schema.branchPermissions.tenantId, input.tenantId),
+        eq(schema.branchPermissions.membershipId, input.membershipId),
+      ),
+    );
+  return {
+    kind: "limited",
+    branchIds: new Set(rows.map((r) => r.branchId)),
+  };
 }

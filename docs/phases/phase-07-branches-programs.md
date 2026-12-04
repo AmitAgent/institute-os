@@ -1,7 +1,7 @@
 # Phase 07: Branches and programs configuration
 
 **Branch:** `phase/07-branches-programs`  
-**Status:** [ ] Not started  [ ] In progress  [ ] Complete  
+**Status:** [ ] Not started  [x] In progress  [ ] Complete  
 **Depends on:** Phase 06.
 
 ## Resume here
@@ -41,9 +41,9 @@ README §3.2, §6.1-6.3, §33.1
 - Cannot map a program from another tenant.
 
 ## Acceptance criteria
-- [ ] A second test tenant can have a different branch/program arrangement without code changes.
-- [ ] The pilot arrangement exists only as seed data.
-- [ ] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, mobile and desktop check, no secrets or real data, docs and STATUS updated, diff reviewed, pushed.
+- [x] A second test tenant can have a different branch/program arrangement without code changes. (Integration test builds one through the ordinary service.)
+- [x] The pilot arrangement exists only as seed data. (A unit test fails if `src/` names it; an integration test checks the seed.)
+- [ ] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, mobile and desktop check, no secrets or real data, docs and STATUS updated, diff reviewed, pushed. **Outstanding:** mobile and desktop visual check of the four new screens, and the commit, push and PR (done by the owner).
 
 ## Rollback and recovery
 Revert the phase branch. For a migration, write down the down-path before applying it and state any data-loss risk.

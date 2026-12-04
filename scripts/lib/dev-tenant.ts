@@ -26,3 +26,20 @@ export const DEV_TENANT = {
     accentColor: "#e8a917",
   },
 } as const;
+
+/**
+ * The pilot's branch and program arrangement (README §3.2): one branch offers School, the other Coaching.
+ * This is SEED DATA ONLY. The application never reads this file; at runtime the arrangement is whatever is in
+ * the database, and an owner can change it on the Branches and Programs screens. Names are placeholders until
+ * Phase 00 confirms the real ones with the institute, and no address or phone number is seeded (README §3.3).
+ */
+export const DEV_ORGANISATION = {
+  programs: [
+    { code: "school", name: "School", academicModel: "school" },
+    { code: "coaching", name: "Coaching", academicModel: "coaching" },
+  ],
+  branches: [
+    { code: "branch-a", name: "Branch A", offers: ["school"] },
+    { code: "branch-b", name: "Branch B", offers: ["coaching"] },
+  ],
+} as const;
