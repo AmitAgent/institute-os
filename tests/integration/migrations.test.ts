@@ -94,7 +94,7 @@ describe("clean database rebuild", () => {
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(5);
+      expect(applied.rows[0].n).toBe(6);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );
@@ -133,6 +133,7 @@ describe("clean database rebuild", () => {
       "schema.conventions_version",
       "schema.identity_version",
       "schema.organisation_version",
+      "schema.public_site_version",
       "schema.tenancy_version",
       "seed.data_classification",
       "seed.dataset",
@@ -460,6 +461,10 @@ describe("conventions", () => {
   });
 
   it("the documented down paths remove everything, newest migration first", async () => {
+    const down5 = readFileSync(
+      "drizzle/down/0005_public_site.down.sql",
+      "utf8",
+    );
     const down4 = readFileSync(
       "drizzle/down/0004_branches_programs.down.sql",
       "utf8",
@@ -481,6 +486,16 @@ describe("conventions", () => {
       "utf8",
     );
     await withTestDb(async (c) => {
+      await c.query(down5);
+      const publicColumns = await c.query(
+        "select 1 from information_schema.columns where column_name in ('public_listed', 'public_summary', 'public_about', 'public_intro', 'public_contact_approved')",
+      );
+      expect(publicColumns.rows).toHaveLength(0);
+      const publicMarker = await c.query(
+        "select count(*)::int as n from app_meta where key = 'schema.public_site_version'",
+      );
+      expect(publicMarker.rows[0].n).toBe(0);
+
       await c.query(down4);
       const afterOrganisation = await c.query(
         "select table_name from information_schema.tables where table_schema = 'public' order by 1",

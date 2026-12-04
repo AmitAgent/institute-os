@@ -1,5 +1,12 @@
 import { sql } from "drizzle-orm";
-import { check, pgTable, text, unique, uuid } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  check,
+  pgTable,
+  text,
+  unique,
+  uuid,
+} from "drizzle-orm/pg-core";
 import {
   archivedAtColumn,
   createdAtColumn,
@@ -87,11 +94,25 @@ export const tenantSettings = pgTable(
     state: text("state"),
     postalCode: text("postal_code"),
     countryCode: text("country_code").notNull().default("IN"),
+    /** Public website copy (Phase 08, ADR-0007). Shown to anyone, so write only what may be published. */
+    publicIntro: text("public_intro"),
+    publicAbout: text("public_about"),
+    /**
+     * The owner has approved showing the institute's phone, email and address on the public website.
+     * Fails closed: false until someone approves it.
+     */
+    publicContactApproved: boolean("public_contact_approved")
+      .notNull()
+      .default(false),
     createdAt: createdAtColumn(),
     updatedAt: updatedAtColumn(),
   },
   (t) => [
     unique("tenant_settings_tenant_id_key").on(t.tenantId),
+    check(
+      "tenant_settings_public_text_length",
+      sql`char_length(${t.publicIntro}) <= 300 AND char_length(${t.publicAbout}) <= 4000`,
+    ),
     unique("tenant_settings_tenant_id_id_key").on(t.tenantId, t.id),
     check(
       "tenant_settings_language_valid",

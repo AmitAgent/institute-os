@@ -24,9 +24,11 @@ export function AppShell({
   children: ReactNode;
 }) {
   const { branding, settings } = tenant;
-  const contactLine = [settings.city, settings.state]
-    .filter(Boolean)
-    .join(", ");
+  // On the public website the place name is a contact detail: show it only once the owner approved it.
+  const showPlace = role !== "public" || settings.publicContactApproved;
+  const contactLine = showPlace
+    ? [settings.city, settings.state].filter(Boolean).join(", ")
+    : "";
   return (
     <div className="flex min-h-screen flex-col">
       <a

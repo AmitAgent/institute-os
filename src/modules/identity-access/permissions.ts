@@ -69,6 +69,11 @@ export const PERMISSIONS = {
     module: "programs",
     description: "Create, edit and archive programs.",
   },
+  "public_site.manage": {
+    module: "public_site",
+    description:
+      "Edit the public website's text and choose which branches and programs it lists.",
+  },
   "staff.read": {
     module: "staff",
     description: "See who has access to the institute.",
@@ -106,6 +111,7 @@ export const ADMIN_SECTION_PERMISSIONS: Readonly<
   admissions: "admissions.read",
   branches: "branches.read",
   programs: "programs.read",
+  "public-site": "public_site.manage",
   students: "students.read",
   attendance: "attendance.read",
   fees: "fees.read",

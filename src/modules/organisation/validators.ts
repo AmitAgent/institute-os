@@ -21,7 +21,7 @@ const name = z
   .min(1, "Enter a name.")
   .max(100, "Use at most 100 characters.");
 
-const optionalText = (max: number) =>
+export const optionalText = (max: number) =>
   z
     .string()
     .trim()
@@ -29,17 +29,17 @@ const optionalText = (max: number) =>
     .optional()
     .transform((value) => (value ? value : null));
 
-const optionalPhone = optionalText(20).refine(
+export const optionalPhone = optionalText(20).refine(
   (value) => value === null || /^[0-9+()\-\s]{6,20}$/.test(value),
   "Enter a phone number using digits, spaces, + ( ) and -.",
 );
 
-const optionalEmail = optionalText(254).refine(
+export const optionalEmail = optionalText(254).refine(
   (value) => value === null || z.email().safeParse(value).success,
   "Enter a valid email address.",
 );
 
-const optionalPostalCode = optionalText(10).refine(
+export const optionalPostalCode = optionalText(10).refine(
   (value) => value === null || /^[A-Za-z0-9][A-Za-z0-9 -]{2,9}$/.test(value),
   "Enter a valid postal code.",
 );

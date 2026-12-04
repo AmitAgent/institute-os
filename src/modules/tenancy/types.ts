@@ -19,6 +19,8 @@ export type TenantConfig = {
     state: string | null;
     postalCode: string | null;
     countryCode: string;
+    /** The owner approved showing the contact details on the public website (Phase 08). */
+    publicContactApproved: boolean;
   };
   branding: {
     brandName: string | null;

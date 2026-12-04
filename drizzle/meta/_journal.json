@@ -36,6 +36,13 @@
       "when": 1796327719807,
       "tag": "0004_branches_programs",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796359970149,
+      "tag": "0005_public_site",
+      "breakpoints": true
     }
   ]
 }

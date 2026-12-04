@@ -2,12 +2,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/organisation/action-form";
 import { BranchForm } from "@/components/organisation/branch-form";
+import { BranchPublicForm } from "@/components/public/admin-forms";
 import { StatusBadge, modelLabel } from "@/components/organisation/badges";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { requirePermission } from "@/modules/identity-access/context";
 import { can, hasAllBranches } from "@/modules/identity-access/policy";
+import { getBranchPublicState } from "@/modules/public-site";
 import { getBranch, listPrograms } from "@/modules/organisation";
 import {
   archiveBranchAction,
@@ -16,6 +18,7 @@ import {
   updateBranchAction,
   withdrawProgramAction,
 } from "../actions";
+import { setBranchPublicAction } from "../../public-site/actions";
 
 const m = messages.organisation;
 
@@ -38,6 +41,14 @@ export default async function BranchPage({
     canManage && !archived && can(access, "programs.read")
       ? (await listPrograms(db, access)).filter((p) => !offeredIds.has(p.id))
       : [];
+
+  // Publishing is a separate permission from editing the branch's details, and is institute-wide.
+  const canPublish =
+    can(access, "public_site.manage") && hasAllBranches(access);
+  const publicState =
+    canPublish && !archived
+      ? await getBranchPublicState(db, access, branchId)
+      : null;
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
@@ -76,6 +87,20 @@ export default async function BranchPage({
           <dd>{branch.contactEmail ?? "—"}</dd>
         </dl>
       )}
+
+      {publicState ? (
+        <section aria-labelledby="public-site" className="flex flex-col gap-3">
+          <h2 id="public-site" className="text-lg font-semibold">
+            {messages.publicSite.sectionHeading}
+          </h2>
+          <BranchPublicForm
+            action={setBranchPublicAction}
+            branchId={branch.id}
+            listed={publicState.listed}
+            contactApproved={publicState.contactApproved}
+          />
+        </section>
+      ) : null}
 
       <section aria-labelledby="programs" className="flex flex-col gap-3">
         <h2 id="programs" className="text-lg font-semibold">
