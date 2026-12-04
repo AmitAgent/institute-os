@@ -74,6 +74,7 @@ Phase 05 proved who a person is. It deliberately gave a signed-in user no author
 ## Role and permission matrix
 
 Generated from the code. The templates are starting points; each institute can change its own roles.
+Phase 07 added the four `branches.*` and `programs.*` rows (see ADR-0006).
 
 | Permission              | owner | principal | accountant | admission_assistant | branch_coordinator | teacher | parent | student |
 | ----------------------- | ----- | --------- | ---------- | ------------------- | ------------------ | ------- | ------ | ------- |
@@ -82,6 +83,10 @@ Generated from the code. The templates are starting points; each institute can c
 | `portal.student.access` | ✓     |           |            |                     |                    |         |        | ✓       |
 | `admissions.read`       | ✓     | ✓         |            | ✓                   | ✓                  |         |        |         |
 | `admissions.manage`     | ✓     |           |            | ✓                   |                    |         |        |         |
+| `branches.read`         | ✓     | ✓         |            |                     | ✓                  |         |        |         |
+| `branches.manage`       | ✓     |           |            |                     |                    |         |        |         |
+| `programs.read`         | ✓     | ✓         |            |                     | ✓                  |         |        |         |
+| `programs.manage`       | ✓     |           |            |                     |                    |         |        |         |
 | `students.read`         | ✓     | ✓         | ✓          | ✓                   | ✓                  | ✓       |        |         |
 | `students.manage`       | ✓     |           |            |                     | ✓                  |         |        |         |
 | `attendance.read`       | ✓     | ✓         |            |                     | ✓                  | ✓       |        |         |

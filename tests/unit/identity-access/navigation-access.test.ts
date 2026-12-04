@@ -11,6 +11,7 @@ const context = (...permissions: PermissionKey[]): AccessContext => ({
   tenantId: "t1",
   membershipId: "m1",
   permissions: new Set(permissions),
+  branchScope: { kind: "all" },
 });
 
 describe("visibleNav", () => {

@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { schema, type Database } from "@/lib/db";
 import { writeAuditLog, type DbTransaction } from "@/modules/audit";
 import { OWNER_ROLE_KEY } from "./role-templates";
@@ -37,6 +37,29 @@ export class LastOwnerError extends Error {
       "An institute must keep at least one active owner. Add another owner first.",
     );
     this.name = "LastOwnerError";
+  }
+}
+
+export class BranchNotFoundError extends Error {
+  constructor() {
+    super("One or more branches were not found, or are archived.");
+    this.name = "BranchNotFoundError";
+  }
+}
+export class EmptyBranchScopeError extends Error {
+  constructor() {
+    super(
+      "Choose at least one branch, or give access to all branches instead.",
+    );
+    this.name = "EmptyBranchScopeError";
+  }
+}
+export class OwnerBranchScopeError extends Error {
+  constructor() {
+    super(
+      "The institute owner always has access to every branch. Remove the owner role before limiting this person to particular branches.",
+    );
+    this.name = "OwnerBranchScopeError";
   }
 }
 
@@ -165,6 +188,10 @@ export async function assignRoleUnchecked(
   return db.transaction(async (tx) => {
     const membership = await activeMembership(tx, input.tenantId, input.userId);
     const role = await roleByKey(tx, input.tenantId, input.roleKey);
+    // The owner sees every branch (Phase 07). Refuse to make a branch-limited person an owner.
+    if (role.key === OWNER_ROLE_KEY && membership.branchScope !== "all") {
+      throw new OwnerBranchScopeError();
+    }
     const [created] = await tx
       .insert(schema.userRoleAssignments)
       .values({
@@ -234,6 +261,114 @@ export async function unassignRoleUnchecked(
   });
 }
 
+/**
+ * Limit a membership to particular branches, or give it all of them again (`branchIds: null`). Replaces the
+ * whole list in one transaction and records the previous and new scope. The owner can never be limited.
+ */
+export async function setBranchScopeUnchecked(
+  db: Database,
+  input: {
+    tenantId: string;
+    userId: string;
+    /** `null` = every branch. Otherwise the only branches this person may work in. */
+    branchIds: readonly string[] | null;
+    reason?: string | undefined;
+  },
+  actor: Actor,
+): Promise<{ change: "limited" | "all" | "none" }> {
+  const wanted = input.branchIds ? [...new Set(input.branchIds)] : null;
+  if (wanted && wanted.length === 0) throw new EmptyBranchScopeError();
+  return db.transaction(async (tx) => {
+    const membership = await activeMembership(tx, input.tenantId, input.userId);
+
+    if (wanted) {
+      const [ownerRole] = await tx
+        .select({ id: schema.userRoleAssignments.id })
+        .from(schema.userRoleAssignments)
+        .innerJoin(
+          schema.roles,
+          and(
+            eq(schema.roles.id, schema.userRoleAssignments.roleId),
+            eq(schema.roles.tenantId, schema.userRoleAssignments.tenantId),
+          ),
+        )
+        .where(
+          and(
+            eq(schema.userRoleAssignments.tenantId, input.tenantId),
+            eq(schema.userRoleAssignments.membershipId, membership.id),
+            eq(schema.roles.key, OWNER_ROLE_KEY),
+          ),
+        );
+      if (ownerRole) throw new OwnerBranchScopeError();
+
+      const found = await tx
+        .select({ id: schema.branches.id })
+        .from(schema.branches)
+        .where(
+          and(
+            eq(schema.branches.tenantId, input.tenantId),
+            inArray(schema.branches.id, wanted),
+            isNull(schema.branches.archivedAt),
+          ),
+        );
+      if (found.length !== wanted.length) throw new BranchNotFoundError();
+    }
+
+    const currentRows = await tx
+      .select({ branchId: schema.branchPermissions.branchId })
+      .from(schema.branchPermissions)
+      .where(
+        and(
+          eq(schema.branchPermissions.tenantId, input.tenantId),
+          eq(schema.branchPermissions.membershipId, membership.id),
+        ),
+      );
+    const currentIds = currentRows.map((r) => r.branchId).sort();
+    const previousScope = membership.branchScope === "all" ? "all" : "limited";
+    const nextScope = wanted ? "limited" : "all";
+    const nextIds = wanted ? [...wanted].sort() : [];
+    const unchanged =
+      previousScope === nextScope &&
+      (nextScope === "all" ||
+        (currentIds.length === nextIds.length &&
+          currentIds.every((id, i) => id === nextIds[i])));
+    if (unchanged) return { change: "none" as const };
+
+    await tx
+      .delete(schema.branchPermissions)
+      .where(
+        and(
+          eq(schema.branchPermissions.tenantId, input.tenantId),
+          eq(schema.branchPermissions.membershipId, membership.id),
+        ),
+      );
+    if (wanted) {
+      await tx.insert(schema.branchPermissions).values(
+        wanted.map((branchId) => ({
+          tenantId: input.tenantId,
+          membershipId: membership.id,
+          branchId,
+        })),
+      );
+    }
+    await tx
+      .update(schema.tenantMemberships)
+      .set({ branchScope: nextScope })
+      .where(eq(schema.tenantMemberships.id, membership.id));
+    await writeAuditLog(tx, {
+      ...audit(actor),
+      tenantId: input.tenantId,
+      action: "membership.branch_scope_changed",
+      resourceType: "membership",
+      resourceId: membership.id,
+      previousValues: { scope: previousScope, branchIds: currentIds },
+      newValues: { scope: nextScope, branchIds: nextIds },
+      reason: input.reason ?? null,
+    });
+    return { change: wanted ? ("limited" as const) : ("all" as const) };
+  });
+}
+
 /** Everyone with access, for the operator CLI. Tenant-scoped. */
 export async function listMembers(db: Database, tenantId: string) {
   const members = await db
@@ -241,6 +376,7 @@ export async function listMembers(db: Database, tenantId: string) {
       email: schema.users.email,
       name: schema.users.name,
       status: schema.tenantMemberships.status,
+      branchScope: schema.tenantMemberships.branchScope,
       roleKey: schema.roles.key,
     })
     .from(schema.tenantMemberships)
@@ -272,13 +408,20 @@ export async function listMembers(db: Database, tenantId: string) {
     .orderBy(schema.users.email);
   const byEmail = new Map<
     string,
-    { email: string; name: string; status: string; roles: string[] }
+    {
+      email: string;
+      name: string;
+      status: string;
+      branchScope: string;
+      roles: string[];
+    }
   >();
   for (const m of members) {
     const row = byEmail.get(m.email) ?? {
       email: m.email,
       name: m.name,
       status: m.status,
+      branchScope: m.branchScope,
       roles: [],
     };
     if (m.roleKey) row.roles.push(m.roleKey);

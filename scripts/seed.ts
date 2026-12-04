@@ -1,15 +1,19 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { createDb } from "../src/lib/db";
 import { assertSafeDatabaseOperation } from "../src/lib/db/safety";
 import {
   appMeta,
+  branchPrograms,
+  branches,
+  programs,
   tenantBranding,
   tenantSettings,
   tenants,
 } from "../src/lib/db/schema";
+import { writeAuditLog } from "../src/modules/audit";
 import { parseEnv } from "../src/lib/env";
 import { ensureRoleTemplates } from "../src/modules/identity-access/role-sync";
-import { DEV_TENANT } from "./lib/dev-tenant";
+import { DEV_ORGANISATION, DEV_TENANT } from "./lib/dev-tenant";
 import { loadLocalEnv } from "./lib/load-env";
 
 /**
@@ -91,6 +95,86 @@ async function main() {
           setWhere: sql`(${tenantBranding.brandName}, ${tenantBranding.shortName}, ${tenantBranding.tagline}, ${tenantBranding.logoPath}, ${tenantBranding.primaryColor}, ${tenantBranding.accentColor}) is distinct from (excluded.brand_name, excluded.short_name, excluded.tagline, excluded.logo_path, excluded.primary_color, excluded.accent_color)`,
         });
 
+      // Branches, programs and which program runs where. Insert-if-missing, never update: once seeded this is
+      // ordinary data an owner may edit or archive, and re-seeding must not undo that.
+      const audit = (
+        action: string,
+        resourceType: string,
+        resourceId: string,
+      ) =>
+        writeAuditLog(tx, {
+          tenantId,
+          actorUserId: null,
+          source: "script",
+          action,
+          resourceType,
+          resourceId,
+          newValues: { seeded: true },
+        });
+      const programIds = new Map<string, string>();
+      for (const program of DEV_ORGANISATION.programs) {
+        const [created] = await tx
+          .insert(programs)
+          .values({ tenantId, ...program })
+          .onConflictDoNothing({ target: [programs.tenantId, programs.code] })
+          .returning({ id: programs.id });
+        if (created) await audit("program.created", "program", created.id);
+        const id =
+          created?.id ??
+          (
+            await tx
+              .select({ id: programs.id })
+              .from(programs)
+              .where(
+                and(
+                  eq(programs.tenantId, tenantId),
+                  eq(programs.code, program.code),
+                ),
+              )
+          )[0]!.id;
+        programIds.set(program.code, id);
+      }
+      for (const { offers, ...branch } of DEV_ORGANISATION.branches) {
+        const [created] = await tx
+          .insert(branches)
+          .values({ tenantId, ...branch })
+          .onConflictDoNothing({ target: [branches.tenantId, branches.code] })
+          .returning({ id: branches.id });
+        if (created) await audit("branch.created", "branch", created.id);
+        const branchId =
+          created?.id ??
+          (
+            await tx
+              .select({ id: branches.id })
+              .from(branches)
+              .where(
+                and(
+                  eq(branches.tenantId, tenantId),
+                  eq(branches.code, branch.code),
+                ),
+              )
+          )[0]!.id;
+        for (const programCode of offers) {
+          const [link] = await tx
+            .insert(branchPrograms)
+            .values({
+              tenantId,
+              branchId,
+              programId: programIds.get(programCode)!,
+            })
+            .onConflictDoNothing({
+              target: [
+                branchPrograms.tenantId,
+                branchPrograms.branchId,
+                branchPrograms.programId,
+              ],
+            })
+            .returning({ id: branchPrograms.id });
+          if (link)
+            await audit("branch_program.offered", "branch_program", link.id);
+        }
+      }
+
       for (const row of SEED_ROWS) {
         await tx
           .insert(appMeta)
@@ -110,7 +194,7 @@ async function main() {
       .where(eq(tenants.slug, DEV_TENANT.tenant.slug));
     if (seeded) await ensureRoleTemplates(db, seeded.id);
     console.log(
-      `Seeded ${SEED_ROWS.length} bookkeeping rows and tenant "${DEV_TENANT.tenant.slug}" (idempotent).`,
+      `Seeded ${SEED_ROWS.length} bookkeeping rows, tenant "${DEV_TENANT.tenant.slug}" and its branches and programs (idempotent).`,
     );
   } finally {
     await pool.end();

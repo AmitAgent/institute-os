@@ -52,6 +52,23 @@ export const PERMISSIONS = {
     module: "fees",
     description: "Manage fee structures, invoices and payments.",
   },
+  "branches.read": {
+    module: "branches",
+    description: "View branches and the programs each branch offers.",
+  },
+  "branches.manage": {
+    module: "branches",
+    description:
+      "Create, edit and archive branches, and choose which programs each branch offers.",
+  },
+  "programs.read": {
+    module: "programs",
+    description: "View programs such as School and Coaching.",
+  },
+  "programs.manage": {
+    module: "programs",
+    description: "Create, edit and archive programs.",
+  },
   "staff.read": {
     module: "staff",
     description: "See who has access to the institute.",
@@ -87,6 +104,8 @@ export const ADMIN_SECTION_PERMISSIONS: Readonly<
   Record<string, PermissionKey>
 > = {
   admissions: "admissions.read",
+  branches: "branches.read",
+  programs: "programs.read",
   students: "students.read",
   attendance: "attendance.read",
   fees: "fees.read",

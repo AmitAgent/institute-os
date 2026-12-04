@@ -4,6 +4,7 @@ import {
   assignRoleUnchecked,
   grantMembershipUnchecked,
   revokeMembershipUnchecked,
+  setBranchScopeUnchecked,
   unassignRoleUnchecked,
   type Actor,
 } from "./membership-store";
@@ -25,6 +26,11 @@ const inputBase = {
 const roleKey = z.string().regex(/^[a-z][a-z0-9_]{1,62}$/);
 
 const grantSchema = z.object(inputBase);
+const branchScopeSchema = z.object({
+  ...inputBase,
+  /** null = every branch; otherwise the only branches this person may work in. */
+  branchIds: z.array(z.uuid()).min(1).max(100).nullable(),
+});
 const roleSchema = z.object({ ...inputBase, roleKey });
 
 const actorOf = (context: AccessContext): Actor => ({
@@ -83,6 +89,21 @@ export async function unassignRole(
   assertCan(context, "roles.manage");
   const data = roleSchema.parse(input);
   return unassignRoleUnchecked(
+    db,
+    { tenantId: context.tenantId, ...data },
+    actorOf(context),
+  );
+}
+
+/** Limit someone to particular branches, or give them every branch again. Owner-only (`staff.manage`). */
+export async function setBranchScope(
+  db: Database,
+  context: AccessContext,
+  input: z.input<typeof branchScopeSchema>,
+) {
+  assertCan(context, "staff.manage");
+  const data = branchScopeSchema.parse(input);
+  return setBranchScopeUnchecked(
     db,
     { tenantId: context.tenantId, ...data },
     actorOf(context),

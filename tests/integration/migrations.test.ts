@@ -74,7 +74,11 @@ describe("clean database rebuild", () => {
         "accounts",
         "app_meta",
         "audit_logs",
+        "branch_permissions",
+        "branch_programs",
+        "branches",
         "permissions",
+        "programs",
         "rate_limits",
         "role_permissions",
         "roles",
@@ -90,7 +94,7 @@ describe("clean database rebuild", () => {
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(4);
+      expect(applied.rows[0].n).toBe(5);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );
@@ -128,6 +132,7 @@ describe("clean database rebuild", () => {
       "schema.access_version",
       "schema.conventions_version",
       "schema.identity_version",
+      "schema.organisation_version",
       "schema.tenancy_version",
       "seed.data_classification",
       "seed.dataset",
@@ -455,6 +460,10 @@ describe("conventions", () => {
   });
 
   it("the documented down paths remove everything, newest migration first", async () => {
+    const down4 = readFileSync(
+      "drizzle/down/0004_branches_programs.down.sql",
+      "utf8",
+    );
     const down3 = readFileSync(
       "drizzle/down/0003_memberships_permissions.down.sql",
       "utf8",
@@ -472,6 +481,22 @@ describe("conventions", () => {
       "utf8",
     );
     await withTestDb(async (c) => {
+      await c.query(down4);
+      const afterOrganisation = await c.query(
+        "select table_name from information_schema.tables where table_schema = 'public' order by 1",
+      );
+      expect(afterOrganisation.rows.map((r) => r.table_name)).not.toEqual(
+        expect.arrayContaining(["branches", "programs", "branch_programs"]),
+      );
+      const scopeColumn = await c.query(
+        "select 1 from information_schema.columns where table_name = 'tenant_memberships' and column_name = 'branch_scope'",
+      );
+      expect(scopeColumn.rows).toHaveLength(0);
+      const organisationMarker = await c.query(
+        "select count(*)::int as n from app_meta where key = 'schema.organisation_version'",
+      );
+      expect(organisationMarker.rows[0].n).toBe(0);
+
       await c.query(down3);
       const afterAccess = await c.query(
         "select table_name from information_schema.tables where table_schema = 'public' order by 1",

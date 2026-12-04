@@ -29,6 +29,13 @@
       "when": 1796300926114,
       "tag": "0003_memberships_permissions",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796327719807,
+      "tag": "0004_branches_programs",
+      "breakpoints": true
     }
   ]
 }

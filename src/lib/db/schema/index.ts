@@ -3,3 +3,4 @@ export * from "./app-meta";
 export * from "./tenancy";
 export * from "./identity";
 export * from "./access";
+export * from "./organisation";

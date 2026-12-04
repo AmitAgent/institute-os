@@ -41,6 +41,11 @@ export const tenantMemberships = pgTable(
       .notNull()
       .references(() => users.id),
     status: text("status").notNull().default("active"),
+    /**
+     * `all` = every branch. `limited` = only the branches in `branch_permissions` (Phase 07, ADR-0006).
+     * Fail closed: a limited membership with no listed branch can reach no branch data.
+     */
+    branchScope: text("branch_scope").notNull().default("all"),
     grantedByUserId: uuid("granted_by_user_id").references(() => users.id),
     revokedAt: timestamptz("revoked_at"),
     revokedByUserId: uuid("revoked_by_user_id").references(() => users.id),
@@ -54,6 +59,10 @@ export const tenantMemberships = pgTable(
     check(
       "tenant_memberships_status_valid",
       sql`${t.status} IN ('active', 'revoked')`,
+    ),
+    check(
+      "tenant_memberships_branch_scope_valid",
+      sql`${t.branchScope} IN ('all', 'limited')`,
     ),
     check(
       "tenant_memberships_revoked_consistent",

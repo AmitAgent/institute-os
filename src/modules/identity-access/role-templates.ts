@@ -8,8 +8,8 @@ import { PERMISSION_KEYS, type PermissionKey } from "./permissions";
  *
  * The owner's permissions are listed explicitly (every key), never a wildcard (README §5.1 / Phase 06 brief).
  *
- * Branch and program scope arrives in Phase 07. Until then branch coordinator and teacher roles are
- * limited by WHICH permissions they hold, not by branch or class.
+ * Branch scope (Phase 07) is a property of a person's membership, not of a role: any role can be held by
+ * someone limited to particular branches. Class scope for teachers arrives in Phases 12-13.
  */
 export const OWNER_ROLE_KEY = "owner";
 
@@ -34,6 +34,8 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
     permissions: [
       "portal.admin.access",
       "admissions.read",
+      "branches.read",
+      "programs.read",
       "students.read",
       "attendance.read",
       "fees.read",
@@ -68,10 +70,12 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
     key: "branch_coordinator",
     name: "Branch coordinator",
     description:
-      "Branch operations. Limited to a branch once branches exist (Phase 07).",
+      "Branch operations. Can be limited to particular branches (npm run access -- set-branches).",
     permissions: [
       "portal.admin.access",
       "admissions.read",
+      "branches.read",
+      "programs.read",
       "students.read",
       "students.manage",
       "attendance.read",
