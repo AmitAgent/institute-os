@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   check,
   foreignKey,
   index,
@@ -50,6 +51,9 @@ export const programs = pgTable(
     name: text("name").notNull(),
     description: text("description"),
     academicModel: text("academic_model").notNull(),
+    /** Phase 08: shown on the public website only when `publicListed` is true. Written for the public. */
+    publicSummary: text("public_summary"),
+    publicListed: boolean("public_listed").notNull().default(false),
     archivedAt: archivedAtColumn(),
     createdAt: createdAtColumn(),
     updatedAt: updatedAtColumn(),
@@ -65,6 +69,10 @@ export const programs = pgTable(
     check(
       "programs_academic_model_valid",
       sql`${t.academicModel} IN ('school', 'coaching')`,
+    ),
+    check(
+      "programs_public_summary_length",
+      sql`char_length(${t.publicSummary}) <= 1000`,
     ),
   ],
 );
@@ -83,6 +91,12 @@ export const branches = pgTable(
     postalCode: text("postal_code"),
     contactPhone: text("contact_phone"),
     contactEmail: text("contact_email"),
+    /** Phase 08: listing a branch publishes its name, code and address. Fails closed. */
+    publicListed: boolean("public_listed").notNull().default(false),
+    /** Phase 08: separate approval for showing this branch's phone and email publicly. Fails closed. */
+    publicContactApproved: boolean("public_contact_approved")
+      .notNull()
+      .default(false),
     archivedAt: archivedAtColumn(),
     createdAt: createdAtColumn(),
     updatedAt: updatedAtColumn(),
@@ -95,6 +109,10 @@ export const branches = pgTable(
       sql`${t.code} ~ '^[a-z0-9]+(-[a-z0-9]+)*$' AND char_length(${t.code}) BETWEEN 1 AND 32`,
     ),
     check("branches_name_not_blank", sql`btrim(${t.name}) <> ''`),
+    check(
+      "branches_contact_approval_needs_listing",
+      sql`NOT ${t.publicContactApproved} OR ${t.publicListed}`,
+    ),
   ],
 );
 

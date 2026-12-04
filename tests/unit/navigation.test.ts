@@ -8,11 +8,27 @@ test("each role gets its own navigation", () => {
   expect(labels("parent")).not.toContain("Students");
   expect(labels("student")).toContain("Timetable");
   expect(labels("parent")).not.toContain("Timetable");
-  expect(labels("public")).toEqual(["Home", "Admissions"]);
+  expect(labels("public")).toEqual([
+    "Home",
+    "About",
+    "Programs",
+    "Branches",
+    "Contact",
+    "Admissions",
+  ]);
+  expect(labels("admin")).toContain("Public site");
 });
 
 test("hrefs are built from the role base path", () => {
-  expect(navForRole("public")[1].href).toBe("/admissions");
+  const hrefs = navForRole("public").map((i) => i.href);
+  expect(hrefs).toEqual([
+    "/",
+    "/about",
+    "/programs",
+    "/branches",
+    "/contact",
+    "/admissions",
+  ]);
   expect(navForRole("admin")[1].href).toBe("/admin/admissions");
   expect(navForRole("parent")[0].href).toBe("/parent");
 });

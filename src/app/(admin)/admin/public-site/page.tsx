@@ -1,0 +1,107 @@
+import Link from "next/link";
+import { PublicSiteForm } from "@/components/public/admin-forms";
+import { Alert } from "@/components/ui/alert";
+import { Table } from "@/components/ui/table";
+import { getDb } from "@/lib/db";
+import { messages } from "@/lib/messages";
+import { requirePermission } from "@/modules/identity-access/context";
+import { hasAllBranches } from "@/modules/identity-access/policy";
+import {
+  MAX_ABOUT,
+  MAX_INTRO,
+  getPublicOverview,
+  getPublicSiteSettings,
+} from "@/modules/public-site";
+import { updatePublicSiteAction } from "./actions";
+
+const m = messages.publicSite;
+
+export default async function PublicSitePage() {
+  const access = await requirePermission("public_site.manage");
+  // Publishing is an institute-wide decision: a branch-limited person cannot reach the screen's content.
+  if (!hasAllBranches(access)) {
+    return <Alert variant="info">{m.needsPermission}</Alert>;
+  }
+  const db = getDb();
+  const [settings, overview] = await Promise.all([
+    getPublicSiteSettings(db, access),
+    getPublicOverview(db, access),
+  ]);
+
+  const yesNo = (value: boolean) => (value ? m.yes : m.no);
+  const listing = (listed: boolean, archived: boolean) =>
+    archived ? messages.organisation.archived : listed ? m.listed : m.notListed;
+
+  return (
+    <div className="flex max-w-3xl flex-col gap-8">
+      <div className="flex flex-col gap-2">
+        <h1 className="text-2xl font-semibold">{m.title}</h1>
+        <p className="text-slate-700">{m.intro}</p>
+        <Link href="/" className="inline-flex min-h-11 items-center underline">
+          {m.viewSite}
+        </Link>
+      </div>
+
+      <section aria-labelledby="text-heading" className="flex flex-col gap-3">
+        <h2 id="text-heading" className="text-lg font-semibold">
+          {m.textHeading}
+        </h2>
+        <PublicSiteForm
+          action={updatePublicSiteAction}
+          intro={settings.intro}
+          about={settings.about}
+          contactApproved={settings.contactApproved}
+          maxIntro={MAX_INTRO}
+          maxAbout={MAX_ABOUT}
+        />
+      </section>
+
+      <section
+        aria-labelledby="listing-heading"
+        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+      >
+        <h2 id="listing-heading" className="text-lg font-semibold">
+          {m.listingHeading}
+        </h2>
+        <p className="text-sm text-slate-700">{m.listingIntro}</p>
+        <Table
+          caption={m.programsHeading}
+          headers={[m.colName, m.colPublic, ""]}
+          emptyTitle={messages.organisation.noPrograms}
+          rows={overview.programs.map((program) => [
+            <span key="n" className="font-medium">
+              {program.name}
+            </span>,
+            listing(program.listed, program.archived),
+            <Link
+              key="o"
+              href={`/admin/programs/${program.id}`}
+              className="inline-flex min-h-11 items-center underline"
+            >
+              {m.open}
+            </Link>,
+          ])}
+        />
+        <Table
+          caption={m.branchesHeading}
+          headers={[m.colName, m.colPublic, m.colContact, ""]}
+          emptyTitle={messages.organisation.noBranches}
+          rows={overview.branches.map((branch) => [
+            <span key="n" className="font-medium">
+              {branch.name}
+            </span>,
+            listing(branch.listed, branch.archived),
+            yesNo(branch.contactApproved),
+            <Link
+              key="o"
+              href={`/admin/branches/${branch.id}`}
+              className="inline-flex min-h-11 items-center underline"
+            >
+              {m.open}
+            </Link>,
+          ])}
+        />
+      </section>
+    </div>
+  );
+}

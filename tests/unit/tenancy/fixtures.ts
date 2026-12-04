@@ -31,6 +31,7 @@ export function record(
             state: null,
             postalCode: null,
             countryCode: "IN",
+            publicContactApproved: false,
           }
         : over.settings,
     branding:

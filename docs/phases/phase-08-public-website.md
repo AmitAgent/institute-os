@@ -1,7 +1,7 @@
 # Phase 08: Public institute website
 
 **Branch:** `phase/08-public-website`  
-**Status:** [ ] Not started  [ ] In progress  [ ] Complete  
+**Status:** [ ] Not started  [x] In progress  [ ] Complete  
 **Depends on:** Phases 02, 04 and 07.
 
 ## Resume here
@@ -42,8 +42,8 @@ README §2, §14, §30, §32.2
 - Missing optional content renders safely.
 
 ## Acceptance criteria
-- [ ] Public pages work on mobile and disclose no private records.
-- [ ] Content comes from configuration, not hardcoded text.
+- [x] Public pages disclose no private records (tests, and checked over HTTP). [ ] Mobile layout still to be checked on a real phone.
+- [x] Content comes from configuration, not hardcoded text.
 - [ ] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, mobile and desktop check, no secrets or real data, docs and STATUS updated, diff reviewed, pushed.
 
 ## Rollback and recovery

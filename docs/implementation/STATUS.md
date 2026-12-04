@@ -3,45 +3,35 @@
 Update this file at the end of every working session.
 
 ```text
-Current phase: 07 - Branches and programs configuration (implemented, awaiting review and merge)
-Current branch: phase/07-branches-programs (from main at the Phase 06 merge)
-Latest commit: none yet. Changes are in the working tree, not committed or pushed. Suggested message: feat: add branch and program configuration
-Completed in this session: migration 0004 (programs, branches, branch_programs, branch_permissions, tenant_memberships.branch_scope,
-  composite tenant foreign keys, triggers that fix a program's code and academic model and a branch's code, down path);
-  organisation module (checked services for branches, programs and offering a program at a branch; every change audited in the same
-  transaction; archive instead of delete); branch scope (AccessContext.branchScope loaded per request, can() branch scope,
-  canAccessBranch, assertCanAcrossAllBranches, fail closed); setBranchScope (checked, staff.manage) and npm run access -- set-branches;
-  owner can never be limited; four permission keys (branches.read/manage, programs.read/manage) and role template updates;
-  admin screens /admin/branches and /admin/programs with list, detail, create, edit, archive/restore, offer/stop offering;
-  pilot arrangement as insert-if-missing seed data only; ADR-0006 and docs/development/organisation.md.
-Files changed: see the phase/07-branches-programs diff.
-Commands/tests run and results: format:check, lint (no warnings), typecheck, build pass; npm test 203 unit tests pass;
-  npm run test:db 92 passed on PostgreSQL 16 (27 new organisation tests; migration test updated for 5 migrations and the 0004 down
-  path); db:reset (migrate, seed) and drizzle-kit check pass; seeding twice leaves 2 branches, 2 programs, 2 links, no duplicate audit
-  rows. Manual: production server driven with curl as owner, principal, branch-limited coordinator, teacher and anonymous, and the
-  real server actions submitted the way a browser without JavaScript does: owner create/offer/archive worked and was audited with the
-  owner as actor; forged creates by the coordinator, teacher and principal changed nothing; the coordinator saw only their branch and
-  programs and got 404 for another branch, another branch's program and a random id; a malformed id gave 404.
-  Mutation checks (change broken on purpose, tests must fail, then restored): removing the tenant filter in getBranch, treating a
-  limited scope as all, and skipping the all-branches check on createBranch each made tests fail. The pilot guard test also caught a
-  file path in one of my own comments, which was reworded.
-Bugs found and fixed during the phase: my first end-to-end script scraped the form wrongly, so the actions never ran and some "refused"
-  checks passed for the wrong reason; fixed the script and added a proof check that the owner's create works through the same fields.
-  One database test failed once on its first cold run before any Phase 07 change and passed 65/65 on two reruns; the cause was not found.
-Known bugs or incomplete work: no screen to limit a person to branches (use npm run access -- set-branches); the four new screens and
-  the forms were not checked on a real phone or in a real browser with JavaScript (only server-rendered HTML and no-JS form posts were
-  checked); existing institutes keep their customised roles, so only the owner role gets the new keys and there is no screen to edit
-  role permissions; archiving does not check dependents yet (nothing depends on branches until Phases 9-13); no program scope;
-  no opening hours or branch tags; denied attempts are not logged; Phase 02 and 05 manual device checks still outstanding; no
-  PostgreSQL row-level security (ADR-0005, ADR-0006).
-Database migration status: 0000_baseline_conventions, 0001_tenant_foundation, 0002_authentication, 0003_memberships_permissions, 0004_branches_programs.
-Security/tenant-isolation checks: tenant comes from the server and every organisation query filters by it; composite foreign keys refuse
-  cross-institute links (tested with raw SQL); another institute's id is "not found"; a branch outside a person's scope looks like one
-  that does not exist; changing the institute's setup needs the manage permission and an unlimited branch scope; a limited membership with
-  no branches sees nothing; the owner cannot be limited; every change is audited.
-Next smallest task: review and merge Phase 07, confirm the real branch names and whether a branch runs several programs (Phase 00 questions),
-  then read docs/phases/phase-08-public-website.md.
-Do not do yet: full public website (08), admission enquiry (09), staff invitation screen, classes and batches (12-13), staff assignment (14).
+Current phase: 08 - Public institute website (implemented, awaiting review)
+Current branch: phase/08-public-website (from phase/07-branches-programs, which is pushed and awaiting merge)
+Latest commit: see the phase/08-public-website diff. Suggested message: feat: add configurable public institute website
+Completed in this session: migration 0005 (public intro/about and contact approval on tenant_settings, public_summary and
+  public_listed on programs, public_listed and public_contact_approved on branches, length checks, a check that contact approval needs
+  listing, down path); permission public_site.manage (owner only); module src/modules/public-site (public-queries: tenant id only,
+  named public columns, listed and active rows, no ids; admin: audited, permission plus all-branches checks); public pages /, /about,
+  /programs, /programs/<code>, /branches, /branches/<code>, /contact, robots.txt, per-page titles and descriptions; admin screen
+  /admin/public-site and a "Public website" section on each branch and program page; tenant footer place name and home contact card now
+  need approval; ADR-0007 and docs/development/public-site.md.
+Files changed: see the phase/08-public-website diff.
+Commands/tests run and results: format, lint, typecheck, build pass; npm test 229 unit tests pass; npm run test:db 107 passed on PostgreSQL 16
+  (15 new public-site tests; migration test updated for 6 migrations and the 0005 down path). Mutation checks (change broken on purpose, tests
+  must fail, then restored): ignoring branch contact approval and dropping the tenant filter on programs each made tests fail. Manual, production
+  server on a seeded database: nothing public by default; with content published and contact unapproved, no phone number appeared anywhere;
+  approval showed only the approved branch's phone; unlisting gave 404; about text with HTML was escaped; signed in as owner, the three admin
+  screens rendered and a real form post saved, was audited with the owner as actor and appeared on the public home.
+Bugs found and fixed during the phase: a first no-JavaScript form post failed because my script dropped a hidden field with no value; not an
+  app bug. One database test failed once on a cold first run before any Phase 08 change and passed on rerun (same as Phase 07; cause not found).
+Known bugs or incomplete work: mobile and desktop visual check on a real phone and browser not done; no sitemap.xml (needs the production
+  domain); public pages are not cached; no logo or photo upload; real copy, photos and approved contact details still needed from Sir; only the
+  owner can edit the public site; /admissions is still a placeholder (Phase 09); Phase 02 and 05 manual device checks still outstanding.
+Database migration status: 0000 to 0004 as before, plus 0005_public_site.
+Security/tenant-isolation checks: public reads take only the server-derived tenant id; a unit test blocks private imports from public files and
+  limits the public query file to four tables; another institute's content never appears (tested); unlisted, archived and other-institute codes
+  give the same 404; editing needs public_site.manage and an unlimited branch scope; every change is audited without the text itself.
+Next smallest task: review and merge Phases 07 and 08, enter the real copy through /admin/public-site, check the public pages on a phone, then
+  read docs/phases/phase-09-admission-enquiry.md.
+Do not do yet: admission enquiry form (09), staff invitation screen, classes and batches (12-13), staff assignment (14), sitemap, uploads.
 ```
 
 ## Phase log
@@ -56,3 +46,4 @@ Do not do yet: full public website (08), admission enquiry (09), staff invitatio
 | 05    | Complete (merged) | PR #8     | 2026-12-03 | Better Auth + Drizzle (ADR-0004), no self sign-up, global users                  |
 | 06    | Complete (review) |           | 2026-12-03 | Memberships, roles, permissions, audit log (ADR-0005). Dev role switch removed   |
 | 07    | Complete (review) |           | 2026-12-04 | Branches, programs, branch scope (ADR-0006). Pilot arrangement is seed data only |
+| 08    | Complete (review) |           | 2026-12-04 | Configurable public website, everything closed by default (ADR-0007)             |

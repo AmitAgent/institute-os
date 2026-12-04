@@ -46,6 +46,7 @@ export function createDrizzleTenantRepository(db: Database): TenantRepository {
           state: tenantSettings.state,
           postalCode: tenantSettings.postalCode,
           countryCode: tenantSettings.countryCode,
+          publicContactApproved: tenantSettings.publicContactApproved,
         },
         branding: {
           id: tenantBranding.id,

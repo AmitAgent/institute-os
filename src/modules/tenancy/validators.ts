@@ -42,6 +42,7 @@ const recordSchema = z.object({
     state: optionalText,
     postalCode: optionalText,
     countryCode: z.string().regex(/^[A-Z]{2}$/),
+    publicContactApproved: z.boolean(),
   }),
   branding: z.object({
     brandName: optionalText,

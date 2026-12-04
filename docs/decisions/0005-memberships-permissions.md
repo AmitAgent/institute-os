@@ -87,6 +87,7 @@ Phase 07 added the four `branches.*` and `programs.*` rows (see ADR-0006).
 | `branches.manage`       | ✓     |           |            |                     |                    |         |        |         |
 | `programs.read`         | ✓     | ✓         |            |                     | ✓                  |         |        |         |
 | `programs.manage`       | ✓     |           |            |                     |                    |         |        |         |
+| `public_site.manage`    | ✓     |           |            |                     |                    |         |        |         |
 | `students.read`         | ✓     | ✓         | ✓          | ✓                   | ✓                  | ✓       |        |         |
 | `students.manage`       | ✓     |           |            |                     | ✓                  |         |        |         |
 | `attendance.read`       | ✓     | ✓         |            |                     | ✓                  | ✓       |        |         |

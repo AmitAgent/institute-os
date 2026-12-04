@@ -20,11 +20,18 @@ const n = messages.nav;
 // Sections per experience, taken from README sections 14 and 6-10.
 // Each one is an empty placeholder until its own phase builds it.
 const SECTIONS: Record<Role, Section[]> = {
-  public: [{ slug: "admissions", label: n.admissions }],
+  public: [
+    { slug: "about", label: messages.public.nav.about },
+    { slug: "programs", label: messages.public.nav.programs },
+    { slug: "branches", label: messages.public.nav.branches },
+    { slug: "contact", label: messages.public.nav.contact },
+    { slug: "admissions", label: n.admissions },
+  ],
   admin: [
     { slug: "admissions", label: n.admissions },
     { slug: "branches", label: n.branches },
     { slug: "programs", label: n.programs },
+    { slug: "public-site", label: n.publicSite },
     { slug: "students", label: n.students },
     { slug: "attendance", label: n.attendance },
     { slug: "fees", label: n.fees },

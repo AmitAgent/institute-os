@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/organisation/action-form";
 import { ProgramForm } from "@/components/organisation/program-form";
+import { ProgramPublicForm } from "@/components/public/admin-forms";
 import { StatusBadge, modelLabel } from "@/components/organisation/badges";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
@@ -10,10 +11,15 @@ import { requirePermission } from "@/modules/identity-access/context";
 import { can, hasAllBranches } from "@/modules/identity-access/policy";
 import { getProgram } from "@/modules/organisation";
 import {
+  MAX_PROGRAM_SUMMARY,
+  getProgramPublicState,
+} from "@/modules/public-site";
+import {
   archiveProgramAction,
   restoreProgramAction,
   updateProgramAction,
 } from "../actions";
+import { setProgramPublicAction } from "../../public-site/actions";
 
 const m = messages.organisation;
 
@@ -29,6 +35,13 @@ export default async function ProgramPage({
 
   const archived = program.archivedAt !== null;
   const canManage = can(access, "programs.manage") && hasAllBranches(access);
+
+  const canPublish =
+    can(access, "public_site.manage") && hasAllBranches(access);
+  const publicState =
+    canPublish && !archived
+      ? await getProgramPublicState(getDb(), access, programId)
+      : null;
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
@@ -58,6 +71,21 @@ export default async function ProgramPage({
           <dd>{program.description ?? "—"}</dd>
         </dl>
       )}
+
+      {publicState ? (
+        <section aria-labelledby="public-site" className="flex flex-col gap-3">
+          <h2 id="public-site" className="text-lg font-semibold">
+            {messages.publicSite.sectionHeading}
+          </h2>
+          <ProgramPublicForm
+            action={setProgramPublicAction}
+            programId={program.id}
+            listed={publicState.listed}
+            summary={publicState.summary}
+            maxSummary={MAX_PROGRAM_SUMMARY}
+          />
+        </section>
+      ) : null}
 
       <section aria-labelledby="branches" className="flex flex-col gap-3">
         <h2 id="branches" className="text-lg font-semibold">
