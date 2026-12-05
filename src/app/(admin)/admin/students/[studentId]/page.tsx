@@ -1,0 +1,313 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import {
+  EditLinkForm,
+  LinkExistingForm,
+  RevokeLinkForm,
+  VerifyLinkForm,
+} from "@/components/students/link-forms";
+import {
+  LinkStatusBadge,
+  linkStatusKind,
+} from "@/components/students/link-status";
+import { StudentForm } from "@/components/students/student-form";
+import { Alert } from "@/components/ui/alert";
+import { getDb } from "@/lib/db";
+import { messages } from "@/lib/messages";
+import { requirePermission } from "@/modules/identity-access/context";
+import { can, hasAllBranches } from "@/modules/identity-access/policy";
+import { requireTenant } from "@/modules/tenancy/current";
+import { StudentNotFoundError } from "@/modules/students/errors";
+import {
+  METHOD_LABELS,
+  NEW_LINK_DEFAULTS,
+  RELATIONSHIP_LABELS,
+  formatDate,
+  formatDateOfBirth,
+  linkOptions,
+  methodOptions,
+} from "@/modules/students/format";
+import { listGuardians } from "@/modules/students/guardians";
+import { listLinksForStudent } from "@/modules/students/links";
+import { getStudent } from "@/modules/students/students";
+import { parseSearch } from "@/modules/students/validators";
+import {
+  linkGuardianAction,
+  revokeLinkAction,
+  updateLinkAction,
+  updateStudentAction,
+  verifyLinkAction,
+} from "../actions";
+
+const m = messages.students;
+
+/** A phone number reduced to what a `tel:` link accepts. */
+const telHref = (phone: string) => `tel:${phone.replace(/[^0-9+]/g, "")}`;
+
+export default async function StudentDetailPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ studentId: string }>;
+  searchParams: Promise<{ find?: string }>;
+}) {
+  const access = await requirePermission("students.read");
+  const tenant = await requireTenant();
+  const { studentId } = await params;
+  const find = parseSearch((await searchParams).find);
+  let student;
+  try {
+    student = await getStudent(getDb(), access, studentId);
+  } catch (error) {
+    // Missing, another institute's, or hidden from a branch-limited person: all the same answer.
+    if (error instanceof StudentNotFoundError) notFound();
+    throw error;
+  }
+  const wide = hasAllBranches(access);
+  const canEdit = can(access, "students.manage") && wide;
+  const canSeeGuardians = can(access, "guardians.read");
+  const canLink = can(access, "guardians.manage") && wide;
+  const canVerify = can(access, "guardians.verify") && wide;
+  const links = canSeeGuardians
+    ? await listLinksForStudent(getDb(), access, student.id)
+    : [];
+  const linkedIds = new Set(links.map((link) => link.guardianId));
+  const candidates =
+    canLink && find
+      ? (await listGuardians(getDb(), access, { search: find })).items.filter(
+          (guardian) => !linkedIds.has(guardian.id),
+        )
+      : [];
+  const timeZone = tenant.settings.timezone;
+
+  return (
+    <div className="flex max-w-3xl flex-col gap-8">
+      <Link
+        href="/admin/students"
+        className="inline-flex min-h-11 items-center underline"
+      >
+        {m.backToStudents}
+      </Link>
+      <h1 className="text-2xl font-semibold">{student.fullName}</h1>
+
+      <section
+        aria-labelledby="details-heading"
+        className="flex flex-col gap-3"
+      >
+        <h2 id="details-heading" className="text-lg font-semibold">
+          {m.studentDetailsHeading}
+        </h2>
+        {canEdit ? (
+          <StudentForm
+            action={updateStudentAction}
+            studentId={student.id}
+            fullName={student.fullName}
+            dateOfBirth={student.dateOfBirth ?? ""}
+          />
+        ) : (
+          <>
+            <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[14rem_1fr]">
+              <dt className="font-medium">{m.colName}</dt>
+              <dd>{student.fullName}</dd>
+              <dt className="font-medium">{m.colDob}</dt>
+              <dd>{formatDateOfBirth(student.dateOfBirth)}</dd>
+            </dl>
+            <Alert variant="info">{m.studentReadOnly}</Alert>
+          </>
+        )}
+      </section>
+
+      <section
+        aria-labelledby="guardians-heading"
+        className="flex flex-col gap-4 border-t border-slate-300 pt-4"
+      >
+        <h2 id="guardians-heading" className="text-lg font-semibold">
+          {m.guardiansHeading}
+        </h2>
+        {!canSeeGuardians ? (
+          <Alert variant="info">{m.guardiansNeedPermission}</Alert>
+        ) : (
+          <>
+            <p className="text-slate-700">{m.guardiansIntro}</p>
+            {links.length === 0 ? <p>{m.noLinks}</p> : null}
+            <ul className="flex flex-col gap-4">
+              {links.map((link) => {
+                const kind = linkStatusKind(link);
+                const values = {
+                  relationshipType: link.relationshipType,
+                  isPrimaryContact: link.isPrimaryContact,
+                  mayReceiveMessages: link.mayReceiveMessages,
+                  permittedAccess: link.permittedAccess as string[],
+                };
+                return (
+                  <li
+                    key={link.id}
+                    className="flex flex-col gap-3 rounded-md border border-slate-400 p-4"
+                  >
+                    <div className="flex flex-wrap items-center gap-3">
+                      <Link
+                        href={`/admin/guardians/${link.guardianId}`}
+                        className="inline-flex min-h-11 items-center text-lg font-medium underline"
+                      >
+                        {link.guardianName}
+                      </Link>
+                      <span>{RELATIONSHIP_LABELS[link.relationshipType]}</span>
+                      <LinkStatusBadge kind={kind} />
+                    </div>
+                    <p>
+                      <a
+                        href={telHref(link.guardianPhone)}
+                        className="inline-flex min-h-11 items-center underline"
+                      >
+                        {link.guardianPhone}
+                      </a>
+                    </p>
+                    {link.verificationStatus === "verified" &&
+                    link.verificationMethod &&
+                    link.verifiedAt ? (
+                      <p className="text-sm text-slate-800">
+                        {m.verifiedBy
+                          .replace(
+                            "{method}",
+                            METHOD_LABELS[link.verificationMethod],
+                          )
+                          .replace(
+                            "{date}",
+                            formatDate(link.verifiedAt, timeZone),
+                          )}
+                      </p>
+                    ) : null}
+                    {link.revokedAt ? (
+                      <p className="text-sm text-slate-800">
+                        {m.revokedOn.replace(
+                          "{date}",
+                          formatDate(link.revokedAt, timeZone),
+                        )}
+                      </p>
+                    ) : null}
+
+                    {canLink ? (
+                      <details>
+                        <summary className="inline-flex min-h-11 cursor-pointer items-center underline">
+                          {m.editLinkHeading}
+                        </summary>
+                        <div className="pt-2">
+                          <EditLinkForm
+                            action={updateLinkAction}
+                            linkId={link.id}
+                            options={linkOptions}
+                            values={values}
+                            verified={link.verificationStatus === "verified"}
+                          />
+                        </div>
+                      </details>
+                    ) : null}
+
+                    {canVerify && !link.grantsAccess ? (
+                      <details>
+                        <summary className="inline-flex min-h-11 cursor-pointer items-center underline">
+                          {link.accessStatus === "revoked"
+                            ? m.verifyRestoreHeading
+                            : m.verifyHeading}
+                        </summary>
+                        <div className="pt-2">
+                          <VerifyLinkForm
+                            action={verifyLinkAction}
+                            linkId={link.id}
+                            methods={methodOptions}
+                            restoring={link.accessStatus === "revoked"}
+                          />
+                        </div>
+                      </details>
+                    ) : null}
+
+                    {canVerify && link.accessStatus !== "revoked" ? (
+                      <details>
+                        <summary className="inline-flex min-h-11 cursor-pointer items-center underline">
+                          {m.revokeHeading}
+                        </summary>
+                        <div className="pt-2">
+                          <RevokeLinkForm
+                            action={revokeLinkAction}
+                            linkId={link.id}
+                          />
+                        </div>
+                      </details>
+                    ) : null}
+                    {!canLink && !canVerify ? (
+                      <p className="text-sm text-slate-700">{m.linkReadOnly}</p>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+
+            {canLink ? (
+              <div className="flex flex-col gap-4 border-t border-slate-300 pt-4">
+                <h3 className="text-base font-semibold">
+                  {m.linkExistingHeading}
+                </h3>
+                <form method="get" className="flex flex-wrap items-end gap-2">
+                  <div className="flex flex-col gap-1">
+                    <label
+                      htmlFor="guardian-find"
+                      className="text-sm font-medium text-slate-900"
+                    >
+                      {m.linkSearchHint}
+                    </label>
+                    <input
+                      id="guardian-find"
+                      name="find"
+                      type="search"
+                      maxLength={100}
+                      defaultValue={find ?? ""}
+                      className="min-h-11 w-64 max-w-full rounded-md border border-slate-500 bg-white px-3 text-base text-slate-900"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="inline-flex min-h-11 items-center rounded-md border border-slate-500 px-4 font-medium text-slate-900 hover:bg-slate-50"
+                  >
+                    {m.searchButton}
+                  </button>
+                </form>
+                {find && candidates.length === 0 ? (
+                  <p>{m.noGuardianMatches}</p>
+                ) : null}
+                <ul className="flex flex-col gap-3">
+                  {candidates.map((guardian) => (
+                    <li
+                      key={guardian.id}
+                      className="rounded-md border border-slate-300 p-3"
+                    >
+                      <details>
+                        <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium underline">
+                          {m.linkButton} {guardian.fullName}
+                        </summary>
+                        <div className="pt-2">
+                          <LinkExistingForm
+                            action={linkGuardianAction}
+                            studentId={student.id}
+                            guardianId={guardian.id}
+                            options={linkOptions}
+                            defaults={NEW_LINK_DEFAULTS}
+                          />
+                        </div>
+                      </details>
+                    </li>
+                  ))}
+                </ul>
+                <Link
+                  href={`/admin/guardians/new?student=${encodeURIComponent(student.id)}`}
+                  className="inline-flex min-h-11 items-center underline"
+                >
+                  {m.createAndLink}
+                </Link>
+              </div>
+            ) : null}
+          </>
+        )}
+      </section>
+    </div>
+  );
+}

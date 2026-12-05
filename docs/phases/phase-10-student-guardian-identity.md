@@ -1,7 +1,7 @@
 # Phase 10: Student identity and guardian links
 
 **Branch:** `phase/10-student-guardian-identity`  
-**Status:** [ ] Not started  [ ] In progress  [ ] Complete  
+**Status:** [ ] Not started  [ ] In progress  [x] Complete (awaiting review)  
 **Depends on:** Phases 06 and 07.
 
 ## Resume here
@@ -47,9 +47,9 @@ README §7.2-7.4, §14.2, §31 (child safety), §33.3
 - Cross-tenant link creation is rejected.
 
 ## Acceptance criteria
-- [ ] Parent access is based on verified relationship, not merely a shared phone number.
-- [ ] Revoking a link is recorded in the audit log.
-- [ ] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, mobile and desktop check, no secrets or real data, docs and STATUS updated, diff reviewed, pushed.
+- [x] Parent access is based on verified relationship, not merely a shared phone number.
+- [x] Revoking a link is recorded in the audit log.
+- [~] Common checks pass (all automated checks pass; manual mobile and desktop check, and a real server-action click-through, are still outstanding) (README §38.4): lint, type-check, tests, build, clean-database migration, mobile and desktop check, no secrets or real data, docs and STATUS updated, diff reviewed, pushed.
 
 ## Rollback and recovery
 Revert the phase branch. For a migration, write down the down-path before applying it and state any data-loss risk.

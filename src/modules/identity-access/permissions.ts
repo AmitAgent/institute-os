@@ -36,6 +36,21 @@ export const PERMISSIONS = {
     module: "students",
     description: "Create and update student records.",
   },
+  "guardians.read": {
+    module: "guardians",
+    description:
+      "View guardians, their contact details and which students they are linked to.",
+  },
+  "guardians.manage": {
+    module: "guardians",
+    description:
+      "Create and edit guardians and link them to students. Does not verify a link.",
+  },
+  "guardians.verify": {
+    module: "guardians",
+    description:
+      "Verify a guardian's link to a student, or revoke it. Verified links are what give a parent access.",
+  },
   "attendance.read": {
     module: "attendance",
     description: "View attendance.",
@@ -113,6 +128,7 @@ export const ADMIN_SECTION_PERMISSIONS: Readonly<
   programs: "programs.read",
   "public-site": "public_site.manage",
   students: "students.read",
+  guardians: "guardians.read",
   attendance: "attendance.read",
   fees: "fees.read",
 };
