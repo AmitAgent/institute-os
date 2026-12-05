@@ -78,6 +78,7 @@ describe("clean database rebuild", () => {
         "branch_permissions",
         "branch_programs",
         "branches",
+        "guardians",
         "permissions",
         "programs",
         "rate_limit_counters",
@@ -85,6 +86,8 @@ describe("clean database rebuild", () => {
         "role_permissions",
         "roles",
         "sessions",
+        "student_guardians",
+        "students",
         "tenant_branding",
         "tenant_memberships",
         "tenant_settings",
@@ -96,7 +99,7 @@ describe("clean database rebuild", () => {
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(7);
+      expect(applied.rows[0].n).toBe(8);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );
@@ -137,6 +140,7 @@ describe("clean database rebuild", () => {
       "schema.identity_version",
       "schema.organisation_version",
       "schema.public_site_version",
+      "schema.students_version",
       "schema.tenancy_version",
       "seed.data_classification",
       "seed.dataset",
@@ -464,6 +468,10 @@ describe("conventions", () => {
   });
 
   it("the documented down paths remove everything, newest migration first", async () => {
+    const down7 = readFileSync(
+      "drizzle/down/0007_students_guardians.down.sql",
+      "utf8",
+    );
     const down6 = readFileSync(
       "drizzle/down/0006_admission_enquiries.down.sql",
       "utf8",
@@ -493,6 +501,20 @@ describe("conventions", () => {
       "utf8",
     );
     await withTestDb(async (c) => {
+      await c.query(down7);
+      const studentTables = await c.query(
+        "select 1 from information_schema.tables where table_name in ('students', 'guardians', 'student_guardians')",
+      );
+      expect(studentTables.rows).toHaveLength(0);
+      const studentMarker = await c.query(
+        "select count(*)::int as n from app_meta where key = 'schema.students_version'",
+      );
+      expect(studentMarker.rows[0].n).toBe(0);
+      const studentFunction = await c.query(
+        "select 1 from pg_proc where proname = 'student_guardians_identity_is_fixed'",
+      );
+      expect(studentFunction.rows).toHaveLength(0);
+
       await c.query(down6);
       const enquiryTables = await c.query(
         "select 1 from information_schema.tables where table_name in ('admission_enquiries', 'rate_limit_counters')",

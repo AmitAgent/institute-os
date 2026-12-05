@@ -393,9 +393,9 @@ describe("a valid enquiry", () => {
     const before = await snapshot();
     expect(await submit(valid())).toEqual({ ok: true });
     expect(await snapshot()).toEqual(before);
-    // No student or guardian table exists yet (Phase 10), and no user was created from the enquiry.
-    expect(tables).not.toEqual(
-      expect.arrayContaining(["students", "guardians"]),
+    // The snapshot above includes the student and guardian tables (Phase 10): an enquiry creates neither.
+    expect(tables).toEqual(
+      expect.arrayContaining(["students", "guardians", "student_guardians"]),
     );
   });
 

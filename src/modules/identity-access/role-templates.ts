@@ -37,6 +37,8 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
       "branches.read",
       "programs.read",
       "students.read",
+      "guardians.read",
+      "guardians.verify",
       "attendance.read",
       "fees.read",
       "staff.read",
@@ -64,6 +66,9 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
       "admissions.read",
       "admissions.manage",
       "students.read",
+      "students.manage",
+      "guardians.read",
+      "guardians.manage",
     ],
   },
   {
@@ -97,7 +102,8 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
   {
     key: "parent",
     name: "Parent / guardian",
-    description: "Parent portal. Linked children are added in Phase 10.",
+    description:
+      "Parent portal. Sees only children linked through a verified relationship (Phase 19).",
     permissions: ["portal.parent.access"],
   },
   {

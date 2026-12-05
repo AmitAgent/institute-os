@@ -74,7 +74,7 @@ Phase 05 proved who a person is. It deliberately gave a signed-in user no author
 ## Role and permission matrix
 
 Generated from the code. The templates are starting points; each institute can change its own roles.
-Phase 07 added the four `branches.*` and `programs.*` rows (see ADR-0006).
+Phase 07 added the four `branches.*` and `programs.*` rows (see ADR-0006). Phase 10 added the three `guardians.*` rows (see ADR-0009).
 
 | Permission              | owner | principal | accountant | admission_assistant | branch_coordinator | teacher | parent | student |
 | ----------------------- | ----- | --------- | ---------- | ------------------- | ------------------ | ------- | ------ | ------- |
@@ -89,7 +89,10 @@ Phase 07 added the four `branches.*` and `programs.*` rows (see ADR-0006).
 | `programs.manage`       | ✓     |           |            |                     |                    |         |        |         |
 | `public_site.manage`    | ✓     |           |            |                     |                    |         |        |         |
 | `students.read`         | ✓     | ✓         | ✓          | ✓                   | ✓                  | ✓       |        |         |
-| `students.manage`       | ✓     |           |            |                     | ✓                  |         |        |         |
+| `students.manage`       | ✓     |           |            | ✓                   | ✓                  |         |        |         |
+| `guardians.read`        | ✓     | ✓         |            | ✓                   |                    |         |        |         |
+| `guardians.manage`      | ✓     |           |            | ✓                   |                    |         |        |         |
+| `guardians.verify`      | ✓     | ✓         |            |                     |                    |         |        |         |
 | `attendance.read`       | ✓     | ✓         |            |                     | ✓                  | ✓       |        |         |
 | `attendance.manage`     | ✓     |           |            |                     | ✓                  | ✓       |        |         |
 | `fees.read`             | ✓     | ✓         | ✓          |                     |                    |         |        |         |

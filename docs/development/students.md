@@ -1,0 +1,37 @@
+# Students, guardians and links (Phase 10)
+
+Design and reasons: `docs/decisions/0009-student-guardian-identity.md`.
+
+## What exists
+
+| Where                                         | What                                                                                        |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `/admin/students`, `/new`, `/<id>`            | List with name search, add, view and edit; a student's guardians with link status and forms |
+| `/admin/guardians`, `/new`, `/<id>`           | List with name search, add (optionally for a student), view and edit; linked students       |
+| `src/modules/students/students.ts`            | list / get / create / update student                                                        |
+| `src/modules/students/guardians.ts`           | list / get / create (optionally with a link) / update guardian                              |
+| `src/modules/students/links.ts`               | link, edit details, verify, revoke, list links                                              |
+| `src/modules/students/access.ts`              | `linkGrantsAccess`, `listStudentsGuardianMayAccess`, `guardianMayAccess` (used by Phase 19) |
+| `src/lib/db/schema/students.ts`, `0007_*.sql` | tables, constraints, triggers (down path in `drizzle/down/`)                                |
+
+## Trying it locally
+
+1. `npm run db:migrate` then `npm run db:seed` (synthetic data only). Sign in as the owner.
+2. Add a student, then **Add a new guardian for this student**. The link starts _Not verified. No access yet._
+3. Open the link's **Verify** section, choose how you checked, and save. Now it reads _Verified. Has access._
+4. **Revoke access** needs a reason. **Verify again and restore access** brings it back.
+
+## Rules to keep
+
+- A phone number is never a key. Do not add a unique index on it or search by it.
+- Parent access comes from `linkGrantsAccess` only. Never from a phone number or a name.
+- Every service takes an `AccessContext`; the institute comes from it. Do not accept an institute id from a form.
+- Audit values hold ids and **field names**, never a name, phone or date of birth.
+- Do not log error objects from these paths; use `safeErrorSummary`.
+- Only all-branch staff see these records until Phase 11 adds enrollments (ADR-0009 §7).
+
+## Tests
+
+- `tests/integration/students.test.ts` (needs PostgreSQL): shared phone, many-to-many, unverified/revoked grant nothing, cross-institute,
+  permissions, audit contents, database guards.
+- `tests/unit/students/*`: validators, the access rule, and source checks on the screens and actions.
