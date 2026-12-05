@@ -72,6 +72,7 @@ describe("clean database rebuild", () => {
       );
       expect(tables.rows.map((r) => r.table_name)).toEqual([
         "accounts",
+        "admission_enquiries",
         "app_meta",
         "audit_logs",
         "branch_permissions",
@@ -79,6 +80,7 @@ describe("clean database rebuild", () => {
         "branches",
         "permissions",
         "programs",
+        "rate_limit_counters",
         "rate_limits",
         "role_permissions",
         "roles",
@@ -94,7 +96,7 @@ describe("clean database rebuild", () => {
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(6);
+      expect(applied.rows[0].n).toBe(7);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );
@@ -130,6 +132,7 @@ describe("clean database rebuild", () => {
     expect(roles).toBe(8);
     expect(first.map((r) => r.key)).toEqual([
       "schema.access_version",
+      "schema.admission_enquiries_version",
       "schema.conventions_version",
       "schema.identity_version",
       "schema.organisation_version",
@@ -461,6 +464,10 @@ describe("conventions", () => {
   });
 
   it("the documented down paths remove everything, newest migration first", async () => {
+    const down6 = readFileSync(
+      "drizzle/down/0006_admission_enquiries.down.sql",
+      "utf8",
+    );
     const down5 = readFileSync(
       "drizzle/down/0005_public_site.down.sql",
       "utf8",
@@ -486,6 +493,20 @@ describe("conventions", () => {
       "utf8",
     );
     await withTestDb(async (c) => {
+      await c.query(down6);
+      const enquiryTables = await c.query(
+        "select 1 from information_schema.tables where table_name in ('admission_enquiries', 'rate_limit_counters')",
+      );
+      expect(enquiryTables.rows).toHaveLength(0);
+      const enquiryMarker = await c.query(
+        "select count(*)::int as n from app_meta where key = 'schema.admission_enquiries_version'",
+      );
+      expect(enquiryMarker.rows[0].n).toBe(0);
+      const enquiryFunction = await c.query(
+        "select 1 from pg_proc where proname = 'admission_enquiries_only_status_changes'",
+      );
+      expect(enquiryFunction.rows).toHaveLength(0);
+
       await c.query(down5);
       const publicColumns = await c.query(
         "select 1 from information_schema.columns where column_name in ('public_listed', 'public_summary', 'public_about', 'public_intro', 'public_contact_approved')",

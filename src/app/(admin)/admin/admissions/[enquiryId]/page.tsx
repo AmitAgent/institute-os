@@ -1,0 +1,104 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { EnquiryStatusBadge } from "@/components/admissions/status-badge";
+import { EnquiryStatusForm } from "@/components/admissions/status-form";
+import { Alert } from "@/components/ui/alert";
+import { ENQUIRY_STATUSES } from "@/lib/db/schema/admissions";
+import { getDb } from "@/lib/db";
+import { messages } from "@/lib/messages";
+import { EnquiryNotFoundError } from "@/modules/admissions/errors";
+import { STATUS_LABELS, formatReceived } from "@/modules/admissions/format";
+import { getEnquiry } from "@/modules/admissions/staff";
+import { requirePermission } from "@/modules/identity-access/context";
+import { can } from "@/modules/identity-access/policy";
+import { requireTenant } from "@/modules/tenancy/current";
+import { setEnquiryStatusAction } from "../actions";
+
+const m = messages.admissions;
+
+/** A phone number reduced to what a `tel:` link accepts. */
+const telHref = (phone: string) => `tel:${phone.replace(/[^0-9+]/g, "")}`;
+
+export default async function EnquiryDetailPage({
+  params,
+}: {
+  params: Promise<{ enquiryId: string }>;
+}) {
+  const access = await requirePermission("admissions.read");
+  const tenant = await requireTenant();
+  const { enquiryId } = await params;
+  let enquiry;
+  try {
+    enquiry = await getEnquiry(getDb(), access, enquiryId);
+  } catch (error) {
+    // Missing, another institute's, or outside this person's branches: all the same answer.
+    if (error instanceof EnquiryNotFoundError) notFound();
+    throw error;
+  }
+  const canManage = can(access, "admissions.manage");
+
+  return (
+    <div className="flex max-w-3xl flex-col gap-6">
+      <Link
+        href="/admin/admissions"
+        className="inline-flex min-h-11 items-center underline"
+      >
+        {m.back}
+      </Link>
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="text-2xl font-semibold">{enquiry.childName}</h1>
+        <EnquiryStatusBadge status={enquiry.status} />
+      </div>
+
+      <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[14rem_1fr]">
+        <dt className="font-medium">{m.colGuardian}</dt>
+        <dd>{enquiry.guardianName}</dd>
+        <dt className="font-medium">{m.detailPhone}</dt>
+        <dd>
+          <a
+            href={telHref(enquiry.phone)}
+            className="inline-flex min-h-11 items-center underline"
+          >
+            {enquiry.phone}
+          </a>
+        </dd>
+        <dt className="font-medium">{m.detailProgram}</dt>
+        <dd>{enquiry.programName ?? m.noInterest}</dd>
+        <dt className="font-medium">{m.detailBranch}</dt>
+        <dd>{enquiry.branchName ?? m.noInterest}</dd>
+        <dt className="font-medium">{m.detailMessage}</dt>
+        <dd className="whitespace-pre-line">
+          {enquiry.message ?? m.detailNoMessage}
+        </dd>
+        <dt className="font-medium">{m.detailReceived}</dt>
+        <dd>{formatReceived(enquiry.createdAt, tenant.settings.timezone)}</dd>
+        <dt className="font-medium">{m.detailSource}</dt>
+        <dd>{m.sourcePublicForm}</dd>
+        <dt className="font-medium">{m.detailConsent}</dt>
+        <dd className="text-sm text-slate-800">{enquiry.consentNoticeText}</dd>
+      </dl>
+
+      <section
+        aria-labelledby="status-heading"
+        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+      >
+        <h2 id="status-heading" className="text-lg font-semibold">
+          {m.statusHeading}
+        </h2>
+        {canManage ? (
+          <EnquiryStatusForm
+            action={setEnquiryStatusAction}
+            enquiryId={enquiry.id}
+            status={enquiry.status}
+            options={ENQUIRY_STATUSES.map((value) => ({
+              value,
+              label: STATUS_LABELS[value],
+            }))}
+          />
+        ) : (
+          <Alert variant="info">{m.statusReadOnly}</Alert>
+        )}
+      </section>
+    </div>
+  );
+}
