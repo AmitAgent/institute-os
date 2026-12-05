@@ -1,7 +1,7 @@
 # Phase 09: Admission enquiry
 
 **Branch:** `phase/09-admission-enquiry`  
-**Status:** [ ] Not started  [ ] In progress  [ ] Complete  
+**Status:** [ ] Not started  [ ] In progress  [x] Complete (awaiting review)  
 **Depends on:** Phases 06, 07 and 08.
 
 ## Resume here

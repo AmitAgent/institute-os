@@ -1,0 +1,138 @@
+import Link from "next/link";
+import { EnquiryStatusBadge } from "@/components/admissions/status-badge";
+import { Alert } from "@/components/ui/alert";
+import { Table } from "@/components/ui/table";
+import { ENQUIRY_STATUSES } from "@/lib/db/schema/admissions";
+import { getDb } from "@/lib/db";
+import { messages } from "@/lib/messages";
+import {
+  STATUS_LABELS,
+  formatReceived,
+  parsePage,
+} from "@/modules/admissions/format";
+import { listEnquiries } from "@/modules/admissions/staff";
+import { requirePermission } from "@/modules/identity-access/context";
+import { hasAllBranches } from "@/modules/identity-access/policy";
+import { requireTenant } from "@/modules/tenancy/current";
+
+const m = messages.admissions;
+
+type SearchParams = Promise<{ status?: string; page?: string }>;
+
+const href = (status: string | null, page: number) => {
+  const query = new URLSearchParams();
+  if (status) query.set("status", status);
+  if (page > 1) query.set("page", String(page));
+  const text = query.toString();
+  return text ? `/admin/admissions?${text}` : "/admin/admissions";
+};
+
+export default async function AdmissionsPage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
+  const access = await requirePermission("admissions.read");
+  const tenant = await requireTenant();
+  const params = await searchParams;
+  const status =
+    ENQUIRY_STATUSES.find((value) => value === params.status) ?? null;
+  const list = await listEnquiries(getDb(), access, {
+    ...(status ? { status } : {}),
+    page: parsePage(params.page),
+  });
+
+  const filters: { key: string | null; label: string }[] = [
+    { key: null, label: m.filterAll },
+    ...ENQUIRY_STATUSES.map((value) => ({
+      key: value,
+      label: STATUS_LABELS[value],
+    })),
+  ];
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-1">
+        <h1 className="text-2xl font-semibold">{m.title}</h1>
+        <p className="text-slate-700">{m.intro}</p>
+      </div>
+
+      {!hasAllBranches(access) ? (
+        <Alert variant="info">{m.limitedNote}</Alert>
+      ) : null}
+
+      <nav aria-label={m.filterLabel} className="flex flex-wrap gap-2">
+        {filters.map((filter) => {
+          const current = filter.key === status;
+          return (
+            <Link
+              key={filter.key ?? "all"}
+              href={href(filter.key, 1)}
+              aria-current={current ? "page" : undefined}
+              className={
+                current
+                  ? "inline-flex min-h-11 items-center rounded-md border border-indigo-700 bg-indigo-50 px-4 font-medium text-indigo-950"
+                  : "inline-flex min-h-11 items-center rounded-md border border-slate-400 px-4 text-slate-900 hover:bg-slate-50"
+              }
+            >
+              {filter.label}
+            </Link>
+          );
+        })}
+      </nav>
+
+      <Table
+        caption={m.title}
+        headers={[
+          m.colChild,
+          m.colGuardian,
+          m.colInterest,
+          m.colStatus,
+          m.colReceived,
+          "",
+        ]}
+        emptyTitle={m.noEnquiries}
+        rows={list.items.map((enquiry) => [
+          <span key="c" className="font-medium">
+            {enquiry.childName}
+          </span>,
+          enquiry.guardianName,
+          [enquiry.programName, enquiry.branchName]
+            .filter(Boolean)
+            .join(" · ") || m.noInterest,
+          <EnquiryStatusBadge key="s" status={enquiry.status} />,
+          formatReceived(enquiry.createdAt, tenant.settings.timezone),
+          <Link
+            key="o"
+            href={`/admin/admissions/${enquiry.id}`}
+            className="inline-flex min-h-11 items-center underline"
+          >
+            {m.open}
+            <span className="sr-only"> {enquiry.childName}</span>
+          </Link>,
+        ])}
+      />
+
+      {list.page > 1 || list.hasNext ? (
+        <nav className="flex gap-4" aria-label={m.title}>
+          {list.page > 1 ? (
+            <Link
+              href={href(status, list.page - 1)}
+              className="inline-flex min-h-11 items-center underline"
+            >
+              {m.previousPage}
+            </Link>
+          ) : null}
+          {list.hasNext ? (
+            <Link
+              href={href(status, list.page + 1)}
+              className="inline-flex min-h-11 items-center underline"
+            >
+              {m.nextPage}
+            </Link>
+          ) : null}
+        </nav>
+      ) : null}
+    </div>
+  );
+}

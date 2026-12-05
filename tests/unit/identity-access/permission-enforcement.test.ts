@@ -20,6 +20,16 @@ const ROUTE_ALLOW_LIST: Record<string, string> = {
     "Better Auth endpoints: sign-in, sign-out and password reset. They are public by design and rate limited.",
 };
 
+/**
+ * Server actions that are deliberately open to anyone, and why. Each one must instead prove the rules in the
+ * "public server actions" tests below: the institute comes from the request host, nothing private is imported,
+ * and the abuse controls live in the service it calls.
+ */
+const PUBLIC_ACTION_ALLOW_LIST: Record<string, string> = {
+  "src/app/(public)/admissions/enquiry/actions.ts":
+    "The public admission enquiry form (Phase 09, ADR-0008). Families are not signed in. It is rate limited and bot trapped.",
+};
+
 const files = walk("src").map(posix);
 const routeFiles = files.filter((f) => /^src\/app\/.*\/route\.tsx?$/.test(f));
 const HANDLER =
@@ -57,19 +67,67 @@ describe("server actions", () => {
       /^\s*["']use server["']/m.test(readFileSync(f, "utf8")),
   );
 
-  it.each(actionFiles.length ? actionFiles : [null])(
-    "%s starts every exported action with requirePermission",
-    (file) => {
-      if (!file) return; // none exist yet; the guard is ready for the first one
-      const source = readFileSync(file, "utf8");
-      const actions = source
-        .split(/(?=export\s+async\s+function\s)/)
-        .filter((p) => /^export\s+async\s+function\s/.test(p));
-      for (const action of actions) {
-        expect(action).toMatch(/await requirePermission\(/);
-      }
-    },
-  );
+  it("keeps the public action allow-list honest", () => {
+    for (const file of Object.keys(PUBLIC_ACTION_ALLOW_LIST)) {
+      expect(actionFiles).toContain(file);
+    }
+  });
+
+  it.each(
+    actionFiles.filter((f) => !(f in PUBLIC_ACTION_ALLOW_LIST)).length
+      ? actionFiles.filter((f) => !(f in PUBLIC_ACTION_ALLOW_LIST))
+      : [null],
+  )("%s starts every exported action with requirePermission", (file) => {
+    if (!file) return; // none exist yet; the guard is ready for the first one
+    const source = readFileSync(file, "utf8");
+    const actions = source
+      .split(/(?=export\s+async\s+function\s)/)
+      .filter((p) => /^export\s+async\s+function\s/.test(p));
+    for (const action of actions) {
+      expect(action).toMatch(/await requirePermission\(/);
+    }
+  });
+});
+
+describe("public server actions", () => {
+  const file = "src/app/(public)/admissions/enquiry/actions.ts";
+  const source = readFileSync(file, "utf8");
+
+  it("takes the institute from the request host, never from the form", () => {
+    expect(source).toMatch(/await requireTenant\(\)/);
+    expect(source).not.toMatch(/form\.get\(\s*["'`]tenant/i);
+    expect(source).not.toMatch(/text\(\s*form,\s*["'`]tenant/i);
+  });
+
+  it("imports no sign-in, access, audit or staff code", () => {
+    for (const forbidden of [
+      "@/modules/identity-access",
+      "@/modules/audit",
+      "@/modules/admissions/staff",
+      "@/modules/organisation",
+      "better-auth",
+    ]) {
+      expect(source).not.toContain(`"${forbidden}`);
+    }
+  });
+
+  it("hands the rate limit and the bot trap to the service, and returns no enquiry data", () => {
+    expect(source).toMatch(/submitPublicEnquiry\(/);
+    expect(source).toMatch(/HONEYPOT_FIELD/);
+    expect(source).toMatch(/clientAddressFromHeaders\(/);
+    expect(source).not.toMatch(/return\s*\{[^}]*\bid\b/);
+  });
+
+  it("never logs the error object, which carries what the family typed", () => {
+    const logCalls = [...source.matchAll(/console\.\w+\([^;]*\);/g)].map(
+      (m) => m[0],
+    );
+    expect(logCalls.length).toBeGreaterThan(0);
+    for (const call of logCalls) {
+      expect(call).toMatch(/safeErrorSummary\(/);
+      expect(call).not.toMatch(/\bform\b|\bvalues\b|phone|message/i);
+    }
+  });
 });
 
 describe("access changes", () => {

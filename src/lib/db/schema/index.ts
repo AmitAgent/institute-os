@@ -4,3 +4,5 @@ export * from "./tenancy";
 export * from "./identity";
 export * from "./access";
 export * from "./organisation";
+export * from "./admissions";
+export * from "./rate-limit";
