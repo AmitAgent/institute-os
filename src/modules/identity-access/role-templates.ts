@@ -35,6 +35,8 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
       "portal.admin.access",
       "admissions.read",
       "admissions.approve",
+      "academics.read",
+      "academics.manage",
       "branches.read",
       "programs.read",
       "students.read",
@@ -67,6 +69,7 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
       "admissions.read",
       "admissions.manage",
       "enrollments.manage",
+      "academics.read",
       "students.read",
       "students.manage",
       "guardians.read",
@@ -81,6 +84,7 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
     permissions: [
       "portal.admin.access",
       "admissions.read",
+      "academics.read",
       "branches.read",
       "programs.read",
       "students.read",
@@ -96,6 +100,7 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
       "Classes and attendance. Limited to assigned classes once they exist (Phase 12-13).",
     permissions: [
       "portal.admin.access",
+      "academics.read",
       "students.read",
       "attendance.read",
       "attendance.manage",

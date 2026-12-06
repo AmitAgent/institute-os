@@ -8,3 +8,4 @@ export * from "./admissions";
 export * from "./rate-limit";
 export * from "./students";
 export * from "./applications";
+export * from "./academics";

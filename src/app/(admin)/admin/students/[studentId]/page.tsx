@@ -11,6 +11,7 @@ import {
   linkStatusKind,
 } from "@/components/students/link-status";
 import { StepForm } from "@/components/admissions/step-form";
+import { PlacementForm } from "@/components/academics/forms";
 import { StudentForm } from "@/components/students/student-form";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
@@ -30,6 +31,10 @@ import {
 } from "@/modules/students/format";
 import { listGuardians } from "@/modules/students/guardians";
 import { ENROLLMENT_STATUS_LABELS } from "@/modules/admissions/application-format";
+import {
+  listPlaceableSections,
+  listPlacementsForEnrollment,
+} from "@/modules/academics-school";
 import { listEnrollmentsForStudent } from "@/modules/students/enrollments";
 import { listLinksForStudent } from "@/modules/students/links";
 import { getStudent } from "@/modules/students/students";
@@ -42,6 +47,10 @@ import {
   verifyLinkAction,
 } from "../actions";
 import { setEnrollmentStatusAction } from "../../admissions/applications/actions";
+import {
+  placeEnrollmentAction,
+  removePlacementAction,
+} from "../placement-actions";
 
 const m = messages.students;
 const en = messages.enrollments;
@@ -88,6 +97,25 @@ export default async function StudentDetailPage({
     getDb(),
     access,
     student.id,
+  );
+
+  // Class and section: shown for school enrollments only. Changing needs enrollments.manage and academics.read.
+  const canPlace =
+    can(access, "enrollments.manage") && can(access, "academics.read");
+  const placementInfo = new Map(
+    await Promise.all(
+      enrollments
+        .filter((enrollment) => enrollment.academicModel === "school")
+        .map(async (enrollment) => {
+          const [placements, sections] = await Promise.all([
+            listPlacementsForEnrollment(getDb(), access, enrollment.id),
+            canPlace && enrollment.status === "active"
+              ? listPlaceableSections(getDb(), access, enrollment.id)
+              : Promise.resolve([]),
+          ]);
+          return [enrollment.id, { placements, sections }] as const;
+        }),
+    ),
   );
 
   return (
@@ -185,6 +213,19 @@ export default async function StudentDetailPage({
                   </div>
                 </details>
               ) : null}
+              {enrollment.academicModel === "school" ? (
+                <PlacementBlock
+                  enrollmentId={enrollment.id}
+                  active={enrollment.status === "active"}
+                  canPlace={canPlace}
+                  timeZone={timeZone}
+                  info={placementInfo.get(enrollment.id)}
+                />
+              ) : (
+                <p className="text-sm text-slate-700">
+                  {en.placementNotSchool}
+                </p>
+              )}
             </li>
           ))}
         </ul>
@@ -381,6 +422,121 @@ export default async function StudentDetailPage({
           </>
         )}
       </section>
+    </div>
+  );
+}
+
+type PlacementInfo = {
+  placements: Awaited<ReturnType<typeof listPlacementsForEnrollment>>;
+  sections: Awaited<ReturnType<typeof listPlaceableSections>>;
+};
+
+/** The class and section of one school enrollment: where it sits now, earlier placements, and the forms to change it. */
+function PlacementBlock({
+  enrollmentId,
+  active,
+  canPlace,
+  timeZone,
+  info,
+}: {
+  enrollmentId: string;
+  active: boolean;
+  canPlace: boolean;
+  timeZone: string;
+  info: PlacementInfo | undefined;
+}) {
+  const placements = info?.placements ?? [];
+  const sections = info?.sections ?? [];
+  const current = placements.filter((placement) => placement.current);
+  const earlier = placements.filter((placement) => !placement.current);
+  return (
+    <div className="flex flex-col gap-3 border-t border-slate-300 pt-3">
+      <h3 className="text-base font-semibold">{en.placementHeading}</h3>
+      {current.length === 0 ? (
+        <p>{en.placementNone}</p>
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {current.map((placement) => (
+            <li key={placement.id} className="flex flex-col gap-2">
+              <p>
+                <span className="font-medium">
+                  {placement.className} · {placement.sectionName}
+                </span>{" "}
+                <span className="text-slate-800">
+                  ({en.placementYear} {placement.academicYearName},{" "}
+                  {formatDate(placement.placedAt, timeZone)})
+                </span>
+              </p>
+              {canPlace ? (
+                <details>
+                  <summary className="inline-flex min-h-11 cursor-pointer items-center underline">
+                    {en.placementRemoveHeading}
+                  </summary>
+                  <div className="pt-2">
+                    <StepForm
+                      action={removePlacementAction}
+                      hidden={{
+                        enrollmentId,
+                        academicYearId: placement.academicYearId,
+                      }}
+                      submitLabel={en.placementRemove}
+                      pendingLabel={en.placementSaving}
+                      variant="danger"
+                      reason={{
+                        label: en.placementRemoveReason,
+                        hint: en.placementRemoveReasonHint,
+                      }}
+                    />
+                  </div>
+                </details>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
+      {canPlace && active ? (
+        sections.length === 0 ? (
+          <Alert variant="info">{en.placementNoOptions}</Alert>
+        ) : (
+          <details>
+            <summary className="inline-flex min-h-11 cursor-pointer items-center underline">
+              {current.length > 0 ? en.placementMove : en.placementSave}
+            </summary>
+            <div className="pt-2">
+              <PlacementForm
+                action={placeEnrollmentAction}
+                enrollmentId={enrollmentId}
+                moving={current.length > 0}
+                sections={sections.map((section) => ({
+                  value: section.id,
+                  label: `${section.academicYearName} · ${section.className} · ${section.name}`,
+                }))}
+              />
+            </div>
+          </details>
+        )
+      ) : canPlace && !active ? (
+        <p className="text-sm text-slate-700">{en.placementInactive}</p>
+      ) : null}
+      {earlier.length > 0 ? (
+        <details>
+          <summary className="inline-flex min-h-11 cursor-pointer items-center underline">
+            {en.placementHistory} ({earlier.length})
+          </summary>
+          <ul className="flex flex-col gap-1 pt-2 text-sm">
+            {earlier.map((placement) => (
+              <li key={placement.id}>
+                {placement.academicYearName} · {placement.className} ·{" "}
+                {placement.sectionName}:{" "}
+                {formatDate(placement.placedAt, timeZone)} →{" "}
+                {placement.endedAt
+                  ? formatDate(placement.endedAt, timeZone)
+                  : ""}
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
     </div>
   );
 }

@@ -38,6 +38,16 @@ export const PERMISSIONS = {
     description:
       "Activate an approved application into an enrollment, and withdraw, complete or reopen enrollments.",
   },
+  "academics.read": {
+    module: "academics",
+    description:
+      "View academic years, school classes, sections and subjects in the branches you work in.",
+  },
+  "academics.manage": {
+    module: "academics",
+    description:
+      "Create, rename and archive classes, sections and subjects in your branches. Academic years need all-branch access.",
+  },
   "students.read": {
     module: "students",
     description: "View student records.",
@@ -136,6 +146,7 @@ export const ADMIN_SECTION_PERMISSIONS: Readonly<
   admissions: "admissions.read",
   branches: "branches.read",
   programs: "programs.read",
+  academics: "academics.read",
   "public-site": "public_site.manage",
   students: "students.read",
   guardians: "guardians.read",

@@ -64,6 +64,20 @@
       "when": 1796488476339,
       "tag": "0008_admissions_enrollment",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796533821267,
+      "tag": "0009_school_academic_structure",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796553683702,
+      "tag": "0010_enrollment_placements",
+      "breakpoints": true
     }
   ]
 }

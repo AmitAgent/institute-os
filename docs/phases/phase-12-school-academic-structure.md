@@ -1,7 +1,7 @@
 # Phase 12: School academic structure
 
 **Branch:** `phase/12-school-academic-structure`  
-**Status:** [ ] Not started  [ ] In progress  [ ] Complete  
+**Status:** [ ] Not started  [x] In progress (part A done, part B next)  [ ] Complete  
 **Depends on:** Phases 07 and 11.
 
 ## Resume here
@@ -42,9 +42,9 @@ README §6.3, §8.1, §8.3, §33.4
 - Duplicate section names within a class are rejected.
 
 ## Acceptance criteria
-- [ ] School enrollment can be assigned to an academic year, class and section.
-- [ ] Classes and sections are configurable per tenant.
-- [ ] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, mobile and desktop check, no secrets or real data, docs and STATUS updated, diff reviewed, pushed.
+- [x] School enrollment can be assigned to an academic year, class and section.
+- [x] Classes and sections are configurable per tenant.
+- [~] Common checks pass (all run except the manual mobile and desktop look; see STATUS.md) (README §38.4): lint, type-check, tests, build, clean-database migration, mobile and desktop check, no secrets or real data, docs and STATUS updated, diff reviewed, pushed.
 
 ## Rollback and recovery
 Revert the phase branch. For a migration, write down the down-path before applying it and state any data-loss risk.

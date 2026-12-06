@@ -36,3 +36,10 @@ test("hrefs are built from the role base path", () => {
 test("unknown sections have no label", () => {
   expect(sectionLabel("parent", "students")).toBeUndefined();
 });
+
+test("admin navigation has an Academics section guarded by academics.read", async () => {
+  const { ADMIN_SECTION_PERMISSIONS } =
+    await import("@/modules/identity-access/permissions");
+  expect(navForRole("admin").map((i) => i.label)).toContain("Academics");
+  expect(ADMIN_SECTION_PERMISSIONS.academics).toBe("academics.read");
+});

@@ -43,3 +43,21 @@ export const DEV_ORGANISATION = {
     { code: "branch-b", name: "Branch B", offers: ["coaching"] },
   ],
 } as const;
+
+/**
+ * The pilot's school academic structure (README §3.2, §8.1), seeded ONCE per school-style program at a branch. Like
+ * DEV_ORGANISATION this is SEED DATA ONLY: at runtime the structure is whatever is in the database, and an owner can
+ * rename, add and archive any of it. These are the safe defaults from docs/phases/SPLIT-PLAN.md (Classes 1 to 10,
+ * sections A to C, year starting in April, five common subjects) until Phase 00 confirms the real list with the
+ * institute. Nothing here is personal data.
+ */
+export const DEV_ACADEMICS = {
+  /** The first academic year starts in this month of this year (2026-27 for April 2026). */
+  firstYearStart: { year: 2026, month: 4 },
+  classes: Array.from({ length: 10 }, (_, index) => ({
+    name: `Class ${index + 1}`,
+    sortOrder: index + 1,
+  })),
+  sections: ["A", "B", "C"],
+  subjects: ["English", "Hindi", "Mathematics", "Science", "Social Science"],
+};

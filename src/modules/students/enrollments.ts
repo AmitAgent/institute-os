@@ -35,6 +35,8 @@ export type EnrollmentView = {
   branchName: string;
   branchProgramId: string;
   programName: string;
+  /** How the program organises its students. Only a school program has classes and sections (Phase 12B). */
+  academicModel: "school" | "coaching";
   applicationId: string | null;
   status: EnrollmentStatus;
   activatedAt: Date;
@@ -66,6 +68,7 @@ const columns = {
   branchName: schema.branches.name,
   branchProgramId: e.branchProgramId,
   programName: schema.programs.name,
+  academicModel: schema.programs.academicModel,
   applicationId: e.applicationId,
   status: e.status,
   activatedAt: e.activatedAt,
@@ -138,6 +141,7 @@ export async function listEnrollmentsForStudent(
   return rows.map((row) => ({
     ...row,
     status: row.status as EnrollmentStatus,
+    academicModel: row.academicModel as "school" | "coaching",
     nextStatuses: canManage ? nextStatusesOf(row.status) : [],
   }));
 }

@@ -71,6 +71,7 @@ describe("clean database rebuild", () => {
         "select table_name from information_schema.tables where table_schema = 'public' order by 1",
       );
       expect(tables.rows.map((r) => r.table_name)).toEqual([
+        "academic_years",
         "accounts",
         "admission_applications",
         "admission_documents",
@@ -82,6 +83,7 @@ describe("clean database rebuild", () => {
         "branch_programs",
         "branches",
         "enrollment_history",
+        "enrollment_placements",
         "guardians",
         "permissions",
         "programs",
@@ -89,10 +91,13 @@ describe("clean database rebuild", () => {
         "rate_limits",
         "role_permissions",
         "roles",
+        "school_classes",
+        "school_sections",
         "sessions",
         "student_enrollments",
         "student_guardians",
         "students",
+        "subjects",
         "tenant_branding",
         "tenant_memberships",
         "tenant_settings",
@@ -104,7 +109,7 @@ describe("clean database rebuild", () => {
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(9);
+      expect(applied.rows[0].n).toBe(11);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );
@@ -146,6 +151,7 @@ describe("clean database rebuild", () => {
       "schema.identity_version",
       "schema.organisation_version",
       "schema.public_site_version",
+      "schema.school_academics_version",
       "schema.students_version",
       "schema.tenancy_version",
       "seed.data_classification",
@@ -474,6 +480,14 @@ describe("conventions", () => {
   });
 
   it("the documented down paths remove everything, newest migration first", async () => {
+    const down10 = readFileSync(
+      "drizzle/down/0010_enrollment_placements.down.sql",
+      "utf8",
+    );
+    const down9 = readFileSync(
+      "drizzle/down/0009_school_academic_structure.down.sql",
+      "utf8",
+    );
     const down8 = readFileSync(
       "drizzle/down/0008_admissions_enrollment.down.sql",
       "utf8",
@@ -511,6 +525,38 @@ describe("conventions", () => {
       "utf8",
     );
     await withTestDb(async (c) => {
+      await c.query(down10);
+      const placementTables = await c.query(
+        "select 1 from information_schema.tables where table_name = 'enrollment_placements'",
+      );
+      expect(placementTables.rows).toHaveLength(0);
+      const placementFunctions = await c.query(
+        "select 1 from pg_proc where proname like 'enrollment_placements_%'",
+      );
+      expect(placementFunctions.rows).toHaveLength(0);
+      const placementKey = await c.query(
+        "select 1 from pg_constraint where conname = 'student_enrollments_tenant_id_pair_branch_key'",
+      );
+      expect(placementKey.rows).toHaveLength(0);
+      const academicsMarkerV1 = await c.query(
+        "select value from app_meta where key = 'schema.school_academics_version'",
+      );
+      expect(academicsMarkerV1.rows[0].value).toBe("1");
+
+      await c.query(down9);
+      const academicsTables = await c.query(
+        "select 1 from information_schema.tables where table_name in ('academic_years', 'school_classes', 'school_sections', 'subjects')",
+      );
+      expect(academicsTables.rows).toHaveLength(0);
+      const academicsMarker = await c.query(
+        "select count(*)::int as n from app_meta where key = 'schema.school_academics_version'",
+      );
+      expect(academicsMarker.rows[0].n).toBe(0);
+      const academicsFunctions = await c.query(
+        "select 1 from pg_proc where proname in ('school_classes_require_school_program', 'school_classes_identity_is_fixed', 'school_sections_identity_is_fixed', 'subjects_identity_is_fixed', 'academic_years_identity_is_fixed')",
+      );
+      expect(academicsFunctions.rows).toHaveLength(0);
+
       await c.query(down8);
       const enrollmentTables = await c.query(
         "select 1 from information_schema.tables where table_name in ('admission_applications', 'admission_documents', 'student_enrollments', 'enrollment_history', 'admission_number_counters')",
