@@ -3,14 +3,19 @@ export * from "./classes";
 export * from "./constants";
 export * from "./errors";
 export * from "./format";
+export * from "./options";
+export * from "./placements";
 export * from "./sections";
 export * from "./subjects";
 export * from "./years";
 export type {
   AcademicYearInput,
+  CopySectionsInput,
   CreateClassInput,
   CreateSectionInput,
   CreateSubjectInput,
+  PlaceEnrollmentInput,
+  RemovePlacementInput,
   UpdateClassInput,
   UpdateSectionInput,
   UpdateSubjectInput,

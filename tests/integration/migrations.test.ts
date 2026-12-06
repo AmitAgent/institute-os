@@ -83,6 +83,7 @@ describe("clean database rebuild", () => {
         "branch_programs",
         "branches",
         "enrollment_history",
+        "enrollment_placements",
         "guardians",
         "permissions",
         "programs",
@@ -108,7 +109,7 @@ describe("clean database rebuild", () => {
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(10);
+      expect(applied.rows[0].n).toBe(11);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );
@@ -479,6 +480,10 @@ describe("conventions", () => {
   });
 
   it("the documented down paths remove everything, newest migration first", async () => {
+    const down10 = readFileSync(
+      "drizzle/down/0010_enrollment_placements.down.sql",
+      "utf8",
+    );
     const down9 = readFileSync(
       "drizzle/down/0009_school_academic_structure.down.sql",
       "utf8",
@@ -520,6 +525,24 @@ describe("conventions", () => {
       "utf8",
     );
     await withTestDb(async (c) => {
+      await c.query(down10);
+      const placementTables = await c.query(
+        "select 1 from information_schema.tables where table_name = 'enrollment_placements'",
+      );
+      expect(placementTables.rows).toHaveLength(0);
+      const placementFunctions = await c.query(
+        "select 1 from pg_proc where proname like 'enrollment_placements_%'",
+      );
+      expect(placementFunctions.rows).toHaveLength(0);
+      const placementKey = await c.query(
+        "select 1 from pg_constraint where conname = 'student_enrollments_tenant_id_pair_branch_key'",
+      );
+      expect(placementKey.rows).toHaveLength(0);
+      const academicsMarkerV1 = await c.query(
+        "select value from app_meta where key = 'schema.school_academics_version'",
+      );
+      expect(academicsMarkerV1.rows[0].value).toBe("1");
+
       await c.query(down9);
       const academicsTables = await c.query(
         "select 1 from information_schema.tables where table_name in ('academic_years', 'school_classes', 'school_sections', 'subjects')",

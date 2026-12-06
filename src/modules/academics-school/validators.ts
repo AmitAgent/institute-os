@@ -35,6 +35,24 @@ const sortOrder = z
 
 export const idSchema = z.uuid();
 
+const CONTROL_CHARS = /[\u0000-\u001F\u007F]/;
+const reasonText = z
+  .string()
+  .trim()
+  .min(3, "Give a short reason.")
+  .max(200, "Use at most 200 characters.")
+  .refine(
+    (value) => !CONTROL_CHARS.test(value),
+    "Use letters and numbers only.",
+  );
+/** A reason that may be left empty. Stored in the activity log, so it must not carry names or phone numbers. */
+const optionalReason = z
+  .string()
+  .trim()
+  .transform((value) => (value === "" ? undefined : value))
+  .pipe(reasonText.optional())
+  .optional();
+
 const yearFields = z.object({ name, startsOn: date, endsOn: date });
 
 function checkYearDates(
@@ -102,6 +120,23 @@ export const updateSubjectSchema = z.object({
   sortOrder: sortOrder.optional(),
 });
 
+/** Place (or move) an enrollment. The class and year come from the section, never from the input. */
+export const placeEnrollmentSchema = z.object({
+  enrollmentId: idSchema,
+  sectionId: idSchema,
+  reason: optionalReason,
+});
+export const removePlacementSchema = z.object({
+  enrollmentId: idSchema,
+  academicYearId: idSchema,
+  reason: reasonText,
+});
+export const copySectionsSchema = z.object({
+  fromYearId: idSchema,
+  toYearId: idSchema,
+  branchProgramId: idSchema.optional(),
+});
+
 export type AcademicYearInput = z.input<typeof academicYearSchema>;
 export type CreateClassInput = z.input<typeof createClassSchema>;
 export type UpdateClassInput = z.input<typeof updateClassSchema>;
@@ -109,3 +144,6 @@ export type CreateSectionInput = z.input<typeof createSectionSchema>;
 export type UpdateSectionInput = z.input<typeof updateSectionSchema>;
 export type CreateSubjectInput = z.input<typeof createSubjectSchema>;
 export type UpdateSubjectInput = z.input<typeof updateSubjectSchema>;
+export type PlaceEnrollmentInput = z.input<typeof placeEnrollmentSchema>;
+export type RemovePlacementInput = z.input<typeof removePlacementSchema>;
+export type CopySectionsInput = z.input<typeof copySectionsSchema>;

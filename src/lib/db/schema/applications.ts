@@ -296,6 +296,14 @@ export const studentEnrollments = pgTable(
   },
   (t) => [
     unique("student_enrollments_tenant_id_id_key").on(t.tenantId, t.id),
+    // Lets a school placement (Phase 12B) carry the enrollment id AND its pair and branch, and have the database
+    // prove they agree with the class the student is placed in.
+    unique("student_enrollments_tenant_id_pair_branch_key").on(
+      t.tenantId,
+      t.id,
+      t.branchProgramId,
+      t.branchId,
+    ),
     // Deliberately NO unique key on (student, pair): one student may hold several enrollments (README §7.2).
     unique("student_enrollments_tenant_application_key").on(
       t.tenantId,

@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   academicYearSchema,
+  copySectionsSchema,
+  placeEnrollmentSchema,
+  removePlacementSchema,
   createClassSchema,
   createSectionSchema,
   createSubjectSchema,
@@ -118,6 +121,72 @@ describe("academic year dates", () => {
     expect(early.success).toBe(false);
     expect(early.error?.issues[0]?.message).toBe(
       "Use a start date in 2000 or later.",
+    );
+  });
+});
+
+describe("placement input (Phase 12B)", () => {
+  const base = { enrollmentId: uuid, sectionId: uuid };
+  it("takes only an enrollment and a section: the class, year and branch are not input", () => {
+    const parsed = placeEnrollmentSchema.parse({
+      ...base,
+      classId: uuid,
+      academicYearId: uuid,
+      tenantId: uuid,
+    });
+    expect(Object.keys(parsed).sort()).toEqual(["enrollmentId", "sectionId"]);
+  });
+  it("treats an empty reason as none and trims a real one", () => {
+    expect(
+      placeEnrollmentSchema.parse({ ...base, reason: "   " }).reason,
+    ).toBeUndefined();
+    expect(placeEnrollmentSchema.parse({ ...base }).reason).toBeUndefined();
+    expect(
+      placeEnrollmentSchema.parse({ ...base, reason: "  New admission " })
+        .reason,
+    ).toBe("New admission");
+  });
+  it("rejects a reason that is too short, too long or holds control characters", () => {
+    for (const reason of ["no", "x".repeat(201), "bad\u0007reason"]) {
+      expect(
+        placeEnrollmentSchema.safeParse({ ...base, reason }).success,
+        reason,
+      ).toBe(false);
+    }
+  });
+  it("rejects ids that are not ids", () => {
+    expect(
+      placeEnrollmentSchema.safeParse({ ...base, sectionId: "A" }).success,
+    ).toBe(false);
+    expect(
+      placeEnrollmentSchema.safeParse({ enrollmentId: uuid }).success,
+    ).toBe(false);
+  });
+  it("removing needs a real reason", () => {
+    const input = { enrollmentId: uuid, academicYearId: uuid };
+    expect(removePlacementSchema.safeParse(input).success).toBe(false);
+    expect(
+      removePlacementSchema.safeParse({ ...input, reason: "" }).success,
+    ).toBe(false);
+    expect(
+      removePlacementSchema.safeParse({ ...input, reason: "Wrong child" })
+        .success,
+    ).toBe(true);
+  });
+  it("copying names two years and may name one program", () => {
+    expect(
+      copySectionsSchema.safeParse({ fromYearId: uuid, toYearId: uuid })
+        .success,
+    ).toBe(true);
+    expect(
+      copySectionsSchema.safeParse({
+        fromYearId: uuid,
+        toYearId: uuid,
+        branchProgramId: "x",
+      }).success,
+    ).toBe(false);
+    expect(copySectionsSchema.safeParse({ fromYearId: uuid }).success).toBe(
+      false,
     );
   });
 });

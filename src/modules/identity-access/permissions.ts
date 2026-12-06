@@ -146,6 +146,7 @@ export const ADMIN_SECTION_PERMISSIONS: Readonly<
   admissions: "admissions.read",
   branches: "branches.read",
   programs: "programs.read",
+  academics: "academics.read",
   "public-site": "public_site.manage",
   students: "students.read",
   guardians: "guardians.read",

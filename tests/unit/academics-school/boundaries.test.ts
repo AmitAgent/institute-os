@@ -12,7 +12,14 @@ const walk = (dir: string): string[] =>
 const posix = (p: string) => p.split("\\").join("/");
 const read = (p: string) => readFileSync(p, "utf8");
 const moduleFiles = walk("src/modules/academics-school").map(posix);
-const services = ["years.ts", "classes.ts", "sections.ts", "subjects.ts"];
+const services = [
+  "years.ts",
+  "classes.ts",
+  "sections.ts",
+  "subjects.ts",
+  "placements.ts",
+  "options.ts",
+];
 
 describe("structure is data, not code", () => {
   it("no class list, section list or subject list is hardcoded under src/", () => {

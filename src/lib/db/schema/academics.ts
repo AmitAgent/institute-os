@@ -7,6 +7,7 @@ import {
   integer,
   pgTable,
   text,
+  timestamp,
   unique,
   uniqueIndex,
   uuid,
@@ -17,6 +18,8 @@ import {
   idColumn,
   updatedAtColumn,
 } from "../conventions";
+import { studentEnrollments } from "./applications";
+import { users } from "./identity";
 import { branchPrograms } from "./organisation";
 import { tenantIdColumn } from "./tenancy";
 
@@ -226,7 +229,116 @@ export const subjects = pgTable(
   ],
 );
 
+/**
+ * Where a school enrollment sits in one academic year: its class and section (Phase 12B, ADR-0012, README §8.1).
+ *
+ * A placement is a ROW IN TIME. It is never edited to move a student: moving ends the current row (`ended_at`) and
+ * adds a new one, so the table is also the placement history. The only change a trigger allows is ending a current
+ * row; deleting is refused. At most ONE current row exists per enrollment per academic year (a partial unique index).
+ *
+ * Composite keys let the database prove what the service checks: the enrollment, the class and the section all sit
+ * in the same branch-program pair and branch, the section belongs to that class and year, and the class is under a
+ * school-style program (the class trigger from migration 0009). A trigger also refuses placing an enrollment that
+ * is not active. Archiving a class, section or year never touches a placement.
+ */
+export const enrollmentPlacements = pgTable(
+  "enrollment_placements",
+  {
+    id: idColumn(),
+    tenantId: tenantIdColumn(),
+    enrollmentId: uuid("enrollment_id").notNull(),
+    branchProgramId: uuid("branch_program_id").notNull(),
+    branchId: uuid("branch_id").notNull(),
+    academicYearId: uuid("academic_year_id").notNull(),
+    classId: uuid("class_id").notNull(),
+    sectionId: uuid("section_id").notNull(),
+    placedByUserId: uuid("placed_by_user_id")
+      .notNull()
+      .references(() => users.id),
+    placedAt: timestamp("placed_at", {
+      withTimezone: true,
+      mode: "date",
+      precision: 3,
+    })
+      .notNull()
+      .defaultNow(),
+    /** Staff text for why the student was placed or moved. The form warns not to put personal details in it. */
+    reason: text("reason"),
+    /** NULL while this is the current placement. */
+    endedAt: timestamp("ended_at", {
+      withTimezone: true,
+      mode: "date",
+      precision: 3,
+    }),
+    endedByUserId: uuid("ended_by_user_id").references(() => users.id),
+    endedReason: text("ended_reason"),
+  },
+  (t) => [
+    unique("enrollment_placements_tenant_id_id_key").on(t.tenantId, t.id),
+    // One CURRENT placement per enrollment per academic year. History rows (ended_at set) are not limited.
+    uniqueIndex("enrollment_placements_one_current_key")
+      .on(t.tenantId, t.enrollmentId, t.academicYearId)
+      .where(sql`${t.endedAt} IS NULL`),
+    foreignKey({
+      name: "enrollment_placements_enrollment_fk",
+      columns: [t.tenantId, t.enrollmentId, t.branchProgramId, t.branchId],
+      foreignColumns: [
+        studentEnrollments.tenantId,
+        studentEnrollments.id,
+        studentEnrollments.branchProgramId,
+        studentEnrollments.branchId,
+      ],
+    }),
+    foreignKey({
+      name: "enrollment_placements_class_fk",
+      columns: [t.tenantId, t.classId, t.branchProgramId, t.branchId],
+      foreignColumns: [
+        schoolClasses.tenantId,
+        schoolClasses.id,
+        schoolClasses.branchProgramId,
+        schoolClasses.branchId,
+      ],
+    }),
+    foreignKey({
+      name: "enrollment_placements_section_fk",
+      columns: [t.tenantId, t.sectionId, t.classId, t.academicYearId],
+      foreignColumns: [
+        schoolSections.tenantId,
+        schoolSections.id,
+        schoolSections.classId,
+        schoolSections.academicYearId,
+      ],
+    }),
+    foreignKey({
+      name: "enrollment_placements_academic_year_fk",
+      columns: [t.tenantId, t.academicYearId],
+      foreignColumns: [academicYears.tenantId, academicYears.id],
+    }),
+    index("enrollment_placements_tenant_enrollment_idx").on(
+      t.tenantId,
+      t.enrollmentId,
+      t.placedAt,
+    ),
+    index("enrollment_placements_current_section_idx")
+      .on(t.tenantId, t.sectionId)
+      .where(sql`${t.endedAt} IS NULL`),
+    index("enrollment_placements_tenant_branch_idx").on(t.tenantId, t.branchId),
+    check(
+      "enrollment_placements_ended_consistent",
+      sql`(${t.endedAt} IS NULL) = (${t.endedByUserId} IS NULL)
+          AND (${t.endedAt} IS NOT NULL OR ${t.endedReason} IS NULL)
+          AND (${t.endedAt} IS NULL OR ${t.endedAt} >= ${t.placedAt})`,
+    ),
+    check(
+      "enrollment_placements_reason_length",
+      sql`(${t.reason} IS NULL OR char_length(${t.reason}) BETWEEN 3 AND 200)
+          AND (${t.endedReason} IS NULL OR char_length(${t.endedReason}) BETWEEN 3 AND 200)`,
+    ),
+  ],
+);
+
 export type AcademicYearRow = typeof academicYears.$inferSelect;
 export type SchoolClassRow = typeof schoolClasses.$inferSelect;
 export type SchoolSectionRow = typeof schoolSections.$inferSelect;
 export type SubjectRow = typeof subjects.$inferSelect;
+export type EnrollmentPlacementRow = typeof enrollmentPlacements.$inferSelect;

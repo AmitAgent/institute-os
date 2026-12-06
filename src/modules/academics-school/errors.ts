@@ -71,3 +71,33 @@ export class NotSchoolProgramError extends Error {
     this.name = "NotSchoolProgramError";
   }
 }
+
+/** The enrollment is withdrawn or completed: only an active enrollment is placed in a class and section. */
+export class EnrollmentNotActiveError extends Error {
+  constructor() {
+    super(
+      "Only an active enrollment can be placed in a class and section. Reopen the enrollment first.",
+    );
+    this.name = "EnrollmentNotActiveError";
+  }
+}
+
+/** The section belongs to another branch or program than the enrollment. */
+export class PlacementMismatchError extends Error {
+  constructor() {
+    super(
+      "This section is not at the branch and program this student is enrolled in. Choose a section from the list.",
+    );
+    this.name = "PlacementMismatchError";
+  }
+}
+
+/** "Copy sections" was asked to copy a year onto itself. */
+export class SameYearError extends Error {
+  constructor() {
+    super(
+      "Choose two different academic years: one to copy from, one to copy to.",
+    );
+    this.name = "SameYearError";
+  }
+}

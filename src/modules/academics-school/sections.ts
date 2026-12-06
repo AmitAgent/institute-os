@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { schema, type Database } from "@/lib/db";
 import { writeAuditLog, type DbTransaction } from "@/modules/audit";
 import {
@@ -12,6 +12,7 @@ import {
   AcademicsNotFoundError,
   DuplicateNameError,
   ParentArchivedError,
+  SameYearError,
 } from "./errors";
 import {
   auditBase,
@@ -21,9 +22,11 @@ import {
   lockUsablePair,
 } from "./shared";
 import {
+  copySectionsSchema,
   createSectionSchema,
   idSchema,
   updateSectionSchema,
+  type CopySectionsInput,
   type CreateSectionInput,
   type UpdateSectionInput,
 } from "./validators";
@@ -188,17 +191,24 @@ async function lockSection(
   tx: DbTransaction,
   context: AccessContext,
   sectionId: string,
+  mode: "update" | "share" = "update",
 ) {
   const [row] = await tx
     .select()
     .from(sec)
     .where(and(eq(sec.tenantId, context.tenantId), eq(sec.id, sectionId)))
-    .for("update");
+    .for(mode);
   if (!row || !canAccessBranch(context, row.branchId)) {
     throw new AcademicsNotFoundError("section");
   }
   return row;
 }
+
+// For placement (Phase 12B), which takes the same locks in the same order: section, class, pair, year.
+export {
+  lockSection as lockSchoolSection,
+  lockYearShared as lockAcademicYearShared,
+};
 
 /**
  * Adds a section to a class for one academic year. Locks, in this order, the class, its branch-program pair and the
@@ -357,3 +367,156 @@ export const restoreSchoolSection = (
   context: AccessContext,
   sectionId: string,
 ) => setSectionArchived(db, context, sectionId, false);
+
+/**
+ * Copies one year's sections onto another year, so 30 sections are not typed again every April. For each of the
+ * person's branches: every active section of an active class in the source year gets a section of the same name in the
+ * target year, unless one is already there (so running it twice changes nothing). Sections whose class or program is
+ * archived are left out and counted. Nothing in the source year changes, and no student is placed anywhere.
+ *
+ * Takes the locks in the module's order: classes, pairs, then the years (the target year must not be archived).
+ */
+export async function copySectionsToYear(
+  db: Database,
+  context: AccessContext,
+  input: CopySectionsInput,
+): Promise<{ created: number; existing: number; unavailable: number }> {
+  assertCan(context, "academics.manage");
+  const data = copySectionsSchema.parse(input);
+  if (data.fromYearId === data.toYearId) throw new SameYearError();
+  return db.transaction(async (tx) => {
+    const candidates = await tx
+      .select({
+        classId: sec.classId,
+        branchProgramId: sec.branchProgramId,
+        branchId: sec.branchId,
+        name: sec.name,
+      })
+      .from(sec)
+      .where(
+        and(
+          eq(sec.tenantId, context.tenantId),
+          eq(sec.academicYearId, data.fromYearId),
+          isNull(sec.archivedAt),
+          branchVisibility(context, sec.branchId),
+          data.branchProgramId
+            ? eq(sec.branchProgramId, data.branchProgramId)
+            : undefined,
+        ),
+      );
+
+    const classIds = [...new Set(candidates.map((row) => row.classId))].sort();
+    const lockedClasses = classIds.length
+      ? await tx
+          .select({ id: cls.id, archivedAt: cls.archivedAt })
+          .from(cls)
+          .where(
+            and(eq(cls.tenantId, context.tenantId), inArray(cls.id, classIds)),
+          )
+          .orderBy(asc(cls.id))
+          .for("share")
+      : [];
+    const usableClasses = new Set(
+      lockedClasses.filter((row) => !row.archivedAt).map((row) => row.id),
+    );
+
+    const pairIds = [
+      ...new Set(candidates.map((row) => row.branchProgramId)),
+    ].sort();
+    const bp = schema.branchPrograms;
+    const lockedPairs = pairIds.length
+      ? await tx
+          .select({
+            id: bp.id,
+            pairArchivedAt: bp.archivedAt,
+            branchArchivedAt: schema.branches.archivedAt,
+            programArchivedAt: schema.programs.archivedAt,
+            academicModel: schema.programs.academicModel,
+          })
+          .from(bp)
+          .innerJoin(
+            schema.branches,
+            and(
+              eq(schema.branches.tenantId, bp.tenantId),
+              eq(schema.branches.id, bp.branchId),
+            ),
+          )
+          .innerJoin(
+            schema.programs,
+            and(
+              eq(schema.programs.tenantId, bp.tenantId),
+              eq(schema.programs.id, bp.programId),
+            ),
+          )
+          .where(
+            and(eq(bp.tenantId, context.tenantId), inArray(bp.id, pairIds)),
+          )
+          .orderBy(asc(bp.id))
+          .for("share", { of: bp })
+      : [];
+    const usablePairs = new Set(
+      lockedPairs
+        .filter(
+          (row) =>
+            !row.pairArchivedAt &&
+            !row.branchArchivedAt &&
+            !row.programArchivedAt &&
+            row.academicModel === "school",
+        )
+        .map((row) => row.id),
+    );
+
+    const years = await tx
+      .select({ id: yr.id, archivedAt: yr.archivedAt })
+      .from(yr)
+      .where(
+        and(
+          eq(yr.tenantId, context.tenantId),
+          inArray(yr.id, [data.fromYearId, data.toYearId]),
+        ),
+      )
+      .orderBy(asc(yr.id))
+      .for("share");
+    const target = years.find((row) => row.id === data.toYearId);
+    if (!target || years.length !== 2) {
+      throw new AcademicsNotFoundError("academic year");
+    }
+    if (target.archivedAt) throw new ParentArchivedError("academic year");
+
+    const usable = candidates.filter(
+      (row) =>
+        usableClasses.has(row.classId) && usablePairs.has(row.branchProgramId),
+    );
+    const inserted = usable.length
+      ? await tx
+          .insert(sec)
+          .values(
+            usable.map((row) => ({
+              tenantId: context.tenantId,
+              branchProgramId: row.branchProgramId,
+              branchId: row.branchId,
+              classId: row.classId,
+              academicYearId: data.toYearId,
+              name: row.name,
+            })),
+          )
+          .onConflictDoNothing()
+          .returning({ id: sec.id })
+      : [];
+    const result = {
+      created: inserted.length,
+      existing: usable.length - inserted.length,
+      unavailable: candidates.length - usable.length,
+    };
+    if (result.created > 0) {
+      await writeAuditLog(tx, {
+        ...auditBase(context),
+        action: "school_section.copied",
+        resourceType: "academic_year",
+        resourceId: data.toYearId,
+        newValues: { fromYearId: data.fromYearId, ...result },
+      });
+    }
+    return result;
+  });
+}
