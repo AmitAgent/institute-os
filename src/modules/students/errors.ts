@@ -28,3 +28,19 @@ export class DuplicateLinkError extends Error {
     this.name = "DuplicateLinkError";
   }
 }
+
+export class EnrollmentNotFoundError extends Error {
+  constructor() {
+    super("That enrollment was not found.");
+    this.name = "EnrollmentNotFoundError";
+  }
+}
+
+export class InvalidEnrollmentChangeError extends Error {
+  constructor() {
+    super(
+      "That change is not allowed for an enrollment in its current status.",
+    );
+    this.name = "InvalidEnrollmentChangeError";
+  }
+}

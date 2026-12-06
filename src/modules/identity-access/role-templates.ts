@@ -34,6 +34,7 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
     permissions: [
       "portal.admin.access",
       "admissions.read",
+      "admissions.approve",
       "branches.read",
       "programs.read",
       "students.read",
@@ -65,6 +66,7 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
       "portal.admin.access",
       "admissions.read",
       "admissions.manage",
+      "enrollments.manage",
       "students.read",
       "students.manage",
       "guardians.read",

@@ -248,6 +248,7 @@ describe("student records", () => {
     ).map((row) => row.column_name);
     expect(columns.sort()).toEqual(
       [
+        "admission_number",
         "created_at",
         "date_of_birth",
         "full_name",

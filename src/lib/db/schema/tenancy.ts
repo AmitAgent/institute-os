@@ -104,6 +104,13 @@ export const tenantSettings = pgTable(
     publicContactApproved: boolean("public_contact_approved")
       .notNull()
       .default(false),
+    /**
+     * Admission policy (Phase 11, ADR-0010). True: an application must be approved by someone holding
+     * `admissions.approve` before it can be activated. False: submitting an application approves it. Fails closed.
+     */
+    admissionApprovalRequired: boolean("admission_approval_required")
+      .notNull()
+      .default(true),
     createdAt: createdAtColumn(),
     updatedAt: updatedAtColumn(),
   },

@@ -72,12 +72,16 @@ describe("clean database rebuild", () => {
       );
       expect(tables.rows.map((r) => r.table_name)).toEqual([
         "accounts",
+        "admission_applications",
+        "admission_documents",
         "admission_enquiries",
+        "admission_number_counters",
         "app_meta",
         "audit_logs",
         "branch_permissions",
         "branch_programs",
         "branches",
+        "enrollment_history",
         "guardians",
         "permissions",
         "programs",
@@ -86,6 +90,7 @@ describe("clean database rebuild", () => {
         "role_permissions",
         "roles",
         "sessions",
+        "student_enrollments",
         "student_guardians",
         "students",
         "tenant_branding",
@@ -99,7 +104,7 @@ describe("clean database rebuild", () => {
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(8);
+      expect(applied.rows[0].n).toBe(9);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );
@@ -137,6 +142,7 @@ describe("clean database rebuild", () => {
       "schema.access_version",
       "schema.admission_enquiries_version",
       "schema.conventions_version",
+      "schema.enrollment_version",
       "schema.identity_version",
       "schema.organisation_version",
       "schema.public_site_version",
@@ -468,6 +474,10 @@ describe("conventions", () => {
   });
 
   it("the documented down paths remove everything, newest migration first", async () => {
+    const down8 = readFileSync(
+      "drizzle/down/0008_admissions_enrollment.down.sql",
+      "utf8",
+    );
     const down7 = readFileSync(
       "drizzle/down/0007_students_guardians.down.sql",
       "utf8",
@@ -501,6 +511,24 @@ describe("conventions", () => {
       "utf8",
     );
     await withTestDb(async (c) => {
+      await c.query(down8);
+      const enrollmentTables = await c.query(
+        "select 1 from information_schema.tables where table_name in ('admission_applications', 'admission_documents', 'student_enrollments', 'enrollment_history', 'admission_number_counters')",
+      );
+      expect(enrollmentTables.rows).toHaveLength(0);
+      const enrollmentColumns = await c.query(
+        "select 1 from information_schema.columns where column_name in ('admission_number', 'admission_approval_required')",
+      );
+      expect(enrollmentColumns.rows).toHaveLength(0);
+      const enrollmentMarker = await c.query(
+        "select count(*)::int as n from app_meta where key = 'schema.enrollment_version'",
+      );
+      expect(enrollmentMarker.rows[0].n).toBe(0);
+      const enrollmentFunctions = await c.query(
+        "select 1 from pg_proc where proname in ('enrollment_history_reject_change', 'student_enrollments_identity_is_fixed', 'admission_applications_identity_is_fixed', 'students_admission_number_is_fixed')",
+      );
+      expect(enrollmentFunctions.rows).toHaveLength(0);
+
       await c.query(down7);
       const studentTables = await c.query(
         "select 1 from information_schema.tables where table_name in ('students', 'guardians', 'student_guardians')",

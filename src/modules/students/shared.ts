@@ -1,5 +1,6 @@
-import { and, eq, ilike, type SQL } from "drizzle-orm";
+import { and, eq, ilike, inArray, sql, type SQL } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
+import { schema } from "@/lib/db";
 import {
   hasAllBranches,
   type AccessContext,
@@ -15,6 +16,20 @@ import {
  */
 export function seesPeopleRecords(context: AccessContext): boolean {
   return hasAllBranches(context);
+}
+
+/**
+ * SQL for "only the students this person may see", or null when they may see all of them (Phase 11, ADR-0010).
+ * Someone limited to some branches sees a student only through an ENROLLMENT in one of their branches; a student
+ * with no enrollment, or enrolled only elsewhere, stays hidden from them. No branches at all sees nothing.
+ */
+export function studentVisibility(context: AccessContext): SQL | null {
+  const scope = context.branchScope;
+  if (scope.kind === "all") return null;
+  const ids = [...scope.branchIds];
+  if (ids.length === 0) return sql`false`;
+  const e = schema.studentEnrollments;
+  return sql`exists (select 1 from ${e} where ${e.tenantId} = ${schema.students.tenantId} and ${e.studentId} = ${schema.students.id} and ${inArray(e.branchId, ids)})`;
 }
 
 /** A page number: a whole number from 1 up, otherwise 1. */
