@@ -1,19 +1,24 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { createDb } from "../src/lib/db";
 import { assertSafeDatabaseOperation } from "../src/lib/db/safety";
 import {
+  academicYears,
   appMeta,
   branchPrograms,
   branches,
   programs,
+  schoolClasses,
+  schoolSections,
+  subjects,
   tenantBranding,
   tenantSettings,
   tenants,
 } from "../src/lib/db/schema";
 import { writeAuditLog } from "../src/modules/audit";
 import { parseEnv } from "../src/lib/env";
+import { suggestAcademicYear } from "../src/modules/academics-school/format";
 import { ensureRoleTemplates } from "../src/modules/identity-access/role-sync";
-import { DEV_ORGANISATION, DEV_TENANT } from "./lib/dev-tenant";
+import { DEV_ACADEMICS, DEV_ORGANISATION, DEV_TENANT } from "./lib/dev-tenant";
 import { loadLocalEnv } from "./lib/load-env";
 
 /**
@@ -175,6 +180,129 @@ async function main() {
         }
       }
 
+      // School academic structure (Phase 12). Seeded ONCE: an academic year only if the institute has none, and the
+      // classes, sections and subjects of a school-style program only while that program has none of that kind. After
+      // that it is ordinary data an owner may rename or archive, and re-seeding must not undo it.
+      const [anyYear] = await tx
+        .select({ id: academicYears.id })
+        .from(academicYears)
+        .where(eq(academicYears.tenantId, tenantId))
+        .limit(1);
+      if (!anyYear) {
+        const year = suggestAcademicYear(
+          DEV_ACADEMICS.firstYearStart.year,
+          DEV_ACADEMICS.firstYearStart.month,
+        );
+        const [created] = await tx
+          .insert(academicYears)
+          .values({ tenantId, ...year })
+          .returning({ id: academicYears.id });
+        await audit("academic_year.created", "academic_year", created!.id);
+      }
+      const [seedYear] = await tx
+        .select({ id: academicYears.id })
+        .from(academicYears)
+        .where(
+          and(
+            eq(academicYears.tenantId, tenantId),
+            isNull(academicYears.archivedAt),
+          ),
+        )
+        .orderBy(desc(academicYears.startsOn))
+        .limit(1);
+      const schoolPairs = await tx
+        .select({ id: branchPrograms.id, branchId: branchPrograms.branchId })
+        .from(branchPrograms)
+        .innerJoin(
+          programs,
+          and(
+            eq(programs.tenantId, branchPrograms.tenantId),
+            eq(programs.id, branchPrograms.programId),
+          ),
+        )
+        .where(
+          and(
+            eq(branchPrograms.tenantId, tenantId),
+            eq(programs.academicModel, "school"),
+            isNull(branchPrograms.archivedAt),
+            isNull(programs.archivedAt),
+          ),
+        );
+      for (const pair of schoolPairs) {
+        const [anyClass] = await tx
+          .select({ id: schoolClasses.id })
+          .from(schoolClasses)
+          .where(
+            and(
+              eq(schoolClasses.tenantId, tenantId),
+              eq(schoolClasses.branchProgramId, pair.id),
+            ),
+          )
+          .limit(1);
+        if (!anyClass) {
+          for (const klass of DEV_ACADEMICS.classes) {
+            const [createdClass] = await tx
+              .insert(schoolClasses)
+              .values({
+                tenantId,
+                branchProgramId: pair.id,
+                branchId: pair.branchId,
+                ...klass,
+              })
+              .returning({ id: schoolClasses.id });
+            await audit(
+              "school_class.created",
+              "school_class",
+              createdClass!.id,
+            );
+            if (!seedYear) continue;
+            for (const name of DEV_ACADEMICS.sections) {
+              const [createdSection] = await tx
+                .insert(schoolSections)
+                .values({
+                  tenantId,
+                  branchProgramId: pair.id,
+                  branchId: pair.branchId,
+                  classId: createdClass!.id,
+                  academicYearId: seedYear.id,
+                  name,
+                })
+                .returning({ id: schoolSections.id });
+              await audit(
+                "school_section.created",
+                "school_section",
+                createdSection!.id,
+              );
+            }
+          }
+        }
+        const [anySubject] = await tx
+          .select({ id: subjects.id })
+          .from(subjects)
+          .where(
+            and(
+              eq(subjects.tenantId, tenantId),
+              eq(subjects.branchProgramId, pair.id),
+            ),
+          )
+          .limit(1);
+        if (!anySubject) {
+          for (const [index, name] of DEV_ACADEMICS.subjects.entries()) {
+            const [createdSubject] = await tx
+              .insert(subjects)
+              .values({
+                tenantId,
+                branchProgramId: pair.id,
+                branchId: pair.branchId,
+                name,
+                sortOrder: index + 1,
+              })
+              .returning({ id: subjects.id });
+            await audit("subject.created", "subject", createdSubject!.id);
+          }
+        }
+      }
+
       for (const row of SEED_ROWS) {
         await tx
           .insert(appMeta)
@@ -194,7 +322,7 @@ async function main() {
       .where(eq(tenants.slug, DEV_TENANT.tenant.slug));
     if (seeded) await ensureRoleTemplates(db, seeded.id);
     console.log(
-      `Seeded ${SEED_ROWS.length} bookkeeping rows, tenant "${DEV_TENANT.tenant.slug}" and its branches and programs (idempotent).`,
+      `Seeded ${SEED_ROWS.length} bookkeeping rows, tenant "${DEV_TENANT.tenant.slug}" and its branches and programs and its school academic structure (idempotent).`,
     );
   } finally {
     await pool.end();

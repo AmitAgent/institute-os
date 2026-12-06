@@ -3,28 +3,27 @@
 Update this file at the end of every working session.
 
 ```text
-Current phase: 11 - Admissions and enrollment workflow (implemented, awaiting review)
-Current branch: phase/11-admissions-enrollment (from main after Phase 10, PR #14)
-Latest commit: see the phase/11-admissions-enrollment diff. Message: feat: add admissions and enrollment workflow
-Completed in this session: migration 0008 (admission_applications, admission_documents, student_enrollments, enrollment_history,
-  admission_number_counters; students.admission_number; tenant_settings.admission_approval_required; composite keys, decision/review checks,
-  append-only history and immutability triggers; down path); modules src/modules/admissions (applications, duplicates, documents, workflow, scope)
-  and src/modules/students (enrollments, admission-number); screens /admin/admissions/applications (list, new, detail), "Start an application" on the
-  enquiry page, admission number and enrollments on the student page; permissions admissions.approve and enrollments.manage; branch-limited staff now
-  see students through an enrollment in their branches; ADR-0010, docs/development/admissions.md, ADR-0005 matrix updated.
-Commands/tests run and results: lint, typecheck, prettier check, db:check clean. Unit 296 passed. Database 239 passed (29 new in
-  tests/integration/enrollment.test.ts, migration test updated). Production build compiled. With a seeded database and a signed-in owner the new routes
-  return 200 and an unknown application 404.
-Known bugs or incomplete work: no manual mobile/desktop check and no real server-action click-through (actions are covered through their services).
-  The approval setting has no screen (SQL only). Existing non-owner roles in the pilot institute need admissions.approve / enrollments.manage granted by hand.
-  Duplicate review shows only students a limited person may see, so use all-branch staff for it. Flaky test noted in Phase 10 is untouched.
-Database migration status: 0000 to 0007 as before, plus 0008_admissions_enrollment.
-Security/tenant-isolation checks: institute always from the access context; composite foreign keys incl. (tenant, pair, branch) tested with raw SQL;
-  foreign ids give the same not-found; unmapped, archived or out-of-scope branch-programs refused under a lock; approve, reject and activate use their
-  own permissions; one activation wins under concurrency; admission numbers unique under concurrency; audit holds ids and field names only (tested).
-Next smallest task: review and merge Phase 11; get Sir's answers to the questions in ADR-0010 (admission number format, required documents, who approves
-  and activates); then read docs/phases/phase-12-school-academic-structure.md.
-Do not do yet: class, section or batch placement, fee accounts, document upload, automatic duplicate merging, parent login (Phase 12+).
+Current phase: 12 - School academic structure (part A done; part B not started)
+Current branch: phase/12-school-academic-structure (from main after Phase 11 and the split plan, PR #16)
+Latest commit: feat: add school academic structure tables, services and seed (12A)
+Completed in this session: migration 0009 (academic_years, school_classes, school_sections, subjects; composite keys, case-insensitive unique
+  names, date and name checks, updated_at, identity-fixed and school-program-only triggers, schema.school_academics_version marker; down path);
+  module src/modules/academics-school (years with overlap lock and current-year lookup, classes, sections, subjects, shared lock helper, pure
+  date helpers); permissions academics.read and academics.manage with role-template grants and the ADR-0005 matrix; DEV_ACADEMICS seed (1 year,
+  Classes 1-10, sections A-C, 5 subjects, once per school-style pair, never overwriting edits); ADR-0011; docs/development/academics.md.
+Commands/tests run and results: format:check, lint, typecheck, db:check clean. Unit 324 passed (28 new). Database 276 passed (37 new in
+  tests/integration/academics.test.ts; migrations.test.ts updated). Production build compiled. Seed run twice: counts unchanged.
+Known bugs or incomplete work: no screens and no navigation entry yet (part B). tests/integration/access.test.ts "records the sync and setup work
+  with source 'script' and no actor" is flaky (reads `limit 1` with no ORDER BY): failed 1 run in 4, unrelated to Phase 12, not changed. Not pushed.
+Database migration status: 0000 to 0008 as before, plus 0009_school_academic_structure.
+Security/tenant-isolation checks: institute always from the access context; composite keys tested with raw SQL (wrong branch, other institute's
+  pair or year); trigger refuses classes under a coaching program and any move of a class, section or subject; branch-limited people see and change
+  only their branches; ids from another institute give the same not-found; concurrent overlapping years and duplicate sections: one wins.
+Next part: 12B - admin screens for years, classes, sections and subjects (add "academics" to ADMIN_SECTION_PERMISSIONS and the navigation);
+  placement of a school enrollment into a year, class and section (its own table; add a unique (tenant, id, branch_program, branch) key on
+  student_enrollments; refuse archived class/section/year and non-school pairs; one active placement per enrollment per year; placement history);
+  consider "copy last year's sections"; full checks (README 38.4), mobile and desktop check, pull request.
+Do not do yet: teacher assignments (Phase 14), timetable and subject-per-class (Phase 24), coaching batches (Phase 13), promotion.
 ```
 
 ## Phase log
@@ -43,3 +42,4 @@ Do not do yet: class, section or batch placement, fee accounts, document upload,
 | 09    | Complete (review) |           | 2026-12-05 | Public enquiry and staff list, rate limits without Redis (ADR-0008)               |
 | 10    | Complete (merged) | PR #14    | 2026-12-05 | Students, guardians, verified links (ADR-0009). Access = verified and not revoked |
 | 11    | Complete (review) |           | 2026-12-06 | Applications, duplicate review, admission numbers, enrollments (ADR-0010)         |
+| 12    | Part A done       |           | 2026-12-06 | Years, classes, sections, subjects, seed (ADR-0011). Part B: screens, placement   |

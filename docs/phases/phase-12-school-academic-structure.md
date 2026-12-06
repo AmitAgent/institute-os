@@ -1,7 +1,7 @@
 # Phase 12: School academic structure
 
 **Branch:** `phase/12-school-academic-structure`  
-**Status:** [ ] Not started  [ ] In progress  [ ] Complete  
+**Status:** [ ] Not started  [x] In progress (part A done, part B next)  [ ] Complete  
 **Depends on:** Phases 07 and 11.
 
 ## Resume here
