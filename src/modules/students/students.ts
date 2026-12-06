@@ -11,7 +11,7 @@ import { StudentNotFoundError } from "./errors";
 import {
   changedFields,
   normalisePage,
-  seesPeopleRecords,
+  studentVisibility,
   tenantNameFilter,
 } from "./shared";
 import {
@@ -23,17 +23,21 @@ import {
 
 /**
  * Staff creating, reading and editing STUDENT records (Phase 10, ADR-0009). A student is a person: a name and an
- * optional date of birth. There is no admission number, program or enrollment here (Phase 11), and no delete.
+ * optional date of birth. Program and branch live on enrollments (./enrollments); the admission number is issued when
+ * the first enrollment is activated (Phase 11). There is no delete.
  *
  * Every function takes an AccessContext: the institute comes from it, never from the input, and every query
  * filters by it. Reading needs `students.read`; creating and editing need `students.manage` and all-branch
- * scope (see `seesPeopleRecords`). A student of another institute, or one that does not exist, gives the same
+ * scope. Someone limited to some branches reads only students enrolled in those branches (`studentVisibility`).
+ * A student of another institute, one that does not exist, or one outside the person's branches, gives the same
  * "not found". The activity log gets the student's id and the NAMES of changed fields, never the values.
  */
 export type StudentSummary = {
   id: string;
   fullName: string;
   dateOfBirth: string | null;
+  /** NULL until the student's first enrollment is activated (Phase 11). */
+  admissionNumber: string | null;
 };
 
 export type StudentDetail = StudentSummary & {
@@ -55,19 +59,22 @@ export async function listStudents(
 ): Promise<StudentList> {
   assertCan(context, "students.read");
   const page = normalisePage(options.page);
-  if (!seesPeopleRecords(context)) return { items: [], page, hasNext: false };
   const rows = await db
     .select({
       id: schema.students.id,
       fullName: schema.students.fullName,
       dateOfBirth: schema.students.dateOfBirth,
+      admissionNumber: schema.students.admissionNumber,
     })
     .from(schema.students)
     .where(
-      tenantNameFilter(
-        context.tenantId,
-        schema.students,
-        parseSearch(options.search),
+      and(
+        tenantNameFilter(
+          context.tenantId,
+          schema.students,
+          parseSearch(options.search),
+        ),
+        studentVisibility(context) ?? undefined,
       ),
     )
     .orderBy(asc(schema.students.fullName), asc(schema.students.id))
@@ -87,13 +94,13 @@ export async function getStudent(
 ): Promise<StudentDetail> {
   assertCan(context, "students.read");
   const id = idSchema.safeParse(studentId);
-  if (!id.success || !seesPeopleRecords(context))
-    throw new StudentNotFoundError();
+  if (!id.success) throw new StudentNotFoundError();
   const [row] = await db
     .select({
       id: schema.students.id,
       fullName: schema.students.fullName,
       dateOfBirth: schema.students.dateOfBirth,
+      admissionNumber: schema.students.admissionNumber,
       createdAt: schema.students.createdAt,
       updatedAt: schema.students.updatedAt,
     })
@@ -102,6 +109,7 @@ export async function getStudent(
       and(
         eq(schema.students.tenantId, context.tenantId),
         eq(schema.students.id, id.data),
+        studentVisibility(context) ?? undefined,
       ),
     );
   if (!row) throw new StudentNotFoundError();

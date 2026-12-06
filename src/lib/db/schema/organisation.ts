@@ -138,6 +138,12 @@ export const branchPrograms = pgTable(
       t.programId,
     ),
     unique("branch_programs_tenant_id_id_key").on(t.tenantId, t.id),
+    // Lets an application or enrollment carry BOTH the pair's id and its branch id and have the database prove they agree (Phase 11).
+    unique("branch_programs_tenant_id_id_branch_key").on(
+      t.tenantId,
+      t.id,
+      t.branchId,
+    ),
     foreignKey({
       name: "branch_programs_tenant_branch_fk",
       columns: [t.tenantId, t.branchId],

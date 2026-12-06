@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EnquiryStatusBadge } from "@/components/admissions/status-badge";
+import { StepForm } from "@/components/admissions/step-form";
 import { EnquiryStatusForm } from "@/components/admissions/status-form";
 import { Alert } from "@/components/ui/alert";
 import { ENQUIRY_STATUSES } from "@/lib/db/schema/admissions";
@@ -8,13 +9,16 @@ import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { EnquiryNotFoundError } from "@/modules/admissions/errors";
 import { STATUS_LABELS, formatReceived } from "@/modules/admissions/format";
+import { findApplicationForEnquiry } from "@/modules/admissions/applications";
 import { getEnquiry } from "@/modules/admissions/staff";
 import { requirePermission } from "@/modules/identity-access/context";
 import { can } from "@/modules/identity-access/policy";
 import { requireTenant } from "@/modules/tenancy/current";
 import { setEnquiryStatusAction } from "../actions";
+import { convertEnquiryAction } from "../applications/actions";
 
 const m = messages.admissions;
+const a = messages.applications;
 
 /** A phone number reduced to what a `tel:` link accepts. */
 const telHref = (phone: string) => `tel:${phone.replace(/[^0-9+]/g, "")}`;
@@ -36,6 +40,11 @@ export default async function EnquiryDetailPage({
     throw error;
   }
   const canManage = can(access, "admissions.manage");
+  const application = await findApplicationForEnquiry(
+    getDb(),
+    access,
+    enquiry.id,
+  );
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
@@ -94,6 +103,33 @@ export default async function EnquiryDetailPage({
               value,
               label: STATUS_LABELS[value],
             }))}
+          />
+        ) : (
+          <Alert variant="info">{m.statusReadOnly}</Alert>
+        )}
+      </section>
+
+      <section
+        aria-labelledby="application-heading"
+        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+      >
+        <h2 id="application-heading" className="text-lg font-semibold">
+          {a.startApplicationHeading}
+        </h2>
+        {application ? (
+          <Link
+            href={`/admin/admissions/applications/${application.id}`}
+            className="inline-flex min-h-11 items-center underline"
+          >
+            {a.openApplication}
+          </Link>
+        ) : canManage && enquiry.status !== "spam" ? (
+          <StepForm
+            action={convertEnquiryAction}
+            hidden={{ enquiryId: enquiry.id }}
+            submitLabel={a.startApplication}
+            pendingLabel={a.startingApplication}
+            hint={a.startApplicationHint}
           />
         ) : (
           <Alert variant="info">{m.statusReadOnly}</Alert>

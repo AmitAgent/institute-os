@@ -57,6 +57,15 @@ export default async function AdmissionsPage({
         <p className="text-slate-700">{m.intro}</p>
       </div>
 
+      <nav className="flex flex-wrap gap-4">
+        <Link
+          href="/admin/admissions/applications"
+          className="inline-flex min-h-11 items-center underline"
+        >
+          {messages.applications.navApplications}
+        </Link>
+      </nav>
+
       {!hasAllBranches(access) ? (
         <Alert variant="info">{m.limitedNote}</Alert>
       ) : null}

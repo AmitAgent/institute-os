@@ -7,3 +7,4 @@ export * from "./organisation";
 export * from "./admissions";
 export * from "./rate-limit";
 export * from "./students";
+export * from "./applications";

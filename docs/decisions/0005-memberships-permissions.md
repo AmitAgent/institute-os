@@ -83,6 +83,8 @@ Phase 07 added the four `branches.*` and `programs.*` rows (see ADR-0006). Phase
 | `portal.student.access` | ✓     |           |            |                     |                    |         |        | ✓       |
 | `admissions.read`       | ✓     | ✓         |            | ✓                   | ✓                  |         |        |         |
 | `admissions.manage`     | ✓     |           |            | ✓                   |                    |         |        |         |
+| `admissions.approve`    | ✓     | ✓         |            |                     |                    |         |        |         |
+| `enrollments.manage`    | ✓     |           |            | ✓                   |                    |         |        |         |
 | `branches.read`         | ✓     | ✓         |            |                     | ✓                  |         |        |         |
 | `branches.manage`       | ✓     |           |            |                     |                    |         |        |         |
 | `programs.read`         | ✓     | ✓         |            |                     | ✓                  |         |        |         |

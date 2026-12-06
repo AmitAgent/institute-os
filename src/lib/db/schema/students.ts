@@ -74,11 +74,25 @@ export const students = pgTable(
     fullName: text("full_name").notNull(),
     /** Optional. Not an identity key: two children can share a date of birth and a name. */
     dateOfBirth: date("date_of_birth", { mode: "string" }),
+    /**
+     * The institute's own number for this person (Phase 11, ADR-0010). NULL until the first enrollment is
+     * activated; then issued once and never changed. One number per student identity, shared by every
+     * enrollment. Unique within an institute.
+     */
+    admissionNumber: text("admission_number"),
     createdAt: createdAtColumn(),
     updatedAt: updatedAtColumn(),
   },
   (t) => [
     unique("students_tenant_id_id_key").on(t.tenantId, t.id),
+    unique("students_tenant_admission_number_key").on(
+      t.tenantId,
+      t.admissionNumber,
+    ),
+    check(
+      "students_admission_number_valid",
+      sql`${t.admissionNumber} IS NULL OR (btrim(${t.admissionNumber}) <> '' AND char_length(${t.admissionNumber}) <= 32)`,
+    ),
     index("students_tenant_name_idx").on(t.tenantId, t.fullName),
     check(
       "students_full_name_valid",

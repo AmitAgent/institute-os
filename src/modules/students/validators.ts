@@ -22,7 +22,7 @@ import {
  */
 const CONTROL_CHARS = /[\u0000-\u001F\u007F]/;
 
-const personName = (label: string) =>
+export const personName = (label: string) =>
   z
     .string({ error: `Enter ${label}.` })
     .trim()
@@ -33,7 +33,7 @@ const personName = (label: string) =>
       "Use letters and numbers only.",
     );
 
-const phone = z
+export const phone = z
   .string({ error: "Enter a phone number." })
   .trim()
   .min(1, "Enter a phone number.")
@@ -51,7 +51,7 @@ const phone = z
 const isoDate = (date: Date) => date.toISOString().slice(0, 10);
 
 /** `YYYY-MM-DD` that is a real calendar date, not in the future, and not before 1990. Empty means "not given". */
-const dateOfBirth = z
+export const dateOfBirth = z
   .string()
   .optional()
   .transform((value) => (value ?? "").trim())

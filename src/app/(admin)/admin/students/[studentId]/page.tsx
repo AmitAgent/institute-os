@@ -10,6 +10,7 @@ import {
   LinkStatusBadge,
   linkStatusKind,
 } from "@/components/students/link-status";
+import { StepForm } from "@/components/admissions/step-form";
 import { StudentForm } from "@/components/students/student-form";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
@@ -28,6 +29,8 @@ import {
   methodOptions,
 } from "@/modules/students/format";
 import { listGuardians } from "@/modules/students/guardians";
+import { ENROLLMENT_STATUS_LABELS } from "@/modules/admissions/application-format";
+import { listEnrollmentsForStudent } from "@/modules/students/enrollments";
 import { listLinksForStudent } from "@/modules/students/links";
 import { getStudent } from "@/modules/students/students";
 import { parseSearch } from "@/modules/students/validators";
@@ -38,8 +41,10 @@ import {
   updateStudentAction,
   verifyLinkAction,
 } from "../actions";
+import { setEnrollmentStatusAction } from "../../admissions/applications/actions";
 
 const m = messages.students;
+const en = messages.enrollments;
 
 /** A phone number reduced to what a `tel:` link accepts. */
 const telHref = (phone: string) => `tel:${phone.replace(/[^0-9+]/g, "")}`;
@@ -79,6 +84,11 @@ export default async function StudentDetailPage({
         )
       : [];
   const timeZone = tenant.settings.timezone;
+  const enrollments = await listEnrollmentsForStudent(
+    getDb(),
+    access,
+    student.id,
+  );
 
   return (
     <div className="flex max-w-3xl flex-col gap-8">
@@ -115,6 +125,69 @@ export default async function StudentDetailPage({
             <Alert variant="info">{m.studentReadOnly}</Alert>
           </>
         )}
+      </section>
+
+      <section
+        aria-labelledby="admission-heading"
+        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+      >
+        <h2 id="admission-heading" className="text-lg font-semibold">
+          {en.heading}
+        </h2>
+        <p>
+          <span className="font-medium">{en.admissionNumber}:</span>{" "}
+          {student.admissionNumber ?? en.noAdmissionNumber}
+        </p>
+        <p className="text-slate-700">{en.intro}</p>
+        {!hasAllBranches(access) ? (
+          <Alert variant="info">{en.limitedView}</Alert>
+        ) : null}
+        {enrollments.length === 0 ? <p>{en.none}</p> : null}
+        <ul className="flex flex-col gap-4">
+          {enrollments.map((enrollment) => (
+            <li
+              key={enrollment.id}
+              className="flex flex-col gap-3 rounded-md border border-slate-400 p-4"
+            >
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="text-lg font-medium">
+                  {enrollment.programName} · {enrollment.branchName}
+                </span>
+                <span className="inline-block rounded-full border border-slate-500 px-2 py-0.5 text-xs font-medium">
+                  {ENROLLMENT_STATUS_LABELS[enrollment.status]}
+                </span>
+              </div>
+              <p className="text-sm text-slate-800">
+                {en.colSince}: {formatDate(enrollment.activatedAt, timeZone)}
+              </p>
+              {enrollment.nextStatuses.length > 0 ? (
+                <details>
+                  <summary className="inline-flex min-h-11 cursor-pointer items-center underline">
+                    {en.changeHeading}
+                  </summary>
+                  <div className="pt-2">
+                    <StepForm
+                      action={setEnrollmentStatusAction}
+                      hidden={{ enrollmentId: enrollment.id }}
+                      submitLabel={en.saveStatus}
+                      pendingLabel={en.savingStatus}
+                      choice={{
+                        name: "status",
+                        label: en.changeTo,
+                        placeholder: "…",
+                        options: enrollment.nextStatuses.map((value) => ({
+                          value,
+                          label: ENROLLMENT_STATUS_LABELS[value],
+                        })),
+                      }}
+                      reason={{ label: en.reason, hint: en.reasonHint }}
+                    />
+                  </div>
+                </details>
+              ) : null}
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section

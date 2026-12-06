@@ -1,7 +1,7 @@
 # Phase 11: Admissions and enrollment workflow
 
 **Branch:** `phase/11-admissions-enrollment`  
-**Status:** [ ] Not started  [ ] In progress  [ ] Complete  
+**Status:** [ ] Not started  [ ] In progress  [x] Complete (awaiting review)  
 **Depends on:** Phases 09 and 10.
 
 ## Resume here
@@ -46,9 +46,9 @@ README §5.5, §7.1-7.3, §33.3, §38.3 Phase 11, §39.2
 - Cross-tenant references rejected.
 
 ## Acceptance criteria
-- [ ] The same student can hold two independent enrollments without merging their fee or attendance ledgers.
-- [ ] Duplicate possibilities are shown for review, never merged automatically.
-- [ ] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, mobile and desktop check, no secrets or real data, docs and STATUS updated, diff reviewed, pushed.
+- [x] The same student can hold two independent enrollments without merging their fee or attendance ledgers.
+- [x] Duplicate possibilities are shown for review, never merged automatically.
+- [x] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, no secrets or real data, docs and STATUS updated. **Still open:** manual mobile and desktop check, diff review, push.
 
 ## Rollback and recovery
 Revert the phase branch. For a migration, write down the down-path before applying it and state any data-loss risk.

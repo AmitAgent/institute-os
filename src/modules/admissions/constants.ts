@@ -31,3 +31,6 @@ export const COUNTER_RETENTION_SECONDS = 2 * 24 * 60 * 60;
 
 /** Staff list page size. */
 export const ENQUIRY_PAGE_SIZE = 25;
+
+/** Staff application list page size (Phase 11). */
+export const APPLICATION_PAGE_SIZE = 25;

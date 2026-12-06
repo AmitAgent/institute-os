@@ -28,6 +28,16 @@ export const PERMISSIONS = {
     module: "admissions",
     description: "Create and update admission enquiries and applications.",
   },
+  "admissions.approve": {
+    module: "admissions",
+    description:
+      "Approve or reject an admission application that has been submitted for approval.",
+  },
+  "enrollments.manage": {
+    module: "enrollments",
+    description:
+      "Activate an approved application into an enrollment, and withdraw, complete or reopen enrollments.",
+  },
   "students.read": {
     module: "students",
     description: "View student records.",
