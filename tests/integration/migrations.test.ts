@@ -82,6 +82,9 @@ describe("clean database rebuild", () => {
         "branch_permissions",
         "branch_programs",
         "branches",
+        "coaching_batch_slots",
+        "coaching_batches",
+        "coaching_courses",
         "enrollment_history",
         "enrollment_placements",
         "guardians",
@@ -109,7 +112,7 @@ describe("clean database rebuild", () => {
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(11);
+      expect(applied.rows[0].n).toBe(12);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );
@@ -480,6 +483,10 @@ describe("conventions", () => {
   });
 
   it("the documented down paths remove everything, newest migration first", async () => {
+    const down11 = readFileSync(
+      "drizzle/down/0011_coaching_courses_batches.down.sql",
+      "utf8",
+    );
     const down10 = readFileSync(
       "drizzle/down/0010_enrollment_placements.down.sql",
       "utf8",
@@ -525,6 +532,7 @@ describe("conventions", () => {
       "utf8",
     );
     await withTestDb(async (c) => {
+      await c.query(down11);
       await c.query(down10);
       const placementTables = await c.query(
         "select 1 from information_schema.tables where table_name = 'enrollment_placements'",
