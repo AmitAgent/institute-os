@@ -29,6 +29,7 @@ import {
   type EndAssignmentInput,
   type MoveAssignmentInput,
 } from "./assignment-validators";
+import { assertSeatFree } from "./seats";
 import { idSchema } from "./validators";
 
 /**
@@ -42,7 +43,8 @@ import { idSchema } from "./validators";
  * Writing needs `enrollments.manage` and `academics.read`, plus access to the branch. A batch or enrollment of another
  * institute, or outside the person's branches, gives the same "not found" as one that does not exist.
  *
- * No seat check yet: capacity is enforced in Phase 13B.2.
+ * Seats (Phase 13B.2): the target batch row is locked FOR UPDATE, so every seat-changing write on one batch runs one
+ * at a time. A new assignment or a move into a batch is refused with BatchFullError when no seat is free. See seats.ts.
  */
 export type AssignmentView = {
   id: string;
@@ -85,25 +87,33 @@ async function lockEnrollment(
   return enrollment;
 }
 
-/** Locks a batch and its course (shared) and returns them after the usability checks a NEW assignment needs. */
+/**
+ * Locks a batch (exclusive, so seat counting is serialized) and its course (shared), and returns them after the
+ * usability checks a NEW assignment needs.
+ */
 async function lockTargetBatch(
   tx: DbTransaction,
   context: AccessContext,
   batchId: string,
 ) {
-  const [row] = await tx
-    .select({ batch: b, course: c })
+  const [batch] = await tx
+    .select()
     .from(b)
-    .innerJoin(c, and(eq(c.tenantId, b.tenantId), eq(c.id, b.courseId)))
     .where(and(eq(b.tenantId, context.tenantId), eq(b.id, batchId)))
-    .for("share", { of: [b, c] });
-  if (!row || !canAccessBranch(context, row.course.branchId)) {
+    .for("update");
+  if (!batch) throw new CoachingNotFoundError("batch");
+  const [course] = await tx
+    .select()
+    .from(c)
+    .where(and(eq(c.tenantId, batch.tenantId), eq(c.id, batch.courseId)))
+    .for("share");
+  if (!course || !canAccessBranch(context, course.branchId)) {
     throw new CoachingNotFoundError("batch");
   }
-  if (row.batch.archivedAt) throw new CoachingArchivedError("batch");
-  if (row.course.archivedAt) throw new CourseArchivedParentError();
-  const pair = await lockUsablePair(tx, context, row.course.branchProgramId);
-  return { ...row, pair };
+  if (batch.archivedAt) throw new CoachingArchivedError("batch");
+  if (course.archivedAt) throw new CourseArchivedParentError();
+  const pair = await lockUsablePair(tx, context, course.branchProgramId);
+  return { batch, course, pair };
 }
 
 async function openAssignment(
@@ -128,10 +138,10 @@ async function openAssignment(
 }
 
 /**
- * Puts an enrollment in a batch. If it is already in that batch nothing changes. An optional short reason is kept in
- * the activity log (the row itself only records started_at and who assigned it).
+ * Puts an enrollment in a batch. If it is already in that batch nothing changes (even when the batch is full). An
+ * optional short reason is kept in the activity log (the row itself only records started_at and who assigned it).
  *
- * Locks, in order: batch and course (shared), branch-program pair, then the enrollment.
+ * Locks, in order: batch (exclusive) and course (shared), branch-program pair, then the enrollment.
  */
 export async function assignEnrollmentToBatch(
   db: Database,
@@ -156,6 +166,7 @@ export async function assignEnrollmentToBatch(
     }
     const existing = await openAssignment(tx, context, enrollment.id, batch.id);
     if (existing) return { change: "none" as const, id: existing.id };
+    await assertSeatFree(tx, context.tenantId, batch);
     const [created] = await tx
       .insert(a)
       .values({
@@ -186,9 +197,9 @@ export async function assignEnrollmentToBatch(
 
 /**
  * Moves an enrollment from one batch to another: the old row ends and a new one starts, in one transaction. The old
- * batch may be archived (students can always leave it); the new one must be usable. Refuses when the enrollment is
- * already in the new batch. Only the target batch is locked, and the enrollment row serializes everything else, so
- * two opposite moves cannot deadlock.
+ * batch may be archived (students can always leave it); the new one must be usable and have a free seat. Refuses
+ * when the enrollment is already in the new batch. Only the target batch is locked, and the enrollment row
+ * serializes everything else, so two opposite moves cannot deadlock.
  */
 export async function moveEnrollmentBetweenBatches(
   db: Database,
@@ -225,6 +236,7 @@ export async function moveEnrollmentBetweenBatches(
     if (!current) throw new AssignmentNotFoundError();
     const already = await openAssignment(tx, context, enrollment.id, batch.id);
     if (already) throw new AlreadyAssignedError();
+    await assertSeatFree(tx, context.tenantId, batch);
     // `now()` is the database's clock, so an ended row can never look older than its start.
     await tx
       .update(a)
@@ -266,7 +278,7 @@ export async function moveEnrollmentBetweenBatches(
 /**
  * Takes an enrollment out of one batch, for example when it was assigned by mistake. The row is kept as history. A
  * short reason is required. Does nothing when there is no current assignment. Works for archived batches and for
- * withdrawn enrollments, so cleanup is always possible.
+ * withdrawn enrollments, so cleanup is always possible. Ending frees the seat.
  */
 export async function endBatchAssignment(
   db: Database,
