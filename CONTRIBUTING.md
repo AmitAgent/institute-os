@@ -28,7 +28,7 @@ Use `npm run format` to fix formatting.
 - Open a pull request, even when working alone. Fill in the checklist.
 - Keep `main` deployable. Never push broken code to claim a phase is done.
 - Commit messages: `type: short summary`, for example `feat: add branch settings`.
-- At the end of each session, update `docs/implementation/STATUS.md`.
+- At the end of each session, update `docs/implementation/STATUS.md` and follow `docs/implementation/EXECUTION_CHECKPOINTS.md` ("Ending a session").
 
 ## Security rules
 

@@ -1,8 +1,9 @@
 # Phase 13: Coaching courses and batches
 
-**Branch:** `phase/13-coaching-courses-batches`  
+**Branch:** 13A: `phase/13-coaching-courses-batches` (merged to `main`, PR #18). 13B: `phase/13b-batch-assignments`, created from `main`.  
 **Status:** [ ] Not started  [x] In progress (13A done, 13B not started)  [ ] Complete  
-**Depends on:** Phases 11 and 12.
+**Depends on:** Phases 11 and 12.  
+**Checkpoints:** 13B.1, 13B.2, 13B.3. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 
 ## Resume here
 Read `README.md`, `docs/architecture/`, `docs/implementation/STATUS.md`, then this file. Do not implement later phases.

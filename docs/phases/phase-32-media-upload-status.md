@@ -2,7 +2,8 @@
 
 **Branch:** `phase/32-media-upload-status`  
 **Status:** [ ] Not started  [ ] In progress  [ ] Complete  
-**Depends on:** Phases 30 and 31.
+**Depends on:** Phases 30 and 31.  
+**Checkpoints:** 32A.1, 32A.2, 32B.1, 32B.2. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 
 ## Resume here
 Read `README.md`, `docs/architecture/`, `docs/implementation/STATUS.md`, then this file. Do not implement later phases.

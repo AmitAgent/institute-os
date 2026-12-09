@@ -2,7 +2,8 @@
 
 **Branch:** `phase/23-homework-resources`  
 **Status:** [ ] Not started  [ ] In progress  [ ] Complete  
-**Depends on:** Phases 14, 19 and 22 (storage work needs no earlier phase).
+**Depends on:** Phases 14, 19 and 22 (storage work needs no earlier phase).  
+**Checkpoints:** 23A.1, 23A.2, 23B.1, 23B.2. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 
 ## Resume here
 Read `README.md`, `docs/architecture/`, `docs/implementation/STATUS.md`, then this file. Do not implement later phases.

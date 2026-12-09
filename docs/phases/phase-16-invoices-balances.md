@@ -2,7 +2,8 @@
 
 **Branch:** `phase/16-invoices-balances`  
 **Status:** [ ] Not started  [ ] In progress  [ ] Complete  
-**Depends on:** Phase 15.
+**Depends on:** Phase 15.  
+**Checkpoints:** 16A, 16B. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 
 ## Resume here
 Read `README.md`, `docs/architecture/`, `docs/implementation/STATUS.md`, then this file. Do not implement later phases.

@@ -2,7 +2,8 @@
 
 **Branch:** `phase/18-receipts-finance-reports`  
 **Status:** [ ] Not started  [ ] In progress  [ ] Complete  
-**Depends on:** Phase 17.
+**Depends on:** Phase 17.  
+**Checkpoints:** 18A.1, 18A.2, 18B. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 
 ## Resume here
 Read `README.md`, `docs/architecture/`, `docs/implementation/STATUS.md`, then this file. Do not implement later phases.

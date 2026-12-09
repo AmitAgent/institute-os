@@ -2,7 +2,8 @@
 
 **Branch:** `phase/36-transcripts-notes-quizzes`  
 **Status:** [ ] Not started  [ ] In progress  [ ] Complete  
-**Depends on:** Phases 23, 32 and 35.
+**Depends on:** Phases 23, 32 and 35.  
+**Checkpoints:** 36A.1, 36A.2, 36B. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 
 ## Resume here
 Read `README.md`, `docs/architecture/`, `docs/implementation/STATUS.md`, then this file. Do not implement later phases.

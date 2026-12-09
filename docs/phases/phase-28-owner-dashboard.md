@@ -2,7 +2,8 @@
 
 **Branch:** `phase/28-owner-dashboard`  
 **Status:** [ ] Not started  [ ] In progress  [ ] Complete  
-**Depends on:** Phases 18, 20, 21 and 27.
+**Depends on:** Phases 18, 20, 21 and 27.  
+**Checkpoints:** 28A, 28B. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 
 ## Resume here
 Read `README.md`, `docs/architecture/`, `docs/implementation/STATUS.md`, then this file. Do not implement later phases.

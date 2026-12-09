@@ -2,6 +2,8 @@
 
 Goal: finish one **part** in one Claude session (also on the free plan).
 There are 39 phases (00 to 38). Each phase is cut into exactly two parts, **A** and **B**, so the plan has 78 parts.
+**Update 2026-12-09:** parts that proved too large are cut further in `docs/implementation/EXECUTION_CHECKPOINTS.md` (78 checkpoints, same phase numbers and part letters, with numeric suffixes such as `17A.2`). That file is the execution plan and the session procedure; this file keeps the original two-part naming. Scope questions: the phase brief wins.
+
 This file only cuts the existing phase briefs into smaller parts. It does not change their scope.
 If this file and a phase brief disagree, the phase brief and the README win.
 
@@ -31,9 +33,9 @@ update STATUS.md with the next part, and give a commit message. Never claim a te
 
 ## Where the repository is now
 
-Phases 01 to 10 are merged. Phase 11 is implemented and waiting for review. Phase 00 (discovery with Sir) is not started.
-Parts for Phases 01 to 11 are written below only so the numbering is complete. Their work is already done in single passes. Do not redo them.
-Remaining work: Phase 00 and Phases 12 to 38 = 28 phases = **56 parts**.
+Phases 01 to 12 are merged. Phase 13: 13A is merged (PR #18); 13B is split into 13B.1, 13B.2 and 13B.3 and not started. Phase 00 (discovery with Sir) is not started.
+Parts for Phases 01 to 12 are written below only so the numbering is complete. Their work is already done. Do not redo them.
+Remaining work: Phase 00, 13B and Phases 14 to 38 = 27 phases. The current plan for them is in `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 
 ---
 
@@ -164,5 +166,5 @@ Remaining work: Phase 00 and Phases 12 to 38 = 28 phases = **56 parts**.
 
 ## Totals
 
-39 phases (00 to 38) x 2 parts = **78 parts**. Of these, 22 are already done (Phases 01 to 11) and 56 remain (Phase 00 and Phases 12 to 38).
+39 phases (00 to 38) x 2 parts = **78 parts** in this original plan. Of these, 25 are done (Phases 01 to 12 and 13A) and 53 remained when the audit was made. Those 53 are re-cut into 78 checkpoints in `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 Parts marked "Needs first" are the ones most likely to stop you, so ask Sir about those early.

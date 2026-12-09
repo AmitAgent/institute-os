@@ -2,7 +2,8 @@
 
 **Branch:** `phase/27-tasks-approvals`  
 **Status:** [ ] Not started  [ ] In progress  [ ] Complete  
-**Depends on:** Phases 06, 14 and 26.
+**Depends on:** Phases 06, 14 and 26.  
+**Checkpoints:** 27A.1, 27A.2, 27B. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 
 ## Resume here
 Read `README.md`, `docs/architecture/`, `docs/implementation/STATUS.md`, then this file. Do not implement later phases.

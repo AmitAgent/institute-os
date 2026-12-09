@@ -2,7 +2,8 @@
 
 **Branch:** `phase/15-fee-structures-accounts`  
 **Status:** [ ] Not started  [ ] In progress  [ ] Complete  
-**Depends on:** Phases 11, 12 and 13.
+**Depends on:** Phases 11, 12 and 13.  
+**Checkpoints:** 15A.1, 15A.2, 15B. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 
 ## Resume here
 Read `README.md`, `docs/architecture/`, `docs/implementation/STATUS.md`, then this file. Do not implement later phases.
