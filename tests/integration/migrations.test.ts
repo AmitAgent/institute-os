@@ -86,6 +86,7 @@ describe("clean database rebuild", () => {
         "coaching_batches",
         "coaching_course_subjects",
         "coaching_courses",
+        "enrollment_batch_assignments",
         "enrollment_history",
         "enrollment_placements",
         "guardians",
@@ -113,7 +114,7 @@ describe("clean database rebuild", () => {
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(13);
+      expect(applied.rows[0].n).toBe(14);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );
@@ -492,6 +493,10 @@ describe("conventions", () => {
       "drizzle/down/0011_coaching_courses_batches.down.sql",
       "utf8",
     );
+    const down13 = readFileSync(
+      "drizzle/down/0013_enrollment_batch_assignments.down.sql",
+      "utf8",
+    );
     const down10 = readFileSync(
       "drizzle/down/0010_enrollment_placements.down.sql",
       "utf8",
@@ -537,6 +542,15 @@ describe("conventions", () => {
       "utf8",
     );
     await withTestDb(async (c) => {
+      await c.query(down13);
+      const batchAssignmentTables = await c.query(
+        "SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'enrollment_batch_assignments'",
+      );
+      expect(batchAssignmentTables.rows).toHaveLength(0);
+      const batchAssignmentKeys = await c.query(
+        "SELECT conname FROM pg_constraint WHERE conname IN ('coaching_batches_tenant_id_id_course_key', 'coaching_courses_tenant_id_id_pair_branch_key')",
+      );
+      expect(batchAssignmentKeys.rows).toHaveLength(0);
       await c.query(down12);
       const coachingLinks = await c.query(
         "select 1 from information_schema.tables where table_name = 'coaching_course_subjects'",
