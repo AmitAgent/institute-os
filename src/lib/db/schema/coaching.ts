@@ -2,10 +2,12 @@ import { sql } from "drizzle-orm";
 import {
   check,
   foreignKey,
+  index,
   integer,
   pgTable,
   text,
   time,
+  timestamp,
   unique,
   uniqueIndex,
   uuid,
@@ -17,8 +19,13 @@ import {
   updatedAtColumn,
 } from "../conventions";
 import { subjects } from "./academics";
+import { studentEnrollments } from "./applications";
+import { users } from "./identity";
 import { branchPrograms } from "./organisation";
 import { tenantIdColumn } from "./tenancy";
+
+const timestamptz = (name: string) =>
+  timestamp(name, { withTimezone: true, mode: "date", precision: 3 });
 
 /** Coaching structure (Phase 13A). Kept apart from school classes and sections. */
 export const coachingCourses = pgTable(
@@ -35,6 +42,12 @@ export const coachingCourses = pgTable(
   },
   (t) => [
     unique("coaching_courses_tenant_id_id_key").on(t.tenantId, t.id),
+    unique("coaching_courses_tenant_id_id_pair_branch_key").on(
+      t.tenantId,
+      t.id,
+      t.branchProgramId,
+      t.branchId,
+    ),
     unique("coaching_courses_tenant_id_id_pair_key").on(
       t.tenantId,
       t.id,
@@ -75,6 +88,11 @@ export const coachingBatches = pgTable(
   },
   (t) => [
     unique("coaching_batches_tenant_id_id_key").on(t.tenantId, t.id),
+    unique("coaching_batches_tenant_id_id_course_key").on(
+      t.tenantId,
+      t.id,
+      t.courseId,
+    ),
     uniqueIndex("coaching_batches_course_name_lower_key").on(
       t.tenantId,
       t.courseId,
@@ -164,5 +182,91 @@ export const coachingCourseSubjects = pgTable(
         subjects.branchProgramId,
       ],
     }),
+  ],
+);
+
+/**
+ * Which batches an enrollment is in (Phase 13B.1). One row per period: ending or moving an assignment closes the
+ * row (ended_at) and a move opens a new one, so history is kept and rows are never deleted. The composite foreign
+ * keys make the database prove the enrollment, the batch, its course and the branch-program pair all agree.
+ * Seat limits come in 13B.2.
+ */
+export const enrollmentBatchAssignments = pgTable(
+  "enrollment_batch_assignments",
+  {
+    id: idColumn(),
+    tenantId: tenantIdColumn(),
+    enrollmentId: uuid("enrollment_id").notNull(),
+    batchId: uuid("batch_id").notNull(),
+    courseId: uuid("course_id").notNull(),
+    branchProgramId: uuid("branch_program_id").notNull(),
+    branchId: uuid("branch_id").notNull(),
+    assignedByUserId: uuid("assigned_by_user_id")
+      .notNull()
+      .references(() => users.id),
+    startedAt: timestamptz("started_at").notNull().defaultNow(),
+    endedAt: timestamptz("ended_at"),
+    endedByUserId: uuid("ended_by_user_id").references(() => users.id),
+    /** 'ended' = taken out of the batch; 'moved' = replaced by another batch. */
+    endReason: text("end_reason"),
+  },
+  (t) => [
+    foreignKey({
+      name: "enrollment_batch_assignments_enrollment_fk",
+      columns: [t.tenantId, t.enrollmentId, t.branchProgramId, t.branchId],
+      foreignColumns: [
+        studentEnrollments.tenantId,
+        studentEnrollments.id,
+        studentEnrollments.branchProgramId,
+        studentEnrollments.branchId,
+      ],
+    }),
+    foreignKey({
+      name: "enrollment_batch_assignments_batch_fk",
+      columns: [t.tenantId, t.batchId, t.courseId],
+      foreignColumns: [
+        coachingBatches.tenantId,
+        coachingBatches.id,
+        coachingBatches.courseId,
+      ],
+    }),
+    foreignKey({
+      name: "enrollment_batch_assignments_course_fk",
+      columns: [t.tenantId, t.courseId, t.branchProgramId, t.branchId],
+      foreignColumns: [
+        coachingCourses.tenantId,
+        coachingCourses.id,
+        coachingCourses.branchProgramId,
+        coachingCourses.branchId,
+      ],
+    }),
+    // One OPEN assignment per enrollment and batch. Several batches, even in one course, are allowed.
+    uniqueIndex("enrollment_batch_assignments_open_key")
+      .on(t.tenantId, t.enrollmentId, t.batchId)
+      .where(sql`${t.endedAt} IS NULL`),
+    index("enrollment_batch_assignments_batch_open_idx")
+      .on(t.tenantId, t.batchId)
+      .where(sql`${t.endedAt} IS NULL`),
+    index("enrollment_batch_assignments_enrollment_idx").on(
+      t.tenantId,
+      t.enrollmentId,
+    ),
+    check(
+      "enrollment_batch_assignments_end_reason_valid",
+      sql`${t.endReason} IS NULL OR ${t.endReason} IN ('ended', 'moved')`,
+    ),
+    check(
+      "enrollment_batch_assignments_ended_consistent",
+      sql`(${t.endedAt} IS NULL
+        AND ${t.endedByUserId} IS NULL
+        AND ${t.endReason} IS NULL)
+        OR (${t.endedAt} IS NOT NULL
+        AND ${t.endedByUserId} IS NOT NULL
+        AND ${t.endReason} IS NOT NULL)`,
+    ),
+    check(
+      "enrollment_batch_assignments_ended_order",
+      sql`${t.endedAt} IS NULL OR ${t.endedAt} >= ${t.startedAt}`,
+    ),
   ],
 );
