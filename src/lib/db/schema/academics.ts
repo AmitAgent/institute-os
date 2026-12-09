@@ -206,6 +206,11 @@ export const subjects = pgTable(
   },
   (t) => [
     unique("subjects_tenant_id_id_key").on(t.tenantId, t.id),
+    unique("subjects_tenant_id_id_pair_key").on(
+      t.tenantId,
+      t.id,
+      t.branchProgramId,
+    ),
     uniqueIndex("subjects_pair_name_lower_key").on(
       t.tenantId,
       t.branchProgramId,

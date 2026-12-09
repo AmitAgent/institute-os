@@ -7,6 +7,7 @@ import {
   text,
   time,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import {
@@ -15,6 +16,7 @@ import {
   idColumn,
   updatedAtColumn,
 } from "../conventions";
+import { subjects } from "./academics";
 import { branchPrograms } from "./organisation";
 import { tenantIdColumn } from "./tenancy";
 
@@ -33,10 +35,15 @@ export const coachingCourses = pgTable(
   },
   (t) => [
     unique("coaching_courses_tenant_id_id_key").on(t.tenantId, t.id),
-    unique("coaching_courses_pair_name_key").on(
+    unique("coaching_courses_tenant_id_id_pair_key").on(
+      t.tenantId,
+      t.id,
+      t.branchProgramId,
+    ),
+    uniqueIndex("coaching_courses_pair_name_lower_key").on(
       t.tenantId,
       t.branchProgramId,
-      t.name,
+      sql`lower(${t.name})`,
     ),
     foreignKey({
       name: "coaching_courses_pair_fk",
@@ -68,10 +75,10 @@ export const coachingBatches = pgTable(
   },
   (t) => [
     unique("coaching_batches_tenant_id_id_key").on(t.tenantId, t.id),
-    unique("coaching_batches_course_name_key").on(
+    uniqueIndex("coaching_batches_course_name_lower_key").on(
       t.tenantId,
       t.courseId,
-      t.name,
+      sql`lower(${t.name})`,
     ),
     foreignKey({
       name: "coaching_batches_course_fk",
@@ -116,5 +123,46 @@ export const coachingBatchSlots = pgTable(
     }),
     check("coaching_batch_slots_weekday", sql`${t.weekday} BETWEEN 1 AND 7`),
     check("coaching_batch_slots_order", sql`${t.endsAt} > ${t.startsAt}`),
+  ],
+);
+
+/**
+ * Which Phase 12 subjects a course teaches. The course and the subject must sit under the SAME branch-program pair;
+ * the database enforces that through the two composite foreign keys below.
+ */
+export const coachingCourseSubjects = pgTable(
+  "coaching_course_subjects",
+  {
+    id: idColumn(),
+    tenantId: tenantIdColumn(),
+    courseId: uuid("course_id").notNull(),
+    subjectId: uuid("subject_id").notNull(),
+    branchProgramId: uuid("branch_program_id").notNull(),
+    createdAt: createdAtColumn(),
+  },
+  (t) => [
+    unique("coaching_course_subjects_key").on(
+      t.tenantId,
+      t.courseId,
+      t.subjectId,
+    ),
+    foreignKey({
+      name: "coaching_course_subjects_course_fk",
+      columns: [t.tenantId, t.courseId, t.branchProgramId],
+      foreignColumns: [
+        coachingCourses.tenantId,
+        coachingCourses.id,
+        coachingCourses.branchProgramId,
+      ],
+    }),
+    foreignKey({
+      name: "coaching_course_subjects_subject_fk",
+      columns: [t.tenantId, t.subjectId, t.branchProgramId],
+      foreignColumns: [
+        subjects.tenantId,
+        subjects.id,
+        subjects.branchProgramId,
+      ],
+    }),
   ],
 );
