@@ -50,6 +50,33 @@ README §8.2-8.3, §33.4
 ## Rollback and recovery
 Revert the phase branch. For a migration, write down the down-path before applying it and state any data-loss risk.
 
+## Progress by checkpoint
+
+Part 13B is cut into three checkpoints so that each fits one working session (SPLIT-PLAN rule 8, "Halfway stop"). A checkpoint is finished only when its own acceptance criteria pass; Phase 13 is complete only when all of them do. The whole-roadmap plan and the session procedure are in `docs/implementation/EXECUTION_CHECKPOINTS.md`.
+
+**13A: COMPLETED** (merged, PR #18). Courses, batches, weekly timings, subject links, screens, dummy seed, ADR-0013.
+
+### 13B.1: Enrollment-to-batch assignment foundation
+`Status: NOT STARTED` · `Depends on: 13A` · `Halfway stop: after migration and database tests`
+- **DB:** table `enrollment_batch_assignments` in migration 0013 with history rows, triggers and composite keys; two small unique keys on courses and batches to support them.
+- **BE:** assign, end, move and list services in `academics-coaching/assignments.ts`; audited; no deletes.
+- **FE:** none. No seat check, no actions, no screens.
+- **Acceptance:** database refusals on raw SQL, scope and tenant matrix, parallel duplicate assignment, extended boundary and migration tests all pass.
+
+### 13B.2: Seat limits and overbooking protection
+`Status: NOT STARTED` · `Depends on: 13B.1` · `Halfway stop: after service-level enforcement`
+- **DB:** optional trigger backstop that locks the batch row and counts.
+- **BE:** full-batch refusal under the batch lock; seat counts; capacity-lowering rule; seat rule for withdrawn and reopened enrollments.
+- **FE:** none.
+- **Acceptance:** N parallel assignments to one free seat, move into a full batch, opposite moves (no deadlock), capacity-lowering race and archive race tests pass. The seat rule is recorded in an ADR.
+
+### 13B.3: Assignment screens, regression and Phase 13 close-out
+`Status: NOT STARTED` · `Depends on: 13B.1, 13B.2` · `Halfway stop: after actions and student-page block`
+- **DB:** none.
+- **BE:** server actions in `students/batch-assignment-actions.ts`.
+- **FE:** Batches block on coaching enrollments, roster and seats on the batch page, strings in `src/lib/messages.ts`.
+- **Acceptance:** action boundary and message mapping tests, regression for 12B, 13A, 13B.1 and 13B.2, page smoke check. Pull request for Phase 13 is ready; Phase 13 is marked complete only now.
+
 ## External paid services
 None.
 
