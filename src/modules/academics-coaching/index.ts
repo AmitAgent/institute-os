@@ -2,6 +2,7 @@
 export * from "./batches";
 export * from "./courses";
 export * from "./errors";
+export * from "./format";
 export {
   batchSchema,
   courseSchema,

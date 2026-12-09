@@ -61,3 +61,54 @@ export const DEV_ACADEMICS = {
   sections: ["A", "B", "C"],
   subjects: ["English", "Hindi", "Mathematics", "Science", "Social Science"],
 };
+
+/**
+ * DUMMY coaching structure for local development only (Phase 13A). These course names, subjects, batch names,
+ * seat counts and timings are made-up examples so the screens have something to show; they are NOT the institute's
+ * real offering. Replace them through the Coaching screens once the institute confirms its courses (README §3.3).
+ * Seeded ONCE per coaching-style program at a branch; after that it is ordinary data an owner may edit or archive.
+ * Timings use the same one-line text the screens accept ("Mon, Wed 07:00-08:30 Room A").
+ */
+export const DEV_COACHING = {
+  subjects: ["Physics", "Chemistry", "Mathematics", "Biology"],
+  courses: [
+    {
+      name: "JEE Foundation (demo)",
+      subjects: ["Physics", "Chemistry", "Mathematics"],
+      batches: [
+        {
+          name: "Morning (demo)",
+          capacity: 30,
+          slots: [
+            { weekday: 1, startsAt: "07:00", endsAt: "08:30", room: "Room 1" },
+            { weekday: 3, startsAt: "07:00", endsAt: "08:30", room: "Room 1" },
+            { weekday: 5, startsAt: "07:00", endsAt: "08:30", room: "Room 1" },
+          ],
+        },
+        {
+          name: "Evening (demo)",
+          capacity: 25,
+          slots: [
+            { weekday: 2, startsAt: "16:00", endsAt: "17:30", room: "Room 2" },
+            { weekday: 4, startsAt: "16:00", endsAt: "17:30", room: "Room 2" },
+            { weekday: 6, startsAt: "10:00", endsAt: "12:00", room: "Room 2" },
+          ],
+        },
+      ],
+    },
+    {
+      name: "NEET Foundation (demo)",
+      subjects: ["Physics", "Chemistry", "Biology"],
+      batches: [
+        {
+          name: "Weekend (demo)",
+          capacity: 40,
+          slots: [
+            { weekday: 6, startsAt: "09:00", endsAt: "12:00", room: "Hall" },
+            { weekday: 7, startsAt: "09:00", endsAt: "12:00", room: "Hall" },
+          ],
+        },
+      ],
+    },
+  ],
+};

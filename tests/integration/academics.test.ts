@@ -1254,7 +1254,11 @@ describe("development seed", () => {
     expect(await n("academic_years")).toBe(1);
     expect(await n("school_classes")).toBe(10);
     expect(await n("school_sections")).toBe(30);
-    expect(await n("subjects")).toBe(5);
+    // 5 school subjects, plus 4 dummy coaching subjects (Phase 13A).
+    expect(await n("subjects")).toBe(9);
+    expect(await n("coaching_courses")).toBe(2);
+    expect(await n("coaching_batches")).toBe(3);
+    expect(await n("coaching_course_subjects")).toBe(6);
     // Only the school-style program got any (the coaching program has no classes; the trigger would refuse them).
     expect(
       await count(
@@ -1297,6 +1301,8 @@ describe("development seed", () => {
     expect(await n("school_classes")).toBe(10);
     expect(await n("school_classes", " and name = 'Class 1'")).toBe(0);
     expect(await n("school_sections")).toBe(20);
-    expect(await n("subjects")).toBe(5);
+    expect(await n("subjects")).toBe(9);
+    expect(await n("coaching_courses")).toBe(2);
+    expect(await n("coaching_batches")).toBe(3);
   });
 });

@@ -6,6 +6,10 @@ import {
   appMeta,
   branchPrograms,
   branches,
+  coachingBatchSlots,
+  coachingBatches,
+  coachingCourseSubjects,
+  coachingCourses,
   programs,
   schoolClasses,
   schoolSections,
@@ -18,7 +22,12 @@ import { writeAuditLog } from "../src/modules/audit";
 import { parseEnv } from "../src/lib/env";
 import { suggestAcademicYear } from "../src/modules/academics-school/format";
 import { ensureRoleTemplates } from "../src/modules/identity-access/role-sync";
-import { DEV_ACADEMICS, DEV_ORGANISATION, DEV_TENANT } from "./lib/dev-tenant";
+import {
+  DEV_ACADEMICS,
+  DEV_COACHING,
+  DEV_ORGANISATION,
+  DEV_TENANT,
+} from "./lib/dev-tenant";
 import { loadLocalEnv } from "./lib/load-env";
 
 /**
@@ -303,6 +312,124 @@ async function main() {
         }
       }
 
+      // DUMMY coaching structure (Phase 13A), seeded ONCE per coaching-style program at a branch: its subjects only
+      // while it has none, its courses (with subject links, batches and timings) only while it has no course. Made-up
+      // examples for local development; see DEV_COACHING.
+      const coachingPairs = await tx
+        .select({ id: branchPrograms.id, branchId: branchPrograms.branchId })
+        .from(branchPrograms)
+        .innerJoin(
+          programs,
+          and(
+            eq(programs.tenantId, branchPrograms.tenantId),
+            eq(programs.id, branchPrograms.programId),
+          ),
+        )
+        .where(
+          and(
+            eq(branchPrograms.tenantId, tenantId),
+            eq(programs.academicModel, "coaching"),
+            isNull(branchPrograms.archivedAt),
+            isNull(programs.archivedAt),
+          ),
+        );
+      for (const pair of coachingPairs) {
+        const [anySubject] = await tx
+          .select({ id: subjects.id })
+          .from(subjects)
+          .where(
+            and(
+              eq(subjects.tenantId, tenantId),
+              eq(subjects.branchProgramId, pair.id),
+            ),
+          )
+          .limit(1);
+        if (!anySubject) {
+          for (const [index, name] of DEV_COACHING.subjects.entries()) {
+            const [createdSubject] = await tx
+              .insert(subjects)
+              .values({
+                tenantId,
+                branchProgramId: pair.id,
+                branchId: pair.branchId,
+                name,
+                sortOrder: index + 1,
+              })
+              .returning({ id: subjects.id });
+            await audit("subject.created", "subject", createdSubject!.id);
+          }
+        }
+        const [anyCourse] = await tx
+          .select({ id: coachingCourses.id })
+          .from(coachingCourses)
+          .where(
+            and(
+              eq(coachingCourses.tenantId, tenantId),
+              eq(coachingCourses.branchProgramId, pair.id),
+            ),
+          )
+          .limit(1);
+        if (anyCourse) continue;
+        const pairSubjects = await tx
+          .select({ id: subjects.id, name: subjects.name })
+          .from(subjects)
+          .where(
+            and(
+              eq(subjects.tenantId, tenantId),
+              eq(subjects.branchProgramId, pair.id),
+            ),
+          );
+        for (const course of DEV_COACHING.courses) {
+          const [createdCourse] = await tx
+            .insert(coachingCourses)
+            .values({
+              tenantId,
+              branchId: pair.branchId,
+              branchProgramId: pair.id,
+              name: course.name,
+            })
+            .returning({ id: coachingCourses.id });
+          await audit(
+            "coaching_course.created",
+            "coaching_course",
+            createdCourse!.id,
+          );
+          for (const subjectName of course.subjects) {
+            const subject = pairSubjects.find((s) => s.name === subjectName);
+            if (!subject) continue;
+            await tx.insert(coachingCourseSubjects).values({
+              tenantId,
+              courseId: createdCourse!.id,
+              subjectId: subject.id,
+              branchProgramId: pair.id,
+            });
+          }
+          for (const batch of course.batches) {
+            const [createdBatch] = await tx
+              .insert(coachingBatches)
+              .values({
+                tenantId,
+                courseId: createdCourse!.id,
+                name: batch.name,
+                capacity: batch.capacity,
+              })
+              .returning({ id: coachingBatches.id });
+            await tx.insert(coachingBatchSlots).values(
+              batch.slots.map((slot) => ({
+                ...slot,
+                tenantId,
+                batchId: createdBatch!.id,
+              })),
+            );
+            await audit(
+              "coaching_batch.created",
+              "coaching_batch",
+              createdBatch!.id,
+            );
+          }
+        }
+      }
+
       for (const row of SEED_ROWS) {
         await tx
           .insert(appMeta)
@@ -322,7 +449,7 @@ async function main() {
       .where(eq(tenants.slug, DEV_TENANT.tenant.slug));
     if (seeded) await ensureRoleTemplates(db, seeded.id);
     console.log(
-      `Seeded ${SEED_ROWS.length} bookkeeping rows, tenant "${DEV_TENANT.tenant.slug}" and its branches and programs and its school academic structure (idempotent).`,
+      `Seeded ${SEED_ROWS.length} bookkeeping rows, tenant "${DEV_TENANT.tenant.slug}" and its branches and programs, its school academic structure and its dummy coaching structure (idempotent).`,
     );
   } finally {
     await pool.end();

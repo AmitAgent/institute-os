@@ -68,6 +68,17 @@ export default async function AcademicsPage() {
           </span>
           <span className="text-slate-700">{m.overviewSubjectsText}</span>
         </Link>
+        <Link
+          href="/admin/academics/coaching"
+          className="flex min-h-11 flex-col gap-1 rounded-md border border-slate-400 p-4 hover:bg-slate-50"
+        >
+          <span className="text-lg font-semibold underline">
+            {messages.coaching.overviewTitle}
+          </span>
+          <span className="text-slate-700">
+            {messages.coaching.overviewText}
+          </span>
+        </Link>
       </nav>
 
       <section aria-labelledby="years" className="flex flex-col gap-3">
