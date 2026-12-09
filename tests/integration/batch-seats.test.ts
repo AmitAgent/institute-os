@@ -26,6 +26,7 @@ import {
   setBranchScopeUnchecked,
 } from "@/modules/identity-access/membership-store";
 import { type AccessContext } from "@/modules/identity-access/policy";
+import { setEnrollmentStatus } from "@/modules/students/enrollments";
 import { ensureRoleTemplates } from "@/modules/identity-access/role-sync";
 import {
   createBranch,
@@ -491,5 +492,35 @@ describe("a full batch", () => {
       ),
     ).toHaveLength(5);
     expect(await seatsOf(batchId)).toBe(3);
+  });
+
+  it("does not deadlock when an enrollment is reopened while it is assigned into the same batch", async () => {
+    for (let i = 0; i < 5; i++) {
+      const batchId = await makeCapBatch(5);
+      const enrollmentId = await makeEnrollment();
+      await assign(enrollmentId, batchId);
+      await setEnrollmentStatus(handle.db, owner, enrollmentId, "withdrawn", "paused for a term");
+      const results = await Promise.allSettled([
+        setEnrollmentStatus(handle.db, owner, enrollmentId, "active", "came back"),
+        assign(enrollmentId, batchId),
+      ]);
+      for (const r of results) {
+        if (r.status === "rejected") {
+          expect(String(r.reason)).not.toMatch(/deadlock/i);
+        }
+      }
+    }
+  });
+
+  it("refuses to reopen a withdrawn enrollment into a batch that has since filled", async () => {
+    const batchId = await makeCapBatch(1);
+    const first = await makeEnrollment();
+    await assign(first, batchId);
+    await setEnrollmentStatus(handle.db, owner, first, "withdrawn", "paused for a term");
+    const second = await makeEnrollment();
+    await assign(second, batchId);
+    await expect(
+      setEnrollmentStatus(handle.db, owner, first, "active", "came back"),
+    ).rejects.toThrow(BatchFullError);
   });
 });

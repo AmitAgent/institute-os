@@ -1,4 +1,4 @@
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { schema, type Database } from "@/lib/db";
 import type { DbTransaction } from "@/modules/audit";
 import {
@@ -58,6 +58,40 @@ export async function assertSeatFree(
   if (batch.capacity === null) return;
   const used = await countSeatsInUse(tx, tenantId, batch.id);
   if (used >= batch.capacity) throw new BatchFullError();
+}
+
+/** Ids of the batches an enrollment currently sits in (open assignments). Reads without locking. */
+export async function openBatchIdsOf(
+  tx: DbTransaction,
+  tenantId: string,
+  enrollmentId: string,
+): Promise<string[]> {
+  const rows = await tx
+    .select({ batchId: a.batchId })
+    .from(a)
+    .where(
+      and(
+        eq(a.tenantId, tenantId),
+        eq(a.enrollmentId, enrollmentId),
+        isNull(a.endedAt),
+      ),
+    );
+  return rows.map((row) => row.batchId);
+}
+
+/** Locks batches FOR UPDATE in id order, so two callers locking several batches cannot lock them in opposite orders. */
+export async function lockBatchesInOrder(
+  tx: DbTransaction,
+  tenantId: string,
+  batchIds: string[],
+): Promise<{ id: string; capacity: number | null }[]> {
+  if (batchIds.length === 0) return [];
+  return tx
+    .select({ id: b.id, capacity: b.capacity })
+    .from(b)
+    .where(and(eq(b.tenantId, tenantId), inArray(b.id, batchIds)))
+    .orderBy(asc(b.id))
+    .for("update");
 }
 
 export type BatchSeats = {

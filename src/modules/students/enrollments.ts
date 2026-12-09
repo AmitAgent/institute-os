@@ -1,6 +1,11 @@
 import { and, asc, desc, eq, inArray, type SQL, sql } from "drizzle-orm";
 import { schema, type Database } from "@/lib/db";
 import type { EnrollmentStatus } from "@/lib/db/schema/applications";
+import {
+  assertSeatFree,
+  lockBatchesInOrder,
+  openBatchIdsOf,
+} from "@/modules/academics-coaching/seats";
 import { writeAuditLog, type DbTransaction } from "@/modules/audit";
 import {
   assertCan,
@@ -205,6 +210,16 @@ export async function setEnrollmentStatus(
   const id = idSchema.safeParse(enrollmentId);
   if (!id.success) throw new EnrollmentNotFoundError();
   return db.transaction(async (tx) => {
+    // Reopening takes seats back. Seat-changing writes lock the batch first and the enrollment second
+    // (assignments.ts), so a reopen locks its batches first too. The other order can deadlock.
+    const reopening = next === "active";
+    const locked = reopening
+      ? await lockBatchesInOrder(
+          tx,
+          context.tenantId,
+          await openBatchIdsOf(tx, context.tenantId, id.data),
+        )
+      : [];
     const [before] = await tx
       .select({ id: e.id, branchId: e.branchId, status: e.status })
       .from(e)
@@ -216,6 +231,9 @@ export async function setEnrollmentStatus(
     if (before.status === next) return { changed: false };
     if (!nextStatusesOf(before.status).includes(next)) {
       throw new InvalidEnrollmentChangeError();
+    }
+    if (reopening) {
+      await assertSeatsForReopen(tx, context.tenantId, before.id, locked);
     }
     await tx.update(e).set({ status: next }).where(eq(e.id, before.id));
     await recordEnrollmentChange(tx, context, {
@@ -264,6 +282,30 @@ export async function insertActiveEnrollment(
     action: "enrollment.activated",
   });
   return { id: created!.id };
+}
+
+/**
+ * Reopening takes a seat again in every batch the enrollment is still assigned to (seat rule, Phase 13B.2). The
+ * enrollment is locked and still not active, so it is not yet counted in its own batches. The first read ran before
+ * the enrollment lock, so re-read now: a batch whose assignment has since ended is skipped, and one added since
+ * (only possible if the enrollment was active at the first read) is locked here.
+ */
+async function assertSeatsForReopen(
+  tx: DbTransaction,
+  tenantId: string,
+  enrollmentId: string,
+  locked: { id: string; capacity: number | null }[],
+): Promise<void> {
+  const open = new Set(await openBatchIdsOf(tx, tenantId, enrollmentId));
+  const have = new Set(locked.map((batch) => batch.id));
+  const extra = [...open].filter((batchId) => !have.has(batchId));
+  const all = [
+    ...locked,
+    ...(await lockBatchesInOrder(tx, tenantId, extra)),
+  ];
+  for (const batch of all) {
+    if (open.has(batch.id)) await assertSeatFree(tx, tenantId, batch);
+  }
 }
 
 async function recordEnrollmentChange(
