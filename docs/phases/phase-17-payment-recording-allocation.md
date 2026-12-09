@@ -2,7 +2,8 @@
 
 **Branch:** `phase/17-payment-recording-allocation`  
 **Status:** [ ] Not started  [ ] In progress  [ ] Complete  
-**Depends on:** Phases 06 and 16.
+**Depends on:** Phases 06 and 16.  
+**Checkpoints:** 17A.1, 17A.2, 17B.1, 17B.2. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 
 ## Resume here
 Read `README.md`, `docs/architecture/`, `docs/implementation/STATUS.md`, then this file. Do not implement later phases.

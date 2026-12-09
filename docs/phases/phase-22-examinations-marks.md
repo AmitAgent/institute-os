@@ -2,7 +2,8 @@
 
 **Branch:** `phase/22-examinations-marks`  
 **Status:** [ ] Not started  [ ] In progress  [ ] Complete  
-**Depends on:** Phases 12, 13, 14 and 20.
+**Depends on:** Phases 12, 13, 14 and 20.  
+**Checkpoints:** 22A.1, 22A.2, 22B.1, 22B.2. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 
 ## Resume here
 Read `README.md`, `docs/architecture/`, `docs/implementation/STATUS.md`, then this file. Do not implement later phases.

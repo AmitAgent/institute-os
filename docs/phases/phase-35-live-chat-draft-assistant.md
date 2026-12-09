@@ -2,7 +2,8 @@
 
 **Branch:** `phase/35-live-chat-draft-assistant`  
 **Status:** [ ] Not started  [ ] In progress  [ ] Complete  
-**Depends on:** Phases 29, 30 and 34.
+**Depends on:** Phases 29, 30 and 34.  
+**Checkpoints:** 35A.1, 35A.2, 35B. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 
 ## Resume here
 Read `README.md`, `docs/architecture/`, `docs/implementation/STATUS.md`, then this file. Do not implement later phases.

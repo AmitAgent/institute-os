@@ -2,7 +2,8 @@
 
 **Branch:** `phase/30-youtube-oauth`  
 **Status:** [ ] Not started  [ ] In progress  [ ] Complete  
-**Depends on:** Phase 29.
+**Depends on:** Phase 29.  
+**Checkpoints:** 30A, 30B. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 
 ## Resume here
 Read `README.md`, `docs/architecture/`, `docs/implementation/STATUS.md`, then this file. Do not implement later phases.

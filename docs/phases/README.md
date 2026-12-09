@@ -4,7 +4,7 @@ One self-contained brief per phase (Phase 00 to 38). Each brief says where the r
 
 ## How to resume at Phase N
 1. Open `docs/implementation/STATUS.md` and confirm the previous phase is complete.
-2. Open `phase-NN-*.md` below.
+2. Open `phase-NN-*.md` below, and the checkpoint you are on in `docs/implementation/EXECUTION_CHECKPOINTS.md` (do one checkpoint per session and follow its "Ending a session" steps).
 3. Give your AI assistant this instruction:
 
 ```text

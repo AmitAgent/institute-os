@@ -2,7 +2,8 @@
 
 **Branch:** `phase/34-live-broadcast-scheduling`  
 **Status:** [ ] Not started  [ ] In progress  [ ] Complete  
-**Depends on:** Phases 30, 31 and 33.
+**Depends on:** Phases 30, 31 and 33.  
+**Checkpoints:** 34A, 34B. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 
 ## Resume here
 Read `README.md`, `docs/architecture/`, `docs/implementation/STATUS.md`, then this file. Do not implement later phases.

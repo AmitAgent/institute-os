@@ -2,7 +2,8 @@
 
 **Branch:** `phase/37-shorts-candidate-workflow`  
 **Status:** [ ] Not started  [ ] In progress  [ ] Complete  
-**Depends on:** Phases 32, 33 and 36.
+**Depends on:** Phases 32, 33 and 36.  
+**Checkpoints:** 37A.1, 37A.2, 37B.1, 37B.2. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 
 ## Resume here
 Read `README.md`, `docs/architecture/`, `docs/implementation/STATUS.md`, then this file. Do not implement later phases.

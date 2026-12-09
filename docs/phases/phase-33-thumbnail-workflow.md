@@ -2,7 +2,8 @@
 
 **Branch:** `phase/33-thumbnail-workflow`  
 **Status:** [ ] Not started  [ ] In progress  [ ] Complete  
-**Depends on:** Phases 23, 31 and 32.
+**Depends on:** Phases 23, 31 and 32.  
+**Checkpoints:** 33A, 33B. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 
 ## Resume here
 Read `README.md`, `docs/architecture/`, `docs/implementation/STATUS.md`, then this file. Do not implement later phases.

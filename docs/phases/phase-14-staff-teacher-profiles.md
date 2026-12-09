@@ -2,7 +2,8 @@
 
 **Branch:** `phase/14-staff-teacher-profiles`  
 **Status:** [ ] Not started  [ ] In progress  [ ] Complete  
-**Depends on:** Phases 06, 12 and 13.
+**Depends on:** Phases 06, 12 and 13.  
+**Checkpoints:** 14A, 14B.1, 14B.2. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 
 ## Resume here
 Read `README.md`, `docs/architecture/`, `docs/implementation/STATUS.md`, then this file. Do not implement later phases.

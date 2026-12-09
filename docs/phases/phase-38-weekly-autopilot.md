@@ -2,7 +2,8 @@
 
 **Branch:** `phase/38-weekly-autopilot`  
 **Status:** [ ] Not started  [ ] In progress  [ ] Complete  
-**Depends on:** Phases 29, 31, 33, 36 and 37.
+**Depends on:** Phases 29, 31, 33, 36 and 37.  
+**Checkpoints:** 38A.1, 38A.2, 38B. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 
 ## Resume here
 Read `README.md`, `docs/architecture/`, `docs/implementation/STATUS.md`, then this file. Do not implement later phases.

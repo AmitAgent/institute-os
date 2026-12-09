@@ -2,7 +2,8 @@
 
 **Branch:** `phase/29-carryon-settings-providers`  
 **Status:** [ ] Not started  [ ] In progress  [ ] Complete  
-**Depends on:** Phases 06 and 28 (ERP pilot stable, per README §38.5).
+**Depends on:** Phases 06 and 28 (ERP pilot stable, per README §38.5).  
+**Checkpoints:** 29A, 29B. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 
 ## Resume here
 Read `README.md`, `docs/architecture/`, `docs/implementation/STATUS.md`, then this file. Do not implement later phases.

@@ -2,7 +2,8 @@
 
 **Branch:** `phase/25-whatsapp-receipt-delivery`  
 **Status:** [ ] Not started  [ ] In progress  [ ] Complete  
-**Depends on:** Phases 18, 19 and 21.
+**Depends on:** Phases 18, 19 and 21.  
+**Checkpoints:** 25A.1, 25A.2, 25B.1, 25B.2. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 
 ## Resume here
 Read `README.md`, `docs/architecture/`, `docs/implementation/STATUS.md`, then this file. Do not implement later phases.

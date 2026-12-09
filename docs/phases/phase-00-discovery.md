@@ -2,7 +2,8 @@
 
 **Branch:** `phase/00-discovery`  
 **Status:** [ ] Not started  [ ] In progress  [ ] Complete  
-**Depends on:** None. Can run alongside Phases 01-03; blocks the parts of Phases 07, 15 and 16 that depend on real institute facts (assumption).
+**Depends on:** None. Can run alongside Phases 01-03; blocks the parts of Phases 07, 15 and 16 that depend on real institute facts (assumption).  
+**Checkpoints:** 00A, 00B. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 
 ## Resume here
 Read `README.md`, `docs/architecture/`, `docs/implementation/STATUS.md`, then this file. Do not implement later phases.
