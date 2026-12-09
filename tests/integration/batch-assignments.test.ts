@@ -64,7 +64,7 @@ const script = { userId: null, source: "script" as const };
 const ids = {} as Record<string, string>;
 let owner: AccessContext;
 let ownerBeta: AccessContext;
-let principalNorth: AccessContext; // branch-limited to north
+let assistantNorth: AccessContext; // branch-limited to north
 let teacher: AccessContext; // no enrollment management
 let accountant: AccessContext; // no enrollment management
 
@@ -204,9 +204,9 @@ beforeAll(async () => {
     { tenantId: ids.beta, userId: ownerBetaId },
     script,
   );
-  const principalId = await member(
+  const assistantId = await member(
     ids.alpha,
-    "principal-north@example.in",
+    "assistant-north@example.in",
     "admission_assistant",
   );
   const teacherId = await member(ids.alpha, "teacher@example.in", "teacher");
@@ -274,10 +274,10 @@ beforeAll(async () => {
   ).id;
   await setBranchScopeUnchecked(
     handle.db,
-    { tenantId: ids.alpha, userId: principalId, branchIds: [ids.north] },
+    { tenantId: ids.alpha, userId: assistantId, branchIds: [ids.north] },
     script,
   );
-  principalNorth = await contextOf(principalId, ids.alpha);
+  assistantNorth = await contextOf(assistantId, ids.alpha);
   teacher = await contextOf(teacherId, ids.alpha);
   accountant = await contextOf(accountantId, ids.alpha);
 });
@@ -550,11 +550,11 @@ describe("permissions, branches and tenants", () => {
     }
   });
 
-  it("keeps a branch-limited principal inside the branch", async () => {
+  it("keeps a branch-limited admission assistant inside the branch", async () => {
     const f = await fixture();
     expect(
       (
-        await assignEnrollmentToBatch(handle.db, principalNorth, {
+        await assignEnrollmentToBatch(handle.db, assistantNorth, {
           enrollmentId: f.enrollmentId,
           batchId: f.batchId,
         })
@@ -563,20 +563,20 @@ describe("permissions, branches and tenants", () => {
     const southCourse = await makeCourse(ids.pSouthCoaching);
     const southBatch = await makeBatch(southCourse);
     await expect(
-      assignEnrollmentToBatch(handle.db, principalNorth, {
+      assignEnrollmentToBatch(handle.db, assistantNorth, {
         enrollmentId: f.enrollmentId,
         batchId: southBatch,
       }),
     ).rejects.toBeInstanceOf(CoachingNotFoundError);
     const southEnrollment = await makeEnrollment(ids.pSouthCoaching, ids.south);
     await expect(
-      assignEnrollmentToBatch(handle.db, principalNorth, {
+      assignEnrollmentToBatch(handle.db, assistantNorth, {
         enrollmentId: southEnrollment,
         batchId: f.batchId,
       }),
     ).rejects.toBeInstanceOf(AssignmentEnrollmentNotFoundError);
     await expect(
-      listAssignmentsForEnrollment(handle.db, principalNorth, southEnrollment),
+      listAssignmentsForEnrollment(handle.db, assistantNorth, southEnrollment),
     ).rejects.toBeInstanceOf(AssignmentEnrollmentNotFoundError);
   });
 
