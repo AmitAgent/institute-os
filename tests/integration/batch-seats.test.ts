@@ -511,4 +511,16 @@ describe("a full batch", () => {
       }
     }
   });
+
+  it("refuses to reopen a withdrawn enrollment into a batch that has since filled", async () => {
+    const batchId = await makeCapBatch(1);
+    const first = await makeEnrollment();
+    await assign(first, batchId);
+    await setEnrollmentStatus(handle.db, owner, first, "withdrawn", "paused for a term");
+    const second = await makeEnrollment();
+    await assign(second, batchId);
+    await expect(
+      setEnrollmentStatus(handle.db, owner, first, "active", "came back"),
+    ).rejects.toThrow(BatchFullError);
+  });
 });
