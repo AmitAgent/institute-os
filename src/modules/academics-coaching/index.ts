@@ -11,3 +11,14 @@ export {
   updateBatchSchema,
 } from "./validators";
 export type { BatchInput, CourseInput, UpdateBatchInput } from "./validators";
+export * from "./assignments";
+export {
+  assignBatchSchema,
+  endAssignmentSchema,
+  moveAssignmentSchema,
+} from "./assignment-validators";
+export type {
+  AssignBatchInput,
+  EndAssignmentInput,
+  MoveAssignmentInput,
+} from "./assignment-validators";

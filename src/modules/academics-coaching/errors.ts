@@ -68,3 +68,45 @@ export class SubjectAlreadyLinkedError extends Error {
     this.name = "SubjectAlreadyLinkedError";
   }
 }
+
+/** The enrollment is missing, belongs to another institute, or is outside the person's branches. */
+export class AssignmentEnrollmentNotFoundError extends Error {
+  constructor() {
+    super("That enrollment was not found in this institute.");
+    this.name = "AssignmentEnrollmentNotFoundError";
+  }
+}
+
+export class AssignmentEnrollmentNotActiveError extends Error {
+  constructor() {
+    super(
+      "Only active enrollments can be assigned to a batch. This enrollment is withdrawn or completed.",
+    );
+    this.name = "AssignmentEnrollmentNotActiveError";
+  }
+}
+
+/** The enrollment is not in the same branch and program as the batch's course (for example a school enrollment). */
+export class AssignmentMismatchError extends Error {
+  constructor() {
+    super(
+      "This enrollment is not in the same branch and program as the batch's course, so it cannot join this batch.",
+    );
+    this.name = "AssignmentMismatchError";
+  }
+}
+
+/** There is no current assignment of this enrollment to that batch. */
+export class AssignmentNotFoundError extends Error {
+  constructor() {
+    super("This enrollment is not currently assigned to that batch.");
+    this.name = "AssignmentNotFoundError";
+  }
+}
+
+export class AlreadyAssignedError extends Error {
+  constructor() {
+    super("This enrollment is already in the batch you chose.");
+    this.name = "AlreadyAssignedError";
+  }
+}
