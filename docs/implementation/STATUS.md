@@ -3,34 +3,28 @@
 Update this file at the end of every working session.
 
 ```text
-Current phase: 12 - School academic structure (parts A and B done, awaiting review)
-Current branch: phase/12-school-academic-structure (from main after Phase 11 and the split plan, PR #16)
-Latest commit: feat: add school academic structure screens and enrollment placement (12B). Part A is 7142e16.
-Completed in this session (12B): migration 0010 (enrollment_placements: one current row per enrollment per year, composite keys to
-  enrollment, class and section, history by ending rows, triggers: only an active enrollment, only ending a row, no delete or truncate;
-  unique (tenant, id, pair, branch) on student_enrollments; schema.school_academics_version = 2; down path); services in
-  src/modules/academics-school: placements.ts (place or move, remove, list placements, placeable sections, section roster, counts per
-  section), options.ts (pairs for forms), copySectionsToYear in sections.ts; screens /admin/academics (years), /classes, /classes/[id]
-  (sections per year, add, copy from another year), /sections/[id] (rename, archive, roster), /subjects, /subjects/[id], /years/[id];
-  "Class and section" block on each school enrollment of the student page; Academics in the admin navigation (academics.read);
-  EnrollmentView now carries academicModel; ADR-0012; docs/development/academics.md.
-Commands/tests run and results: format:check, lint, typecheck, db:check clean. Unit 340 passed (16 new). Database 306 passed (30 new in
-  tests/integration/placements.test.ts; migrations.test.ts updated for 0010 and its down path). Production build compiled. Against a
-  seeded database and a signed-in owner: /admin/academics, /classes, /classes/[id] (with and without ?year), /sections/[id], /years/[id],
-  /subjects, /subjects/[id] and a student's page all return 200 and show the seeded structure; an unknown or malformed id gives 404.
-Known bugs or incomplete work: NO manual mobile or desktop check (no browser here); markup uses 44px targets, scrolling tables and
-  stacked forms, but nobody has looked at it. NO real server-action click-through: the actions are thin and the services behind them are
-  covered by the database tests. The principal cannot place students (enrollments.manage is owner and admission assistant only): decision
-  for the owner, see ADR-0012. Copy-sections copies every class in the person's branches, not one class. Class-by-class promotion and
-  moving many students at once are not built. The flaky test noted in 12A (access.test.ts, `limit 1` without ORDER BY) is untouched.
-Database migration status: 0000 to 0009 as before, plus 0010_enrollment_placements.
-Security/tenant-isolation checks: institute always from the access context; class, year, branch and program come from the section,
-  never input; composite keys tested with raw SQL (wrong pair, class, year, branch, institute); ids of another institute give the same
-  not-found as ids that do not exist; branch-limited people place, list, count and copy only in their branches; concurrent placements
-  leave one current row; audit holds ids and the short reason, never a name (tested).
-Next smallest task: review and merge Phase 12; get the owner's answers to ADR-0011 and ADR-0012 (real class and section list, April
-  start, who may place students); then read docs/phases/phase-13-coaching-courses-batches.md and do part 13A.
-Do not do yet: teacher assignments (Phase 14), timetable and subject-per-class (Phase 24), coaching batches (Phase 13), promotion.
+Current phase: 13 - Coaching courses and batches (part 13A done, 13B not started)
+Current branch: phase/13-coaching-courses-batches (do not merge until 13B is complete)
+Latest commit: feat: coaching screens, dummy seed and docs (13A, screens). Earlier 13A commits: tables and services; backend (migration 0012).
+Completed in 13A: migrations 0011 (courses, batches, weekly slots) and 0012 (coaching-model trigger, course-subject links, case-blind
+  names); services in src/modules/academics-coaching (create, list, get, rename, archive, restore courses; create, edit, archive,
+  restore batches with timetable replace; link and unlink Phase 12 subjects); screens /admin/academics/coaching, /courses/[id],
+  /batches/[id] and a card on /admin/academics; one-line-per-timing text input (format.ts); DUMMY seed (DEV_COACHING: 4 subjects,
+  2 courses, 3 batches, names end in "(demo)"); ADR-0013; docs/development/coaching.md.
+Commands/tests run and results: format:check, lint, typecheck clean; production build compiled. Unit 364 passed. Database 329 passed
+  (23 in tests/integration/coaching.test.ts; migrations and seed tests updated). Against a seeded database and a signed-in owner the
+  three coaching pages and the Academics overview return 200 and show the dummy courses, subjects, batches and timings; the batch
+  edit form is pre-filled with its timings.
+Known bugs or incomplete work: NO manual mobile or desktop check (no browser here). NO real server-action click-through: the actions
+  are thin and the services are covered by the database tests; the timing-text parser has unit tests. Seat limit is stored, not
+  enforced (13B). Academic-year is not part of coaching batches (by design: batches are recurring). The dummy data is made up.
+Database migration status: 0000 to 0010 as before, plus 0011_coaching_courses_batches and 0012_coaching_integrity_subject_links.
+Security/tenant-isolation checks: institute always from the access context; course, program and branch come from the stored rows,
+  never input; another institute's ids give the same not-found as unknown ids; branch-limited people see and change only their
+  branches (tested); the database refuses a school program, a cross-program subject link and bad slots on raw SQL (tested).
+Next smallest task: 13B - assign enrollments to one or more batches with history (enrollment_batch_assignments), seat-limit
+  check, final checks and the pull request for Phase 13.
+Do not do yet: teacher assignments (Phase 14), timetable conflict checks (Phase 24), tests and test series (Phase 22).
 ```
 
 ## Phase log
@@ -50,3 +44,4 @@ Do not do yet: teacher assignments (Phase 14), timetable and subject-per-class (
 | 10    | Complete (merged) | PR #14    | 2026-12-05 | Students, guardians, verified links (ADR-0009). Access = verified and not revoked |
 | 11    | Complete (review) |           | 2026-12-06 | Applications, duplicate review, admission numbers, enrollments (ADR-0010)         |
 | 12    | Complete (review) |           | 2026-12-06 | Structure and seed (ADR-0011); screens, placement, copy sections (ADR-0012)       |
+| 13    | In progress (13A) |           | 2026-12-09 | Coaching courses, batches, timings, dummy seed (ADR-0013). 13B: batch assignments |

@@ -6,6 +6,16 @@ import { failureState } from "@/modules/organisation/action-errors";
 import type { FormState } from "@/modules/organisation/form-state";
 import { EnrollmentNotFoundError } from "@/modules/students/errors";
 import {
+  CoachingArchivedError,
+  CoachingNotFoundError,
+  CourseArchivedParentError,
+  CourseUnavailableError,
+  DuplicateCoachingNameError,
+  NotCoachingProgramError,
+  SubjectAlreadyLinkedError,
+  SubjectMismatchError,
+} from "@/modules/academics-coaching/errors";
+import {
   AcademicYearOverlapError,
   AcademicsArchivedError,
   AcademicsNotFoundError,
@@ -41,7 +51,14 @@ export function academicsFailureState(
     error instanceof EnrollmentNotFoundError ||
     error instanceof EnrollmentNotActiveError ||
     error instanceof PlacementMismatchError ||
-    error instanceof SameYearError
+    error instanceof SameYearError ||
+    error instanceof CoachingNotFoundError ||
+    error instanceof CoachingArchivedError ||
+    error instanceof CourseArchivedParentError ||
+    error instanceof CourseUnavailableError ||
+    error instanceof NotCoachingProgramError ||
+    error instanceof SubjectAlreadyLinkedError ||
+    error instanceof SubjectMismatchError
   ) {
     return {
       status: "error",
@@ -50,7 +67,10 @@ export function academicsFailureState(
       values: {},
     };
   }
-  if (error instanceof DuplicateNameError) {
+  if (
+    error instanceof DuplicateNameError ||
+    error instanceof DuplicateCoachingNameError
+  ) {
     return {
       status: "error",
       message: error.message,

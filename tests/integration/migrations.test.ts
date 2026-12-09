@@ -82,6 +82,10 @@ describe("clean database rebuild", () => {
         "branch_permissions",
         "branch_programs",
         "branches",
+        "coaching_batch_slots",
+        "coaching_batches",
+        "coaching_course_subjects",
+        "coaching_courses",
         "enrollment_history",
         "enrollment_placements",
         "guardians",
@@ -109,7 +113,7 @@ describe("clean database rebuild", () => {
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(11);
+      expect(applied.rows[0].n).toBe(13);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );
@@ -480,6 +484,14 @@ describe("conventions", () => {
   });
 
   it("the documented down paths remove everything, newest migration first", async () => {
+    const down12 = readFileSync(
+      "drizzle/down/0012_coaching_integrity_subject_links.down.sql",
+      "utf8",
+    );
+    const down11 = readFileSync(
+      "drizzle/down/0011_coaching_courses_batches.down.sql",
+      "utf8",
+    );
     const down10 = readFileSync(
       "drizzle/down/0010_enrollment_placements.down.sql",
       "utf8",
@@ -525,6 +537,17 @@ describe("conventions", () => {
       "utf8",
     );
     await withTestDb(async (c) => {
+      await c.query(down12);
+      const coachingLinks = await c.query(
+        "select 1 from information_schema.tables where table_name = 'coaching_course_subjects'",
+      );
+      expect(coachingLinks.rows).toHaveLength(0);
+      const coachingTrigger = await c.query(
+        "select 1 from pg_proc where proname = 'coaching_courses_require_coaching_model'",
+      );
+      expect(coachingTrigger.rows).toHaveLength(0);
+
+      await c.query(down11);
       await c.query(down10);
       const placementTables = await c.query(
         "select 1 from information_schema.tables where table_name = 'enrollment_placements'",

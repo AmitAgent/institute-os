@@ -602,7 +602,7 @@ describe("audit log", () => {
       ROLE_TEMPLATES.length,
     );
     const [row] = await sql<{ actor_user_id: string | null; source: string }>(
-      "select actor_user_id, source from audit_logs where action = 'membership.granted' and tenant_id = $1 limit 1",
+      "select actor_user_id, source from audit_logs where action = 'membership.granted' and tenant_id = $1 order by created_at limit 1",
       [ids.tenantA],
     );
     expect(row).toEqual({ actor_user_id: null, source: "script" });

@@ -1,7 +1,7 @@
 # Phase 13: Coaching courses and batches
 
 **Branch:** `phase/13-coaching-courses-batches`  
-**Status:** [ ] Not started  [ ] In progress  [ ] Complete  
+**Status:** [ ] Not started  [x] In progress (13A done, 13B not started)  [ ] Complete  
 **Depends on:** Phases 11 and 12.
 
 ## Resume here
