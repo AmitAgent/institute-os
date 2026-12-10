@@ -853,7 +853,7 @@ export const messages = {
   staff: {
     title: "Staff",
     intro:
-      "Teachers and other staff, with their home branch and employment status. Teaching assignments come in a later update.",
+      "Teachers and other staff, with their home branch and employment status. Open a person to see where they work and what they teach.",
     limitedNote: "You see staff whose home branch is one of your branches.",
     searchLabel: "Search by name",
     searchButton: "Search",
@@ -929,6 +929,64 @@ export const messages = {
     restored: "Restored.",
     archivedNote: "This record is archived. Restore it to change it.",
     myProfile: "My staff profile",
+    pairsHeading: "Branches and programs",
+    pairsIntro:
+      "Where this person works. A teacher can only be given classes or batches in a branch and program listed here.",
+    pairsEmpty: "Not placed at any branch and program yet.",
+    pairsNeedPermission:
+      "You need permission to see staff records to view where this person works.",
+    pairLabel: "Branch and program",
+    choosePair: "Choose a branch and program",
+    colPair: "Branch and program",
+    colFrom: "From",
+    colUntil: "Last day",
+    openEnded: "No end date",
+    startsOn: "From",
+    endsOnOptional: "Last day (optional)",
+    endsOnHint: "Leave empty when there is no planned end.",
+    addPair: "Add to branch and program",
+    adding: "Adding…",
+    pairAssigned: "Added to the branch and program.",
+    teachingHeading: "Teaching",
+    teachingIntro:
+      "Classes and batches this person teaches now or will teach. Add a teacher from the class section or batch page.",
+    teachingEmpty: "No current teaching assignments.",
+    teachingNeedPermission:
+      "You need permission to see academics and staff records to view teaching assignments.",
+    colGroup: "Class or batch",
+    colRole: "Role",
+    colSubject: "Subject",
+    kindClassTeacher: "Class teacher",
+    kindSubjectTeacher: "Subject teacher",
+    endLabel: "Last day",
+    endHint: "Leave empty to end today.",
+    end: "End",
+    ending: "Ending…",
+    assignmentEnded: "Assignment ended.",
+    teachersHeading: "Teachers",
+    teachersIntroSection:
+      "The class teacher and subject teachers of this section. Only staff placed at this branch and program can be chosen.",
+    teachersIntroBatch:
+      "Subject teachers of this batch. Only staff placed at this branch and program, and subjects linked to the course, can be chosen.",
+    teachersEmpty: "No teachers assigned yet.",
+    teachersNeedPermission:
+      "You need permission to see staff records to view the teachers.",
+    addTeacher: "Add a teacher",
+    teacherLabel: "Staff member",
+    chooseTeacher: "Choose a staff member",
+    roleLabel: "Role",
+    chooseRole: "Choose a role",
+    subjectLabel: "Subject",
+    subjectHintSection:
+      "Required for a subject teacher. Leave empty for the class teacher.",
+    chooseSubject: "Choose a subject",
+    noSubject: "No subject",
+    assignTeacher: "Add teacher",
+    teacherAssigned: "Teacher added.",
+    noTeachableStaff:
+      "Nobody is placed at this branch and program yet. Add staff to it from their staff profile first.",
+    noCourseSubjects:
+      "This course has no subjects yet. Link subjects to the course first.",
     myProfileNone:
       "Your sign-in is not linked to a staff record yet. Ask the institute owner to link it.",
   },

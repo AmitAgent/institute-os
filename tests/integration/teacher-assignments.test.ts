@@ -53,6 +53,7 @@ import {
   listMyTeacherAssignments,
   listStaffAssignments,
   listTeacherAssignments,
+  listTeachableStaff,
   restoreStaff,
   updateStaff,
 } from "@/modules/staff";
@@ -677,6 +678,27 @@ describe("assigning teachers", () => {
 });
 
 describe("listing assignments", () => {
+  it("offers only current staff placed at the pair on that day, in the person's branches (14B.2)", async () => {
+    const placedLater = await newStaff(ids.north);
+    await place(placedLater, ids.pNorthSchool, { startsOn: "2026-09-01" });
+    const names = async (context: AccessContext, pair: string, on = DAY) =>
+      (await listTeachableStaff(handle.db, context, pair, { on })).map(
+        (s) => s.id,
+      );
+    const north = await names(owner, ids.pNorthSchool);
+    expect(north).toContain(ids.staffA);
+    expect(north).not.toContain(placedLater);
+    expect(await names(owner, ids.pNorthSchool, "2026-09-01")).toContain(
+      placedLater,
+    );
+    expect(await names(principalNorth, ids.pSouthSchool)).toEqual([]);
+    expect(await names(ownerBeta, ids.pNorthSchool)).toEqual([]);
+    expect(await names(owner, "nope")).toEqual([]);
+    await expect(
+      listTeachableStaff(handle.db, teacherA, ids.pNorthSchool),
+    ).rejects.toBeInstanceOf(AccessDeniedError);
+  });
+
   it("a teacher lists their own current assignments without any staff permission", async () => {
     const mine = await listMyTeacherAssignments(handle.db, teacherA, {
       on: DAY,

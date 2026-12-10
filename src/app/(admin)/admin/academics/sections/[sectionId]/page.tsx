@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArchiveForm, NameForm } from "@/components/academics/forms";
 import { StatusBadge } from "@/components/organisation/badges";
+import { TeacherAssignmentTable } from "@/components/staff/assignment-tables";
+import { TeacherForm } from "@/components/staff/staff-forms";
 import { Alert } from "@/components/ui/alert";
 import { Table } from "@/components/ui/table";
 import { getDb } from "@/lib/db";
@@ -9,9 +11,21 @@ import { messages } from "@/lib/messages";
 import {
   getSchoolSection,
   listSectionRoster,
+  listSubjects,
 } from "@/modules/academics-school";
 import { requirePermission } from "@/modules/identity-access/context";
 import { can } from "@/modules/identity-access/policy";
+import {
+  institutionToday,
+  listTeachableStaff,
+  listTeacherAssignments,
+  sectionRoleOptions,
+} from "@/modules/staff";
+import {
+  endTeacherAssignmentAction,
+  assignTeacherAction,
+} from "@/app/(admin)/admin/staff/assignment-actions";
+
 import {
   archiveSectionAction,
   renameSectionAction,
@@ -19,6 +33,7 @@ import {
 } from "../../actions";
 
 const m = messages.academics;
+const st = messages.staff;
 
 export default async function SectionPage({
   params,
@@ -37,6 +52,20 @@ export default async function SectionPage({
   const roster = canSeeStudents
     ? await listSectionRoster(db, access, section.id)
     : [];
+  const seesTeachers = can(access, "staff.read");
+  const canAssign = seesTeachers && canManage;
+  const [teachers, today, teachable, subjects] = await Promise.all([
+    seesTeachers
+      ? listTeacherAssignments(db, access, { sectionId: section.id })
+      : [],
+    institutionToday(db, access.tenantId),
+    canAssign && !archived
+      ? listTeachableStaff(db, access, section.branchProgramId)
+      : [],
+    canAssign && !archived
+      ? listSubjects(db, access, { branchProgramId: section.branchProgramId })
+      : [],
+  ]);
 
   return (
     <div className="flex max-w-3xl flex-col gap-8">
@@ -107,6 +136,55 @@ export default async function SectionPage({
           </>
         ) : (
           <Alert variant="info">{m.rosterNeedsPermission}</Alert>
+        )}
+      </section>
+
+      <section
+        aria-labelledby="teachers-heading"
+        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+      >
+        <h2 id="teachers-heading" className="text-lg font-semibold">
+          {st.teachersHeading}
+        </h2>
+        {seesTeachers ? (
+          <>
+            <p className="text-slate-700">{st.teachersIntroSection}</p>
+            <TeacherAssignmentTable
+              rows={teachers}
+              show="teacher"
+              {...(canAssign ? { endAction: endTeacherAssignmentAction } : {})}
+            />
+            {canAssign && !archived ? (
+              <section
+                aria-labelledby="add-teacher-heading"
+                className="flex flex-col gap-3"
+              >
+                <h3 id="add-teacher-heading" className="font-semibold">
+                  {st.addTeacher}
+                </h3>
+                {teachable.length === 0 ? (
+                  <Alert variant="info">{st.noTeachableStaff}</Alert>
+                ) : (
+                  <TeacherForm
+                    action={assignTeacherAction}
+                    group={{ sectionId: section.id }}
+                    staff={teachable.map((t) => ({
+                      value: t.id,
+                      label: t.fullName,
+                    }))}
+                    subjects={subjects.map((s) => ({
+                      value: s.id,
+                      label: s.name,
+                    }))}
+                    roles={sectionRoleOptions}
+                    today={today}
+                  />
+                )}
+              </section>
+            ) : null}
+          </>
+        ) : (
+          <Alert variant="info">{st.teachersNeedPermission}</Alert>
         )}
       </section>
 

@@ -5,6 +5,15 @@ import { AccessDeniedError } from "@/modules/identity-access/policy";
 import { failureState } from "@/modules/organisation/action-errors";
 import type { FormState } from "@/modules/organisation/form-state";
 import {
+  AssignmentAlreadyEndedError,
+  AssignmentOverlapError,
+  ClassTeacherTakenError,
+  InvalidEndDateError,
+  NoStaffAssignmentError,
+  StaffAssignmentNotFoundError,
+  StaffUnavailableError,
+  TeachingGroupUnavailableError,
+  TeachingSubjectMismatchError,
   MembershipAlreadyLinkedError,
   MembershipUnavailableError,
   StaffAlreadyLinkedError,
@@ -42,7 +51,30 @@ export function staffFailureState(error: unknown, form?: FormData): FormState {
       values: {},
     };
   }
+  if (error instanceof TeachingSubjectMismatchError) {
+    return {
+      status: "error",
+      message: error.message,
+      fieldErrors: { subjectId: error.message },
+      values: typed,
+    };
+  }
+  if (error instanceof InvalidEndDateError) {
+    return {
+      status: "error",
+      message: error.message,
+      fieldErrors: { endsOn: error.message },
+      values: typed,
+    };
+  }
   if (
+    error instanceof StaffUnavailableError ||
+    error instanceof TeachingGroupUnavailableError ||
+    error instanceof NoStaffAssignmentError ||
+    error instanceof AssignmentOverlapError ||
+    error instanceof ClassTeacherTakenError ||
+    error instanceof StaffAssignmentNotFoundError ||
+    error instanceof AssignmentAlreadyEndedError ||
     error instanceof StaffNotFoundError ||
     error instanceof StaffArchivedError ||
     error instanceof StaffAlreadyLinkedError

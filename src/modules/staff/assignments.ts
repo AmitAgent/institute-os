@@ -6,6 +6,7 @@ import {
   gte,
   isNull,
   lte,
+  ne,
   or,
   type SQL,
 } from "drizzle-orm";
@@ -716,4 +717,39 @@ export async function listMyTeacherAssignments(
     )
     .orderBy(asc(ta.startsOn));
   return rows.map(toView);
+}
+
+/**
+ * Staff who can be given a teaching assignment in this branch-program pair on `on` (default today): current staff
+ * (not archived, not left) with a staff assignment for the pair covering that day. A form choice for the section and
+ * batch pages. Needs `academics.manage` and `staff.read`, and access to the pair's branch.
+ */
+export async function listTeachableStaff(
+  db: Database,
+  context: AccessContext,
+  branchProgramId: string,
+  options: { on?: string } = {},
+): Promise<{ id: string; fullName: string }[]> {
+  assertCan(context, "academics.manage");
+  assertCan(context, "staff.read");
+  const pairId = idSchema.safeParse(branchProgramId);
+  if (!pairId.success) return [];
+  const day = options.on ?? (await institutionToday(db, context.tenantId));
+  const rows = await db
+    .selectDistinct({ id: st.id, fullName: st.fullName })
+    .from(st)
+    .innerJoin(sa, and(eq(sa.tenantId, st.tenantId), eq(sa.staffId, st.id)))
+    .where(
+      and(
+        eq(st.tenantId, context.tenantId),
+        isNull(st.archivedAt),
+        ne(st.employmentStatus, "left"),
+        eq(sa.branchProgramId, pairId.data),
+        branchVisibility(context, sa.branchId),
+        lte(sa.startsOn, day),
+        or(isNull(sa.endsOn), gte(sa.endsOn, day)),
+      ),
+    )
+    .orderBy(asc(st.fullName), asc(st.id));
+  return rows;
 }

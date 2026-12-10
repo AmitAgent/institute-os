@@ -39,6 +39,7 @@ function Select({
   value,
   placeholder,
   error,
+  required = true,
 }: {
   label: string;
   hint?: string;
@@ -47,6 +48,7 @@ function Select({
   value: string;
   placeholder: string;
   error?: string;
+  required?: boolean;
 }) {
   const id = useId();
   const describedBy =
@@ -66,7 +68,7 @@ function Select({
       <select
         id={id}
         name={name}
-        required
+        required={required}
         defaultValue={value}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
@@ -236,6 +238,178 @@ export function StaffButtonForm({
       className="flex flex-col items-start gap-3"
     >
       <input type="hidden" name="staffId" value={staffId} />
+    </ActionForm>
+  );
+}
+
+/** Place a staff member at a branch-program pair from a start date, optionally to a last day. */
+export function StaffPairForm({
+  action,
+  staffId,
+  pairs,
+  today,
+}: {
+  action: FormAction;
+  staffId: string;
+  pairs: Option[];
+  today: string;
+}) {
+  return (
+    <ActionForm
+      action={action}
+      submitLabel={m.addPair}
+      pendingLabel={m.adding}
+      className="flex max-w-xl flex-col gap-4"
+    >
+      {(state) => (
+        <>
+          <input type="hidden" name="staffId" value={staffId} />
+          <Select
+            label={m.pairLabel}
+            name="branchProgramId"
+            options={pairs}
+            placeholder={m.choosePair}
+            value={fieldValue(state, "branchProgramId", "")}
+            error={fieldError(state, "branchProgramId")}
+          />
+          <DateFields state={state} today={today} />
+        </>
+      )}
+    </ActionForm>
+  );
+}
+
+function DateFields({
+  state,
+  today,
+}: {
+  state: Parameters<typeof fieldValue>[0];
+  today: string;
+}) {
+  return (
+    <div className="flex flex-wrap gap-4">
+      <FormField
+        label={m.startsOn}
+        name="startsOn"
+        type="date"
+        required
+        defaultValue={fieldValue(state, "startsOn", today)}
+        error={fieldError(state, "startsOn")}
+      />
+      <FormField
+        label={m.endsOnOptional}
+        hint={m.endsOnHint}
+        name="endsOn"
+        type="date"
+        defaultValue={fieldValue(state, "endsOn", "")}
+        error={fieldError(state, "endsOn")}
+      />
+    </div>
+  );
+}
+
+/**
+ * Add a teacher to a section (class teacher or subject teacher) or to a batch (subject teacher only). The group is a
+ * hidden field; the service takes the branch, program and course from it.
+ */
+export function TeacherForm({
+  action,
+  group,
+  staff,
+  subjects,
+  roles,
+  today,
+}: {
+  action: FormAction;
+  group: { sectionId: string } | { batchId: string };
+  staff: Option[];
+  subjects: Option[];
+  /** Role choices for a section. A batch passes none: it only has subject teachers. */
+  roles?: Option[];
+  today: string;
+}) {
+  return (
+    <ActionForm
+      action={action}
+      submitLabel={m.assignTeacher}
+      pendingLabel={m.adding}
+      className="flex max-w-xl flex-col gap-4"
+    >
+      {(state) => (
+        <>
+          {"sectionId" in group ? (
+            <input type="hidden" name="sectionId" value={group.sectionId} />
+          ) : (
+            <input type="hidden" name="batchId" value={group.batchId} />
+          )}
+          <Select
+            label={m.teacherLabel}
+            name="staffId"
+            options={staff}
+            placeholder={m.chooseTeacher}
+            value={fieldValue(state, "staffId", "")}
+            error={fieldError(state, "staffId")}
+          />
+          {roles ? (
+            <Select
+              label={m.roleLabel}
+              name="kind"
+              options={roles}
+              placeholder={m.chooseRole}
+              value={fieldValue(state, "kind", "")}
+              error={fieldError(state, "kind")}
+            />
+          ) : (
+            <input type="hidden" name="kind" value="subject_teacher" />
+          )}
+          <Select
+            label={m.subjectLabel}
+            {...(roles ? { hint: m.subjectHintSection } : {})}
+            name="subjectId"
+            options={subjects}
+            placeholder={roles ? m.noSubject : m.chooseSubject}
+            required={!roles}
+            value={fieldValue(state, "subjectId", "")}
+            error={fieldError(state, "subjectId")}
+          />
+          <DateFields state={state} today={today} />
+        </>
+      )}
+    </ActionForm>
+  );
+}
+
+/** End one assignment: its last day is today unless another day is given. */
+export function EndAssignmentForm({
+  action,
+  assignmentId,
+  label,
+}: {
+  action: FormAction;
+  assignmentId: string;
+  label: string;
+}) {
+  return (
+    <ActionForm
+      action={action}
+      submitLabel={m.end}
+      pendingLabel={m.ending}
+      variant="secondary"
+      className="flex flex-wrap items-end gap-2"
+    >
+      {(state) => (
+        <>
+          <input type="hidden" name="assignmentId" value={assignmentId} />
+          <FormField
+            label={`${m.endLabel}: ${label}`}
+            hint={m.endHint}
+            name="endsOn"
+            type="date"
+            defaultValue={fieldValue(state, "endsOn", "")}
+            error={fieldError(state, "endsOn")}
+          />
+        </>
+      )}
     </ActionForm>
   );
 }
