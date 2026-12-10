@@ -113,6 +113,13 @@
       "when": 1796918534074,
       "tag": "0015_teacher_assignments",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796920385648,
+      "tag": "0016_fee_configuration",
+      "breakpoints": true
     }
   ]
 }

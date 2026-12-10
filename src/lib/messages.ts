@@ -990,5 +990,13 @@ export const messages = {
     myProfileNone:
       "Your sign-in is not linked to a staff record yet. Ask the institute owner to link it.",
   },
+  fees: {
+    scheduleOneTime: "One time",
+    scheduleEveryMonth: "Every month",
+    scheduleEveryMonths: "Every {n} months",
+    dueOnDay: "due on day {day}",
+    scheduleKindOneTime: "One time",
+    scheduleKindRecurring: "Repeats",
+  },
   footer: { poweredBy: "Powered by Institute OS" },
 } as const;

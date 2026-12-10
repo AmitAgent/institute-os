@@ -101,6 +101,7 @@ Phase 07 added the four `branches.*` and `programs.*` rows (see ADR-0006). Phase
 | `attendance.manage`     | ✓     |           |            |                     | ✓                  | ✓       |        |         |
 | `fees.read`             | ✓     | ✓         | ✓          |                     |                    |         |        |         |
 | `fees.manage`           | ✓     |           | ✓          |                     |                    |         |        |         |
+| `fees.configure`        | ✓     |           |            |                     |                    |         |        |         |
 | `staff.read`            | ✓     | ✓         |            |                     |                    |         |        |         |
 | `staff.manage`          | ✓     |           |            |                     |                    |         |        |         |
 | `roles.read`            | ✓     | ✓         |            |                     |                    |         |        |         |
