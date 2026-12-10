@@ -30,7 +30,7 @@ No remaining phase is SMALL: even the lightest needs tables or queries, services
 | ----- | -------------------------------- | ---------- | -------------------------- | --------------------------------- |
 | 00    | Product discovery                | MEDIUM     | 00A, 00B                   | NOT STARTED (00B needs a meeting) |
 | 13    | Coaching courses and batches     | LARGE      | 13A, 13B.1, 13B.2, 13B.3   | **DONE**                          |
-| 14    | Staff and teacher profiles       | LARGE      | 14A, 14B.1, 14B.2          | IN PROGRESS (14A done)            |
+| 14    | Staff and teacher profiles       | LARGE      | 14A, 14B.1, 14B.2          | IN PROGRESS (14A, 14B.1 done)     |
 | 15    | Fee structures and accounts      | LARGE      | 15A.1, 15A.2, 15B          | NOT STARTED                       |
 | 16    | Invoices and balances            | MEDIUM     | 16A, 16B                   | NOT STARTED                       |
 | 17    | Payment recording and allocation | VERY LARGE | 17A.1, 17A.2, 17B.1, 17B.2 | NOT STARTED                       |
@@ -198,7 +198,7 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 14B.1: Assignment model and teacher-scope helper
 
-`Complexity: L` · `Fits one window: tight (halfway stop after migration and database tests)` · `Status: NOT STARTED` · `Depends on: 14A, 12, 13A`
+`Complexity: L` · `Fits one window: tight (halfway stop after migration and database tests)` · `Status: DONE` · `Depends on: 14A, 12, 13A`
 
 - **DB:** `staff_assignments` (branch, program, active date range) and `teacher_assignments` (class-section-year plus subject, or batch plus subject, exactly one; date ranges; composite keys proving same pair and branch).
 - **BE:** assign, end, list; a policy helper such as `canTeachGroup(context, group, date)` that attendance, marks and progress will call. Ending sets an end date; nothing is deleted.

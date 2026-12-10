@@ -206,3 +206,82 @@ describe("staff navigation and permissions", () => {
     expect(teacher.permissions).not.toContain("staff.manage");
   });
 });
+
+describe("assignment validation (Phase 14B.1)", () => {
+  const id = "4b1c3a8e-2f2d-4c3a-9a6e-0d6f1b2c3d4e";
+  it("accepts a class teacher of a section and a subject teacher of a batch", async () => {
+    const { teacherAssignmentSchema } =
+      await import("@/modules/staff/validators");
+    expect(
+      teacherAssignmentSchema.safeParse({
+        staffId: id,
+        kind: "class_teacher",
+        sectionId: id,
+        startsOn: "2026-04-01",
+      }).success,
+    ).toBe(true);
+    expect(
+      teacherAssignmentSchema.safeParse({
+        staffId: id,
+        kind: "subject_teacher",
+        batchId: id,
+        subjectId: id,
+        startsOn: "2026-04-01",
+        endsOn: "",
+      }).success,
+    ).toBe(true);
+  });
+  it.each([
+    [{ kind: "class_teacher", sectionId: id, batchId: id }, "sectionId"],
+    [{ kind: "class_teacher" }, "sectionId"],
+    [{ kind: "class_teacher", sectionId: id, subjectId: id }, "kind"],
+    [{ kind: "class_teacher", batchId: id }, "kind"],
+    [{ kind: "subject_teacher", sectionId: id }, "subjectId"],
+    [
+      {
+        kind: "subject_teacher",
+        sectionId: id,
+        subjectId: id,
+        endsOn: "2026-03-31",
+      },
+      "endsOn",
+    ],
+  ])("refuses %o", async (change, field) => {
+    const { teacherAssignmentSchema } =
+      await import("@/modules/staff/validators");
+    const result = teacherAssignmentSchema.safeParse({
+      staffId: id,
+      startsOn: "2026-04-01",
+      ...change,
+    });
+    expect(result.success).toBe(false);
+    expect(result.error!.issues.map((i) => i.path[0])).toContain(field);
+  });
+});
+
+describe("assignment services (Phase 14B.1)", () => {
+  const source = read("src/modules/staff/assignments.ts");
+  it.each([
+    ["assignStaffToBranchProgram", 'assertCan(context, "staff.manage")'],
+    ["endStaffAssignment", 'assertCan(context, "staff.manage")'],
+    ["listStaffAssignments", 'assertCan(context, "staff.read")'],
+    ["assignTeacher", 'assertCan(context, "academics.manage")'],
+    ["endTeacherAssignment", 'assertCan(context, "academics.manage")'],
+    ["listTeacherAssignments", 'assertCan(context, "academics.read")'],
+  ])("%s checks its permission first", (name, check) => {
+    const body = source.slice(source.indexOf(`function ${name}`));
+    expect(body.slice(0, 500)).toContain(check);
+  });
+  it("never takes the institute, branch, program or course from input, and never deletes", () => {
+    expect(source).not.toMatch(
+      /(tenantId|branchId|branchProgramId|courseId): data\./,
+    );
+    expect(source).not.toMatch(/\.delete\(/);
+  });
+  it("the scope helper answers false instead of throwing, and checks branch scope", () => {
+    const helper = read("src/modules/staff/teaching-scope.ts");
+    expect(helper).not.toMatch(/throw /);
+    expect(helper).toContain("canAccessBranch(context");
+    expect(helper).toContain("eq(st.membershipId, context.membershipId)");
+  });
+});

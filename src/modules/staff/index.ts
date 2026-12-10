@@ -2,5 +2,15 @@
 export * from "./errors";
 export * from "./format";
 export * from "./staff";
-export { staffSchema } from "./validators";
-export type { StaffInput } from "./validators";
+export * from "./assignments";
+export * from "./teaching-scope";
+export {
+  staffAssignmentSchema,
+  staffSchema,
+  teacherAssignmentSchema,
+} from "./validators";
+export type {
+  StaffAssignmentInput,
+  StaffInput,
+  TeacherAssignmentInput,
+} from "./validators";

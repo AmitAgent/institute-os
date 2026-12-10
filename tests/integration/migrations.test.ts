@@ -100,10 +100,12 @@ describe("clean database rebuild", () => {
         "school_sections",
         "sessions",
         "staff",
+        "staff_assignments",
         "student_enrollments",
         "student_guardians",
         "students",
         "subjects",
+        "teacher_assignments",
         "tenant_branding",
         "tenant_memberships",
         "tenant_settings",
@@ -115,7 +117,7 @@ describe("clean database rebuild", () => {
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(15);
+      expect(applied.rows[0].n).toBe(16);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );
@@ -494,6 +496,10 @@ describe("conventions", () => {
       "drizzle/down/0011_coaching_courses_batches.down.sql",
       "utf8",
     );
+    const down15 = readFileSync(
+      "drizzle/down/0015_teacher_assignments.down.sql",
+      "utf8",
+    );
     const down14 = readFileSync(
       "drizzle/down/0014_staff_records.down.sql",
       "utf8",
@@ -547,6 +553,15 @@ describe("conventions", () => {
       "utf8",
     );
     await withTestDb(async (c) => {
+      await c.query(down15);
+      const assignmentTables = await c.query(
+        "SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name IN ('staff_assignments', 'teacher_assignments')",
+      );
+      expect(assignmentTables.rows).toHaveLength(0);
+      const sectionKey = await c.query(
+        "SELECT 1 FROM pg_constraint WHERE conname = 'school_sections_tenant_id_pair_branch_key'",
+      );
+      expect(sectionKey.rows).toHaveLength(0);
       await c.query(down14);
       const staffTables = await c.query(
         "SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'staff'",

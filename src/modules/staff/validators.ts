@@ -1,7 +1,10 @@
 import { z } from "zod";
-import { EMPLOYMENT_STATUSES } from "@/lib/db/schema/staff";
+import {
+  EMPLOYMENT_STATUSES,
+  TEACHER_ASSIGNMENT_KINDS,
+} from "@/lib/db/schema/staff";
 
-const isoDate = z
+export const isoDate = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, "Enter a date as YYYY-MM-DD.")
   .refine((value) => {
@@ -60,5 +63,56 @@ export const staffSchema = z
 
 export const idSchema = z.uuid();
 
+const endsAfterStart = (data: {
+  startsOn: string;
+  endsOn?: string | undefined;
+}) => !data.endsOn || data.endsOn >= data.startsOn;
+const endsMessage = {
+  message: "The last day cannot be before the start date.",
+  path: ["endsOn"],
+};
+
+/** Place a staff member at one branch-program pair from `startsOn`, optionally until `endsOn` (inclusive). */
+export const staffAssignmentSchema = z
+  .object({
+    staffId: z.uuid(),
+    branchProgramId: z.uuid(),
+    startsOn: isoDate,
+    endsOn: optional(isoDate),
+  })
+  .refine(endsAfterStart, endsMessage);
+
+/**
+ * A class teacher of a section (no subject), or a subject teacher of a section or a batch. Exactly one of `sectionId`
+ * and `batchId`. The branch, program and course always come from the group, never from the input.
+ */
+export const teacherAssignmentSchema = z
+  .object({
+    staffId: z.uuid(),
+    kind: z.enum(TEACHER_ASSIGNMENT_KINDS),
+    sectionId: optional(z.uuid()),
+    batchId: optional(z.uuid()),
+    subjectId: optional(z.uuid()),
+    startsOn: isoDate,
+    endsOn: optional(isoDate),
+  })
+  .refine((d) => Boolean(d.sectionId) !== Boolean(d.batchId), {
+    message: "Choose either a class section or a batch.",
+    path: ["sectionId"],
+  })
+  .refine((d) => d.kind !== "class_teacher" || (d.sectionId && !d.subjectId), {
+    message: "A class teacher is for a class section, without a subject.",
+    path: ["kind"],
+  })
+  .refine((d) => d.kind !== "subject_teacher" || Boolean(d.subjectId), {
+    message: "Choose a subject.",
+    path: ["subjectId"],
+  })
+  .refine(endsAfterStart, endsMessage);
+
+export const endAssignmentSchema = z.object({ endsOn: optional(isoDate) });
+
 export type StaffInput = z.input<typeof staffSchema>;
 export type StaffData = z.output<typeof staffSchema>;
+export type StaffAssignmentInput = z.input<typeof staffAssignmentSchema>;
+export type TeacherAssignmentInput = z.input<typeof teacherAssignmentSchema>;
