@@ -1,6 +1,7 @@
 // Public surface of the finance module (Phase 15). Server pages and actions import from here.
 export * from "./accounts";
 export * from "./configuration";
+export * from "./invoices";
 export * from "./errors";
 export * from "./format";
 export * from "./money";

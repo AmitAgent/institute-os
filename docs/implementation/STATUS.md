@@ -3,38 +3,32 @@
 Update this file at the end of every working session.
 
 ```text
-Current phase: 15 - Fee structures and fee accounts (15A.1, 15A.2 and 15B DONE on one branch = Phase 15 done; PR to open)
-Current branch: phase/15-fee-structures-accounts (from main at 3872824, after Phase 14 PR #31 merged).
+Current phase: 16 - Invoices and balances (16A DONE; 16B next). Phase 15 PR #34 open, not merged yet.
+Current branch: phase/16-invoices, stacked on phase/15-fee-structures-accounts (Phase 15 is not merged). Rebase onto main
+  after PR #34 merges, then open the Phase 16 PR after 16B.
 Roadmap: docs/implementation/EXECUTION_CHECKPOINTS.md has the checkpoint plan for ALL remaining phases and the session start and
   end procedure. Follow its "Ending a session" steps every time.
-Completed in Phase 15 (ADR-0017, docs/development/finance.md):
-  15A.1: migration 0016 fee_heads and fee_structures (pair, optional year, class or course; integer paise with positive and
-  upper-limit checks; INR; one_time or recurring every N months; due day; one active structure per head and target;
-  archive only); src/modules/finance money helpers (no floats) and configuration services; new permission fees.configure
-  (owner only until Phase 27).
-  15A.2: /admin/fees overview, head page, two-step new structure, structure page with edit terms and archive; eight thin
-  actions behind fees.configure; error mapping that never logs values; DEV_FEES demo seed marked "(demo)".
-  15B: migration 0017 fee_accounts (one per enrollment, composite key to the enrollment's pair and branch, frozen rows,
-  backfill); insertActiveEnrollment opens the account in the same transaction; ensureFeeAccount, backfillFeeAccounts;
-  read-only fee account line per enrollment on the student page (fees.read).
+Completed in 16A (ADR-0018, docs/development/finance.md): migration 0018 fee_invoices, fee_invoice_items,
+  fee_invoice_counters (one invoice per account and month; one item per account, month and head; composite keys to the
+  account's branch and the structure's head; append-only triggers); src/modules/finance/invoices.ts generateFeeInvoice
+  (fees.manage, branch-scoped, account row lock, idempotent, most-specific structure per head, conflicts refused,
+  one-time once, recurring from the year's or enrollment's first month, months in the institute time zone, INV-000001
+  numbers per institute), getFeeInvoice, listFeeInvoicesForAccount, getFeeAccountBalance (allocations zero until 17A.2).
 Commands/tests run and results (this session, Node 22, local PostgreSQL 16): format:check clean; lint clean; typecheck clean;
-  npm test 499 passed (new: tests/unit/finance-money.test.ts, tests/unit/finance-boundaries.test.ts); npm run test:db 453
-  passed (new: tests/integration/finance.test.ts, 20 tests; migrations test covers 0016 and 0017 and their down paths;
-  admissions and enrollment suites pass unchanged); drizzle-kit check fine; npm run build compiled.
-  Page smoke check on a scratch database (migrated, seeded twice: 3 heads and 5 structures both times, throwaway owner;
-  dropped afterwards): /admin/fees (with and without archived), a head page, new structure (both steps) and a structure
-  page all returned 200 with the demo rows and schedules; /admin/students 200; no errors in the dev server log.
-Known bugs or incomplete work: fee amounts are DEMO until 00B (the meeting with Sir). NO manual browser check and NO real
-  click-through of the forms (services are covered by database tests). Smoke check was as the owner only. No balances yet
-  (Phase 16). The student page fee line was not smoke-checked with an enrolled student (the seed has none); database tests
-  cover the listing.
-Database migration status: 0000 to 0017.
-Security/tenant-isolation checks: fees.configure is owner-only (unit test on role templates); accountant and principal can
-  read but not change, teachers cannot read (database test); branch-limited readers see their branches only; another
-  institute sees and changes nothing; the database refuses cross-pair, cross-tenant and mismatched targets, deletes and
-  account changes; actions take no institute, branch or paise from the form and never log (unit test).
-Next smallest task: open the pull request for Phase 15. Then 00B (real fee amounts) before 16A (invoices and balances).
-Do not do yet: invoices, balances, payments, receipts, approvals (Phases 16, 17, 18, 27).
+  npm test 501 passed (2 new invoice boundary tests); npm run test:db 463 passed (new tests/integration/invoices.test.ts,
+  10 tests: pricing and specificity, mid-month class move, quarterly anchor, copies unchanged by structure edits, balance,
+  idempotent, 8 parallel calls make one invoice, 6 parallel accounts get gap-free numbers, conflict uses no number,
+  nothing due, period and inactive refusals, permissions, branch and tenant isolation, database refusals; migrations test
+  covers 0018 and its down path); drizzle-kit check fine; npm run build compiled.
+Known bugs or incomplete work: defaults pending 00B (no proration, discounts or late fees; whole paise; month periods).
+  No screens yet (16B). No smoke check (no screens). Phase 15 limits still apply (demo amounts, no browser check).
+Database migration status: 0000 to 0018.
+Security/tenant-isolation checks: generating needs fees.manage and the account's branch; reading needs fees.read and
+  shows the person's branches only; other institutes see nothing; malformed ids are "not found"; invoices and items can
+  never be changed or deleted; no amounts are logged (audit log only).
+Next smallest task: 16B (cancellation by reversal, invoice screens, Phase 16 close-out). Before the Phase 16 PR: merge
+  PR #34 and rebase this branch onto main.
+Do not do yet: payments, allocations, receipts, approvals (Phases 17, 18, 27).
 ```
 
 ## Phase log

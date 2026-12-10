@@ -127,6 +127,13 @@
       "when": 1796920969617,
       "tag": "0017_fee_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796922927538,
+      "tag": "0018_fee_invoices",
+      "breakpoints": true
     }
   ]
 }
