@@ -1,7 +1,8 @@
-# Finance: fee configuration and fee accounts (Phase 15)
+# Finance: fee configuration, fee accounts and invoices (Phases 15 and 16)
 
-Decision: `docs/decisions/0017-fee-configuration-and-accounts.md`. Status: **Phase 15 done** (money helpers, fee heads
-and structures, screens, demo seed, one fee account per enrollment). Invoices and payments come in Phases 16 and 17.
+Decisions: `docs/decisions/0017-fee-configuration-and-accounts.md` and `docs/decisions/0018-invoices-and-balance.md`.
+Status: **Phase 15 done**; **16A done** (invoice tables, generation, numbering, balance). 16B (cancellation and invoice
+screens) and payments (Phase 17) are next.
 
 ## Code map
 
@@ -31,3 +32,5 @@ and structures, screens, demo seed, one fee account per enrollment). Invoices an
 - Never write a fee amount or "monthly" into `src/`; a unit test checks for both.
 - Never log amounts. The audit log is the only place they appear.
 - Every new enrollment insert must go through `insertActiveEnrollment` so that it opens a fee account.
+- Never store an invoice total or a balance: both are sums computed on read.
+- Never change or delete an invoice or item; cancel by reversal (16B).

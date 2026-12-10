@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   bigint,
   check,
+  date,
   timestamp,
   foreignKey,
   index,
@@ -21,8 +22,9 @@ import {
 import { academicYears, schoolClasses } from "./academics";
 import { studentEnrollments } from "./applications";
 import { coachingCourses } from "./coaching";
+import { users } from "./identity";
 import { branchPrograms } from "./organisation";
-import { tenantIdColumn } from "./tenancy";
+import { tenantIdColumn, tenants } from "./tenancy";
 
 /**
  * Finance configuration (Phase 15A.1, README §10.1-10.3, ADR-0017). Fee rules are DATA an owner edits: nothing in
@@ -97,6 +99,12 @@ export const feeStructures = pgTable(
   },
   (t) => [
     unique("fee_structures_tenant_id_id_key").on(t.tenantId, t.id),
+    // Lets an invoice item prove the structure it was priced from belongs to the head it is filed under (Phase 16A).
+    unique("fee_structures_tenant_id_head_key").on(
+      t.tenantId,
+      t.id,
+      t.feeHeadId,
+    ),
     // One ACTIVE structure per fee head and target. Archived ones are history and do not count.
     uniqueIndex("fee_structures_active_target_key")
       .on(
@@ -201,6 +209,12 @@ export const feeAccounts = pgTable(
   (t) => [
     unique("fee_accounts_tenant_id_id_key").on(t.tenantId, t.id),
     unique("fee_accounts_enrollment_key").on(t.tenantId, t.enrollmentId),
+    // Lets an invoice carry the account's branch for branch scope, proven by its foreign key (Phase 16A).
+    unique("fee_accounts_tenant_id_branch_key").on(
+      t.tenantId,
+      t.id,
+      t.branchId,
+    ),
     index("fee_accounts_tenant_branch_idx").on(t.tenantId, t.branchId),
     foreignKey({
       name: "fee_accounts_enrollment_fk",
@@ -213,5 +227,149 @@ export const feeAccounts = pgTable(
       ],
     }),
     check("fee_accounts_currency_valid", sql`${t.currency} IN ('INR')`),
+  ],
+);
+
+/**
+ * The last invoice number issued to each institute (Phase 16A). Same pattern as admission numbers: one atomic upsert
+ * inside the invoice's transaction, so parallel generations get different numbers and a rollback uses none up.
+ */
+export const feeInvoiceCounters = pgTable(
+  "fee_invoice_counters",
+  {
+    tenantId: uuid("tenant_id")
+      .primaryKey()
+      .references(() => tenants.id),
+    lastNumber: integer("last_number").notNull().default(0),
+    updatedAt: updatedAtColumn(),
+  },
+  (t) => [
+    check("fee_invoice_counters_not_negative", sql`${t.lastNumber} >= 0`),
+  ],
+);
+
+/**
+ * One invoice per fee account and period (Phase 16A, ADR-0018). A period is a calendar month in the institute's time
+ * zone, stored as its first day. The amount is NOT stored here: it is the sum of the items, so it cannot disagree with
+ * them. Rows never change and are never deleted (triggers); cancelling (16B) adds a reversal instead.
+ */
+export const feeInvoices = pgTable(
+  "fee_invoices",
+  {
+    id: idColumn(),
+    tenantId: tenantIdColumn(),
+    feeAccountId: uuid("fee_account_id").notNull(),
+    /** The account's branch, so branch scope is a plain column. The composite key proves it. */
+    branchId: uuid("branch_id").notNull(),
+    invoiceNumber: text("invoice_number").notNull(),
+    periodMonth: date("period_month", { mode: "string" }).notNull(),
+    /** The earliest due date of its items. */
+    dueOn: date("due_on", { mode: "string" }).notNull(),
+    issuedByUserId: uuid("issued_by_user_id")
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAtColumn(),
+  },
+  (t) => [
+    unique("fee_invoices_tenant_id_id_key").on(t.tenantId, t.id),
+    unique("fee_invoices_tenant_id_account_period_key").on(
+      t.tenantId,
+      t.id,
+      t.feeAccountId,
+      t.periodMonth,
+    ),
+    unique("fee_invoices_number_key").on(t.tenantId, t.invoiceNumber),
+    unique("fee_invoices_account_period_key").on(
+      t.tenantId,
+      t.feeAccountId,
+      t.periodMonth,
+    ),
+    index("fee_invoices_tenant_branch_idx").on(t.tenantId, t.branchId),
+    foreignKey({
+      name: "fee_invoices_account_fk",
+      columns: [t.tenantId, t.feeAccountId, t.branchId],
+      foreignColumns: [
+        feeAccounts.tenantId,
+        feeAccounts.id,
+        feeAccounts.branchId,
+      ],
+    }),
+    check(
+      "fee_invoices_period_is_month",
+      sql`extract(day from ${t.periodMonth}) = 1`,
+    ),
+    check("fee_invoices_due_after_period", sql`${t.dueOn} >= ${t.periodMonth}`),
+    check(
+      "fee_invoices_number_length",
+      sql`char_length(${t.invoiceNumber}) BETWEEN 1 AND 40`,
+    ),
+  ],
+);
+
+/**
+ * One line of an invoice: one fee head, priced from one structure, with the name and amount COPIED at generation so
+ * later edits to the structure never change an issued invoice. The account and period are repeated so that the
+ * database refuses a second charge for the same head in the same month for the same account.
+ */
+export const feeInvoiceItems = pgTable(
+  "fee_invoice_items",
+  {
+    id: idColumn(),
+    tenantId: tenantIdColumn(),
+    invoiceId: uuid("invoice_id").notNull(),
+    feeAccountId: uuid("fee_account_id").notNull(),
+    periodMonth: date("period_month", { mode: "string" }).notNull(),
+    feeHeadId: uuid("fee_head_id").notNull(),
+    feeStructureId: uuid("fee_structure_id").notNull(),
+    description: text("description").notNull(),
+    amountPaise: bigint("amount_paise", { mode: "number" }).notNull(),
+    dueOn: date("due_on", { mode: "string" }).notNull(),
+    createdAt: createdAtColumn(),
+  },
+  (t) => [
+    unique("fee_invoice_items_tenant_id_id_key").on(t.tenantId, t.id),
+    unique("fee_invoice_items_account_period_head_key").on(
+      t.tenantId,
+      t.feeAccountId,
+      t.periodMonth,
+      t.feeHeadId,
+    ),
+    index("fee_invoice_items_invoice_idx").on(t.tenantId, t.invoiceId),
+    index("fee_invoice_items_structure_idx").on(
+      t.tenantId,
+      t.feeAccountId,
+      t.feeStructureId,
+    ),
+    foreignKey({
+      name: "fee_invoice_items_invoice_fk",
+      columns: [t.tenantId, t.invoiceId, t.feeAccountId, t.periodMonth],
+      foreignColumns: [
+        feeInvoices.tenantId,
+        feeInvoices.id,
+        feeInvoices.feeAccountId,
+        feeInvoices.periodMonth,
+      ],
+    }),
+    foreignKey({
+      name: "fee_invoice_items_structure_fk",
+      columns: [t.tenantId, t.feeStructureId, t.feeHeadId],
+      foreignColumns: [
+        feeStructures.tenantId,
+        feeStructures.id,
+        feeStructures.feeHeadId,
+      ],
+    }),
+    check(
+      "fee_invoice_items_amount_valid",
+      sql`${t.amountPaise} > 0 AND ${t.amountPaise} <= ${sql.raw(String(MAX_AMOUNT_PAISE))}`,
+    ),
+    check(
+      "fee_invoice_items_description_length",
+      sql`char_length(${t.description}) BETWEEN 1 AND 100`,
+    ),
+    check(
+      "fee_invoice_items_due_after_period",
+      sql`${t.dueOn} >= ${t.periodMonth}`,
+    ),
   ],
 );

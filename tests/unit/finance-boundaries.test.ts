@@ -188,3 +188,33 @@ describe("fee accounts (Phase 15B)", () => {
     expect(source).not.toMatch(/\.update\(|\.delete\(|console\.\w+\(/);
   });
 });
+
+describe("invoices (Phase 16A)", () => {
+  const source = read("src/modules/finance/invoices.ts");
+  it("generating needs fees.manage and locks the account; reading needs fees.read", () => {
+    const generate = source.slice(
+      source.indexOf("export async function generateFeeInvoice"),
+    );
+    expect(generate.slice(0, 300)).toContain(
+      'assertCan(context, "fees.manage")',
+    );
+    expect(generate).toMatch(/\.for\("update", \{ of: fa \}\)/);
+    for (const name of [
+      "getFeeInvoice",
+      "listFeeInvoicesForAccount",
+      "getFeeAccountBalance",
+    ]) {
+      const body = source.slice(
+        source.indexOf(`export async function ${name}`),
+      );
+      expect(body.slice(0, 300), name).toContain(
+        'assertCan(context, "fees.read")',
+      );
+    }
+  });
+  it("never updates, deletes, logs, stores a total or uses floating-point money", () => {
+    expect(source).not.toMatch(/\.update\(|\.delete\(|console\.\w+\(/);
+    expect(source).not.toMatch(/parseFloat|toFixed|Math\.round/);
+    expect(source).not.toMatch(/totalPaise:\s*sql/);
+  });
+});

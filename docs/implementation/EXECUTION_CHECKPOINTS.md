@@ -32,7 +32,7 @@ No remaining phase is SMALL: even the lightest needs tables or queries, services
 | 13    | Coaching courses and batches     | LARGE      | 13A, 13B.1, 13B.2, 13B.3   | **DONE**                          |
 | 14    | Staff and teacher profiles       | LARGE      | 14A, 14B.1, 14B.2          | **DONE**                          |
 | 15    | Fee structures and accounts      | LARGE      | 15A.1, 15A.2, 15B          | **DONE** (PR to open)             |
-| 16    | Invoices and balances            | MEDIUM     | 16A, 16B                   | NOT STARTED                       |
+| 16    | Invoices and balances            | MEDIUM     | 16A, 16B                   | IN PROGRESS (16A done)            |
 | 17    | Payment recording and allocation | VERY LARGE | 17A.1, 17A.2, 17B.1, 17B.2 | NOT STARTED                       |
 | 18    | Receipts and finance reports     | LARGE      | 18A.1, 18A.2, 18B          | NOT STARTED                       |
 | 19    | Parent portal MVP                | LARGE      | 19A.1, 19A.2, 19B          | NOT STARTED                       |
@@ -248,7 +248,7 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 16A: Invoice tables, generation and balance
 
-`Complexity: L` · `Fits one window: tight (halfway stop after tables and numbering)` · `Status: NOT STARTED` · `Depends on: 15B` · **Needs first:** rounding rule (default whole paise) and India time zone
+`Complexity: L` · `Fits one window: tight (halfway stop after tables and numbering)` · `Status: DONE (defaults: whole paise, institute time zone)` · `Depends on: 15B` · **Needs first:** rounding rule (default whole paise) and India time zone
 
 - **DB:** `fee_invoices`, `fee_invoice_items`; unique (account, period, fee head); race-safe invoice number per tenant.
 - **BE:** generate for one account and period on demand, idempotent; balance function written to subtract allocations (none exist until 17A.2); finance permission; audit; due dates in India time.
