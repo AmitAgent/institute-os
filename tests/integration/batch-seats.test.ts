@@ -499,9 +499,21 @@ describe("a full batch", () => {
       const batchId = await makeCapBatch(5);
       const enrollmentId = await makeEnrollment();
       await assign(enrollmentId, batchId);
-      await setEnrollmentStatus(handle.db, owner, enrollmentId, "withdrawn", "paused for a term");
+      await setEnrollmentStatus(
+        handle.db,
+        owner,
+        enrollmentId,
+        "withdrawn",
+        "paused for a term",
+      );
       const results = await Promise.allSettled([
-        setEnrollmentStatus(handle.db, owner, enrollmentId, "active", "came back"),
+        setEnrollmentStatus(
+          handle.db,
+          owner,
+          enrollmentId,
+          "active",
+          "came back",
+        ),
         assign(enrollmentId, batchId),
       ]);
       for (const r of results) {
@@ -516,7 +528,13 @@ describe("a full batch", () => {
     const batchId = await makeCapBatch(1);
     const first = await makeEnrollment();
     await assign(first, batchId);
-    await setEnrollmentStatus(handle.db, owner, first, "withdrawn", "paused for a term");
+    await setEnrollmentStatus(
+      handle.db,
+      owner,
+      first,
+      "withdrawn",
+      "paused for a term",
+    );
     const second = await makeEnrollment();
     await assign(second, batchId);
     await expect(

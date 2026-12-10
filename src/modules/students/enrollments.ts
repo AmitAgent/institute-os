@@ -299,10 +299,7 @@ async function assertSeatsForReopen(
   const open = new Set(await openBatchIdsOf(tx, tenantId, enrollmentId));
   const have = new Set(locked.map((batch) => batch.id));
   const extra = [...open].filter((batchId) => !have.has(batchId));
-  const all = [
-    ...locked,
-    ...(await lockBatchesInOrder(tx, tenantId, extra)),
-  ];
+  const all = [...locked, ...(await lockBatchesInOrder(tx, tenantId, extra))];
   for (const batch of all) {
     if (open.has(batch.id)) await assertSeatFree(tx, tenantId, batch);
   }
