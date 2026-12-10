@@ -27,3 +27,15 @@ export const scheduleKindOptions = SCHEDULE_KINDS.map((value) => ({
   value,
   label: value === "one_time" ? m.scheduleKindOneTime : m.scheduleKindRecurring,
 }));
+
+/** "2026-27 · Class 5", "JEE Foundation", or "Everyone in this program" when the structure is not narrowed. */
+export function describeAppliesTo(row: {
+  academicYearName: string | null;
+  className: string | null;
+  courseName: string | null;
+}): string {
+  const parts = [row.academicYearName, row.className ?? row.courseName].filter(
+    (part): part is string => Boolean(part),
+  );
+  return parts.length ? parts.join(" · ") : m.everyone;
+}

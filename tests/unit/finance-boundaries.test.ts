@@ -1,6 +1,8 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
 import { PERMISSIONS } from "@/modules/identity-access/permissions";
 import {
   OWNER_ROLE_KEY,
@@ -73,5 +75,89 @@ describe("finance services", () => {
     expect(source).not.toMatch(/input\.tenantId|data\.tenantId|data\.branchId/);
     expect(source).not.toMatch(/\.delete\(/);
     expect(source).not.toMatch(/console\.\w+\(/);
+  });
+});
+
+describe("fee configuration actions (Phase 15A.2)", () => {
+  const source = read("src/app/(admin)/admin/fees/actions.ts");
+  const names = [...source.matchAll(/export async function (\w+)/g)].map(
+    (m) => m[1]!,
+  );
+  it("are eight thin actions, all behind fees.configure", () => {
+    expect(names).toHaveLength(8);
+    expect(source.startsWith('"use server"')).toBe(true);
+    for (const name of names) {
+      const body = source.slice(source.indexOf(`function ${name}`));
+      const first = body.indexOf("requirePermission(");
+      expect(body.slice(0, first), name).not.toMatch(/formText|form\.get/);
+      expect(body.slice(first, first + 45), name).toContain('"fees.configure"');
+    }
+  });
+  it("never take the institute, the branch or an amount in paise from the form, and never log", () => {
+    expect(source).not.toMatch(
+      /["'](tenantId|branchId|amountPaise|userId)["']/,
+    );
+    expect(source).not.toMatch(/console\.\w+\(/);
+    expect(source.match(/feesFailureState\(error, form\)/g)).toHaveLength(8);
+  });
+  it("pages that change fees ask for fees.configure; pages that show them ask for fees.read", () => {
+    expect(
+      read("src/app/(admin)/admin/fees/structures/new/page.tsx"),
+    ).toContain('requirePermission("fees.configure")');
+    for (const page of [
+      "src/app/(admin)/admin/fees/page.tsx",
+      "src/app/(admin)/admin/fees/heads/[headId]/page.tsx",
+      "src/app/(admin)/admin/fees/structures/[structureId]/page.tsx",
+    ]) {
+      expect(read(page), page).toContain('requirePermission("fees.read")');
+    }
+  });
+});
+
+describe("fee failure messages", () => {
+  it("shows known problems with their own message and points at the field, and hides the unexpected", async () => {
+    const errors = await import("@/modules/finance/errors");
+    const { feesFailureState } =
+      await import("@/app/(admin)/admin/fees/failure");
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(feesFailureState(new errors.DuplicateFeeHeadError())).toMatchObject({
+      fieldErrors: { name: expect.any(String) },
+    });
+    expect(
+      feesFailureState(new errors.FeeTargetMismatchError("classId")),
+    ).toMatchObject({ fieldErrors: { classId: expect.any(String) } });
+    expect(
+      feesFailureState(new errors.FeePairUnavailableError()),
+    ).toMatchObject({
+      fieldErrors: { branchProgramId: expect.any(String) },
+    });
+    for (const error of [
+      new errors.DuplicateFeeStructureError(),
+      new errors.FinanceArchivedError("fee structure"),
+      new errors.FinanceNotFoundError("fee head"),
+    ]) {
+      expect(feesFailureState(error)).toMatchObject({ message: error.message });
+    }
+    expect(spy).not.toHaveBeenCalled();
+    const state = feesFailureState(new Error("insert ... values (150000)"));
+    expect(state).toMatchObject({
+      message: "Something went wrong. Please try again.",
+    });
+    expect(JSON.stringify(spy.mock.calls)).not.toContain("150000");
+    spy.mockRestore();
+  });
+});
+
+describe("demo fee seed (Phase 15A.2)", () => {
+  it("marks every demo head and structure as demo", async () => {
+    const { DEV_FEES } = await import("../../scripts/lib/dev-tenant");
+    for (const name of DEV_FEES.heads) expect(name).toMatch(/\(demo\)/);
+    for (const row of [
+      ...DEV_FEES.structures.school,
+      ...DEV_FEES.structures.coaching,
+    ]) {
+      expect(row.name).toMatch(/demo/);
+      expect(Number.isSafeInteger(row.amountPaise)).toBe(true);
+    }
   });
 });

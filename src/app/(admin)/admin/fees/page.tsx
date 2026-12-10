@@ -1,0 +1,201 @@
+import Link from "next/link";
+import { FeeHeadForm } from "@/components/finance/fee-forms";
+import { StatusBadge } from "@/components/organisation/badges";
+import { Alert } from "@/components/ui/alert";
+import { Table } from "@/components/ui/table";
+import { getDb } from "@/lib/db";
+import { messages } from "@/lib/messages";
+import { listPairOptions } from "@/modules/academics-school";
+import {
+  describeAppliesTo,
+  describeSchedule,
+  formatPaise,
+  listFeeHeads,
+  listFeeStructures,
+} from "@/modules/finance";
+import { requirePermission } from "@/modules/identity-access/context";
+import { can, hasAllBranches } from "@/modules/identity-access/policy";
+import { createFeeHeadAction } from "./actions";
+
+const m = messages.fees;
+
+type SearchParams = Promise<{ pair?: string; archived?: string }>;
+
+export default async function FeesPage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
+  const access = await requirePermission("fees.read");
+  const params = await searchParams;
+  const archived = params.archived === "1";
+  const pair =
+    typeof params.pair === "string" && params.pair ? params.pair : undefined;
+  const db = getDb();
+  const canConfigure = can(access, "fees.configure");
+  const canConfigureHeads = canConfigure && hasAllBranches(access);
+  const [heads, structures, pairs] = await Promise.all([
+    listFeeHeads(db, access, { includeArchived: archived }),
+    listFeeStructures(db, access, {
+      includeArchived: archived,
+      ...(pair ? { branchProgramId: pair } : {}),
+    }),
+    can(access, "academics.read") ? listPairOptions(db, access) : [],
+  ]);
+  const toggle = new URLSearchParams();
+  if (pair) toggle.set("pair", pair);
+  if (!archived) toggle.set("archived", "1");
+  const toggleHref = toggle.toString()
+    ? `/admin/fees?${toggle}`
+    : "/admin/fees";
+
+  return (
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-1">
+        <h1 className="text-2xl font-semibold">{m.title}</h1>
+        <p className="text-slate-700">{m.intro}</p>
+      </div>
+      {!canConfigure ? <Alert variant="info">{m.readOnlyNote}</Alert> : null}
+      {!hasAllBranches(access) ? (
+        <Alert variant="info">{m.limitedNote}</Alert>
+      ) : null}
+
+      <section
+        aria-labelledby="structures-heading"
+        className="flex flex-col gap-3"
+      >
+        <h2 id="structures-heading" className="text-lg font-semibold">
+          {m.structuresHeading}
+        </h2>
+        <p className="text-slate-700">{m.structuresIntro}</p>
+        <div className="flex flex-wrap items-end gap-4">
+          {pairs.length > 0 ? (
+            <form
+              method="get"
+              action="/admin/fees"
+              className="flex flex-wrap items-end gap-2"
+            >
+              {archived ? (
+                <input type="hidden" name="archived" value="1" />
+              ) : null}
+              <div className="flex flex-col gap-1">
+                <label
+                  htmlFor="fee-pair"
+                  className="text-sm font-medium text-slate-900"
+                >
+                  {m.filterPair}
+                </label>
+                <select
+                  id="fee-pair"
+                  name="pair"
+                  defaultValue={pair ?? ""}
+                  className="min-h-11 rounded-md border border-slate-500 bg-white px-3 text-base text-slate-900"
+                >
+                  <option value="">{m.allPairs}</option>
+                  {pairs.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.branchName} · {p.programName}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <button
+                type="submit"
+                className="inline-flex min-h-11 items-center rounded-md border border-slate-500 px-4 font-medium text-slate-900 hover:bg-slate-50"
+              >
+                {m.filter}
+              </button>
+            </form>
+          ) : null}
+          <Link
+            href={toggleHref}
+            className="inline-flex min-h-11 items-center underline"
+          >
+            {archived ? m.hideArchived : m.showArchived}
+          </Link>
+          {canConfigure ? (
+            <Link
+              href="/admin/fees/structures/new"
+              className="inline-flex min-h-11 items-center rounded-md bg-indigo-700 px-4 font-medium text-white hover:bg-indigo-800"
+            >
+              {m.newStructure}
+            </Link>
+          ) : null}
+        </div>
+        <Table
+          caption={m.structuresHeading}
+          headers={[
+            m.colName,
+            m.colPair,
+            m.colHead,
+            m.colAppliesTo,
+            m.colAmount,
+            m.colSchedule,
+            "",
+          ]}
+          emptyTitle={m.noStructures}
+          rows={structures.map((row) => [
+            <span key="n" className="font-medium">
+              {row.name}
+              {row.archivedAt ? (
+                <span className="ml-2 text-sm font-normal text-slate-700">
+                  ({m.archivedBadge})
+                </span>
+              ) : null}
+            </span>,
+            `${row.branchName} · ${row.programName}`,
+            row.feeHeadName,
+            describeAppliesTo(row),
+            <span key="a" className="font-mono whitespace-nowrap">
+              {formatPaise(row.amountPaise)}
+            </span>,
+            describeSchedule(row.scheduleKind, row.intervalMonths, row.dueDay),
+            <Link
+              key="o"
+              href={`/admin/fees/structures/${row.id}`}
+              className="inline-flex min-h-11 items-center underline"
+            >
+              {m.open}
+              <span className="sr-only"> {row.name}</span>
+            </Link>,
+          ])}
+        />
+      </section>
+
+      <section
+        aria-labelledby="heads-heading"
+        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+      >
+        <h2 id="heads-heading" className="text-lg font-semibold">
+          {m.headsHeading}
+        </h2>
+        <p className="text-slate-700">{m.headsIntro}</p>
+        <Table
+          caption={m.headsHeading}
+          headers={[m.colName, ""]}
+          emptyTitle={m.noHeads}
+          rows={heads.map((head) => [
+            <span
+              key="n"
+              className="flex flex-wrap items-center gap-2 font-medium"
+            >
+              {head.name}
+              <StatusBadge archived={head.archivedAt !== null} />
+            </span>,
+            <Link
+              key="o"
+              href={`/admin/fees/heads/${head.id}`}
+              className="inline-flex min-h-11 items-center underline"
+            >
+              {m.open}
+              <span className="sr-only"> {head.name}</span>
+            </Link>,
+          ])}
+        />
+        {canConfigureHeads ? (
+          <FeeHeadForm action={createFeeHeadAction} />
+        ) : null}
+      </section>
+    </div>
+  );
+}
