@@ -1,7 +1,7 @@
 # Phase 13: Coaching courses and batches
 
 **Branch:** 13A: `phase/13-coaching-courses-batches` (merged to `main`, PR #18). 13B: `phase/13b-batch-assignments`, created from `main`.  
-**Status:** [ ] Not started  [x] In progress (13A done, 13B not started)  [ ] Complete  
+**Status:** [ ] Not started  [ ] In progress  [x] Complete (13A, 13B.1, 13B.2, 13B.3; pull request for 13B.3 open, see STATUS.md)  
 **Depends on:** Phases 11 and 12.  
 **Checkpoints:** 13B.1, 13B.2, 13B.3. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 
@@ -57,21 +57,21 @@ Part 13B is cut into three checkpoints so that each fits one working session (SP
 **13A: COMPLETED** (merged, PR #18). Courses, batches, weekly timings, subject links, screens, dummy seed, ADR-0013.
 
 ### 13B.1: Enrollment-to-batch assignment foundation
-`Status: NOT STARTED` · `Depends on: 13A` · `Halfway stop: after migration and database tests`
+`Status: DONE (merged)` · `Depends on: 13A` · `Halfway stop: after migration and database tests`
 - **DB:** table `enrollment_batch_assignments` in migration 0013 with history rows, triggers and composite keys; two small unique keys on courses and batches to support them.
 - **BE:** assign, end, move and list services in `academics-coaching/assignments.ts`; audited; no deletes.
 - **FE:** none. No seat check, no actions, no screens.
 - **Acceptance:** database refusals on raw SQL, scope and tenant matrix, parallel duplicate assignment, extended boundary and migration tests all pass.
 
 ### 13B.2: Seat limits and overbooking protection
-`Status: NOT STARTED` · `Depends on: 13B.1` · `Halfway stop: after service-level enforcement`
+`Status: DONE (merged; seat rule in ADR-0014)` · `Depends on: 13B.1` · `Halfway stop: after service-level enforcement`
 - **DB:** optional trigger backstop that locks the batch row and counts.
 - **BE:** full-batch refusal under the batch lock; seat counts; capacity-lowering rule; seat rule for withdrawn and reopened enrollments.
 - **FE:** none.
 - **Acceptance:** N parallel assignments to one free seat, move into a full batch, opposite moves (no deadlock), capacity-lowering race and archive race tests pass. The seat rule is recorded in an ADR.
 
 ### 13B.3: Assignment screens, regression and Phase 13 close-out
-`Status: NOT STARTED` · `Depends on: 13B.1, 13B.2` · `Halfway stop: after actions and student-page block`
+`Status: DONE (see STATUS.md for commands run and known gaps)` · `Depends on: 13B.1, 13B.2` · `Halfway stop: after actions and student-page block`
 - **DB:** none.
 - **BE:** server actions in `students/batch-assignment-actions.ts`.
 - **FE:** Batches block on coaching enrollments, roster and seats on the batch page, strings in `src/lib/messages.ts`.

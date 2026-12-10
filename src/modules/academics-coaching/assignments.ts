@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import { schema, type Database } from "@/lib/db";
 import { writeAuditLog, type DbTransaction } from "@/modules/audit";
 import {
@@ -362,4 +362,152 @@ export async function listAssignmentsForEnrollment(
     )
     .orderBy(desc(a.startedAt), desc(a.id));
   return rows.map((row) => ({ ...row, current: row.endedAt === null }));
+}
+
+/** A batch an enrollment could join now, with its seat count. The count is a hint for the screen; the write checks again under the lock. */
+export type AssignableBatch = {
+  id: string;
+  name: string;
+  courseName: string;
+  capacity: number | null;
+  used: number;
+  /** null when the batch has no limit. */
+  free: number | null;
+};
+
+/**
+ * The batches an ACTIVE enrollment could be put in: open batches of open courses in the enrollment's own branch and
+ * program, except the ones it is already in. Empty for a withdrawn or completed enrollment. Needs `students.read` and
+ * `academics.read`, and the enrollment's branch.
+ */
+export async function listAssignableBatches(
+  db: Database,
+  context: AccessContext,
+  enrollmentId: string,
+): Promise<AssignableBatch[]> {
+  assertCan(context, "students.read");
+  assertCan(context, "academics.read");
+  const id = idSchema.safeParse(enrollmentId);
+  if (!id.success) throw new AssignmentEnrollmentNotFoundError();
+  const [enrollment] = await db
+    .select({
+      id: e.id,
+      branchProgramId: e.branchProgramId,
+      status: e.status,
+    })
+    .from(e)
+    .where(
+      and(
+        eq(e.tenantId, context.tenantId),
+        eq(e.id, id.data),
+        branchVisibility(context, e.branchId),
+      ),
+    );
+  if (!enrollment) throw new AssignmentEnrollmentNotFoundError();
+  if (enrollment.status !== "active") return [];
+  const joinedAlready = await db
+    .select({ batchId: a.batchId })
+    .from(a)
+    .where(
+      and(
+        eq(a.tenantId, context.tenantId),
+        eq(a.enrollmentId, enrollment.id),
+        isNull(a.endedAt),
+      ),
+    );
+  const skip = new Set(joinedAlready.map((row) => row.batchId));
+  const rows = await db
+    .select({
+      id: b.id,
+      name: b.name,
+      courseName: c.name,
+      capacity: b.capacity,
+      used: sql<number>`(
+        select count(*)::int
+        from ${a}
+        inner join ${e} on ${e.tenantId} = ${a.tenantId} and ${e.id} = ${a.enrollmentId}
+        where ${a.tenantId} = ${b.tenantId}
+          and ${a.batchId} = ${b.id}
+          and ${a.endedAt} is null
+          and ${e.status} = 'active'
+      )`,
+    })
+    .from(b)
+    .innerJoin(c, and(eq(c.tenantId, b.tenantId), eq(c.id, b.courseId)))
+    .where(
+      and(
+        eq(b.tenantId, context.tenantId),
+        eq(c.branchProgramId, enrollment.branchProgramId),
+        isNull(b.archivedAt),
+        isNull(c.archivedAt),
+        branchVisibility(context, c.branchId),
+      ),
+    )
+    .orderBy(asc(c.name), asc(b.name));
+  return rows
+    .filter((row) => !skip.has(row.id))
+    .map((row) => ({
+      ...row,
+      free: row.capacity === null ? null : Math.max(row.capacity - row.used, 0),
+    }));
+}
+
+export type BatchRosterRow = {
+  assignmentId: string;
+  enrollmentId: string;
+  studentId: string;
+  studentName: string;
+  admissionNumber: string | null;
+  /** A withdrawn or completed enrollment keeps its row but holds no seat. */
+  enrollmentStatus: string;
+  assignedAt: Date;
+};
+
+/**
+ * The students in a batch right now (open assignments), by name. Needs `academics.read` and `students.read`, and the
+ * batch's branch. A batch of another institute or outside the person's branches gives the same "not found".
+ */
+export async function listBatchRoster(
+  db: Database,
+  context: AccessContext,
+  batchId: string,
+): Promise<BatchRosterRow[]> {
+  assertCan(context, "academics.read");
+  assertCan(context, "students.read");
+  const id = idSchema.safeParse(batchId);
+  if (!id.success) throw new CoachingNotFoundError("batch");
+  const [batch] = await db
+    .select({ id: b.id })
+    .from(b)
+    .innerJoin(c, and(eq(c.tenantId, b.tenantId), eq(c.id, b.courseId)))
+    .where(
+      and(
+        eq(b.tenantId, context.tenantId),
+        eq(b.id, id.data),
+        branchVisibility(context, c.branchId),
+      ),
+    );
+  if (!batch) throw new CoachingNotFoundError("batch");
+  const s = schema.students;
+  return db
+    .select({
+      assignmentId: a.id,
+      enrollmentId: e.id,
+      studentId: s.id,
+      studentName: s.fullName,
+      admissionNumber: s.admissionNumber,
+      enrollmentStatus: e.status,
+      assignedAt: a.startedAt,
+    })
+    .from(a)
+    .innerJoin(e, and(eq(e.tenantId, a.tenantId), eq(e.id, a.enrollmentId)))
+    .innerJoin(s, and(eq(s.tenantId, e.tenantId), eq(s.id, e.studentId)))
+    .where(
+      and(
+        eq(a.tenantId, context.tenantId),
+        eq(a.batchId, batch.id),
+        isNull(a.endedAt),
+      ),
+    )
+    .orderBy(asc(s.fullName), asc(a.id));
 }
