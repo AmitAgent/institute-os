@@ -29,8 +29,8 @@ No remaining phase is SMALL: even the lightest needs tables or queries, services
 | Phase | Name                             | Size       | Checkpoints                | Status                            |
 | ----- | -------------------------------- | ---------- | -------------------------- | --------------------------------- |
 | 00    | Product discovery                | MEDIUM     | 00A, 00B                   | NOT STARTED (00B needs a meeting) |
-| 13    | Coaching courses and batches     | LARGE      | 13A, 13B.1, 13B.2, 13B.3   | **DONE** (13B.3 awaiting merge)   |
-| 14    | Staff and teacher profiles       | LARGE      | 14A, 14B.1, 14B.2          | NOT STARTED                       |
+| 13    | Coaching courses and batches     | LARGE      | 13A, 13B.1, 13B.2, 13B.3   | **DONE**                          |
+| 14    | Staff and teacher profiles       | LARGE      | 14A, 14B.1, 14B.2          | IN PROGRESS (14A done)            |
 | 15    | Fee structures and accounts      | LARGE      | 15A.1, 15A.2, 15B          | NOT STARTED                       |
 | 16    | Invoices and balances            | MEDIUM     | 16A, 16B                   | NOT STARTED                       |
 | 17    | Payment recording and allocation | VERY LARGE | 17A.1, 17A.2, 17B.1, 17B.2 | NOT STARTED                       |
@@ -178,7 +178,7 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 13B.3: Assignment screens, regression and Phase 13 close-out
 
-`Complexity: M` · `Fits one window: yes (halfway stop after actions and student-page block)` · `Status: DONE (pull request open)` · `Depends on: 13B.1, 13B.2`
+`Complexity: M` · `Fits one window: yes (halfway stop after actions and student-page block)` · `Status: DONE` · `Depends on: 13B.1, 13B.2`
 
 - **DB:** none. **BE:** server actions in `students/batch-assignment-actions.ts`. **FE:** Batches block on coaching enrollments, roster and seats on the batch page, strings.
 - **Tests:** action boundaries, message mapping, regression for 12B, 13A, 13B.1, 13B.2, page smoke check.
@@ -188,7 +188,7 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 14A: Staff records and profiles
 
-`Complexity: M` · `Fits one window: yes (halfway stop after services)` · `Status: NOT STARTED` · `Depends on: 06, 07`
+`Complexity: M` · `Fits one window: yes (halfway stop after services)` · `Status: DONE` · `Depends on: 06, 07`
 
 - **DB:** `staff` (identity only: name, employment status, subject expertise, optional unique link to a user account with a tenant key).
 - **BE:** `src/modules/staff`: create, edit, archive, list, get; link only to an existing membership; permissions `staff.read` and `staff.manage` (already exist); branch scope; audit.

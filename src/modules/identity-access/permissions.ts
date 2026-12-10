@@ -111,11 +111,13 @@ export const PERMISSIONS = {
   },
   "staff.read": {
     module: "staff",
-    description: "See who has access to the institute.",
+    description:
+      "View staff records in your branches and see who has access to the institute.",
   },
   "staff.manage": {
     module: "staff",
-    description: "Give and take away access to the institute (owner only).",
+    description:
+      "Create, edit, archive and link staff records in your branches, and give and take away access to the institute (owner only).",
   },
   "roles.read": {
     module: "roles",
@@ -150,6 +152,7 @@ export const ADMIN_SECTION_PERMISSIONS: Readonly<
   "public-site": "public_site.manage",
   students: "students.read",
   guardians: "guardians.read",
+  staff: "staff.read",
   attendance: "attendance.read",
   fees: "fees.read",
 };
