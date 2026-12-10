@@ -1,5 +1,6 @@
 /** Errors the finance services throw. Messages are written for the person using the screen and never carry amounts. */
-export type FinanceKind = "fee head" | "fee structure" | "fee account";
+export type FinanceKind =
+  "fee head" | "fee structure" | "fee account" | "invoice";
 
 /** Missing, another institute's, or outside the person's branches. One answer for all of them. */
 export class FinanceNotFoundError extends Error {
@@ -57,5 +58,41 @@ export class FeeTargetMismatchError extends Error {
             : "That fee head was not found or is archived.",
     );
     this.name = "FeeTargetMismatchError";
+  }
+}
+
+/** Invoices are generated only for an active enrollment (Phase 16A). */
+export class FeeAccountInactiveError extends Error {
+  constructor() {
+    super(
+      "This enrollment is not active, so no new invoice can be generated for it.",
+    );
+    this.name = "FeeAccountInactiveError";
+  }
+}
+
+/** The month is malformed, before the enrollment began, or too far ahead. */
+export class FeePeriodInvalidError extends Error {
+  constructor(
+    readonly reason: "format" | "before_enrollment" | "too_far_ahead",
+  ) {
+    super(
+      reason === "before_enrollment"
+        ? "That month is before this enrollment began."
+        : reason === "too_far_ahead"
+          ? "Invoices can be generated at most 12 months ahead."
+          : "Choose a month as YYYY-MM.",
+    );
+    this.name = "FeePeriodInvalidError";
+  }
+}
+
+/** Two equally specific structures for one fee head apply. The app never guesses which amount is right. */
+export class FeeStructureConflictError extends Error {
+  constructor(readonly feeHeadName: string) {
+    super(
+      `More than one fee structure for “${feeHeadName}” applies to this student in that month. Narrow or archive one of them, then try again.`,
+    );
+    this.name = "FeeStructureConflictError";
   }
 }
