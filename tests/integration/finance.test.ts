@@ -27,6 +27,22 @@ import {
   offerProgramAtBranch,
 } from "@/modules/organisation";
 import {
+  linkExistingStudent,
+  confirmNewStudent,
+} from "@/modules/admissions/application-duplicates";
+import {
+  activateApplication,
+  approveApplication,
+  submitApplication,
+} from "@/modules/admissions/application-workflow";
+import {
+  createApplication,
+  selectBranchProgram,
+} from "@/modules/admissions/applications";
+import {
+  backfillFeeAccounts,
+  ensureFeeAccount,
+  listFeeAccountsForStudent,
   DuplicateFeeHeadError,
   DuplicateFeeStructureError,
   FeePairUnavailableError,
@@ -631,5 +647,169 @@ describe("what the database refuses (15A.1)", () => {
     await expect(
       handle.pool.query("delete from fee_heads where id = $1", [ids.tuition]),
     ).rejects.toThrow(/archived, never deleted/);
+  });
+});
+
+let child = 0;
+/** A new or (with studentId) existing child, applied, approved and activated into one pair. */
+async function enrol(
+  context: AccessContext,
+  pairId: string,
+  studentId?: string,
+) {
+  const { id } = await createApplication(handle.db, context, {
+    applicantName: `Fee Child ${++child}`,
+    dateOfBirth: "2014-06-30",
+    guardianName: `Fee Guardian ${child}`,
+    guardianPhone: "90000 12345",
+  });
+  if (studentId) await linkExistingStudent(handle.db, context, id, studentId);
+  else await confirmNewStudent(handle.db, context, id);
+  await selectBranchProgram(handle.db, context, id, pairId);
+  await submitApplication(handle.db, context, id);
+  await approveApplication(handle.db, context, id);
+  return activateApplication(handle.db, context, id);
+}
+const accountsOf = (enrollmentId: string) =>
+  sql<{ id: string; branch_id: string; branch_program_id: string }>(
+    "select id, branch_id, branch_program_id from fee_accounts where enrollment_id = $1",
+    [enrollmentId],
+  );
+
+describe("fee accounts (15B)", () => {
+  it("activation opens exactly one account per enrollment, with the enrollment's pair and branch", async () => {
+    const { enrollmentId } = await enrol(owner, ids.pNorthSchool);
+    const rows = await accountsOf(enrollmentId);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      branch_id: ids.north,
+      branch_program_id: ids.pNorthSchool,
+    });
+    const audit = await sql(
+      "select 1 from audit_logs where action = 'fee_account.opened' and resource_id = $1",
+      [rows[0]!.id],
+    );
+    expect(audit).toHaveLength(1);
+  });
+  it("a student in school and coaching has two separate accounts", async () => {
+    const school = await enrol(owner, ids.pNorthSchool);
+    const coaching = await enrol(owner, ids.pSouthCoaching, school.studentId);
+    expect(coaching.studentId).toBe(school.studentId);
+    const accounts = await listFeeAccountsForStudent(
+      handle.db,
+      owner,
+      school.studentId,
+    );
+    expect([...accounts.keys()].sort()).toEqual(
+      [school.enrollmentId, coaching.enrollmentId].sort(),
+    );
+    expect(accounts.get(school.enrollmentId)!.id).not.toBe(
+      accounts.get(coaching.enrollmentId)!.id,
+    );
+    // A north-only reader sees the school account only; a teacher sees none; another institute none.
+    const north = await listFeeAccountsForStudent(
+      handle.db,
+      principalNorth,
+      school.studentId,
+    );
+    expect([...north.keys()]).toEqual([school.enrollmentId]);
+    await expect(
+      listFeeAccountsForStudent(handle.db, teacher, school.studentId),
+    ).rejects.toBeInstanceOf(AccessDeniedError);
+    expect(
+      (await listFeeAccountsForStudent(handle.db, ownerBeta, school.studentId))
+        .size,
+    ).toBe(0);
+  });
+  it("if the account cannot be opened, the enrollment is rolled back too", async () => {
+    const before = await sql<{ n: string }>(
+      "select count(*) as n from student_enrollments",
+    );
+    await sql(
+      `create function fee_test_fail() returns trigger as $$ begin raise exception 'test: no accounts'; end; $$ language plpgsql`,
+    );
+    await sql(
+      "create trigger fee_test_fail before insert on fee_accounts for each row execute function fee_test_fail()",
+    );
+    try {
+      await expect(enrol(owner, ids.pNorthSchool)).rejects.toThrow();
+    } finally {
+      await sql("drop trigger fee_test_fail on fee_accounts");
+      await sql("drop function fee_test_fail()");
+    }
+    const after = await sql<{ n: string }>(
+      "select count(*) as n from student_enrollments",
+    );
+    expect(after[0]!.n).toBe(before[0]!.n);
+  });
+  it("backfill opens missing accounts once and is safe to run again; ensure repairs one enrollment", async () => {
+    const a = await enrol(owner, ids.pNorthSchool);
+    const b = await enrol(ownerBeta, ids.pBeta);
+    // Simulate enrollments from before migration 0017: remove their accounts behind the triggers' back.
+    await sql(
+      "alter table fee_accounts disable trigger fee_accounts_no_delete",
+    );
+    await sql("delete from fee_accounts where enrollment_id in ($1, $2)", [
+      a.enrollmentId,
+      b.enrollmentId,
+    ]);
+    await sql("alter table fee_accounts enable trigger fee_accounts_no_delete");
+    expect(await backfillFeeAccounts(handle.db)).toBe(2);
+    expect(await backfillFeeAccounts(handle.db)).toBe(0);
+    expect(await accountsOf(a.enrollmentId)).toHaveLength(1);
+    expect(await accountsOf(b.enrollmentId)).toHaveLength(1);
+    const unaccounted = await sql(
+      "select 1 from student_enrollments e where not exists (select 1 from fee_accounts f where f.enrollment_id = e.id)",
+    );
+    expect(unaccounted).toHaveLength(0);
+
+    expect(
+      await ensureFeeAccount(handle.db, accountant, a.enrollmentId),
+    ).toMatchObject({ opened: false });
+    await expect(
+      ensureFeeAccount(handle.db, principalNorth, a.enrollmentId),
+    ).rejects.toBeInstanceOf(AccessDeniedError);
+    await expect(
+      ensureFeeAccount(handle.db, owner, b.enrollmentId),
+    ).rejects.toBeInstanceOf(FinanceNotFoundError);
+  });
+  it("the database refuses a second account, a mismatched pair or branch, another institute's enrollment, and any change", async () => {
+    const { enrollmentId } = await enrol(owner, ids.pNorthSchool);
+    const insert = (over: Record<string, unknown>) =>
+      handle.pool.query(
+        "insert into fee_accounts (tenant_id, enrollment_id, branch_program_id, branch_id) values ($1, $2, $3, $4)",
+        [
+          over.tenant ?? ids.alpha,
+          enrollmentId,
+          over.pair ?? ids.pNorthSchool,
+          over.branch ?? ids.north,
+        ],
+      );
+    await expect(insert({})).rejects.toThrow(/fee_accounts_enrollment_key/);
+    await sql(
+      "alter table fee_accounts disable trigger fee_accounts_no_delete",
+    );
+    await sql("delete from fee_accounts where enrollment_id = $1", [
+      enrollmentId,
+    ]);
+    await sql("alter table fee_accounts enable trigger fee_accounts_no_delete");
+    await expect(
+      insert({ pair: ids.pSouthCoaching, branch: ids.south }),
+    ).rejects.toThrow(/fee_accounts_enrollment_fk/);
+    await expect(insert({ branch: ids.south })).rejects.toThrow(
+      /fee_accounts_enrollment_fk/,
+    );
+    await expect(insert({ tenant: ids.beta })).rejects.toThrow(
+      /fee_accounts_enrollment_fk/,
+    );
+    await insert({});
+    await expect(
+      sql("update fee_accounts set currency = 'INR' where enrollment_id = $1", [
+        enrollmentId,
+      ]),
+    ).rejects.toThrow(/never change/);
+    await expect(
+      sql("delete from fee_accounts where enrollment_id = $1", [enrollmentId]),
+    ).rejects.toThrow(/never deleted/);
   });
 });

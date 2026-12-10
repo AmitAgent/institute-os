@@ -1067,6 +1067,11 @@ export const messages = {
     noActiveHeads: "Add a fee head first.",
     archived: "Archived.",
     restored: "Restored.",
+    accountHeading: "Fee account",
+    accountOpened:
+      "Opened on {date}. Invoices and balance will appear here once invoicing is set up.",
+    accountMissing:
+      "No fee account yet. Ask someone with fee permissions to open it.",
     scheduleOneTime: "One time",
     scheduleEveryMonth: "Every month",
     scheduleEveryMonths: "Every {n} months",

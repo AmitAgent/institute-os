@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   bigint,
   check,
+  timestamp,
   foreignKey,
   index,
   integer,
@@ -18,6 +19,7 @@ import {
   updatedAtColumn,
 } from "../conventions";
 import { academicYears, schoolClasses } from "./academics";
+import { studentEnrollments } from "./applications";
 import { coachingCourses } from "./coaching";
 import { branchPrograms } from "./organisation";
 import { tenantIdColumn } from "./tenancy";
@@ -168,5 +170,48 @@ export const feeStructures = pgTable(
       "fee_structures_due_day_valid",
       sql`${t.dueDay} IS NULL OR ${t.dueDay} BETWEEN 1 AND 28`,
     ),
+  ],
+);
+
+/**
+ * One fee account per enrollment (Phase 15B, README §10.2, ADR-0017). A student in School and Coaching has two
+ * enrollments and so two accounts, which never mix even if one guardian pays for both. Opened inside the
+ * enrollment-activation transaction; existing enrollments were backfilled by migration 0017. The composite key proves
+ * the account's branch-program pair and branch are the enrollment's own. Rows never change and are never deleted:
+ * invoices and payments (Phases 16-17) hang off them.
+ */
+export const feeAccounts = pgTable(
+  "fee_accounts",
+  {
+    id: idColumn(),
+    tenantId: tenantIdColumn(),
+    enrollmentId: uuid("enrollment_id").notNull(),
+    branchProgramId: uuid("branch_program_id").notNull(),
+    branchId: uuid("branch_id").notNull(),
+    currency: text("currency").notNull().default("INR"),
+    openedAt: timestamp("opened_at", {
+      withTimezone: true,
+      mode: "date",
+      precision: 3,
+    })
+      .notNull()
+      .defaultNow(),
+    createdAt: createdAtColumn(),
+  },
+  (t) => [
+    unique("fee_accounts_tenant_id_id_key").on(t.tenantId, t.id),
+    unique("fee_accounts_enrollment_key").on(t.tenantId, t.enrollmentId),
+    index("fee_accounts_tenant_branch_idx").on(t.tenantId, t.branchId),
+    foreignKey({
+      name: "fee_accounts_enrollment_fk",
+      columns: [t.tenantId, t.enrollmentId, t.branchProgramId, t.branchId],
+      foreignColumns: [
+        studentEnrollments.tenantId,
+        studentEnrollments.id,
+        studentEnrollments.branchProgramId,
+        studentEnrollments.branchId,
+      ],
+    }),
+    check("fee_accounts_currency_valid", sql`${t.currency} IN ('INR')`),
   ],
 );

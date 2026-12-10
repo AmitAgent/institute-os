@@ -89,6 +89,7 @@ describe("clean database rebuild", () => {
         "enrollment_batch_assignments",
         "enrollment_history",
         "enrollment_placements",
+        "fee_accounts",
         "fee_heads",
         "fee_structures",
         "guardians",
@@ -119,7 +120,7 @@ describe("clean database rebuild", () => {
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(17);
+      expect(applied.rows[0].n).toBe(18);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );
@@ -498,6 +499,10 @@ describe("conventions", () => {
       "drizzle/down/0011_coaching_courses_batches.down.sql",
       "utf8",
     );
+    const down17 = readFileSync(
+      "drizzle/down/0017_fee_accounts.down.sql",
+      "utf8",
+    );
     const down16 = readFileSync(
       "drizzle/down/0016_fee_configuration.down.sql",
       "utf8",
@@ -559,6 +564,11 @@ describe("conventions", () => {
       "utf8",
     );
     await withTestDb(async (c) => {
+      await c.query(down17);
+      const accounts = await c.query(
+        "SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'fee_accounts'",
+      );
+      expect(accounts.rows).toHaveLength(0);
       await c.query(down16);
       const feeTables = await c.query(
         "SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name IN ('fee_heads', 'fee_structures')",

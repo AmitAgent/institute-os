@@ -161,3 +161,30 @@ describe("demo fee seed (Phase 15A.2)", () => {
     }
   });
 });
+
+describe("fee accounts (Phase 15B)", () => {
+  it("the only enrollment insert opens the fee account in the same transaction", () => {
+    const source = read("src/modules/students/enrollments.ts");
+    const body = source.slice(
+      source.indexOf("export async function insertActiveEnrollment"),
+    );
+    const end = body.indexOf("\n}\n");
+    expect(body.slice(0, end)).toMatch(/await openFeeAccount\(tx, context,/);
+    const inserts = walk("src").filter((f) =>
+      /\.insert\((e|schema\.studentEnrollments|studentEnrollments)\)/.test(
+        read(f),
+      ),
+    );
+    expect(inserts).toEqual(["src/modules/students/enrollments.ts"]);
+  });
+  it("accounts are read with fees.read and repaired with fees.manage, never changed or logged", () => {
+    const source = read("src/modules/finance/accounts.ts");
+    expect(source).toMatch(
+      /listFeeAccountsForStudent[\s\S]{0,200}assertCan\(context, "fees\.read"\)/,
+    );
+    expect(source).toMatch(
+      /ensureFeeAccount[\s\S]{0,200}assertCan\(context, "fees\.manage"\)/,
+    );
+    expect(source).not.toMatch(/\.update\(|\.delete\(|console\.\w+\(/);
+  });
+});

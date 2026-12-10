@@ -41,6 +41,7 @@ import {
   listPlacementsForEnrollment,
 } from "@/modules/academics-school";
 import { listEnrollmentsForStudent } from "@/modules/students/enrollments";
+import { listFeeAccountsForStudent } from "@/modules/finance/accounts";
 import { listLinksForStudent } from "@/modules/students/links";
 import { getStudent } from "@/modules/students/students";
 import { parseSearch } from "@/modules/students/validators";
@@ -109,6 +110,11 @@ export default async function StudentDetailPage({
     access,
     student.id,
   );
+  // Fee account per enrollment (Phase 15B): read-only, shown only with fees.read.
+  const canSeeFees = can(access, "fees.read");
+  const feeAccounts = canSeeFees
+    ? await listFeeAccountsForStudent(getDb(), access, student.id)
+    : new Map();
 
   // Class and section: shown for school enrollments only. Changing needs enrollments.manage and academics.read.
   const canPlace =
@@ -258,6 +264,24 @@ export default async function StudentDetailPage({
                   info={batchInfo.get(enrollment.id)}
                 />
               )}
+              {canSeeFees ? (
+                <div className="flex flex-col gap-1 border-t border-slate-200 pt-3">
+                  <h4 className="font-semibold">
+                    {messages.fees.accountHeading}
+                  </h4>
+                  <p className="text-sm text-slate-700">
+                    {feeAccounts.has(enrollment.id)
+                      ? messages.fees.accountOpened.replace(
+                          "{date}",
+                          formatDate(
+                            feeAccounts.get(enrollment.id)!.openedAt,
+                            timeZone,
+                          ),
+                        )
+                      : messages.fees.accountMissing}
+                  </p>
+                </div>
+              ) : null}
             </li>
           ))}
         </ul>
