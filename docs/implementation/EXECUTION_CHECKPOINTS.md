@@ -26,35 +26,35 @@ No remaining phase is SMALL: even the lightest needs tables or queries, services
 
 ## Status at a glance
 
-| Phase | Name                             | Size       | Checkpoints                | Status                                    |
-| ----- | -------------------------------- | ---------- | -------------------------- | ----------------------------------------- |
-| 00    | Product discovery                | MEDIUM     | 00A, 00B                   | NOT STARTED (00B needs a meeting)         |
-| 13    | Coaching courses and batches     | LARGE      | 13A, 13B.1, 13B.2, 13B.3   | **IN PROGRESS** (13A COMPLETED, rest not) |
-| 14    | Staff and teacher profiles       | LARGE      | 14A, 14B.1, 14B.2          | NOT STARTED                               |
-| 15    | Fee structures and accounts      | LARGE      | 15A.1, 15A.2, 15B          | NOT STARTED                               |
-| 16    | Invoices and balances            | MEDIUM     | 16A, 16B                   | NOT STARTED                               |
-| 17    | Payment recording and allocation | VERY LARGE | 17A.1, 17A.2, 17B.1, 17B.2 | NOT STARTED                               |
-| 18    | Receipts and finance reports     | LARGE      | 18A.1, 18A.2, 18B          | NOT STARTED                               |
-| 19    | Parent portal MVP                | LARGE      | 19A.1, 19A.2, 19B          | NOT STARTED                               |
-| 20    | Attendance MVP                   | LARGE      | 20A.1, 20A.2, 20B          | NOT STARTED                               |
-| 21    | Parent attendance and notices    | LARGE      | 21A.1, 21A.2, 21B          | NOT STARTED                               |
-| 22    | Examinations and marks           | VERY LARGE | 22A.1, 22A.2, 22B.1, 22B.2 | NOT STARTED                               |
-| 23    | Homework and resources           | VERY LARGE | 23A.1, 23A.2, 23B.1, 23B.2 | NOT STARTED                               |
-| 24    | Timetable and syllabus           | LARGE      | 24A.1, 24A.2, 24B          | NOT STARTED                               |
-| 25    | WhatsApp receipt delivery        | VERY LARGE | 25A.1, 25A.2, 25B.1, 25B.2 | NOT STARTED                               |
-| 26    | Notification centre              | MEDIUM     | 26A, 26B                   | NOT STARTED                               |
-| 27    | Tasks and approvals              | LARGE      | 27A.1, 27A.2, 27B          | NOT STARTED                               |
-| 28    | Owner dashboard                  | MEDIUM     | 28A, 28B                   | NOT STARTED                               |
-| 29    | CarryON settings and providers   | MEDIUM     | 29A, 29B                   | NOT STARTED                               |
-| 30    | YouTube OAuth                    | MEDIUM     | 30A, 30B                   | NOT STARTED                               |
-| 31    | Video metadata assistant         | MEDIUM     | 31A, 31B                   | NOT STARTED                               |
-| 32    | Media upload and status          | VERY LARGE | 32A.1, 32A.2, 32B.1, 32B.2 | NOT STARTED                               |
-| 33    | Thumbnail workflow               | MEDIUM     | 33A, 33B                   | NOT STARTED                               |
-| 34    | Live broadcast scheduling        | MEDIUM     | 34A, 34B                   | NOT STARTED                               |
-| 35    | Live chat draft assistant        | LARGE      | 35A.1, 35A.2, 35B          | NOT STARTED                               |
-| 36    | Transcripts, notes and quizzes   | LARGE      | 36A.1, 36A.2, 36B          | NOT STARTED                               |
-| 37    | Shorts candidate workflow        | VERY LARGE | 37A.1, 37A.2, 37B.1, 37B.2 | NOT STARTED                               |
-| 38    | Weekly AutoPilot                 | LARGE      | 38A.1, 38A.2, 38B          | NOT STARTED                               |
+| Phase | Name                             | Size       | Checkpoints                | Status                            |
+| ----- | -------------------------------- | ---------- | -------------------------- | --------------------------------- |
+| 00    | Product discovery                | MEDIUM     | 00A, 00B                   | NOT STARTED (00B needs a meeting) |
+| 13    | Coaching courses and batches     | LARGE      | 13A, 13B.1, 13B.2, 13B.3   | **DONE** (13B.3 awaiting merge)   |
+| 14    | Staff and teacher profiles       | LARGE      | 14A, 14B.1, 14B.2          | NOT STARTED                       |
+| 15    | Fee structures and accounts      | LARGE      | 15A.1, 15A.2, 15B          | NOT STARTED                       |
+| 16    | Invoices and balances            | MEDIUM     | 16A, 16B                   | NOT STARTED                       |
+| 17    | Payment recording and allocation | VERY LARGE | 17A.1, 17A.2, 17B.1, 17B.2 | NOT STARTED                       |
+| 18    | Receipts and finance reports     | LARGE      | 18A.1, 18A.2, 18B          | NOT STARTED                       |
+| 19    | Parent portal MVP                | LARGE      | 19A.1, 19A.2, 19B          | NOT STARTED                       |
+| 20    | Attendance MVP                   | LARGE      | 20A.1, 20A.2, 20B          | NOT STARTED                       |
+| 21    | Parent attendance and notices    | LARGE      | 21A.1, 21A.2, 21B          | NOT STARTED                       |
+| 22    | Examinations and marks           | VERY LARGE | 22A.1, 22A.2, 22B.1, 22B.2 | NOT STARTED                       |
+| 23    | Homework and resources           | VERY LARGE | 23A.1, 23A.2, 23B.1, 23B.2 | NOT STARTED                       |
+| 24    | Timetable and syllabus           | LARGE      | 24A.1, 24A.2, 24B          | NOT STARTED                       |
+| 25    | WhatsApp receipt delivery        | VERY LARGE | 25A.1, 25A.2, 25B.1, 25B.2 | NOT STARTED                       |
+| 26    | Notification centre              | MEDIUM     | 26A, 26B                   | NOT STARTED                       |
+| 27    | Tasks and approvals              | LARGE      | 27A.1, 27A.2, 27B          | NOT STARTED                       |
+| 28    | Owner dashboard                  | MEDIUM     | 28A, 28B                   | NOT STARTED                       |
+| 29    | CarryON settings and providers   | MEDIUM     | 29A, 29B                   | NOT STARTED                       |
+| 30    | YouTube OAuth                    | MEDIUM     | 30A, 30B                   | NOT STARTED                       |
+| 31    | Video metadata assistant         | MEDIUM     | 31A, 31B                   | NOT STARTED                       |
+| 32    | Media upload and status          | VERY LARGE | 32A.1, 32A.2, 32B.1, 32B.2 | NOT STARTED                       |
+| 33    | Thumbnail workflow               | MEDIUM     | 33A, 33B                   | NOT STARTED                       |
+| 34    | Live broadcast scheduling        | MEDIUM     | 34A, 34B                   | NOT STARTED                       |
+| 35    | Live chat draft assistant        | LARGE      | 35A.1, 35A.2, 35B          | NOT STARTED                       |
+| 36    | Transcripts, notes and quizzes   | LARGE      | 36A.1, 36A.2, 36B          | NOT STARTED                       |
+| 37    | Shorts candidate workflow        | VERY LARGE | 37A.1, 37A.2, 37B.1, 37B.2 | NOT STARTED                       |
+| 38    | Weekly AutoPilot                 | LARGE      | 38A.1, 38A.2, 38B          | NOT STARTED                       |
 
 Phases 01 to 12 are done and are not touched here. Details of 13B.1 to 13B.3 are in `docs/phases/phase-13-coaching-courses-batches.md`.
 
@@ -154,11 +154,11 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### Phase 13: Coaching courses and batches (LARGE)
 
-13A is COMPLETED (merged, PR #18). Full scope and acceptance criteria for the rest: `docs/phases/phase-13-coaching-courses-batches.md`.
+13A is COMPLETED (merged, PR #18); 13B.1 and 13B.2 are merged; 13B.3 is done on `phase/13b3-assignment-screens`. Full scope and acceptance criteria for the rest: `docs/phases/phase-13-coaching-courses-batches.md`.
 
 ### 13B.1: Enrollment-to-batch assignment foundation
 
-`Complexity: L` · `Fits one window: tight (halfway stop after migration and database tests)` · `Status: NOT STARTED` · `Depends on: 13A`
+`Complexity: L` · `Fits one window: tight (halfway stop after migration and database tests)` · `Status: DONE` · `Depends on: 13A`
 
 - **DB:** `enrollment_batch_assignments` (migration 0013, history rows, triggers, composite keys; two small unique keys on courses and batches).
 - **BE:** assign, end, move, list services in `academics-coaching/assignments.ts`; audit; no deletes.
@@ -168,7 +168,7 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 13B.2: Seat limits and overbooking protection
 
-`Complexity: M` · `Fits one window: yes (halfway stop after service-level enforcement)` · `Status: NOT STARTED` · `Depends on: 13B.1`
+`Complexity: M` · `Fits one window: yes (halfway stop after service-level enforcement)` · `Status: DONE` · `Depends on: 13B.1`
 
 - **DB:** optional trigger backstop that locks the batch row and counts.
 - **BE:** full-batch refusal under the batch lock; seat counts; capacity-lowering rule; seat rule for withdrawn and reopened enrollments.
@@ -178,7 +178,7 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 13B.3: Assignment screens, regression and Phase 13 close-out
 
-`Complexity: M` · `Fits one window: yes (halfway stop after actions and student-page block)` · `Status: NOT STARTED` · `Depends on: 13B.1, 13B.2`
+`Complexity: M` · `Fits one window: yes (halfway stop after actions and student-page block)` · `Status: DONE (pull request open)` · `Depends on: 13B.1, 13B.2`
 
 - **DB:** none. **BE:** server actions in `students/batch-assignment-actions.ts`. **FE:** Batches block on coaching enrollments, roster and seats on the batch page, strings.
 - **Tests:** action boundaries, message mapping, regression for 12B, 13A, 13B.1, 13B.2, page smoke check.

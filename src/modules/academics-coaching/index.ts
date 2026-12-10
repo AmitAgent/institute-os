@@ -22,3 +22,5 @@ export type {
   EndAssignmentInput,
   MoveAssignmentInput,
 } from "./assignment-validators";
+export { BatchFullError, getBatchSeats } from "./seats";
+export type { BatchSeats } from "./seats";

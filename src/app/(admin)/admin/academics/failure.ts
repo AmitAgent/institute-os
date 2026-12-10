@@ -6,6 +6,11 @@ import { failureState } from "@/modules/organisation/action-errors";
 import type { FormState } from "@/modules/organisation/form-state";
 import { EnrollmentNotFoundError } from "@/modules/students/errors";
 import {
+  AlreadyAssignedError,
+  AssignmentEnrollmentNotActiveError,
+  AssignmentEnrollmentNotFoundError,
+  AssignmentMismatchError,
+  AssignmentNotFoundError,
   CoachingArchivedError,
   CoachingNotFoundError,
   CourseArchivedParentError,
@@ -15,6 +20,7 @@ import {
   SubjectAlreadyLinkedError,
   SubjectMismatchError,
 } from "@/modules/academics-coaching/errors";
+import { BatchFullError } from "@/modules/academics-coaching/seats";
 import {
   AcademicYearOverlapError,
   AcademicsArchivedError,
@@ -58,7 +64,13 @@ export function academicsFailureState(
     error instanceof CourseUnavailableError ||
     error instanceof NotCoachingProgramError ||
     error instanceof SubjectAlreadyLinkedError ||
-    error instanceof SubjectMismatchError
+    error instanceof SubjectMismatchError ||
+    error instanceof AlreadyAssignedError ||
+    error instanceof AssignmentEnrollmentNotActiveError ||
+    error instanceof AssignmentEnrollmentNotFoundError ||
+    error instanceof AssignmentMismatchError ||
+    error instanceof AssignmentNotFoundError ||
+    error instanceof BatchFullError
   ) {
     return {
       status: "error",

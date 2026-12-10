@@ -11,7 +11,11 @@ import {
   WEEKDAY_NAMES,
   formatSlotLines,
   getBatch,
+  getBatchSeats,
+  listBatchRoster,
 } from "@/modules/academics-coaching";
+import { formatDate } from "@/modules/students/format";
+import { requireTenant } from "@/modules/tenancy/current";
 import { requirePermission } from "@/modules/identity-access/context";
 import { can } from "@/modules/identity-access/policy";
 import {
@@ -34,6 +38,12 @@ export default async function BatchPage({
   if (!batch) notFound();
   const archived = batch.archivedAt !== null;
   const canManage = can(access, "academics.manage");
+  const canSeeStudents = can(access, "students.read");
+  const tenant = await requireTenant();
+  const seats = await getBatchSeats(getDb(), access, batch.id);
+  const roster = canSeeStudents
+    ? await listBatchRoster(getDb(), access, batch.id)
+    : [];
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
@@ -55,6 +65,24 @@ export default async function BatchPage({
       {archived ? <Alert variant="warning">{a.archivedBanner}</Alert> : null}
       {!canManage ? <Alert variant="info">{a.readOnlyNote}</Alert> : null}
 
+      <section aria-labelledby="seats-heading" className="flex flex-col gap-2">
+        <h2 id="seats-heading" className="text-lg font-semibold">
+          {m.seats}
+        </h2>
+        <dl className="grid gap-x-6 gap-y-1 sm:grid-cols-[14rem_1fr]">
+          <dt className="font-medium">{m.seatsUsed}</dt>
+          <dd>
+            {seats.used}
+            {seats.capacity !== null ? ` / ${seats.capacity}` : ""}
+          </dd>
+          <dt className="font-medium">{m.seatsFree}</dt>
+          <dd>{seats.free ?? m.noLimit}</dd>
+        </dl>
+        {seats.capacity !== null && seats.used > seats.capacity ? (
+          <Alert variant="warning">{m.seatsOverbooked}</Alert>
+        ) : null}
+      </section>
+
       <Table
         caption={m.timingsHeading}
         headers={[m.day, m.from, m.to, m.room]}
@@ -70,6 +98,41 @@ export default async function BatchPage({
           slot.room ?? "",
         ])}
       />
+
+      <section
+        aria-labelledby="roster-heading"
+        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+      >
+        <h2 id="roster-heading" className="text-lg font-semibold">
+          {m.rosterHeading}
+        </h2>
+        {!canSeeStudents ? (
+          <Alert variant="info">{m.rosterNeedsStudents}</Alert>
+        ) : (
+          <Table
+            caption={m.rosterHeading}
+            headers={[
+              m.rosterName,
+              m.rosterAdmission,
+              m.rosterSince,
+              m.rosterStatus,
+            ]}
+            emptyTitle={m.rosterEmpty}
+            rows={roster.map((row) => [
+              <Link
+                key="n"
+                href={`/admin/students/${row.studentId}`}
+                className="inline-flex min-h-11 items-center underline"
+              >
+                {row.studentName}
+              </Link>,
+              row.admissionNumber ?? "",
+              formatDate(row.assignedAt, tenant.settings.timezone),
+              row.enrollmentStatus === "active" ? "" : m.rosterNoSeat,
+            ])}
+          />
+        )}
+      </section>
 
       {canManage && !archived ? (
         <div className="max-w-2xl">

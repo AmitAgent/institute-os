@@ -11,6 +11,7 @@ import {
   linkStatusKind,
 } from "@/components/students/link-status";
 import { StepForm } from "@/components/admissions/step-form";
+import { BatchChoiceForm } from "@/components/academics/batch-assignment-forms";
 import { PlacementForm } from "@/components/academics/forms";
 import { StudentForm } from "@/components/students/student-form";
 import { Alert } from "@/components/ui/alert";
@@ -32,6 +33,10 @@ import {
 import { listGuardians } from "@/modules/students/guardians";
 import { ENROLLMENT_STATUS_LABELS } from "@/modules/admissions/application-format";
 import {
+  listAssignableBatches,
+  listAssignmentsForEnrollment,
+} from "@/modules/academics-coaching";
+import {
   listPlaceableSections,
   listPlacementsForEnrollment,
 } from "@/modules/academics-school";
@@ -48,12 +53,18 @@ import {
 } from "../actions";
 import { setEnrollmentStatusAction } from "../../admissions/applications/actions";
 import {
+  assignBatchAction,
+  endBatchAction,
+  moveBatchAction,
+} from "../batch-assignment-actions";
+import {
   placeEnrollmentAction,
   removePlacementAction,
 } from "../placement-actions";
 
 const m = messages.students;
 const en = messages.enrollments;
+const co = messages.coaching;
 
 /** A phone number reduced to what a `tel:` link accepts. */
 const telHref = (phone: string) => `tel:${phone.replace(/[^0-9+]/g, "")}`;
@@ -114,6 +125,23 @@ export default async function StudentDetailPage({
               : Promise.resolve([]),
           ]);
           return [enrollment.id, { placements, sections }] as const;
+        }),
+    ),
+  );
+
+  // Batches: shown for coaching enrollments only. Changing needs enrollments.manage and academics.read.
+  const batchInfo = new Map(
+    await Promise.all(
+      enrollments
+        .filter((enrollment) => enrollment.academicModel === "coaching")
+        .map(async (enrollment) => {
+          const [assignments, options] = await Promise.all([
+            listAssignmentsForEnrollment(getDb(), access, enrollment.id),
+            canPlace && enrollment.status === "active"
+              ? listAssignableBatches(getDb(), access, enrollment.id)
+              : Promise.resolve([]),
+          ]);
+          return [enrollment.id, { assignments, options }] as const;
         }),
     ),
   );
@@ -222,9 +250,13 @@ export default async function StudentDetailPage({
                   info={placementInfo.get(enrollment.id)}
                 />
               ) : (
-                <p className="text-sm text-slate-700">
-                  {en.placementNotSchool}
-                </p>
+                <BatchesBlock
+                  enrollmentId={enrollment.id}
+                  active={enrollment.status === "active"}
+                  canChange={canPlace}
+                  timeZone={timeZone}
+                  info={batchInfo.get(enrollment.id)}
+                />
               )}
             </li>
           ))}
@@ -532,6 +564,159 @@ function PlacementBlock({
                 {placement.endedAt
                   ? formatDate(placement.endedAt, timeZone)
                   : ""}
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+    </div>
+  );
+}
+
+type BatchInfo = {
+  assignments: Awaited<ReturnType<typeof listAssignmentsForEnrollment>>;
+  options: Awaited<ReturnType<typeof listAssignableBatches>>;
+};
+
+/** "3 of 30 seats free", "full" or "no limit". */
+function seatsText(option: BatchInfo["options"][number]) {
+  if (option.free === null) return co.batchSeatsNoLimit;
+  if (option.free === 0) return co.batchSeatsFull;
+  return co.batchSeatsFree
+    .replace("{free}", String(option.free))
+    .replace("{capacity}", String(option.capacity));
+}
+
+/** The batches of one coaching enrollment: where it sits now, earlier batches, and the forms to change them. */
+function BatchesBlock({
+  enrollmentId,
+  active,
+  canChange,
+  timeZone,
+  info,
+}: {
+  enrollmentId: string;
+  active: boolean;
+  canChange: boolean;
+  timeZone: string;
+  info: BatchInfo | undefined;
+}) {
+  const assignments = info?.assignments ?? [];
+  const options = (info?.options ?? []).map((option) => ({
+    value: option.id,
+    label: co.batchOption
+      .replace("{batch}", option.name)
+      .replace("{course}", option.courseName)
+      .replace("{seats}", seatsText(option)),
+  }));
+  const current = assignments.filter((assignment) => assignment.current);
+  const earlier = assignments.filter((assignment) => !assignment.current);
+  return (
+    <div className="flex flex-col gap-3 border-t border-slate-300 pt-3">
+      <h3 className="text-base font-semibold">{co.batchesHeading}</h3>
+      {current.length === 0 ? (
+        <p>{co.batchesNone}</p>
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {current.map((assignment) => (
+            <li key={assignment.id} className="flex flex-col gap-2">
+              <p>
+                <span className="font-medium">
+                  <Link
+                    href={`/admin/academics/coaching/batches/${assignment.batchId}`}
+                    className="underline"
+                  >
+                    {assignment.batchName}
+                  </Link>{" "}
+                  · {assignment.courseName}
+                </span>{" "}
+                <span className="text-slate-800">
+                  ({co.batchSince} {formatDate(assignment.assignedAt, timeZone)}
+                  )
+                </span>
+              </p>
+              {canChange ? (
+                <>
+                  {active && options.length > 0 ? (
+                    <details>
+                      <summary className="inline-flex min-h-11 cursor-pointer items-center underline">
+                        {co.batchMove}
+                      </summary>
+                      <div className="pt-2">
+                        <BatchChoiceForm
+                          action={moveBatchAction}
+                          enrollmentId={enrollmentId}
+                          fromBatchId={assignment.batchId}
+                          batches={options}
+                        />
+                      </div>
+                    </details>
+                  ) : null}
+                  <details>
+                    <summary className="inline-flex min-h-11 cursor-pointer items-center underline">
+                      {co.batchRemove}
+                    </summary>
+                    <div className="pt-2">
+                      <StepForm
+                        action={endBatchAction}
+                        hidden={{
+                          enrollmentId,
+                          batchId: assignment.batchId,
+                        }}
+                        submitLabel={co.batchRemoveButton}
+                        pendingLabel={co.batchSaving}
+                        variant="danger"
+                        reason={{
+                          label: co.batchRemoveReason,
+                          hint: co.batchRemoveReasonHint,
+                        }}
+                      />
+                    </div>
+                  </details>
+                </>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
+      {canChange && active ? (
+        options.length === 0 ? (
+          <Alert variant="info">{co.batchesNoOptions}</Alert>
+        ) : (
+          <details>
+            <summary className="inline-flex min-h-11 cursor-pointer items-center underline">
+              {co.batchAdd}
+            </summary>
+            <div className="pt-2">
+              <BatchChoiceForm
+                action={assignBatchAction}
+                enrollmentId={enrollmentId}
+                batches={options}
+              />
+            </div>
+          </details>
+        )
+      ) : canChange && !active ? (
+        <p className="text-sm text-slate-700">{co.batchesInactive}</p>
+      ) : null}
+      {earlier.length > 0 ? (
+        <details>
+          <summary className="inline-flex min-h-11 cursor-pointer items-center underline">
+            {co.batchEarlier} ({earlier.length})
+          </summary>
+          <ul className="flex flex-col gap-1 pt-2 text-sm">
+            {earlier.map((assignment) => (
+              <li key={assignment.id}>
+                {assignment.batchName} · {assignment.courseName}:{" "}
+                {formatDate(assignment.assignedAt, timeZone)} →{" "}
+                {assignment.endedAt
+                  ? formatDate(assignment.endedAt, timeZone)
+                  : ""}{" "}
+                (
+                {assignment.endReason === "moved"
+                  ? co.batchEndedMoved
+                  : co.batchEndedRemoved}
+                )
               </li>
             ))}
           </ul>
