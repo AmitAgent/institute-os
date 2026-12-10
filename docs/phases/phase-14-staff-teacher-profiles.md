@@ -1,7 +1,7 @@
 # Phase 14: Staff and teacher profiles
 
 **Branch:** `phase/14-staff-teacher-profiles`  
-**Status:** [ ] Not started  [x] In progress (14A, 14B.1 done)  [ ] Complete  
+**Status:** [ ] Not started  [ ] In progress  [x] Complete (14A, 14B.1, 14B.2)  
 **Depends on:** Phases 06, 12 and 13.  
 **Checkpoints:** 14A, 14B.1, 14B.2. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 
@@ -43,9 +43,9 @@ README §12.1-12.2, §33.5, §38.3 Phase 14
 - Cross-tenant rejected.
 
 ## Acceptance criteria
-- [ ] A teacher can be assigned to multiple authorised classes or batches.
-- [ ] Payroll and sensitive HR data are not in this phase.
-- [ ] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, mobile and desktop check, no secrets or real data, docs and STATUS updated, diff reviewed, pushed.
+- [x] A teacher can be assigned to multiple authorised classes or batches (database tests, section and batch screens).
+- [x] Payroll and sensitive HR data are not in this phase (unit test on the staff fields).
+- [ ] Common checks pass (README §38.4): all done EXCEPT the manual mobile and desktop check (no browser; listed for Gate G1).
 
 ## Rollback and recovery
 Revert the phase branch. For a migration, write down the down-path before applying it and state any data-loss risk.

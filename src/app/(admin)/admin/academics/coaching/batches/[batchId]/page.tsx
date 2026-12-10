@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { BatchForm } from "@/components/academics/coaching-forms";
 import { ArchiveForm } from "@/components/academics/forms";
 import { StatusBadge } from "@/components/organisation/badges";
+import { TeacherAssignmentTable } from "@/components/staff/assignment-tables";
+import { TeacherForm } from "@/components/staff/staff-forms";
 import { Alert } from "@/components/ui/alert";
 import { Table } from "@/components/ui/table";
 import { getDb } from "@/lib/db";
@@ -12,12 +14,24 @@ import {
   formatSlotLines,
   getBatch,
   getBatchSeats,
+  getCourse,
   listBatchRoster,
+  listCourseSubjects,
 } from "@/modules/academics-coaching";
 import { formatDate } from "@/modules/students/format";
 import { requireTenant } from "@/modules/tenancy/current";
 import { requirePermission } from "@/modules/identity-access/context";
 import { can } from "@/modules/identity-access/policy";
+import {
+  institutionToday,
+  listTeachableStaff,
+  listTeacherAssignments,
+} from "@/modules/staff";
+import {
+  endTeacherAssignmentAction,
+  assignTeacherAction,
+} from "@/app/(admin)/admin/staff/assignment-actions";
+
 import {
   archiveBatchAction,
   restoreBatchAction,
@@ -26,6 +40,7 @@ import {
 
 const m = messages.coaching;
 const a = messages.academics;
+const st = messages.staff;
 
 export default async function BatchPage({
   params,
@@ -44,6 +59,23 @@ export default async function BatchPage({
   const roster = canSeeStudents
     ? await listBatchRoster(getDb(), access, batch.id)
     : [];
+  const db = getDb();
+  const seesTeachers = can(access, "staff.read");
+  const canAssign = seesTeachers && canManage;
+  const course =
+    canAssign && !archived ? await getCourse(db, access, batch.courseId) : null;
+  const [teachers, today, teachable, subjects] = await Promise.all([
+    seesTeachers
+      ? listTeacherAssignments(db, access, { batchId: batch.id })
+      : [],
+    institutionToday(db, access.tenantId),
+    course ? listTeachableStaff(db, access, course.branchProgramId) : [],
+    course
+      ? listCourseSubjects(db, access, course.id).then((rows) =>
+          rows.filter((r) => r.archivedAt === null),
+        )
+      : [],
+  ]);
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
@@ -131,6 +163,56 @@ export default async function BatchPage({
               row.enrollmentStatus === "active" ? "" : m.rosterNoSeat,
             ])}
           />
+        )}
+      </section>
+
+      <section
+        aria-labelledby="teachers-heading"
+        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+      >
+        <h2 id="teachers-heading" className="text-lg font-semibold">
+          {st.teachersHeading}
+        </h2>
+        {seesTeachers ? (
+          <>
+            <p className="text-slate-700">{st.teachersIntroBatch}</p>
+            <TeacherAssignmentTable
+              rows={teachers}
+              show="teacher"
+              {...(canAssign ? { endAction: endTeacherAssignmentAction } : {})}
+            />
+            {canAssign && !archived ? (
+              <section
+                aria-labelledby="add-teacher-heading"
+                className="flex flex-col gap-3"
+              >
+                <h3 id="add-teacher-heading" className="font-semibold">
+                  {st.addTeacher}
+                </h3>
+                {teachable.length === 0 ? (
+                  <Alert variant="info">{st.noTeachableStaff}</Alert>
+                ) : subjects.length === 0 ? (
+                  <Alert variant="info">{st.noCourseSubjects}</Alert>
+                ) : (
+                  <TeacherForm
+                    action={assignTeacherAction}
+                    group={{ batchId: batch.id }}
+                    staff={teachable.map((t) => ({
+                      value: t.id,
+                      label: t.fullName,
+                    }))}
+                    subjects={subjects.map((s) => ({
+                      value: s.subjectId,
+                      label: s.name,
+                    }))}
+                    today={today}
+                  />
+                )}
+              </section>
+            ) : null}
+          </>
+        ) : (
+          <Alert variant="info">{st.teachersNeedPermission}</Alert>
         )}
       </section>
 

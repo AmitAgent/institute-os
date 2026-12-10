@@ -31,3 +31,13 @@ export function formatStaffDate(value: string | null, fallback = "—"): string 
     timeZone: "UTC",
   }).format(date);
 }
+
+export const TEACHER_KIND_LABELS = {
+  class_teacher: m.kindClassTeacher,
+  subject_teacher: m.kindSubjectTeacher,
+} as const;
+
+/** Role choices on the section page. A batch has subject teachers only. */
+export const sectionRoleOptions = (
+  Object.keys(TEACHER_KIND_LABELS) as (keyof typeof TEACHER_KIND_LABELS)[]
+).map((value) => ({ value, label: TEACHER_KIND_LABELS[value] }));

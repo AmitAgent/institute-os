@@ -1,13 +1,19 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
+  StaffAssignmentTable,
+  TeacherAssignmentTable,
+} from "@/components/staff/assignment-tables";
+import {
   LinkAccountForm,
   StaffButtonForm,
   StaffForm,
+  StaffPairForm,
 } from "@/components/staff/staff-forms";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
+import { listPairOptions } from "@/modules/academics-school";
 import { requirePermission } from "@/modules/identity-access/context";
 import { can, canAccessBranch } from "@/modules/identity-access/policy";
 import {
@@ -16,9 +22,18 @@ import {
   employmentStatusOptions,
   formatStaffDate,
   getStaff,
+  institutionToday,
   listLinkableAccounts,
+  listMyTeacherAssignments,
+  listStaffAssignments,
   listStaffBranchOptions,
+  listTeacherAssignments,
 } from "@/modules/staff";
+import {
+  assignStaffPairAction,
+  endStaffAssignmentAction,
+  endTeacherAssignmentAction,
+} from "../assignment-actions";
 import {
   archiveStaffAction,
   linkStaffAccountAction,
@@ -59,6 +74,25 @@ export default async function StaffProfilePage({
           : listLinkableAccounts(getDb(), access),
       ])
     : [[], []];
+
+  const db = getDb();
+  const seesStaff = can(access, "staff.read");
+  const seesTeaching = seesStaff && can(access, "academics.read");
+  const canPlace =
+    canEdit &&
+    person.employmentStatus !== "left" &&
+    can(access, "academics.read");
+  const [today, pairs, teaching, pairOptions] = await Promise.all([
+    institutionToday(db, access.tenantId),
+    seesStaff ? listStaffAssignments(db, access, person.id) : [],
+    seesTeaching
+      ? listTeacherAssignments(db, access, { staffId: person.id })
+      : person.isOwn
+        ? listMyTeacherAssignments(db, access)
+        : [],
+    canPlace ? listPairOptions(db, access) : [],
+  ]);
+  const canEndTeaching = seesTeaching && can(access, "academics.manage");
 
   return (
     <div className="flex max-w-3xl flex-col gap-8">
@@ -168,6 +202,60 @@ export default async function StaffProfilePage({
               )
             ) : null}
           </>
+        )}
+      </section>
+
+      <section
+        aria-labelledby="pairs-heading"
+        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+      >
+        <h2 id="pairs-heading" className="text-lg font-semibold">
+          {m.pairsHeading}
+        </h2>
+        {seesStaff ? (
+          <>
+            <p className="text-slate-700">{m.pairsIntro}</p>
+            <StaffAssignmentTable
+              rows={pairs}
+              {...(canManage ? { endAction: endStaffAssignmentAction } : {})}
+            />
+            {canPlace && pairOptions.length > 0 ? (
+              <StaffPairForm
+                action={assignStaffPairAction}
+                staffId={person.id}
+                pairs={pairOptions.map((p) => ({
+                  value: p.id,
+                  label: `${p.branchName} · ${p.programName}`,
+                }))}
+                today={today}
+              />
+            ) : null}
+          </>
+        ) : (
+          <Alert variant="info">{m.pairsNeedPermission}</Alert>
+        )}
+      </section>
+
+      <section
+        aria-labelledby="teaching-heading"
+        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+      >
+        <h2 id="teaching-heading" className="text-lg font-semibold">
+          {m.teachingHeading}
+        </h2>
+        {seesTeaching || person.isOwn ? (
+          <>
+            <p className="text-slate-700">{m.teachingIntro}</p>
+            <TeacherAssignmentTable
+              rows={teaching}
+              show="group"
+              {...(canEndTeaching
+                ? { endAction: endTeacherAssignmentAction }
+                : {})}
+            />
+          </>
+        ) : (
+          <Alert variant="info">{m.teachingNeedPermission}</Alert>
         )}
       </section>
 

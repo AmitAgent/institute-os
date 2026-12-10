@@ -285,3 +285,98 @@ describe("assignment services (Phase 14B.1)", () => {
     expect(helper).toContain("eq(st.membershipId, context.membershipId)");
   });
 });
+
+describe("assignment actions (Phase 14B.2)", () => {
+  const source = read("src/app/(admin)/admin/staff/assignment-actions.ts");
+  const names = [...source.matchAll(/export async function (\w+)/g)].map(
+    (m) => m[1]!,
+  );
+  const expected: Record<string, string> = {
+    assignStaffPairAction: "staff.manage",
+    endStaffAssignmentAction: "staff.manage",
+    assignTeacherAction: "academics.manage",
+    endTeacherAssignmentAction: "academics.manage",
+  };
+
+  it("are the four thin actions", () => {
+    expect(names).toEqual(Object.keys(expected));
+    expect(source.startsWith('"use server"')).toBe(true);
+  });
+  it("check their permission before reading the form", () => {
+    for (const name of names) {
+      const body = source.slice(source.indexOf(`function ${name}`));
+      const first = body.indexOf("requirePermission(");
+      expect(body.slice(0, first), name).not.toMatch(/formText|form\.get/);
+      expect(body.slice(first, first + 45), name).toContain(
+        `"${expected[name]}"`,
+      );
+    }
+  });
+  it("never take the institute, a user, a branch, a program or a course from the form", () => {
+    expect(source).not.toMatch(
+      /["'](tenantId|userId|branchId|programId|courseId)["']/,
+    );
+  });
+  it("send every failure through the safe mapping and never log", () => {
+    expect(source.match(/staffFailureState\(error, form\)/g)).toHaveLength(4);
+    expect(source).not.toMatch(/console\.\w+\(/);
+  });
+});
+
+describe("assignment failure messages (Phase 14B.2)", () => {
+  afterEach(() => vi.restoreAllMocks());
+  it("shows each assignment problem with its own message", async () => {
+    const errors = await import("@/modules/staff/errors");
+    const { staffFailureState } =
+      await import("@/app/(admin)/admin/staff/failure");
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    for (const error of [
+      new errors.StaffUnavailableError(),
+      new errors.TeachingGroupUnavailableError(),
+      new errors.TeachingSubjectMismatchError(),
+      new errors.NoStaffAssignmentError(),
+      new errors.AssignmentOverlapError(),
+      new errors.ClassTeacherTakenError(),
+      new errors.StaffAssignmentNotFoundError(),
+      new errors.AssignmentAlreadyEndedError(),
+      new errors.InvalidEndDateError(),
+    ]) {
+      expect(staffFailureState(error), error.name).toMatchObject({
+        status: "error",
+        message: error.message,
+      });
+    }
+    expect(spy).not.toHaveBeenCalled();
+    expect(
+      staffFailureState(new errors.TeachingSubjectMismatchError()),
+    ).toMatchObject({ fieldErrors: { subjectId: expect.any(String) } });
+    expect(staffFailureState(new errors.InvalidEndDateError())).toMatchObject({
+      fieldErrors: { endsOn: expect.any(String) },
+    });
+  });
+});
+
+describe("assignment screens (Phase 14B.2)", () => {
+  it("the section and batch pages show teachers only with staff.read, and add only with academics.manage", () => {
+    for (const page of [
+      "src/app/(admin)/admin/academics/sections/[sectionId]/page.tsx",
+      "src/app/(admin)/admin/academics/coaching/batches/[batchId]/page.tsx",
+    ]) {
+      const source = read(page);
+      expect(source, page).toContain(
+        'const seesTeachers = can(access, "staff.read")',
+      );
+      expect(source, page).toContain(
+        "const canAssign = seesTeachers && canManage",
+      );
+      expect(source, page).toContain("TeacherAssignmentTable");
+    }
+  });
+  it("the role choices are the two kinds the database accepts", async () => {
+    const { sectionRoleOptions } = await import("@/modules/staff/format");
+    expect(sectionRoleOptions.map((o) => o.value)).toEqual([
+      "class_teacher",
+      "subject_teacher",
+    ]);
+  });
+});

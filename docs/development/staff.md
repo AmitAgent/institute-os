@@ -1,7 +1,7 @@
 # Staff records (Phase 14)
 
 Decisions: `docs/decisions/0015-staff-records.md` (records) and `docs/decisions/0016-teacher-assignments-and-scope.md`
-(assignments and `canTeachGroup`). Status: **14A and 14B.1 done**. Assignment screens: 14B.2.
+(assignments and `canTeachGroup`). Status: **Phase 14 done** (records, assignments, scope helper, screens).
 
 ## Code map
 
@@ -18,6 +18,12 @@ Decisions: `docs/decisions/0015-staff-records.md` (records) and `docs/decisions/
 `/admin/staff` (list, search, show archived; needs `staff.read`), `/admin/staff/new` (needs `staff.manage`),
 `/admin/staff/[id]` (details, sign-in account link, archive), `/admin/staff/me` (redirects to your own record). The
 dashboard shows a "My staff profile" link when your account is linked.
+
+The profile also lists **Branches and programs** (add and end, `staff.manage`) and **Teaching** (end, `academics.manage`;
+a teacher sees their own). Teachers are added from the group: the **Teachers** block on
+`/admin/academics/sections/[id]` (class teacher or subject teacher) and on `/admin/academics/coaching/batches/[id]`
+(subject teachers, from the course's subjects). Both blocks need `staff.read`; adding needs `academics.manage`, and only
+staff placed at the group's branch and program today are offered.
 
 ## Using the teacher-scope helper
 

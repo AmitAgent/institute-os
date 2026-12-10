@@ -30,7 +30,7 @@ No remaining phase is SMALL: even the lightest needs tables or queries, services
 | ----- | -------------------------------- | ---------- | -------------------------- | --------------------------------- |
 | 00    | Product discovery                | MEDIUM     | 00A, 00B                   | NOT STARTED (00B needs a meeting) |
 | 13    | Coaching courses and batches     | LARGE      | 13A, 13B.1, 13B.2, 13B.3   | **DONE**                          |
-| 14    | Staff and teacher profiles       | LARGE      | 14A, 14B.1, 14B.2          | IN PROGRESS (14A, 14B.1 done)     |
+| 14    | Staff and teacher profiles       | LARGE      | 14A, 14B.1, 14B.2          | **DONE** (14B.2 awaiting merge)   |
 | 15    | Fee structures and accounts      | LARGE      | 15A.1, 15A.2, 15B          | NOT STARTED                       |
 | 16    | Invoices and balances            | MEDIUM     | 16A, 16B                   | NOT STARTED                       |
 | 17    | Payment recording and allocation | VERY LARGE | 17A.1, 17A.2, 17B.1, 17B.2 | NOT STARTED                       |
@@ -208,7 +208,7 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 14B.2: Assignment screens and Phase 14 close-out
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 14B.1, 13B.3`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE (pull request to open)` · `Depends on: 14B.1, 13B.3`
 
 - **DB:** none. **BE:** actions. **FE:** assignments on the staff profile; class teacher on the section page; teachers on the batch page.
 - **Tests:** action boundaries, page smoke check, regression for 12 and 13.
