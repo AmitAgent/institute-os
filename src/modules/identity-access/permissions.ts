@@ -85,7 +85,13 @@ export const PERMISSIONS = {
   },
   "fees.manage": {
     module: "fees",
-    description: "Manage fee structures, invoices and payments.",
+    description:
+      "Manage invoices and payments (later phases). Does not change fee heads or fee structures.",
+  },
+  "fees.configure": {
+    module: "fees",
+    description:
+      "Create, change and archive fee heads and fee structures (owner only until approvals exist).",
   },
   "branches.read": {
     module: "branches",

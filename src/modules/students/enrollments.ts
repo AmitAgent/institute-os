@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, inArray, type SQL, sql } from "drizzle-orm";
 import { schema, type Database } from "@/lib/db";
+import { openFeeAccount } from "@/modules/finance/accounts";
 import type { EnrollmentStatus } from "@/lib/db/schema/applications";
 import {
   assertSeatFree,
@@ -248,7 +249,7 @@ export async function setEnrollmentStatus(
 }
 
 /**
- * Inserts an ACTIVE enrollment and its first history row. Used by admissions activation, which has already checked
+ * Inserts an ACTIVE enrollment, its first history row and its fee account. Used by admissions activation, which has already checked
  * the person's permission and branch scope and holds the application row locked. There is no uniqueness on
  * (student, pair): a student can hold any number of enrollments.
  */
@@ -280,6 +281,13 @@ export async function insertActiveEnrollment(
     to: "active",
     reason: null,
     action: "enrollment.activated",
+  });
+  // Every enrollment has its own fee account from the moment it exists (Phase 15B, ADR-0017). Same transaction: if
+  // opening the account fails, the enrollment is rolled back too.
+  await openFeeAccount(tx, context, {
+    id: created!.id,
+    branchProgramId: input.branchProgramId,
+    branchId: input.branchId,
   });
   return { id: created!.id };
 }

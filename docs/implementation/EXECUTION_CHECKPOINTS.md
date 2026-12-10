@@ -30,8 +30,8 @@ No remaining phase is SMALL: even the lightest needs tables or queries, services
 | ----- | -------------------------------- | ---------- | -------------------------- | --------------------------------- |
 | 00    | Product discovery                | MEDIUM     | 00A, 00B                   | NOT STARTED (00B needs a meeting) |
 | 13    | Coaching courses and batches     | LARGE      | 13A, 13B.1, 13B.2, 13B.3   | **DONE**                          |
-| 14    | Staff and teacher profiles       | LARGE      | 14A, 14B.1, 14B.2          | **DONE** (14B.2 awaiting merge)   |
-| 15    | Fee structures and accounts      | LARGE      | 15A.1, 15A.2, 15B          | NOT STARTED                       |
+| 14    | Staff and teacher profiles       | LARGE      | 14A, 14B.1, 14B.2          | **DONE**                          |
+| 15    | Fee structures and accounts      | LARGE      | 15A.1, 15A.2, 15B          | **DONE** (PR to open)             |
 | 16    | Invoices and balances            | MEDIUM     | 16A, 16B                   | NOT STARTED                       |
 | 17    | Payment recording and allocation | VERY LARGE | 17A.1, 17A.2, 17B.1, 17B.2 | NOT STARTED                       |
 | 18    | Receipts and finance reports     | LARGE      | 18A.1, 18A.2, 18B          | NOT STARTED                       |
@@ -208,7 +208,7 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 14B.2: Assignment screens and Phase 14 close-out
 
-`Complexity: M` · `Fits one window: yes` · `Status: DONE (pull request to open)` · `Depends on: 14B.1, 13B.3`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE` · `Depends on: 14B.1, 13B.3`
 
 - **DB:** none. **BE:** actions. **FE:** assignments on the staff profile; class teacher on the section page; teachers on the batch page.
 - **Tests:** action boundaries, page smoke check, regression for 12 and 13.
@@ -218,7 +218,7 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 15A.1: Money helpers and fee configuration (backend)
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 11, 12, 13A` · **Needs first:** real fees (default: demo amounts)
+`Complexity: M` · `Fits one window: yes` · `Status: DONE (demo amounts; real ones after 00B)` · `Depends on: 11, 12, 13A` · **Needs first:** real fees (default: demo amounts)
 
 - **DB:** `fee_heads`, `fee_structures` (branch-program pair, optional year, class or course target, frequency rule not hardcoded to monthly, amount in integer paise, positive check).
 - **BE:** `src/modules/finance`: integer-paise money type with parse and format (no floats), configuration services; changing a structure is owner-only until Phase 27; audit; no amounts in logs.
@@ -228,7 +228,7 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 15A.2: Fee configuration screens and demo seed
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 15A.1`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE` · `Depends on: 15A.1`
 
 - **DB:** none (seed only, rows marked demo). **BE:** actions. **FE:** `/admin/fees` heads and structures: list, create, edit, archive.
 - **Tests:** action boundaries, seeded pages return 200, non-owner can read but not change.
@@ -236,7 +236,7 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 15B: Fee account per enrollment
 
-`Complexity: L` · `Fits one window: tight (halfway stop after the activation hook and its tests)` · `Status: NOT STARTED` · `Depends on: 15A.1, 11`
+`Complexity: L` · `Fits one window: tight (halfway stop after the activation hook and its tests)` · `Status: DONE (pull request to open)` · `Depends on: 15A.1, 11`
 
 - **DB:** `fee_accounts`, unique per enrollment, composite key proving the enrollment's pair and branch; an idempotent backfill for existing enrollments.
 - **BE:** create the account inside the enrollment-activation transaction (this edits Phase 11 code, so regression tests for admissions and enrollment are required); an "ensure account" function; read access with `fees.read`.

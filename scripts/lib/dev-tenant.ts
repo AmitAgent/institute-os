@@ -112,3 +112,64 @@ export const DEV_COACHING = {
     },
   ],
 };
+
+/**
+ * DEMO fee configuration for local development only (Phase 15A.2). Every name says "(demo)" and every amount is
+ * MADE UP: the institute's real fee heads, amounts and schedules are still to be confirmed (README §3.3, discovery
+ * 00B). Seeded ONCE per institute (only when it has no fee heads at all); after that it is ordinary data the owner
+ * edits or archives on /admin/fees. Amounts are integer paise. The schedules show more than one rhythm on purpose:
+ * nothing in the app assumes monthly.
+ */
+export const DEV_FEES = {
+  heads: [
+    "Tuition fee (demo)",
+    "Admission fee (demo)",
+    "Examination fee (demo)",
+  ],
+  structures: {
+    school: [
+      {
+        head: "Tuition fee (demo)",
+        name: "Tuition, every month (demo amount)",
+        amountPaise: 150_000,
+        scheduleKind: "recurring",
+        intervalMonths: 1,
+        dueDay: 10,
+      },
+      {
+        head: "Admission fee (demo)",
+        name: "Admission, one time (demo amount)",
+        amountPaise: 250_000,
+        scheduleKind: "one_time",
+        intervalMonths: null,
+        dueDay: null,
+      },
+      {
+        head: "Examination fee (demo)",
+        name: "Examinations, every 6 months (demo amount)",
+        amountPaise: 50_000,
+        scheduleKind: "recurring",
+        intervalMonths: 6,
+        dueDay: 1,
+      },
+    ],
+    coaching: [
+      {
+        head: "Tuition fee (demo)",
+        name: "Coaching tuition, every 3 months (demo amount)",
+        amountPaise: 900_000,
+        scheduleKind: "recurring",
+        intervalMonths: 3,
+        dueDay: 5,
+      },
+      {
+        head: "Admission fee (demo)",
+        name: "Coaching registration, one time (demo amount)",
+        amountPaise: 100_000,
+        scheduleKind: "one_time",
+        intervalMonths: null,
+        dueDay: null,
+      },
+    ],
+  },
+} as const;

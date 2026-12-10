@@ -10,6 +10,8 @@ import {
   coachingBatches,
   coachingCourseSubjects,
   coachingCourses,
+  feeHeads,
+  feeStructures,
   programs,
   schoolClasses,
   schoolSections,
@@ -25,6 +27,7 @@ import { ensureRoleTemplates } from "../src/modules/identity-access/role-sync";
 import {
   DEV_ACADEMICS,
   DEV_COACHING,
+  DEV_FEES,
   DEV_ORGANISATION,
   DEV_TENANT,
 } from "./lib/dev-tenant";
@@ -430,6 +433,68 @@ async function main() {
         }
       }
 
+      // DEMO fee heads and structures (Phase 15A.2), only for an institute with no fee heads at all; see DEV_FEES.
+      const [anyHead] = await tx
+        .select({ id: feeHeads.id })
+        .from(feeHeads)
+        .where(eq(feeHeads.tenantId, tenantId))
+        .limit(1);
+      if (!anyHead) {
+        const headIds = new Map<string, string>();
+        for (const name of DEV_FEES.heads) {
+          const [head] = await tx
+            .insert(feeHeads)
+            .values({ tenantId, name })
+            .returning({ id: feeHeads.id });
+          headIds.set(name, head!.id);
+          await audit("fee_head.created", "fee_head", head!.id);
+        }
+        const pairs = await tx
+          .select({
+            id: branchPrograms.id,
+            branchId: branchPrograms.branchId,
+            model: programs.academicModel,
+          })
+          .from(branchPrograms)
+          .innerJoin(
+            programs,
+            and(
+              eq(programs.tenantId, branchPrograms.tenantId),
+              eq(programs.id, branchPrograms.programId),
+            ),
+          )
+          .where(
+            and(
+              eq(branchPrograms.tenantId, tenantId),
+              isNull(branchPrograms.archivedAt),
+              isNull(programs.archivedAt),
+            ),
+          );
+        for (const pair of pairs) {
+          const rows =
+            pair.model === "coaching"
+              ? DEV_FEES.structures.coaching
+              : DEV_FEES.structures.school;
+          for (const row of rows) {
+            const [created] = await tx
+              .insert(feeStructures)
+              .values({
+                tenantId,
+                feeHeadId: headIds.get(row.head)!,
+                branchProgramId: pair.id,
+                branchId: pair.branchId,
+                name: row.name,
+                amountPaise: row.amountPaise,
+                scheduleKind: row.scheduleKind,
+                intervalMonths: row.intervalMonths,
+                dueDay: row.dueDay,
+              })
+              .returning({ id: feeStructures.id });
+            await audit("fee_structure.created", "fee_structure", created!.id);
+          }
+        }
+      }
+
       for (const row of SEED_ROWS) {
         await tx
           .insert(appMeta)
@@ -449,7 +514,7 @@ async function main() {
       .where(eq(tenants.slug, DEV_TENANT.tenant.slug));
     if (seeded) await ensureRoleTemplates(db, seeded.id);
     console.log(
-      `Seeded ${SEED_ROWS.length} bookkeeping rows, tenant "${DEV_TENANT.tenant.slug}" and its branches and programs, its school academic structure and its dummy coaching structure (idempotent).`,
+      `Seeded ${SEED_ROWS.length} bookkeeping rows, tenant "${DEV_TENANT.tenant.slug}" and its branches and programs, its school academic structure, its dummy coaching structure and its demo fees (idempotent).`,
     );
   } finally {
     await pool.end();

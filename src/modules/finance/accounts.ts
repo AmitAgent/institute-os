@@ -1,0 +1,142 @@
+import { and, asc, eq, sql } from "drizzle-orm";
+import { schema, type Database } from "@/lib/db";
+import {
+  writeAuditLog,
+  type DbExecutor,
+  type DbTransaction,
+} from "@/modules/audit";
+import { auditBase, branchVisibility } from "@/modules/academics-school/shared";
+import {
+  assertCan,
+  canAccessBranch,
+  type AccessContext,
+} from "@/modules/identity-access/policy";
+import { FinanceNotFoundError } from "./errors";
+import { idSchema } from "./validators";
+
+/**
+ * Fee accounts (Phase 15B, README §10.2, ADR-0017): exactly one per enrollment, never shared between enrollments.
+ *
+ * - `openFeeAccount` runs INSIDE the enrollment-activation transaction (students/enrollments.ts), so an enrollment
+ *   never exists without its account and a failure rolls both back. It is idempotent.
+ * - `ensureFeeAccount` repairs one enrollment from a screen or script (`fees.manage`, branch-scoped).
+ * - `backfillFeeAccounts` is the same SQL migration 0017 ran, for scripts and tests. It is idempotent.
+ * - Reading needs `fees.read` and shows the person's branches only. Nothing here logs; balances arrive in Phase 16.
+ */
+const fa = schema.feeAccounts;
+const e = schema.studentEnrollments;
+
+export type FeeAccountView = {
+  id: string;
+  enrollmentId: string;
+  branchId: string;
+  currency: string;
+  openedAt: Date;
+};
+
+/** Opens the enrollment's account if it has none. The enrollment's pair and branch come from the caller's row. */
+export async function openFeeAccount(
+  tx: DbTransaction,
+  context: AccessContext,
+  enrollment: { id: string; branchProgramId: string; branchId: string },
+): Promise<{ id: string; opened: boolean }> {
+  const [created] = await tx
+    .insert(fa)
+    .values({
+      tenantId: context.tenantId,
+      enrollmentId: enrollment.id,
+      branchProgramId: enrollment.branchProgramId,
+      branchId: enrollment.branchId,
+    })
+    .onConflictDoNothing({ target: [fa.tenantId, fa.enrollmentId] })
+    .returning({ id: fa.id });
+  if (created) {
+    await writeAuditLog(tx, {
+      ...auditBase(context),
+      action: "fee_account.opened",
+      resourceType: "fee_account",
+      resourceId: created.id,
+      newValues: { enrollmentId: enrollment.id },
+    });
+    return { id: created.id, opened: true };
+  }
+  const [existing] = await tx
+    .select({ id: fa.id })
+    .from(fa)
+    .where(
+      and(
+        eq(fa.tenantId, context.tenantId),
+        eq(fa.enrollmentId, enrollment.id),
+      ),
+    );
+  return { id: existing!.id, opened: false };
+}
+
+/** Makes sure one enrollment has its account. For repair: activation already opens it. */
+export async function ensureFeeAccount(
+  db: Database,
+  context: AccessContext,
+  enrollmentId: string,
+): Promise<{ id: string; opened: boolean }> {
+  assertCan(context, "fees.manage");
+  const id = idSchema.safeParse(enrollmentId);
+  if (!id.success) throw new FinanceNotFoundError("fee account");
+  return db.transaction(async (tx) => {
+    const [row] = await tx
+      .select({
+        id: e.id,
+        branchProgramId: e.branchProgramId,
+        branchId: e.branchId,
+      })
+      .from(e)
+      .where(and(eq(e.tenantId, context.tenantId), eq(e.id, id.data)))
+      .for("share");
+    if (!row || !canAccessBranch(context, row.branchId)) {
+      throw new FinanceNotFoundError("fee account");
+    }
+    return openFeeAccount(tx, context, row);
+  });
+}
+
+/**
+ * Opens an account for every enrollment that has none, in every institute. The same statement migration 0017 ran.
+ * Idempotent; returns how many accounts it opened. For scripts and tests only: it checks no permission.
+ */
+export async function backfillFeeAccounts(db: DbExecutor): Promise<number> {
+  const result = await db.execute(sql`
+    INSERT INTO fee_accounts (tenant_id, enrollment_id, branch_program_id, branch_id, opened_at)
+    SELECT e.tenant_id, e.id, e.branch_program_id, e.branch_id, e.activated_at
+    FROM student_enrollments e
+    ON CONFLICT ON CONSTRAINT fee_accounts_enrollment_key DO NOTHING`);
+  return result.rowCount ?? 0;
+}
+
+/** The fee accounts of one student's enrollments, in the person's branches, keyed by enrollment id. */
+export async function listFeeAccountsForStudent(
+  db: Database,
+  context: AccessContext,
+  studentId: string,
+): Promise<Map<string, FeeAccountView>> {
+  assertCan(context, "fees.read");
+  const id = idSchema.safeParse(studentId);
+  if (!id.success) return new Map();
+  const rows = await db
+    .select({
+      id: fa.id,
+      enrollmentId: fa.enrollmentId,
+      branchId: fa.branchId,
+      currency: fa.currency,
+      openedAt: fa.openedAt,
+    })
+    .from(fa)
+    .innerJoin(e, and(eq(e.tenantId, fa.tenantId), eq(e.id, fa.enrollmentId)))
+    .where(
+      and(
+        eq(fa.tenantId, context.tenantId),
+        eq(e.studentId, id.data),
+        branchVisibility(context, fa.branchId),
+      ),
+    )
+    .orderBy(asc(fa.openedAt));
+  return new Map(rows.map((row) => [row.enrollmentId, row]));
+}
