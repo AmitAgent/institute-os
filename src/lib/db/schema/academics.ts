@@ -150,6 +150,13 @@ export const schoolSections = pgTable(
   },
   (t) => [
     unique("school_sections_tenant_id_id_key").on(t.tenantId, t.id),
+    // Lets a teacher assignment (Phase 14B.1) prove the section sits in its branch-program pair and branch.
+    unique("school_sections_tenant_id_pair_branch_key").on(
+      t.tenantId,
+      t.id,
+      t.branchProgramId,
+      t.branchId,
+    ),
     // Lets a placement (Phase 12B) prove its class and year are the section's own.
     unique("school_sections_tenant_id_class_year_key").on(
       t.tenantId,

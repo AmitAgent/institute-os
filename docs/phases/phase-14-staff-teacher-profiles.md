@@ -1,7 +1,7 @@
 # Phase 14: Staff and teacher profiles
 
 **Branch:** `phase/14-staff-teacher-profiles`  
-**Status:** [ ] Not started  [x] In progress (14A done)  [ ] Complete  
+**Status:** [ ] Not started  [x] In progress (14A, 14B.1 done)  [ ] Complete  
 **Depends on:** Phases 06, 12 and 13.  
 **Checkpoints:** 14A, 14B.1, 14B.2. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 

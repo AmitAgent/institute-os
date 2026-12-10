@@ -6,7 +6,9 @@ import {
   index,
   pgTable,
   text,
+  timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import {
@@ -16,7 +18,10 @@ import {
   updatedAtColumn,
 } from "../conventions";
 import { tenantMemberships } from "./access";
-import { branches } from "./organisation";
+import { schoolSections, subjects } from "./academics";
+import { coachingBatches, coachingCourses } from "./coaching";
+import { users } from "./identity";
+import { branchPrograms, branches } from "./organisation";
 import { tenantIdColumn } from "./tenancy";
 
 export const EMPLOYMENT_STATUSES = ["active", "on_leave", "left"] as const;
@@ -80,6 +85,192 @@ export const staff = pgTable(
     check(
       "staff_left_on_only_when_left",
       sql`${t.leftOn} IS NULL OR ${t.employmentStatus} = 'left'`,
+    ),
+  ],
+);
+
+export const TEACHER_ASSIGNMENT_KINDS = [
+  "class_teacher",
+  "subject_teacher",
+] as const;
+export type TeacherAssignmentKind = (typeof TEACHER_ASSIGNMENT_KINDS)[number];
+
+const timestamptz = (name: string) =>
+  timestamp(name, { withTimezone: true, mode: "date", precision: 3 });
+
+/**
+ * Where a staff member works: one branch-program pair for a date range (Phase 14B.1, README §12.1, ADR-0016). A
+ * person working in two branches has two rows. `ends_on` is the LAST day (inclusive); NULL means open-ended. Ending a
+ * row sets `ends_on`; ended rows are history and the database refuses changes and deletes.
+ */
+export const staffAssignments = pgTable(
+  "staff_assignments",
+  {
+    id: idColumn(),
+    tenantId: tenantIdColumn(),
+    staffId: uuid("staff_id").notNull(),
+    branchProgramId: uuid("branch_program_id").notNull(),
+    branchId: uuid("branch_id").notNull(),
+    startsOn: date("starts_on", { mode: "string" }).notNull(),
+    endsOn: date("ends_on", { mode: "string" }),
+    createdByUserId: uuid("created_by_user_id")
+      .notNull()
+      .references(() => users.id),
+    endedByUserId: uuid("ended_by_user_id").references(() => users.id),
+    endedAt: timestamptz("ended_at"),
+    createdAt: createdAtColumn(),
+  },
+  (t) => [
+    unique("staff_assignments_tenant_id_id_key").on(t.tenantId, t.id),
+    uniqueIndex("staff_assignments_open_key")
+      .on(t.tenantId, t.staffId, t.branchProgramId)
+      .where(sql`${t.endsOn} IS NULL`),
+    index("staff_assignments_staff_idx").on(t.tenantId, t.staffId),
+    foreignKey({
+      name: "staff_assignments_staff_fk",
+      columns: [t.tenantId, t.staffId],
+      foreignColumns: [staff.tenantId, staff.id],
+    }),
+    foreignKey({
+      name: "staff_assignments_pair_fk",
+      columns: [t.tenantId, t.branchProgramId, t.branchId],
+      foreignColumns: [
+        branchPrograms.tenantId,
+        branchPrograms.id,
+        branchPrograms.branchId,
+      ],
+    }),
+    check(
+      "staff_assignments_dates_valid",
+      sql`${t.startsOn} >= DATE '2000-01-01' AND (${t.endsOn} IS NULL OR ${t.endsOn} >= ${t.startsOn})`,
+    ),
+    check(
+      "staff_assignments_ended_consistent",
+      sql`(${t.endedByUserId} IS NULL) = (${t.endedAt} IS NULL)`,
+    ),
+  ],
+);
+
+/**
+ * What a staff member teaches, for a date range (Phase 14B.1, README §12.2, ADR-0016). Exactly one group:
+ *
+ * - `class_teacher`: a school SECTION (which fixes class and academic year), no subject. One open class teacher per
+ *   section.
+ * - `subject_teacher`: a SECTION or a coaching BATCH, plus a subject of the same branch-program pair.
+ *
+ * Composite foreign keys prove the section, the batch's course and the subject sit in the row's branch-program pair
+ * and branch, and that the batch belongs to the stored course. Ended rows are history: no changes, no deletes.
+ */
+export const teacherAssignments = pgTable(
+  "teacher_assignments",
+  {
+    id: idColumn(),
+    tenantId: tenantIdColumn(),
+    staffId: uuid("staff_id").notNull(),
+    kind: text("kind").notNull(),
+    branchProgramId: uuid("branch_program_id").notNull(),
+    branchId: uuid("branch_id").notNull(),
+    sectionId: uuid("section_id"),
+    batchId: uuid("batch_id"),
+    courseId: uuid("course_id"),
+    subjectId: uuid("subject_id"),
+    startsOn: date("starts_on", { mode: "string" }).notNull(),
+    endsOn: date("ends_on", { mode: "string" }),
+    createdByUserId: uuid("created_by_user_id")
+      .notNull()
+      .references(() => users.id),
+    endedByUserId: uuid("ended_by_user_id").references(() => users.id),
+    endedAt: timestamptz("ended_at"),
+    createdAt: createdAtColumn(),
+  },
+  (t) => [
+    unique("teacher_assignments_tenant_id_id_key").on(t.tenantId, t.id),
+    uniqueIndex("teacher_assignments_one_class_teacher_key")
+      .on(t.tenantId, t.sectionId)
+      .where(sql`${t.kind} = 'class_teacher' AND ${t.endsOn} IS NULL`),
+    uniqueIndex("teacher_assignments_open_section_subject_key")
+      .on(t.tenantId, t.staffId, t.sectionId, t.subjectId)
+      .where(
+        sql`${t.kind} = 'subject_teacher' AND ${t.sectionId} IS NOT NULL AND ${t.endsOn} IS NULL`,
+      ),
+    uniqueIndex("teacher_assignments_open_batch_subject_key")
+      .on(t.tenantId, t.staffId, t.batchId, t.subjectId)
+      .where(sql`${t.batchId} IS NOT NULL AND ${t.endsOn} IS NULL`),
+    index("teacher_assignments_staff_idx").on(t.tenantId, t.staffId),
+    index("teacher_assignments_section_idx").on(t.tenantId, t.sectionId),
+    index("teacher_assignments_batch_idx").on(t.tenantId, t.batchId),
+    foreignKey({
+      name: "teacher_assignments_staff_fk",
+      columns: [t.tenantId, t.staffId],
+      foreignColumns: [staff.tenantId, staff.id],
+    }),
+    foreignKey({
+      name: "teacher_assignments_pair_fk",
+      columns: [t.tenantId, t.branchProgramId, t.branchId],
+      foreignColumns: [
+        branchPrograms.tenantId,
+        branchPrograms.id,
+        branchPrograms.branchId,
+      ],
+    }),
+    foreignKey({
+      name: "teacher_assignments_section_fk",
+      columns: [t.tenantId, t.sectionId, t.branchProgramId, t.branchId],
+      foreignColumns: [
+        schoolSections.tenantId,
+        schoolSections.id,
+        schoolSections.branchProgramId,
+        schoolSections.branchId,
+      ],
+    }),
+    foreignKey({
+      name: "teacher_assignments_batch_fk",
+      columns: [t.tenantId, t.batchId, t.courseId],
+      foreignColumns: [
+        coachingBatches.tenantId,
+        coachingBatches.id,
+        coachingBatches.courseId,
+      ],
+    }),
+    foreignKey({
+      name: "teacher_assignments_course_fk",
+      columns: [t.tenantId, t.courseId, t.branchProgramId, t.branchId],
+      foreignColumns: [
+        coachingCourses.tenantId,
+        coachingCourses.id,
+        coachingCourses.branchProgramId,
+        coachingCourses.branchId,
+      ],
+    }),
+    foreignKey({
+      name: "teacher_assignments_subject_fk",
+      columns: [t.tenantId, t.subjectId, t.branchProgramId],
+      foreignColumns: [
+        subjects.tenantId,
+        subjects.id,
+        subjects.branchProgramId,
+      ],
+    }),
+    check(
+      "teacher_assignments_kind_valid",
+      sql`${t.kind} IN ('class_teacher', 'subject_teacher')`,
+    ),
+    check(
+      "teacher_assignments_one_target",
+      sql`(${t.sectionId} IS NULL) <> (${t.batchId} IS NULL) AND (${t.batchId} IS NULL) = (${t.courseId} IS NULL)`,
+    ),
+    check(
+      "teacher_assignments_kind_shape",
+      sql`(${t.kind} = 'class_teacher' AND ${t.sectionId} IS NOT NULL AND ${t.subjectId} IS NULL)
+          OR (${t.kind} = 'subject_teacher' AND ${t.subjectId} IS NOT NULL)`,
+    ),
+    check(
+      "teacher_assignments_dates_valid",
+      sql`${t.startsOn} >= DATE '2000-01-01' AND (${t.endsOn} IS NULL OR ${t.endsOn} >= ${t.startsOn})`,
+    ),
+    check(
+      "teacher_assignments_ended_consistent",
+      sql`(${t.endedByUserId} IS NULL) = (${t.endedAt} IS NULL)`,
     ),
   ],
 );
