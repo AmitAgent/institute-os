@@ -1,0 +1,208 @@
+import { readFileSync } from "node:fs";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { navForRole } from "@/lib/navigation";
+import { messages } from "@/lib/messages";
+import { ADMIN_SECTION_PERMISSIONS } from "@/modules/identity-access/permissions";
+import { ROLE_TEMPLATES } from "@/modules/identity-access/role-templates";
+import {
+  MembershipAlreadyLinkedError,
+  MembershipUnavailableError,
+  StaffAlreadyLinkedError,
+  StaffArchivedError,
+  StaffBranchUnavailableError,
+  StaffNotFoundError,
+} from "@/modules/staff/errors";
+import { staffSchema } from "@/modules/staff/validators";
+
+vi.mock("server-only", () => ({}));
+
+const read = (p: string) => readFileSync(p, "utf8");
+const branch = "4b1c3a8e-2f2d-4c3a-9a6e-0d6f1b2c3d4e";
+const valid = {
+  fullName: "  Ravi Sharma ",
+  homeBranchId: branch,
+  employmentStatus: "active" as const,
+};
+
+describe("staff validation (Phase 14A)", () => {
+  it("accepts a minimal record and trims the name", () => {
+    const data = staffSchema.parse(valid);
+    expect(data.fullName).toBe("Ravi Sharma");
+    expect(data.subjectExpertise).toBeUndefined();
+  });
+  it("treats empty optional form fields as not given", () => {
+    const data = staffSchema.parse({
+      ...valid,
+      subjectExpertise: "  ",
+      joinedOn: "",
+      leftOn: "",
+    });
+    expect(data).toMatchObject({
+      subjectExpertise: undefined,
+      joinedOn: undefined,
+      leftOn: undefined,
+    });
+  });
+  it.each([
+    [{ fullName: " " }, "fullName"],
+    [{ fullName: "x".repeat(101) }, "fullName"],
+    [{ homeBranchId: "north" }, "homeBranchId"],
+    [{ employmentStatus: "fired" }, "employmentStatus"],
+    [{ subjectExpertise: "x".repeat(201) }, "subjectExpertise"],
+    [{ joinedOn: "2026-02-30" }, "joinedOn"],
+    [{ joinedOn: "10/01/2026" }, "joinedOn"],
+    [{ leftOn: "2026-01-01" }, "leftOn"],
+    [
+      {
+        employmentStatus: "left",
+        joinedOn: "2026-05-01",
+        leftOn: "2026-04-01",
+      },
+      "leftOn",
+    ],
+  ])("refuses %o", (change, field) => {
+    const result = staffSchema.safeParse({ ...valid, ...change });
+    expect(result.success).toBe(false);
+    expect(result.error!.issues.map((i) => i.path[0])).toContain(field);
+  });
+  it("accepts a leaving date for someone who has left", () => {
+    expect(
+      staffSchema.safeParse({
+        ...valid,
+        employmentStatus: "left",
+        joinedOn: "2024-06-01",
+        leftOn: "2026-03-31",
+      }).success,
+    ).toBe(true);
+  });
+  it("has no payroll or HR fields", () => {
+    const keys = Object.keys(staffSchema.shape);
+    expect(keys.sort()).toEqual(
+      [
+        "employmentStatus",
+        "fullName",
+        "homeBranchId",
+        "joinedOn",
+        "leftOn",
+        "subjectExpertise",
+      ].sort(),
+    );
+  });
+});
+
+describe("staff actions", () => {
+  const source = read("src/app/(admin)/admin/staff/actions.ts");
+  const names = [...source.matchAll(/export async function (\w+)/g)].map(
+    (m) => m[1]!,
+  );
+
+  it("are the six thin actions", () => {
+    expect(names).toEqual([
+      "createStaffAction",
+      "updateStaffAction",
+      "archiveStaffAction",
+      "restoreStaffAction",
+      "linkStaffAccountAction",
+      "unlinkStaffAccountAction",
+    ]);
+    expect(source.startsWith('"use server"')).toBe(true);
+  });
+  it("check staff.manage before reading the form", () => {
+    for (const name of names) {
+      const body = source.slice(source.indexOf(`function ${name}`));
+      const first = body.indexOf("requirePermission(");
+      expect(body.slice(0, first), name).not.toMatch(/formText|form\.get/);
+      expect(body.slice(first, first + 40), name).toContain('"staff.manage"');
+    }
+  });
+  it("never take the institute, a user or a permission from the form", () => {
+    expect(source).not.toMatch(/["'](tenantId|userId|permission|roleKey)["']/);
+  });
+  it("send every failure through the safe mapping and never log", () => {
+    expect(source.match(/staffFailureState\(error/g)).toHaveLength(6);
+    expect(source).not.toMatch(/console\.\w+\(/);
+  });
+});
+
+describe("staff services", () => {
+  const source = read("src/modules/staff/staff.ts");
+  it("check permissions first in every changing service", () => {
+    for (const name of [
+      "createStaff",
+      "updateStaff",
+      "setArchived",
+      "listLinkableAccounts",
+      "linkStaffAccount",
+      "unlinkStaffAccount",
+      "listStaffBranchOptions",
+    ]) {
+      const body = source.slice(source.indexOf(`function ${name}`));
+      expect(body.slice(0, 250), name).toContain(
+        'assertCan(context, "staff.manage")',
+      );
+    }
+  });
+  it("never take the institute from input, never delete, never log values", () => {
+    expect(source).not.toMatch(/input\.tenantId|data\.tenantId/);
+    expect(source).not.toMatch(/\.delete\(/);
+    expect(source).not.toMatch(/newValues: \{[^}]*fullName/);
+  });
+});
+
+describe("staff failure messages", () => {
+  afterEach(() => vi.restoreAllMocks());
+  it("shows each known problem with its own message", async () => {
+    const { staffFailureState } =
+      await import("@/app/(admin)/admin/staff/failure");
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    for (const error of [
+      new StaffNotFoundError(),
+      new StaffArchivedError(),
+      new StaffBranchUnavailableError(),
+      new MembershipUnavailableError(),
+      new MembershipAlreadyLinkedError(),
+      new StaffAlreadyLinkedError(),
+    ]) {
+      expect(staffFailureState(error), error.name).toMatchObject({
+        status: "error",
+        message: error.message,
+      });
+    }
+    expect(spy).not.toHaveBeenCalled();
+  });
+  it("points branch and account problems at their field", async () => {
+    const { staffFailureState } =
+      await import("@/app/(admin)/admin/staff/failure");
+    expect(staffFailureState(new StaffBranchUnavailableError())).toMatchObject({
+      fieldErrors: { homeBranchId: expect.any(String) },
+    });
+    expect(staffFailureState(new MembershipUnavailableError())).toMatchObject({
+      fieldErrors: { membershipId: expect.any(String) },
+    });
+  });
+  it("hides an unexpected error and logs only its kind", async () => {
+    const { staffFailureState } =
+      await import("@/app/(admin)/admin/staff/failure");
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const state = staffFailureState(
+      new Error("insert into staff values ('Ravi Sharma')"),
+    );
+    expect(state).toMatchObject({
+      message: "Something went wrong. Please try again.",
+    });
+    expect(JSON.stringify(spy.mock.calls)).not.toMatch(/Ravi/);
+  });
+});
+
+describe("staff navigation and permissions", () => {
+  it("adds a Staff section behind staff.read", () => {
+    expect(ADMIN_SECTION_PERMISSIONS.staff).toBe("staff.read");
+    expect(navForRole("admin").map((i) => i.slug)).toContain("staff");
+    expect(messages.nav.staff).toBe("Staff");
+  });
+  it("gives teachers no staff permission (they see only their own profile)", () => {
+    const teacher = ROLE_TEMPLATES.find((t) => t.key === "teacher")!;
+    expect(teacher.permissions).not.toContain("staff.read");
+    expect(teacher.permissions).not.toContain("staff.manage");
+  });
+});

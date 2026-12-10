@@ -99,6 +99,7 @@ describe("clean database rebuild", () => {
         "school_classes",
         "school_sections",
         "sessions",
+        "staff",
         "student_enrollments",
         "student_guardians",
         "students",
@@ -114,7 +115,7 @@ describe("clean database rebuild", () => {
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(14);
+      expect(applied.rows[0].n).toBe(15);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );
@@ -493,6 +494,10 @@ describe("conventions", () => {
       "drizzle/down/0011_coaching_courses_batches.down.sql",
       "utf8",
     );
+    const down14 = readFileSync(
+      "drizzle/down/0014_staff_records.down.sql",
+      "utf8",
+    );
     const down13 = readFileSync(
       "drizzle/down/0013_enrollment_batch_assignments.down.sql",
       "utf8",
@@ -542,6 +547,11 @@ describe("conventions", () => {
       "utf8",
     );
     await withTestDb(async (c) => {
+      await c.query(down14);
+      const staffTables = await c.query(
+        "SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'staff'",
+      );
+      expect(staffTables.rows).toHaveLength(0);
       await c.query(down13);
       const batchAssignmentTables = await c.query(
         "SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'enrollment_batch_assignments'",

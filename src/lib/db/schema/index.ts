@@ -10,3 +10,4 @@ export * from "./students";
 export * from "./applications";
 export * from "./academics";
 export * from "./coaching";
+export * from "./staff";
