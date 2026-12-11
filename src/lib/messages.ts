@@ -21,6 +21,7 @@ export const messages = {
     guardians: "Guardians",
     staff: "Staff",
     attendance: "Attendance",
+    notices: "Notices",
     fees: "Fees",
     homework: "Homework",
     results: "Results",

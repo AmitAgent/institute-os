@@ -25,7 +25,14 @@ test("parent shell shows parent navigation and marks the current page", () => {
   const links = within(nav)
     .getAllByRole("link")
     .map((a) => a.textContent);
-  expect(links).toEqual(["Home", "Attendance", "Fees", "Homework", "Results"]);
+  expect(links).toEqual([
+    "Home",
+    "Attendance",
+    "Notices",
+    "Fees",
+    "Homework",
+    "Results",
+  ]);
   expect(
     within(nav)
       .getByRole("link", { name: "Fees" })

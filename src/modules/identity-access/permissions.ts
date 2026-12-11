@@ -95,6 +95,15 @@ export const PERMISSIONS = {
     description:
       "Correct a submitted attendance mark, with a reason (owner only by default).",
   },
+  "notices.read": {
+    module: "notices",
+    description: "View institute notices and who they are for.",
+  },
+  "notices.manage": {
+    module: "notices",
+    description:
+      "Write notice drafts, choose their audience, publish and expire them. Branch-limited staff reach only their branches.",
+  },
   "fees.read": {
     module: "fees",
     description: "View fee structures, invoices and payments.",
@@ -181,5 +190,6 @@ export const ADMIN_SECTION_PERMISSIONS: Readonly<
   guardians: "guardians.read",
   staff: "staff.read",
   attendance: "attendance.read",
+  notices: "notices.read",
   fees: "fees.read",
 };

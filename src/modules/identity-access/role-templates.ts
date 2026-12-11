@@ -45,6 +45,8 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
       "guardians.portal",
       "attendance.read",
       "attendance.review",
+      "notices.read",
+      "notices.manage",
       "fees.read",
       "staff.read",
       "roles.read",
@@ -95,6 +97,8 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
       "attendance.read",
       "attendance.review",
       "attendance.manage",
+      "notices.read",
+      "notices.manage",
     ],
   },
   {
