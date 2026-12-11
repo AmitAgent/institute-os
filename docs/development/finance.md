@@ -1,10 +1,10 @@
 # Finance: fee configuration, fee accounts and invoices (Phases 15 and 16)
 
 Decisions: `docs/decisions/0017-fee-configuration-and-accounts.md`, `docs/decisions/0018-invoices-and-balance.md` and
-`docs/decisions/0019-invoice-cancellation.md` and `docs/decisions/0020-payments-allocations-reversals.md` and `docs/decisions/0021-receipts.md`.
+`docs/decisions/0019-invoice-cancellation.md` and `docs/decisions/0020-payments-allocations-reversals.md` `docs/decisions/0021-receipts.md` and `docs/decisions/0022-receipt-pdf.md`.
 Status: **Phase 15 done**; **Phase 16 done** (invoices, numbering, balance, cancellation by reversal, invoice screens).
-**Phase 17 done** (payments, allocations, reversals, payment screens). Phase 18: 18A.1 receipt records done; PDF
-(18A.2) and reports (18B) next.
+**Phase 17 done** (payments, allocations, reversals, payment screens). Phase 18: 18A.1 receipt records and 18A.2 PDF
+download done; reports (18B) next.
 
 ## Code map
 
@@ -35,6 +35,8 @@ Status: **Phase 15 done**; **Phase 16 done** (invoices, numbering, balance, canc
 | `fees/payment-actions.ts`                | Five thin actions; record form on the account page carries a server-made key             |
 | `drizzle/0023_receipts.sql`              | Receipts, lines, counter (frozen); deferred "has receipt/line" triggers; backfill        |
 | `src/modules/finance/receipts.ts`        | `issueReceiptTx`, `addReceiptLinesTx` (inside the money transactions), `getReceipt`      |
+| `src/modules/finance/receipt-pdf.ts`     | Server-only: `receiptDocument` (pure), `renderReceiptPdf` (pdfkit), `downloadReceipt`    |
+| `fees/payments/[paymentId]/receipt`      | Route handler: fees.read, audited, private no-store PDF attachment                       |
 
 ## Permissions
 
@@ -57,5 +59,6 @@ Status: **Phase 15 done**; **Phase 16 done** (invoices, numbering, balance, canc
 - A cancelled invoice counts for nothing: filter with `cancelledSql` whenever summing invoice items.
 - Sum allocations only through `ledger.ts`, so reversed ones never count.
 - Lock a payment before its invoices, and invoices in id order. Never the other way round.
+- Never import `receipt-pdf.ts` from client code or re-export it from the finance index.
 - Any new code that inserts a payment or an allocation must issue its receipt or receipt line in the same
   transaction (`issueReceiptTx`, `addReceiptLinesTx`); the database refuses to commit otherwise.
