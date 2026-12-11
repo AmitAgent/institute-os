@@ -512,3 +512,36 @@ describe("payment screens (Phase 17B.2)", () => {
     }
   });
 });
+
+describe("receipts (Phase 18A.1)", () => {
+  const source = read("src/modules/finance/receipts.ts");
+  it("are issued inside the payment's transaction and lines inside the allocation's", () => {
+    const payments = read("src/modules/finance/payments.ts");
+    const record = payments.slice(
+      payments.indexOf("export async function recordPayment"),
+    );
+    const tx = record.indexOf("db.transaction(");
+    expect(tx).toBeGreaterThan(-1);
+    expect(record.indexOf("await issueReceiptTx(tx, context,")).toBeGreaterThan(
+      tx,
+    );
+    const allocations = read("src/modules/finance/allocations.ts");
+    expect(allocations).toMatch(
+      /await addReceiptLinesTx\(tx, context, payment, created\)/,
+    );
+  });
+  it("reading needs fees.read, repair needs fees.collect; nothing is updated, deleted or logged", () => {
+    expect(
+      source.slice(source.indexOf("export async function getReceipt")),
+    ).toMatch(/^[\s\S]{0,300}assertCan\(context, "fees\.read"\)/);
+    expect(
+      source.slice(source.indexOf("export async function ensureReceipt")),
+    ).toMatch(/^[\s\S]{0,300}assertCan\(context, "fees\.collect"\)/);
+    expect(source).not.toMatch(/\.update\(|\.delete\(|console\.\w+\(/);
+  });
+  it("numbers look like RCPT-000001", async () => {
+    const { formatReceiptNumber } = await import("@/modules/finance");
+    expect(formatReceiptNumber(1)).toBe("RCPT-000001");
+    expect(formatReceiptNumber(1234567)).toBe("RCPT-1234567");
+  });
+});
