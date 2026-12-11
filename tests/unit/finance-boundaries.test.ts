@@ -218,3 +218,79 @@ describe("invoices (Phase 16A)", () => {
     expect(source).not.toMatch(/totalPaise:\s*sql/);
   });
 });
+
+describe("invoice cancellation and screens (Phase 16B)", () => {
+  const source = read("src/modules/finance/invoices.ts");
+  const actions = read("src/app/(admin)/admin/fees/invoice-actions.ts");
+  const names = [...actions.matchAll(/export async function (\w+)/g)].map(
+    (m) => m[1]!,
+  );
+  it("cancelling needs fees.manage, locks the invoice and adds a row instead of changing one", () => {
+    const body = source.slice(
+      source.indexOf("export async function cancelFeeInvoice"),
+    );
+    expect(body.slice(0, 300)).toContain('assertCan(context, "fees.manage")');
+    expect(body.slice(0, 1500)).toMatch(/\.for\("update"\)/);
+    expect(body.slice(0, 2500)).toContain(".insert(cancellations)");
+    expect(source).not.toMatch(/\.update\(|\.delete\(/);
+    expect(
+      source.slice(source.indexOf("export async function listFeeInvoices(")),
+    ).toMatch(/^[\s\S]{0,300}assertCan\(context, "fees\.read"\)/);
+  });
+  it("are two thin actions behind fees.manage that never take the institute, branch or an amount from the form", () => {
+    expect(names).toEqual(["generateInvoiceAction", "cancelInvoiceAction"]);
+    expect(actions.startsWith('"use server"')).toBe(true);
+    for (const name of names) {
+      const body = actions.slice(actions.indexOf(`function ${name}`));
+      const first = body.indexOf("requirePermission(");
+      expect(body.slice(0, first), name).not.toMatch(/formText|form\.get/);
+      expect(body.slice(first, first + 45), name).toContain('"fees.manage"');
+    }
+    expect(actions).not.toMatch(
+      /["'](tenantId|branchId|amountPaise|userId)["']/,
+    );
+    expect(actions).not.toMatch(/console\.\w+\(/);
+    expect(actions.match(/feesFailureState\(error, form\)/g)).toHaveLength(2);
+  });
+  it("invoice and account pages ask for fees.read and show changes only with fees.manage", () => {
+    for (const page of [
+      "src/app/(admin)/admin/fees/invoices/page.tsx",
+      "src/app/(admin)/admin/fees/invoices/[invoiceId]/page.tsx",
+      "src/app/(admin)/admin/fees/accounts/[accountId]/page.tsx",
+    ]) {
+      const text = read(page);
+      expect(text, page).toContain('requirePermission("fees.read")');
+    }
+    expect(
+      read("src/app/(admin)/admin/fees/invoices/[invoiceId]/page.tsx"),
+    ).toMatch(/canManage && invoice\.status !== "cancelled"/);
+    expect(
+      read("src/app/(admin)/admin/fees/accounts/[accountId]/page.tsx"),
+    ).toContain('can(access, "fees.manage")');
+  });
+  it("shows invoice problems with their own message, the month error beside the month", async () => {
+    const errors = await import("@/modules/finance/errors");
+    const { feesFailureState } =
+      await import("@/app/(admin)/admin/fees/failure");
+    expect(
+      feesFailureState(new errors.FeePeriodInvalidError("too_far_ahead")),
+    ).toMatchObject({ fieldErrors: { period: expect.any(String) } });
+    for (const error of [
+      new errors.FeeAccountInactiveError(),
+      new errors.FeeStructureConflictError("Tuition"),
+      new errors.FinanceNotFoundError("invoice"),
+    ]) {
+      expect(feesFailureState(error)).toMatchObject({ message: error.message });
+    }
+  });
+  it("formats months and days without a time zone shift", async () => {
+    const { formatPeriod, formatDay, invoiceStatus } =
+      await import("@/modules/finance");
+    expect(formatPeriod("2026-05")).toBe("May 2026");
+    expect(formatDay("2026-05-01")).toMatch(/1 May 2026/);
+    expect(invoiceStatus(true, 100, 0)).toBe("cancelled");
+    expect(invoiceStatus(false, 100, 0)).toBe("unpaid");
+    expect(invoiceStatus(false, 100, 40)).toBe("partly_paid");
+    expect(invoiceStatus(false, 100, 100)).toBe("paid");
+  });
+});

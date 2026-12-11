@@ -1,4 +1,14 @@
-import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  inArray,
+  isNull,
+  sql,
+  type SQL,
+} from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { schema, type Database } from "@/lib/db";
 import {
@@ -44,6 +54,7 @@ import { idSchema } from "./validators";
 const fa = schema.feeAccounts;
 const inv = schema.feeInvoices;
 const item = schema.feeInvoiceItems;
+const cancellations = schema.feeInvoiceCancellations;
 
 const INVOICE_PREFIX = "INV-";
 const INVOICE_DIGITS = 6;
@@ -169,8 +180,14 @@ export async function generateFeeInvoice(
       throw new FinanceNotFoundError("fee account");
     }
 
-    const [existing] = await tx
-      .select({ id: inv.id, invoiceNumber: inv.invoiceNumber })
+    // The month's invoices so far: at most one live one, plus any cancelled revisions (16B).
+    const monthInvoices = await tx
+      .select({
+        id: inv.id,
+        invoiceNumber: inv.invoiceNumber,
+        revision: inv.revision,
+        cancelled: sql<boolean>`${cancelledSql(inv.tenantId, inv.id)}`,
+      })
       .from(inv)
       .where(
         and(
@@ -178,14 +195,17 @@ export async function generateFeeInvoice(
           eq(inv.feeAccountId, account.id),
           eq(inv.periodMonth, periodMonth),
         ),
-      );
-    if (existing) {
+      )
+      .orderBy(desc(inv.revision));
+    const live = monthInvoices.find((row) => !row.cancelled);
+    if (live) {
       return {
         status: "existing" as const,
-        invoiceId: existing.id,
-        invoiceNumber: existing.invoiceNumber,
+        invoiceId: live.id,
+        invoiceNumber: live.invoiceNumber,
       };
     }
+    const revision = monthInvoices.length ? monthInvoices[0]!.revision + 1 : 0;
     if (account.status !== "active") throw new FeeAccountInactiveError();
     if (monthIndex(period) < monthIndex(account.startPeriod)) {
       throw new FeePeriodInvalidError("before_enrollment");
@@ -260,7 +280,12 @@ export async function generateFeeInvoice(
           .select({ id: item.feeStructureId })
           .from(item)
           .where(
-            and(eq(item.tenantId, tenantId), eq(item.feeAccountId, account.id)),
+            and(
+              eq(item.tenantId, tenantId),
+              eq(item.feeAccountId, account.id),
+              // A one-time fee on a cancelled invoice was never really charged.
+              sql`not ${cancelledSql(item.tenantId, item.invoiceId)}`,
+            ),
           )
       ).map((r) => r.id),
     );
@@ -315,6 +340,7 @@ export async function generateFeeInvoice(
         branchId: account.branchId,
         invoiceNumber,
         periodMonth,
+        revision,
         dueOn,
         issuedByUserId: context.userId,
       })
@@ -341,6 +367,7 @@ export async function generateFeeInvoice(
         invoiceNumber,
         feeAccountId: account.id,
         period,
+        revision,
         items: lines.length,
         totalPaise: total,
       },
@@ -353,15 +380,137 @@ export async function generateFeeInvoice(
   });
 }
 
+/** SQL: true when the invoice in `invoiceColumn` has been cancelled (16B). */
+export function cancelledSql(
+  tenantColumn: AnyPgColumn,
+  invoiceColumn: AnyPgColumn,
+): SQL {
+  return sql`exists (select 1 from ${cancellations} where ${cancellations.tenantId} = ${tenantColumn} and ${cancellations.invoiceId} = ${invoiceColumn})`;
+}
+
+const cancelSchema = z.object({
+  invoiceId: idSchema,
+  reason: z
+    .string()
+    .trim()
+    .min(3, "Give a reason of at least 3 characters.")
+    .max(500, "Use at most 500 characters."),
+});
+
+export type CancelInvoiceInput = { invoiceId: string; reason: string };
+export type CancelInvoiceResult = {
+  status: "cancelled" | "already_cancelled";
+};
+
+/**
+ * Cancels an invoice by adding a reversal row (16B, ADR-0019). The invoice and its items never change. Needs
+ * `fees.manage` and the invoice's branch, and a reason. Cancelling an already cancelled invoice changes nothing. The
+ * invoice row is locked, so a cancellation and anything that reads the invoice's state for a change queue up.
+ */
+export async function cancelFeeInvoice(
+  db: Database,
+  context: AccessContext,
+  input: CancelInvoiceInput,
+): Promise<CancelInvoiceResult> {
+  assertCan(context, "fees.manage");
+  if (!idSchema.safeParse(input.invoiceId).success) {
+    throw new FinanceNotFoundError("invoice");
+  }
+  const { invoiceId, reason } = cancelSchema.parse(input);
+  return db.transaction(async (tx) => {
+    const [row] = await tx
+      .select({
+        id: inv.id,
+        branchId: inv.branchId,
+        invoiceNumber: inv.invoiceNumber,
+      })
+      .from(inv)
+      .where(and(eq(inv.tenantId, context.tenantId), eq(inv.id, invoiceId)))
+      .for("update");
+    if (!row || !canAccessBranch(context, row.branchId)) {
+      throw new FinanceNotFoundError("invoice");
+    }
+    const [already] = await tx
+      .select({ id: cancellations.id })
+      .from(cancellations)
+      .where(
+        and(
+          eq(cancellations.tenantId, context.tenantId),
+          eq(cancellations.invoiceId, row.id),
+        ),
+      );
+    if (already) return { status: "already_cancelled" as const };
+    await assertNothingAllocated();
+    const [created] = await tx
+      .insert(cancellations)
+      .values({
+        tenantId: context.tenantId,
+        invoiceId: row.id,
+        reason,
+        cancelledByUserId: context.userId,
+      })
+      .returning({ id: cancellations.id });
+    await writeAuditLog(tx, {
+      ...auditBase(context),
+      action: "fee_invoice.cancelled",
+      resourceType: "fee_invoice",
+      resourceId: row.id,
+      newValues: {
+        invoiceNumber: row.invoiceNumber,
+        cancellationId: created!.id,
+        reason,
+      },
+    });
+    return { status: "cancelled" as const };
+  });
+}
+
+/**
+ * Paise allocated from live (not reversed) payments to each invoice. Phase 17A.2 fills this in from its allocations
+ * table; until then no payment exists, so nothing is allocated.
+ */
+export async function allocatedPaiseByInvoice(): Promise<Map<string, number>> {
+  return new Map();
+}
+
+/** Refuses to cancel an invoice that payments are allocated to. Nothing can be allocated before Phase 17A.2. */
+async function assertNothingAllocated(): Promise<void> {}
+
+export const INVOICE_STATUSES = [
+  "unpaid",
+  "partly_paid",
+  "paid",
+  "cancelled",
+] as const;
+export type InvoiceStatus = (typeof INVOICE_STATUSES)[number];
+
 export type FeeInvoiceView = {
   id: string;
   invoiceNumber: string;
   feeAccountId: string;
   branchId: string;
+  branchName: string;
+  programName: string;
+  studentId: string;
+  studentName: string;
+  admissionNumber: string | null;
   period: string;
+  revision: number;
   dueOn: string;
   createdAt: Date;
   totalPaise: number;
+  /** Paise covered by live payment allocations. Zero for a cancelled invoice. */
+  allocatedPaise: number;
+  /** What is still owed on this invoice. Zero for a cancelled invoice. */
+  outstandingPaise: number;
+  status: InvoiceStatus;
+  /** Past its due date (institute's time zone) with something still owed. */
+  overdue: boolean;
+  cancellation: {
+    reason: string;
+    cancelledAt: Date;
+    cancelledByName: string;
+  } | null;
   items: {
     id: string;
     feeHeadId: string;
@@ -378,23 +527,81 @@ function toSafeNumber(value: unknown): number {
   return n;
 }
 
+/** Today's date (YYYY-MM-DD) in the institute's time zone. */
+export async function todayInInstitute(
+  db: DbExecutor,
+  tenantId: string,
+): Promise<string> {
+  const timezone = await tenantTimezone(db, tenantId);
+  const result = await db.execute(
+    sql`select to_char(now() at time zone ${timezone}, 'YYYY-MM-DD') as d`,
+  );
+  return (result.rows[0] as { d: string }).d;
+}
+
+export function invoiceStatus(
+  cancelled: boolean,
+  totalPaise: number,
+  allocatedPaise: number,
+): InvoiceStatus {
+  if (cancelled) return "cancelled";
+  if (allocatedPaise <= 0) return "unpaid";
+  return allocatedPaise >= totalPaise ? "paid" : "partly_paid";
+}
+
 /** Invoices with their items, in the person's branches. */
 async function loadInvoices(
   db: DbExecutor,
   context: AccessContext,
-  where: ReturnType<typeof and>,
+  where: SQL | undefined,
+  limit = 500,
 ): Promise<FeeInvoiceView[]> {
+  const e = schema.studentEnrollments;
+  const st = schema.students;
+  const br = schema.branches;
+  const bp = schema.branchPrograms;
+  const pr = schema.programs;
+  const u = schema.users;
   const rows = await db
     .select({
       id: inv.id,
       invoiceNumber: inv.invoiceNumber,
       feeAccountId: inv.feeAccountId,
       branchId: inv.branchId,
+      branchName: br.name,
+      programName: pr.name,
+      studentId: st.id,
+      studentName: st.fullName,
+      admissionNumber: st.admissionNumber,
       periodMonth: inv.periodMonth,
+      revision: inv.revision,
       dueOn: inv.dueOn,
       createdAt: inv.createdAt,
+      cancelReason: cancellations.reason,
+      cancelledAt: cancellations.createdAt,
+      cancelledByName: u.name,
     })
     .from(inv)
+    .innerJoin(
+      fa,
+      and(eq(fa.tenantId, inv.tenantId), eq(fa.id, inv.feeAccountId)),
+    )
+    .innerJoin(e, and(eq(e.tenantId, fa.tenantId), eq(e.id, fa.enrollmentId)))
+    .innerJoin(st, and(eq(st.tenantId, e.tenantId), eq(st.id, e.studentId)))
+    .innerJoin(br, and(eq(br.tenantId, inv.tenantId), eq(br.id, inv.branchId)))
+    .innerJoin(
+      bp,
+      and(eq(bp.tenantId, fa.tenantId), eq(bp.id, fa.branchProgramId)),
+    )
+    .innerJoin(pr, and(eq(pr.tenantId, bp.tenantId), eq(pr.id, bp.programId)))
+    .leftJoin(
+      cancellations,
+      and(
+        eq(cancellations.tenantId, inv.tenantId),
+        eq(cancellations.invoiceId, inv.id),
+      ),
+    )
+    .leftJoin(u, eq(u.id, cancellations.cancelledByUserId))
     .where(
       and(
         eq(inv.tenantId, context.tenantId),
@@ -402,29 +609,32 @@ async function loadInvoices(
         where,
       ),
     )
-    .orderBy(desc(inv.periodMonth), desc(inv.createdAt));
+    .orderBy(desc(inv.periodMonth), desc(inv.createdAt))
+    .limit(limit);
   if (rows.length === 0) return [];
-  const items = await db
-    .select({
-      id: item.id,
-      invoiceId: item.invoiceId,
-      feeHeadId: item.feeHeadId,
-      feeStructureId: item.feeStructureId,
-      description: item.description,
-      amountPaise: item.amountPaise,
-      dueOn: item.dueOn,
-    })
-    .from(item)
-    .where(
-      and(
-        eq(item.tenantId, context.tenantId),
-        inArray(
-          item.invoiceId,
-          rows.map((r) => r.id),
+  const invoiceIds = rows.map((r) => r.id);
+  const [items, allocated, today] = await Promise.all([
+    db
+      .select({
+        id: item.id,
+        invoiceId: item.invoiceId,
+        feeHeadId: item.feeHeadId,
+        feeStructureId: item.feeStructureId,
+        description: item.description,
+        amountPaise: item.amountPaise,
+        dueOn: item.dueOn,
+      })
+      .from(item)
+      .where(
+        and(
+          eq(item.tenantId, context.tenantId),
+          inArray(item.invoiceId, invoiceIds),
         ),
-      ),
-    )
-    .orderBy(asc(item.dueOn), asc(item.description));
+      )
+      .orderBy(asc(item.dueOn), asc(item.description)),
+    allocatedPaiseByInvoice(),
+    todayInInstitute(db, context.tenantId),
+  ]);
   return rows.map((row) => {
     const own = items
       .filter((i) => i.invoiceId === row.id)
@@ -436,15 +646,37 @@ async function loadInvoices(
         amountPaise: i.amountPaise,
         dueOn: i.dueOn,
       }));
+    const cancelled = row.cancelledAt !== null;
+    const totalPaise = own.reduce((sum, i) => addPaise(sum, i.amountPaise), 0);
+    const allocatedPaise = cancelled ? 0 : (allocated.get(row.id) ?? 0);
+    const outstandingPaise = cancelled ? 0 : totalPaise - allocatedPaise;
     return {
       id: row.id,
       invoiceNumber: row.invoiceNumber,
       feeAccountId: row.feeAccountId,
       branchId: row.branchId,
+      branchName: row.branchName,
+      programName: row.programName,
+      studentId: row.studentId,
+      studentName: row.studentName,
+      admissionNumber: row.admissionNumber,
       period: row.periodMonth.slice(0, 7),
+      revision: row.revision,
       dueOn: row.dueOn,
       createdAt: row.createdAt,
-      totalPaise: own.reduce((sum, i) => addPaise(sum, i.amountPaise), 0),
+      totalPaise,
+      allocatedPaise,
+      outstandingPaise,
+      status: invoiceStatus(cancelled, totalPaise, allocatedPaise),
+      overdue: outstandingPaise > 0 && row.dueOn < today,
+      cancellation:
+        cancelled && row.cancelledAt
+          ? {
+              reason: row.cancelReason ?? "",
+              cancelledAt: row.cancelledAt,
+              cancelledByName: row.cancelledByName ?? "",
+            }
+          : null,
       items: own,
     };
   });
@@ -458,7 +690,7 @@ export async function getFeeInvoice(
   assertCan(context, "fees.read");
   const id = idSchema.safeParse(invoiceId);
   if (!id.success) return null;
-  const [found] = await loadInvoices(db, context, and(eq(inv.id, id.data)));
+  const [found] = await loadInvoices(db, context, eq(inv.id, id.data));
   return found ?? null;
 }
 
@@ -470,10 +702,53 @@ export async function listFeeInvoicesForAccount(
   assertCan(context, "fees.read");
   const id = idSchema.safeParse(feeAccountId);
   if (!id.success) return [];
-  return loadInvoices(db, context, and(eq(inv.feeAccountId, id.data)));
+  return loadInvoices(db, context, eq(inv.feeAccountId, id.data));
+}
+
+export const INVOICE_LIST_LIMIT = 200;
+
+/**
+ * Recent invoices across the person's branches, newest month first, for the invoice list screen. Optional filters:
+ * a month (YYYY-MM) and a status. At most `INVOICE_LIST_LIMIT` rows.
+ */
+export async function listFeeInvoices(
+  db: Database,
+  context: AccessContext,
+  filters: { period?: string; status?: string } = {},
+): Promise<FeeInvoiceView[]> {
+  assertCan(context, "fees.read");
+  const period = periodSchema.safeParse(filters.period).success
+    ? filters.period
+    : undefined;
+  const status = (INVOICE_STATUSES as readonly string[]).includes(
+    filters.status ?? "",
+  )
+    ? (filters.status as InvoiceStatus)
+    : undefined;
+  const where = and(
+    period ? eq(inv.periodMonth, `${period}-01`) : undefined,
+    status === "cancelled"
+      ? cancelledSql(inv.tenantId, inv.id)
+      : status
+        ? sql`not ${cancelledSql(inv.tenantId, inv.id)}`
+        : undefined,
+  );
+  const rows = await loadInvoices(
+    db,
+    context,
+    where,
+    status && status !== "cancelled"
+      ? INVOICE_LIST_LIMIT * 5
+      : INVOICE_LIST_LIMIT,
+  );
+  return (status ? rows.filter((r) => r.status === status) : rows).slice(
+    0,
+    INVOICE_LIST_LIMIT,
+  );
 }
 
 export type FeeAccountBalance = {
+  /** Total of the account's live (not cancelled) invoices. */
   invoicedPaise: number;
   allocatedPaise: number;
   /** What is still owed: invoiced minus what payments have been allocated to. Never stored, always computed. */
@@ -506,15 +781,19 @@ export async function getFeeAccountBalance(
       and(
         eq(item.tenantId, context.tenantId),
         eq(item.feeAccountId, account.id),
+        sql`not ${cancelledSql(item.tenantId, item.invoiceId)}`,
       ),
     );
   const invoicedPaise = toSafeNumber(sum?.total);
-  // Paise allocated from payments to this account's invoices. Payments and allocations arrive in 17A.2, which replaces
-  // this zero with a sum over its allocations table; until then nothing can have been allocated.
-  const allocatedPaise = 0;
+  const allocatedPaise = await allocatedPaiseForAccount();
   return {
     invoicedPaise,
     allocatedPaise,
     balancePaise: invoicedPaise - allocatedPaise,
   };
+}
+
+/** Paise allocated from live payments to the account's live invoices. Zero until Phase 17A.2 adds allocations. */
+async function allocatedPaiseForAccount(): Promise<number> {
+  return 0;
 }

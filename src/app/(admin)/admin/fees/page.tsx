@@ -55,6 +55,14 @@ export default async function FeesPage({
         <h1 className="text-2xl font-semibold">{m.title}</h1>
         <p className="text-slate-700">{m.intro}</p>
       </div>
+      <nav aria-label={m.title} className="flex flex-wrap gap-4">
+        <Link
+          href="/admin/fees/invoices"
+          className="inline-flex min-h-11 items-center underline"
+        >
+          {m.invoicesLink}
+        </Link>
+      </nav>
       {!canConfigure ? <Alert variant="info">{m.readOnlyNote}</Alert> : null}
       {!hasAllBranches(access) ? (
         <Alert variant="info">{m.limitedNote}</Alert>

@@ -280,6 +280,14 @@ export default async function StudentDetailPage({
                         )
                       : messages.fees.accountMissing}
                   </p>
+                  {feeAccounts.has(enrollment.id) ? (
+                    <Link
+                      href={`/admin/fees/accounts/${feeAccounts.get(enrollment.id)!.id}`}
+                      className="inline-flex min-h-11 items-center underline"
+                    >
+                      {messages.fees.openAccount}
+                    </Link>
+                  ) : null}
                 </div>
               ) : null}
             </li>

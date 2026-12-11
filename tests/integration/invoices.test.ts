@@ -41,16 +41,20 @@ import {
   offerProgramAtBranch,
 } from "@/modules/organisation";
 import { setEnrollmentStatus } from "@/modules/students/enrollments";
+import { ZodError } from "zod";
 import {
   FeeAccountInactiveError,
   FeePeriodInvalidError,
   FeeStructureConflictError,
   FinanceNotFoundError,
+  cancelFeeInvoice,
   createFeeHead,
   createFeeStructure,
   generateFeeInvoice,
+  getFeeAccount,
   getFeeAccountBalance,
   getFeeInvoice,
+  listFeeInvoices,
   listFeeInvoicesForAccount,
   updateFeeStructure,
 } from "@/modules/finance";
@@ -741,7 +745,7 @@ describe("what the database refuses (16A)", () => {
         ],
       );
     await expect(insert({})).rejects.toThrow(
-      /fee_invoice_items_account_period_head_key/,
+      /fee_invoice_items_invoice_head_key/,
     );
     await expect(insert({ amount: "1.5" })).rejects.toThrow(
       /invalid input syntax/,
@@ -768,5 +772,284 @@ describe("what the database refuses (16A)", () => {
         [accountId, owner.userId],
       ),
     ).rejects.toThrow(/fee_invoices_period_is_month/);
+  });
+});
+
+const cancel = (
+  invoiceId: string,
+  context = accountant,
+  reason = "wrong month",
+) => cancelFeeInvoice(handle.db, context, { invoiceId, reason });
+const rowsOf = (invoiceId: string) =>
+  Promise.all([
+    sql("select * from fee_invoices where id = $1", [invoiceId]),
+    sql("select * from fee_invoice_items where invoice_id = $1 order by id", [
+      invoiceId,
+    ]),
+  ]);
+
+describe("cancelling an invoice by reversal (16B)", () => {
+  it("adds a reversal row, leaves the invoice untouched, stops it counting, and a second cancel is a no-op", async () => {
+    const { accountId } = await enrol(owner, ids.pNorthSchool);
+    const { invoiceId } = (await generate(accountId)) as { invoiceId: string };
+    const before = await rowsOf(invoiceId);
+    const balanceBefore = await getFeeAccountBalance(
+      handle.db,
+      owner,
+      accountId,
+    );
+    expect(balanceBefore!.balancePaise).toBeGreaterThan(0);
+
+    expect(await cancel(invoiceId)).toEqual({ status: "cancelled" });
+    expect(await cancel(invoiceId, owner, "again")).toEqual({
+      status: "already_cancelled",
+    });
+    expect(await rowsOf(invoiceId)).toEqual(before);
+    const rows = await sql<{ reason: string; cancelled_by_user_id: string }>(
+      "select reason, cancelled_by_user_id from fee_invoice_cancellations where invoice_id = $1",
+      [invoiceId],
+    );
+    expect(rows).toEqual([
+      { reason: "wrong month", cancelled_by_user_id: accountant.userId },
+    ]);
+    const view = (await getFeeInvoice(handle.db, principal, invoiceId))!;
+    expect(view).toMatchObject({
+      status: "cancelled",
+      outstandingPaise: 0,
+      allocatedPaise: 0,
+      overdue: false,
+      cancellation: { reason: "wrong month", cancelledByName: "accountant" },
+    });
+    expect(view.totalPaise).toBe(balanceBefore!.invoicedPaise);
+    expect(await getFeeAccountBalance(handle.db, owner, accountId)).toEqual({
+      invoicedPaise: 0,
+      allocatedPaise: 0,
+      balancePaise: 0,
+    });
+    const audit = await sql<{ new_values: Record<string, unknown> }>(
+      "select new_values from audit_logs where action = 'fee_invoice.cancelled' and resource_id = $1",
+      [invoiceId],
+    );
+    expect(audit).toHaveLength(1);
+    expect(audit[0]!.new_values).toMatchObject({ reason: "wrong month" });
+  });
+
+  it("parallel cancels make one reversal row", async () => {
+    const { accountId } = await enrol(owner, ids.pNorthSchool);
+    const { invoiceId } = (await generate(accountId)) as { invoiceId: string };
+    const results = await Promise.all(
+      Array.from({ length: 6 }, () => cancel(invoiceId)),
+    );
+    expect(results.filter((r) => r.status === "cancelled")).toHaveLength(1);
+    const [count] = await sql<{ n: string }>(
+      "select count(*) as n from fee_invoice_cancellations where invoice_id = $1",
+      [invoiceId],
+    );
+    expect(Number(count!.n)).toBe(1);
+  });
+
+  it("a cancelled month can be billed again as a new revision with a new number, one-time fees included", async () => {
+    const { accountId } = await enrol(owner, ids.pNorthSchool);
+    const first = (await generate(accountId)) as {
+      invoiceId: string;
+      invoiceNumber: string;
+    };
+    const firstView = (await getFeeInvoice(handle.db, owner, first.invoiceId))!;
+    expect(firstView.items.map((i) => i.description)).toContain("Admission");
+    await cancel(first.invoiceId);
+    const second = await generate(accountId);
+    expect(second.status).toBe("created");
+    const secondView = (await getFeeInvoice(
+      handle.db,
+      owner,
+      (second as { invoiceId: string }).invoiceId,
+    ))!;
+    expect(secondView.revision).toBe(1);
+    expect(secondView.invoiceNumber).not.toBe(first.invoiceNumber);
+    expect(secondView.items.map((i) => i.description)).toEqual(
+      firstView.items.map((i) => i.description),
+    );
+    expect(await generate(accountId)).toEqual({
+      ...second,
+      status: "existing",
+    });
+    // Next month: the one-time fee was charged on the live revision, so it is not charged again.
+    const next = (await generate(accountId, shift(current, 1))) as {
+      invoiceId: string;
+    };
+    expect(
+      (await getFeeInvoice(handle.db, owner, next.invoiceId))!.items.map(
+        (i) => i.description,
+      ),
+    ).not.toContain("Admission");
+    expect(
+      (await getFeeAccountBalance(handle.db, owner, accountId))!.invoicedPaise,
+    ).toBe(
+      secondView.totalPaise +
+        (await getFeeInvoice(handle.db, owner, next.invoiceId))!.totalPaise,
+    );
+    expect(
+      (await listFeeInvoicesForAccount(handle.db, owner, accountId)).map(
+        (i) => [i.period, i.revision, i.status],
+      ),
+    ).toEqual([
+      [shift(current, 1), 0, "unpaid"],
+      [current, 1, "unpaid"],
+      [current, 0, "cancelled"],
+    ]);
+  });
+
+  it("needs fees.manage, the invoice's branch and a reason", async () => {
+    const { accountId } = await enrol(owner, ids.pNorthSchool);
+    const { invoiceId } = (await generate(accountId)) as { invoiceId: string };
+    await expect(cancel(invoiceId, principal)).rejects.toBeInstanceOf(
+      AccessDeniedError,
+    );
+    await expect(cancel(invoiceId, teacher)).rejects.toBeInstanceOf(
+      AccessDeniedError,
+    );
+    await expect(cancel(invoiceId, accountantSouth)).rejects.toBeInstanceOf(
+      FinanceNotFoundError,
+    );
+    await expect(cancel(invoiceId, ownerBeta)).rejects.toBeInstanceOf(
+      FinanceNotFoundError,
+    );
+    await expect(cancel("not-a-uuid")).rejects.toBeInstanceOf(
+      FinanceNotFoundError,
+    );
+    for (const reason of ["", "  ", "ab", "x".repeat(501)]) {
+      await expect(cancel(invoiceId, owner, reason)).rejects.toBeInstanceOf(
+        ZodError,
+      );
+    }
+    expect((await getFeeInvoice(handle.db, owner, invoiceId))!.status).toBe(
+      "unpaid",
+    );
+  });
+});
+
+describe("invoice screens' reads (16B)", () => {
+  it("lists invoices by month and status in the person's branches, and shows an account only in scope", async () => {
+    const north = await enrol(owner, ids.pNorthSchool);
+    const south = await enrol(owner, ids.pSouthCoaching);
+    await assignEnrollmentToBatch(handle.db, owner, {
+      enrollmentId: south.enrollmentId,
+      batchId: ids.batchA,
+    });
+    const n = (await generate(north.accountId, shift(current, 2))) as {
+      invoiceId: string;
+    };
+    const s2 = (await generate(south.accountId, shift(current, 2))) as {
+      invoiceId: string;
+    };
+    await cancel(s2.invoiceId);
+    const month = await listFeeInvoices(handle.db, owner, {
+      period: shift(current, 2),
+    });
+    const mine = month.filter((i) =>
+      [n.invoiceId, s2.invoiceId].includes(i.id),
+    );
+    expect(mine.map((i) => i.id).sort()).toEqual(
+      [n.invoiceId, s2.invoiceId].sort(),
+    );
+    expect(month.every((i) => i.period === shift(current, 2))).toBe(true);
+    const cancelled = await listFeeInvoices(handle.db, owner, {
+      status: "cancelled",
+    });
+    expect(cancelled.every((i) => i.status === "cancelled")).toBe(true);
+    expect(cancelled.map((i) => i.id)).toContain(s2.invoiceId);
+    const unpaid = await listFeeInvoices(handle.db, owner, {
+      status: "unpaid",
+    });
+    expect(unpaid.map((i) => i.id)).toContain(n.invoiceId);
+    expect(unpaid.map((i) => i.id)).not.toContain(s2.invoiceId);
+    // Unknown filters are ignored rather than trusted.
+    expect(
+      (
+        await listFeeInvoices(handle.db, owner, {
+          status: "bogus",
+          period: "x",
+        })
+      ).length,
+    ).toBeGreaterThan(0);
+
+    const southOnly = await listFeeInvoices(handle.db, accountantSouth);
+    expect(southOnly.every((i) => i.branchId === ids.south)).toBe(true);
+    expect(await listFeeInvoices(handle.db, ownerBeta)).toEqual(
+      (await listFeeInvoices(handle.db, ownerBeta)).filter(
+        (i) => i.branchId === ids.betaBranch,
+      ),
+    );
+    await expect(listFeeInvoices(handle.db, teacher)).rejects.toBeInstanceOf(
+      AccessDeniedError,
+    );
+
+    const account = await getFeeAccount(handle.db, principal, north.accountId);
+    expect(account).toMatchObject({
+      id: north.accountId,
+      branchName: "North",
+      programName: "School",
+      enrollmentStatus: "active",
+    });
+    expect(
+      await getFeeAccount(handle.db, accountantSouth, north.accountId),
+    ).toBeNull();
+    expect(
+      await getFeeAccount(handle.db, ownerBeta, north.accountId),
+    ).toBeNull();
+    expect(await getFeeAccount(handle.db, owner, "nope")).toBeNull();
+  });
+});
+
+describe("what the database refuses (16B)", () => {
+  it("changing or deleting a cancellation, a second cancellation, and a second live invoice for a month", async () => {
+    const { accountId } = await enrol(owner, ids.pNorthSchool);
+    const { invoiceId } = (await generate(accountId)) as { invoiceId: string };
+    const copyInvoice = (number: string, revision: number) =>
+      handle.pool.query(
+        "insert into fee_invoices (tenant_id, fee_account_id, branch_id, invoice_number, period_month, revision, due_on, issued_by_user_id) select tenant_id, fee_account_id, branch_id, $2, period_month, $3, due_on, issued_by_user_id from fee_invoices where id = $1",
+        [invoiceId, number, revision],
+      );
+    await expect(copyInvoice("X-LIVE", 1)).rejects.toThrow(
+      /fee_invoices_one_live_per_month|live invoice/,
+    );
+    await expect(copyInvoice("X-SAME", 0)).rejects.toThrow(
+      /live invoice|fee_invoices_account_period_revision_key/,
+    );
+    await cancel(invoiceId);
+    await expect(
+      sql(
+        "update fee_invoice_cancellations set reason = 'changed' where invoice_id = $1",
+        [invoiceId],
+      ),
+    ).rejects.toThrow(/never change/);
+    await expect(
+      sql("delete from fee_invoice_cancellations where invoice_id = $1", [
+        invoiceId,
+      ]),
+    ).rejects.toThrow(/never deleted/);
+    await expect(
+      sql(
+        "insert into fee_invoice_cancellations (tenant_id, invoice_id, reason, cancelled_by_user_id) values ($1, $2, 'twice', $3)",
+        [ids.alpha, invoiceId, owner.userId],
+      ),
+    ).rejects.toThrow(/fee_invoice_cancellations_invoice_key/);
+    await expect(
+      sql(
+        "insert into fee_invoice_cancellations (tenant_id, invoice_id, reason, cancelled_by_user_id) values ($1, $2, ' ', $3)",
+        [ids.alpha, invoiceId, owner.userId],
+      ),
+    ).rejects.toThrow(/fee_invoice_cancellations_reason_valid|_invoice_key/);
+    await expect(
+      sql(
+        "insert into fee_invoice_cancellations (tenant_id, invoice_id, reason, cancelled_by_user_id) values ($1, $2, 'other institute', $3)",
+        [ids.beta, invoiceId, owner.userId],
+      ),
+    ).rejects.toThrow(/fee_invoice_cancellations_invoice_fk/);
+    // Once cancelled, a new revision is allowed; a revision number is never reused.
+    await copyInvoice("X-REV1", 1);
+    await expect(copyInvoice("X-REV0", 0)).rejects.toThrow(
+      /live invoice|fee_invoices_account_period_revision_key/,
+    );
   });
 });

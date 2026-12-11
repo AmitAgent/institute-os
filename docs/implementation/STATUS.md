@@ -3,32 +3,32 @@
 Update this file at the end of every working session.
 
 ```text
-Current phase: 16 - Invoices and balances (16A DONE; 16B next). Phase 15 PR #34 open, not merged yet.
-Current branch: phase/16-invoices, stacked on phase/15-fee-structures-accounts (Phase 15 is not merged). Rebase onto main
-  after PR #34 merges, then open the Phase 16 PR after 16B.
+Current phase: 16 - Invoices and balances: DONE (16A merged in PR #37; 16B on branch phase/16b-invoice-screens).
+Current branch: phase/16b-invoice-screens, from main at afa0c72. Phase 17 continues on phase/17-payments, stacked on it.
 Roadmap: docs/implementation/EXECUTION_CHECKPOINTS.md has the checkpoint plan for ALL remaining phases and the session start and
   end procedure. Follow its "Ending a session" steps every time.
-Completed in 16A (ADR-0018, docs/development/finance.md): migration 0018 fee_invoices, fee_invoice_items,
-  fee_invoice_counters (one invoice per account and month; one item per account, month and head; composite keys to the
-  account's branch and the structure's head; append-only triggers); src/modules/finance/invoices.ts generateFeeInvoice
-  (fees.manage, branch-scoped, account row lock, idempotent, most-specific structure per head, conflicts refused,
-  one-time once, recurring from the year's or enrollment's first month, months in the institute time zone, INV-000001
-  numbers per institute), getFeeInvoice, listFeeInvoicesForAccount, getFeeAccountBalance (allocations zero until 17A.2).
-Commands/tests run and results (this session, Node 22, local PostgreSQL 16): format:check clean; lint clean; typecheck clean;
-  npm test 501 passed (2 new invoice boundary tests); npm run test:db 463 passed (new tests/integration/invoices.test.ts,
-  10 tests: pricing and specificity, mid-month class move, quarterly anchor, copies unchanged by structure edits, balance,
-  idempotent, 8 parallel calls make one invoice, 6 parallel accounts get gap-free numbers, conflict uses no number,
-  nothing due, period and inactive refusals, permissions, branch and tenant isolation, database refusals; migrations test
-  covers 0018 and its down path); drizzle-kit check fine; npm run build compiled.
+Completed in 16B (ADR-0019, docs/development/finance.md): migration 0019 fee_invoice_cancellations (one per invoice,
+  reason required, frozen), fee_invoices.revision with a trigger allowing one live invoice per account and month, item
+  key moved to (invoice, head); cancelFeeInvoice (fees.manage, branch-scoped, invoice row lock, reason, audited, a second
+  cancel is a no-op); a cancelled month is billed again as a new revision and number; cancelled invoices count for nothing
+  (balance, one-time fees); derived status (unpaid, partly paid, paid, cancelled) and overdue flag; listFeeInvoices
+  (month and status filters, latest 200), getFeeAccount. Screens: /admin/fees/invoices, /admin/fees/invoices/[id] (cancel
+  with reason), /admin/fees/accounts/[id] (balance, make an invoice, its invoices), linked from the fees overview and the
+  student page. Thin actions in fees/invoice-actions.ts.
+Commands/tests run and results (this session, Node 26.12 locally (engines say 22), PostgreSQL 16 in docker): format:check
+  clean; lint clean; typecheck clean; npm test 510 passed; npm run test:db 469 passed (after updating the migration count;
+  invoices suite 16 tests incl. cancel twice, parallel cancels, original rows unchanged, re-billing, permissions, scope,
+  database refusals; migrations test covers 0019 and its down path); drizzle-kit check fine; npm run build compiled.
+  Page smoke check on a scratch database (seed, owner, one synthetic enrollment and invoice): /admin/fees, invoice list
+  (with filter), invoice page, account page and student page 200; unknown invoice 404.
 Known bugs or incomplete work: defaults pending 00B (no proration, discounts or late fees; whole paise; month periods).
-  No screens yet (16B). No smoke check (no screens). Phase 15 limits still apply (demo amounts, no browser check).
-Database migration status: 0000 to 0018.
-Security/tenant-isolation checks: generating needs fees.manage and the account's branch; reading needs fees.read and
-  shows the person's branches only; other institutes see nothing; malformed ids are "not found"; invoices and items can
-  never be changed or deleted; no amounts are logged (audit log only).
-Next smallest task: 16B (cancellation by reversal, invoice screens, Phase 16 close-out). Before the Phase 16 PR: merge
-  PR #34 and rebase this branch onto main.
-Do not do yet: payments, allocations, receipts, approvals (Phases 17, 18, 27).
+  No partial cancellation or credit notes. Manual mobile and desktop check of the new screens is outstanding (Gate G1).
+Database migration status: 0000 to 0019.
+Security/tenant-isolation checks: making and cancelling need fees.manage and the invoice's branch; reading needs fees.read
+  and shows the person's branches only; other institutes see nothing; malformed ids are "not found"; invoices, items
+  and cancellations can never be changed or deleted; no amounts are logged (audit log only).
+Next smallest task: 17A.1 (payments table, fees.collect, idempotent recording).
+Do not do yet: receipts, approvals (Phases 18, 27).
 ```
 
 ## Phase log
@@ -50,4 +50,5 @@ Do not do yet: payments, allocations, receipts, approvals (Phases 17, 18, 27).
 | 12    | Complete (merged)  | PR #17           | 2026-12-06 | Structure and seed (ADR-0011); screens, placement, copy sections (ADR-0012)         |
 | 13    | Complete (merged)  | PR #18 to #27    | 2026-12-10 | Coaching courses, batches (ADR-0013); batch assignments, seats, screens (ADR-0014)  |
 | 14    | Complete (merged)  | PR #28, #30, #31 | 2026-12-10 | Staff records (ADR-0015); assignments, canTeachGroup (ADR-0016); assignment screens |
-| 15    | Complete (PR open) | next PR          | 2026-12-10 | Money, fee heads and structures, fee accounts (ADR-0017). Demo amounts until 00B    |
+| 15    | Complete (merged)  | PR #34           | 2026-12-10 | Money, fee heads and structures, fee accounts (ADR-0017). Demo amounts until 00B    |
+| 16    | Complete (PR open) | PR #37, next PR  | 2026-12-11 | Invoices, balance (ADR-0018); cancellation by reversal, revisions, screens (0019)   |

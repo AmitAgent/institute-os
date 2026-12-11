@@ -7,7 +7,10 @@ import type { FormState } from "@/modules/organisation/form-state";
 import {
   DuplicateFeeHeadError,
   DuplicateFeeStructureError,
+  FeeAccountInactiveError,
   FeePairUnavailableError,
+  FeePeriodInvalidError,
+  FeeStructureConflictError,
   FeeTargetMismatchError,
   FinanceArchivedError,
   FinanceNotFoundError,
@@ -32,14 +35,19 @@ export function feesFailureState(error: unknown, form?: FormData): FormState {
         ? error.field
         : error instanceof FeePairUnavailableError
           ? "branchProgramId"
-          : null;
+          : error instanceof FeePeriodInvalidError
+            ? "period"
+            : null;
   if (
     error instanceof DuplicateFeeHeadError ||
     error instanceof DuplicateFeeStructureError ||
     error instanceof FeePairUnavailableError ||
     error instanceof FeeTargetMismatchError ||
     error instanceof FinanceArchivedError ||
-    error instanceof FinanceNotFoundError
+    error instanceof FinanceNotFoundError ||
+    error instanceof FeeAccountInactiveError ||
+    error instanceof FeePeriodInvalidError ||
+    error instanceof FeeStructureConflictError
   ) {
     return {
       status: "error",

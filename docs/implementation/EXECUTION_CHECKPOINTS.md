@@ -31,8 +31,8 @@ No remaining phase is SMALL: even the lightest needs tables or queries, services
 | 00    | Product discovery                | MEDIUM     | 00A, 00B                   | NOT STARTED (00B needs a meeting) |
 | 13    | Coaching courses and batches     | LARGE      | 13A, 13B.1, 13B.2, 13B.3   | **DONE**                          |
 | 14    | Staff and teacher profiles       | LARGE      | 14A, 14B.1, 14B.2          | **DONE**                          |
-| 15    | Fee structures and accounts      | LARGE      | 15A.1, 15A.2, 15B          | **DONE** (PR to open)             |
-| 16    | Invoices and balances            | MEDIUM     | 16A, 16B                   | IN PROGRESS (16A done)            |
+| 15    | Fee structures and accounts      | LARGE      | 15A.1, 15A.2, 15B          | **DONE**                          |
+| 16    | Invoices and balances            | MEDIUM     | 16A, 16B                   | **DONE** (PR open)                |
 | 17    | Payment recording and allocation | VERY LARGE | 17A.1, 17A.2, 17B.1, 17B.2 | NOT STARTED                       |
 | 18    | Receipts and finance reports     | LARGE      | 18A.1, 18A.2, 18B          | NOT STARTED                       |
 | 19    | Parent portal MVP                | LARGE      | 19A.1, 19A.2, 19B          | NOT STARTED                       |
@@ -258,7 +258,7 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 16B: Cancellation by reversal, invoice screens and Phase 16 close-out
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 16A`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE` · `Depends on: 16A`
 
 - **DB:** reversal representation (append-only). **BE:** cancel with a required reason, audited, never a delete. **FE:** invoice list, detail and generate screens.
 - **Tests:** cancel twice is a no-op, original rows unchanged, screens 200.

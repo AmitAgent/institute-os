@@ -1,0 +1,122 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { GenerateInvoiceForm } from "@/components/finance/invoice-forms";
+import { InvoicesTable } from "@/components/finance/invoice-parts";
+import { Alert } from "@/components/ui/alert";
+import { getDb } from "@/lib/db";
+import { messages } from "@/lib/messages";
+import {
+  formatPaise,
+  getFeeAccount,
+  getFeeAccountBalance,
+  listFeeInvoicesForAccount,
+  todayInInstitute,
+} from "@/modules/finance";
+import { ENROLLMENT_STATUS_LABELS } from "@/modules/admissions/application-format";
+import { requirePermission } from "@/modules/identity-access/context";
+import { can } from "@/modules/identity-access/policy";
+import { generateInvoiceAction } from "../../invoice-actions";
+
+const m = messages.fees;
+
+export default async function FeeAccountPage({
+  params,
+}: {
+  params: Promise<{ accountId: string }>;
+}) {
+  const access = await requirePermission("fees.read");
+  const { accountId } = await params;
+  const db = getDb();
+  const account = await getFeeAccount(db, access, accountId);
+  if (!account) notFound();
+  const [balance, invoices, today] = await Promise.all([
+    getFeeAccountBalance(db, access, account.id),
+    listFeeInvoicesForAccount(db, access, account.id),
+    todayInInstitute(db, access.tenantId),
+  ]);
+  const canManage = can(access, "fees.manage");
+  const active = account.enrollmentStatus === "active";
+
+  return (
+    <div className="flex max-w-4xl flex-col gap-6">
+      <Link
+        href={`/admin/students/${account.studentId}`}
+        className="inline-flex min-h-11 items-center underline"
+      >
+        {account.studentName}
+      </Link>
+      <div className="flex flex-col gap-1">
+        <h1 className="text-2xl font-semibold">{m.accountTitle}</h1>
+        <p className="text-slate-700">
+          {m.accountFor
+            .replace("{student}", account.studentName)
+            .replace(
+              "{program}",
+              `${account.branchName} · ${account.programName}`,
+            )}
+        </p>
+        <p className="text-sm text-slate-700">
+          {m.enrollmentLabel}:{" "}
+          {ENROLLMENT_STATUS_LABELS[
+            account.enrollmentStatus as keyof typeof ENROLLMENT_STATUS_LABELS
+          ] ?? account.enrollmentStatus}
+        </p>
+      </div>
+
+      <section
+        aria-labelledby="balance-heading"
+        className="flex flex-col gap-3"
+      >
+        <h2 id="balance-heading" className="text-lg font-semibold">
+          {m.balanceHeading}
+        </h2>
+        {balance ? (
+          <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[14rem_1fr]">
+            <dt className="font-medium">{m.invoicedLabel}</dt>
+            <dd className="font-mono">{formatPaise(balance.invoicedPaise)}</dd>
+            <dt className="font-medium">{m.allocatedLabel}</dt>
+            <dd className="font-mono">{formatPaise(balance.allocatedPaise)}</dd>
+            <dt className="font-medium">{m.balanceLabel}</dt>
+            <dd className="font-mono text-lg font-semibold">
+              {formatPaise(balance.balancePaise)}
+            </dd>
+          </dl>
+        ) : null}
+        <p className="text-sm text-slate-700">{m.balanceNote}</p>
+      </section>
+
+      {canManage ? (
+        <section
+          aria-labelledby="generate-heading"
+          className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+        >
+          <h2 id="generate-heading" className="text-lg font-semibold">
+            {m.generateHeading}
+          </h2>
+          {active ? (
+            <>
+              <p className="text-sm text-slate-700">{m.generateIntro}</p>
+              <GenerateInvoiceForm
+                action={generateInvoiceAction}
+                feeAccountId={account.id}
+                currentPeriod={today.slice(0, 7)}
+              />
+            </>
+          ) : (
+            <Alert variant="info">{m.accountInactiveNote}</Alert>
+          )}
+        </section>
+      ) : null}
+
+      <section
+        aria-labelledby="account-invoices-heading"
+        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+      >
+        <h2 id="account-invoices-heading" className="text-lg font-semibold">
+          {m.accountInvoicesHeading}
+        </h2>
+        <InvoicesTable invoices={invoices} showStudent={false} />
+      </section>
+    </div>
+  );
+}

@@ -263,6 +263,11 @@ export const feeInvoices = pgTable(
     branchId: uuid("branch_id").notNull(),
     invoiceNumber: text("invoice_number").notNull(),
     periodMonth: date("period_month", { mode: "string" }).notNull(),
+    /**
+     * 0 for a month's first invoice. Re-billing a month whose invoice was cancelled (16B) adds revision 1, 2, ...;
+     * a trigger allows a new revision only when every earlier one is cancelled, so a month has one live invoice.
+     */
+    revision: integer("revision").notNull().default(0),
     /** The earliest due date of its items. */
     dueOn: date("due_on", { mode: "string" }).notNull(),
     issuedByUserId: uuid("issued_by_user_id")
@@ -279,10 +284,11 @@ export const feeInvoices = pgTable(
       t.periodMonth,
     ),
     unique("fee_invoices_number_key").on(t.tenantId, t.invoiceNumber),
-    unique("fee_invoices_account_period_key").on(
+    unique("fee_invoices_account_period_revision_key").on(
       t.tenantId,
       t.feeAccountId,
       t.periodMonth,
+      t.revision,
     ),
     index("fee_invoices_tenant_branch_idx").on(t.tenantId, t.branchId),
     foreignKey({
@@ -303,6 +309,7 @@ export const feeInvoices = pgTable(
       "fee_invoices_number_length",
       sql`char_length(${t.invoiceNumber}) BETWEEN 1 AND 40`,
     ),
+    check("fee_invoices_revision_valid", sql`${t.revision} >= 0`),
   ],
 );
 
@@ -328,10 +335,11 @@ export const feeInvoiceItems = pgTable(
   },
   (t) => [
     unique("fee_invoice_items_tenant_id_id_key").on(t.tenantId, t.id),
-    unique("fee_invoice_items_account_period_head_key").on(
+    // One line per fee head on an invoice. With one live invoice per account and month (trigger), a head is charged
+    // at most once a month; a cancelled invoice's lines stay as history.
+    unique("fee_invoice_items_invoice_head_key").on(
       t.tenantId,
-      t.feeAccountId,
-      t.periodMonth,
+      t.invoiceId,
       t.feeHeadId,
     ),
     index("fee_invoice_items_invoice_idx").on(t.tenantId, t.invoiceId),
@@ -370,6 +378,37 @@ export const feeInvoiceItems = pgTable(
     check(
       "fee_invoice_items_due_after_period",
       sql`${t.dueOn} >= ${t.periodMonth}`,
+    ),
+  ],
+);
+
+/**
+ * Cancelling an invoice (Phase 16B, ADR-0019): a reversal row, never a change to the invoice. At most one per invoice,
+ * so cancelling twice is a no-op. A reason is required. The row never changes and is never deleted (trigger). A
+ * cancelled invoice counts for nothing in the balance, and its month may be billed again as a new revision.
+ */
+export const feeInvoiceCancellations = pgTable(
+  "fee_invoice_cancellations",
+  {
+    id: idColumn(),
+    tenantId: tenantIdColumn(),
+    invoiceId: uuid("invoice_id").notNull(),
+    reason: text("reason").notNull(),
+    cancelledByUserId: uuid("cancelled_by_user_id")
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAtColumn(),
+  },
+  (t) => [
+    unique("fee_invoice_cancellations_invoice_key").on(t.tenantId, t.invoiceId),
+    foreignKey({
+      name: "fee_invoice_cancellations_invoice_fk",
+      columns: [t.tenantId, t.invoiceId],
+      foreignColumns: [feeInvoices.tenantId, feeInvoices.id],
+    }),
+    check(
+      "fee_invoice_cancellations_reason_valid",
+      sql`btrim(${t.reason}) <> '' AND char_length(${t.reason}) <= 500`,
     ),
   ],
 );

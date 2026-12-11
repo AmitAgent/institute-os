@@ -140,3 +140,60 @@ export async function listFeeAccountsForStudent(
     .orderBy(asc(fa.openedAt));
   return new Map(rows.map((row) => [row.enrollmentId, row]));
 }
+
+export type FeeAccountSummary = FeeAccountView & {
+  branchProgramId: string;
+  branchName: string;
+  programName: string;
+  enrollmentStatus: string;
+  studentId: string;
+  studentName: string;
+  admissionNumber: string | null;
+};
+
+/** One fee account with who and what it is for, in the person's branches; null otherwise (16B account screen). */
+export async function getFeeAccount(
+  db: Database,
+  context: AccessContext,
+  feeAccountId: string,
+): Promise<FeeAccountSummary | null> {
+  assertCan(context, "fees.read");
+  const id = idSchema.safeParse(feeAccountId);
+  if (!id.success) return null;
+  const st = schema.students;
+  const br = schema.branches;
+  const bp = schema.branchPrograms;
+  const pr = schema.programs;
+  const [row] = await db
+    .select({
+      id: fa.id,
+      enrollmentId: fa.enrollmentId,
+      branchId: fa.branchId,
+      branchProgramId: fa.branchProgramId,
+      currency: fa.currency,
+      openedAt: fa.openedAt,
+      branchName: br.name,
+      programName: pr.name,
+      enrollmentStatus: e.status,
+      studentId: st.id,
+      studentName: st.fullName,
+      admissionNumber: st.admissionNumber,
+    })
+    .from(fa)
+    .innerJoin(e, and(eq(e.tenantId, fa.tenantId), eq(e.id, fa.enrollmentId)))
+    .innerJoin(st, and(eq(st.tenantId, e.tenantId), eq(st.id, e.studentId)))
+    .innerJoin(br, and(eq(br.tenantId, fa.tenantId), eq(br.id, fa.branchId)))
+    .innerJoin(
+      bp,
+      and(eq(bp.tenantId, fa.tenantId), eq(bp.id, fa.branchProgramId)),
+    )
+    .innerJoin(pr, and(eq(pr.tenantId, bp.tenantId), eq(pr.id, bp.programId)))
+    .where(
+      and(
+        eq(fa.tenantId, context.tenantId),
+        eq(fa.id, id.data),
+        branchVisibility(context, fa.branchId),
+      ),
+    );
+  return row ?? null;
+}
