@@ -49,7 +49,11 @@ import {
   allocatePayment,
   allocatePaymentOldestFirst,
   cancelFeeInvoice,
+  collectionsByMethod,
+  dailyCollections,
   ensureReceipt,
+  monthlyCollections,
+  outstandingByBranchProgram,
   getFeeInvoice,
   getReceipt,
   listAllocationsForInvoice,
@@ -1683,5 +1687,186 @@ describe("receipt download (18A.2)", () => {
       await downloadReceipt(handle.db, owner, "../etc/passwd", institute),
     ).toBeNull();
     expect(await downloads(paymentId)).toBe(0);
+  });
+});
+
+describe("finance reports (18B)", () => {
+  type Totals = { count: number; totalPaise: number };
+  const diff = (after: Totals, before: Totals) => ({
+    count: after.count - before.count,
+    totalPaise: after.totalPaise - before.totalPaise,
+  });
+  const rowDiff = (
+    after: { rows: ({ key: string } & Totals)[] },
+    before: { rows: ({ key: string } & Totals)[] },
+  ) =>
+    Object.fromEntries(
+      after.rows.map((row, i) => [row.key, diff(row, before.rows[i]!)]),
+    );
+
+  it("collections by day, month and method match a fixture, leave out reversed payments and reconcile", async () => {
+    const d1 = shiftDay(today, -300);
+    const d2 = shiftDay(today, -299);
+    const range = { from: d1, to: d2 };
+    const months = { from: d1.slice(0, 7), to: d2.slice(0, 7) };
+    const snapshot = async (context: AccessContext) => ({
+      daily: await dailyCollections(handle.db, context, range),
+      methods: await collectionsByMethod(handle.db, context, range),
+      monthly: await monthlyCollections(handle.db, context, months),
+    });
+    const before = await snapshot(owner);
+    const southBefore = await snapshot(collectorSouth);
+    const betaBefore = await snapshot(ownerBeta);
+
+    const north = await enrol(owner, ids.pNorthSchool);
+    const south = await enrol(owner, ids.pSouthCoaching);
+    await record(north.accountId, { amount: "1000", receivedOn: d1 });
+    await record(north.accountId, {
+      amount: "250.50",
+      method: "upi",
+      reference: "UPI-REPORT-1",
+      receivedOn: d1,
+    });
+    await record(north.accountId, {
+      amount: "400",
+      method: "bank_transfer",
+      reference: "NEFT-REPORT-1",
+      receivedOn: d2,
+    });
+    await record(south.accountId, { amount: "700", receivedOn: d1 });
+    const wrong = await record(north.accountId, {
+      amount: "999",
+      receivedOn: d2,
+    });
+    await reverse(wrong.paymentId);
+
+    const after = await snapshot(owner);
+    expect(after.daily.range).toEqual(range);
+    expect(after.daily.timeZone).toBe("Asia/Kolkata");
+    expect(after.daily.rows.map((r) => r.key)).toEqual([d1, d2]);
+    expect(rowDiff(after.daily, before.daily)).toEqual({
+      [d1]: { count: 3, totalPaise: 195050 },
+      [d2]: { count: 1, totalPaise: 40000 },
+    });
+    expect(diff(after.daily.total, before.daily.total)).toEqual({
+      count: 4,
+      totalPaise: 235050,
+    });
+    expect(diff(after.daily.reversed, before.daily.reversed)).toEqual({
+      count: 1,
+      totalPaise: 99900,
+    });
+    expect(rowDiff(after.methods, before.methods)).toEqual({
+      cash: { count: 2, totalPaise: 170000 },
+      upi: { count: 1, totalPaise: 25050 },
+      bank_transfer: { count: 1, totalPaise: 40000 },
+    });
+    // The three reports agree with each other, and each total is the sum of its rows.
+    for (const report of [after.daily, after.methods, after.monthly]) {
+      expect(report.total).toEqual(
+        report.rows.reduce(
+          (sum, r) => ({
+            count: sum.count + r.count,
+            totalPaise: sum.totalPaise + r.totalPaise,
+          }),
+          { count: 0, totalPaise: 0 },
+        ),
+      );
+    }
+    expect(after.methods.total).toEqual(after.daily.total);
+    expect(diff(after.monthly.total, before.monthly.total)).toEqual({
+      count: 4,
+      totalPaise: 235050,
+    });
+
+    // A person limited to the south branch sees only its payment; another institute sees nothing.
+    const southAfter = await snapshot(collectorSouth);
+    expect(rowDiff(southAfter.daily, southBefore.daily)).toEqual({
+      [d1]: { count: 1, totalPaise: 70000 },
+      [d2]: { count: 0, totalPaise: 0 },
+    });
+    expect(diff(southAfter.daily.reversed, southBefore.daily.reversed)).toEqual(
+      { count: 0, totalPaise: 0 },
+    );
+    expect(await snapshot(ownerBeta)).toEqual(betaBefore);
+    await expect(
+      dailyCollections(handle.db, teacher, range),
+    ).rejects.toBeInstanceOf(AccessDeniedError);
+  });
+
+  it("outstanding by branch and program follows invoices, allocations, cancellations and reversals", async () => {
+    const report = (context: AccessContext = owner) =>
+      outstandingByBranchProgram(handle.db, context);
+    const northSchool = (r: Awaited<ReturnType<typeof report>>) =>
+      r.rows.find(
+        (row) => row.branchId === ids.north && row.programName === "School",
+      ) ?? {
+        openInvoices: 0,
+        billedPaise: 0,
+        paidPaise: 0,
+        outstandingPaise: 0,
+        overduePaise: 0,
+      };
+    const change = (
+      after: Awaited<ReturnType<typeof report>>,
+      before: Awaited<ReturnType<typeof report>>,
+    ) => {
+      const a = northSchool(after);
+      const b = northSchool(before);
+      return {
+        openInvoices: a.openInvoices - b.openInvoices,
+        billedPaise: a.billedPaise - b.billedPaise,
+        paidPaise: a.paidPaise - b.paidPaise,
+        outstandingPaise: a.outstandingPaise - b.outstandingPaise,
+        overduePaise: a.overduePaise - b.overduePaise,
+      };
+    };
+    const start = await report();
+    expect(start.asOf).toBe(today);
+
+    const { accountId } = await enrol(owner, ids.pNorthSchool);
+    const invoiceId = await invoice(accountId);
+    const billed = (await getFeeInvoice(handle.db, owner, invoiceId))!;
+    const late = billed.dueOn < today ? 1 : 0;
+    const { paymentId } = await record(accountId, { amount: "100" });
+    await allocate(paymentId, [{ invoiceId, amount: "100" }]);
+    const cancelled = await invoice(accountId, shift(current, 1));
+    await cancelFeeInvoice(handle.db, accountant, {
+      invoiceId: cancelled,
+      reason: "billed by mistake",
+    });
+
+    const paidSome = await report();
+    expect(change(paidSome, start)).toEqual({
+      openInvoices: 1,
+      billedPaise: billed.totalPaise,
+      paidPaise: 10000,
+      outstandingPaise: billed.totalPaise - 10000,
+      overduePaise: late * (billed.totalPaise - 10000),
+    });
+    const [allocation] = await listAllocationsForPayment(
+      handle.db,
+      owner,
+      paymentId,
+    );
+    await reverseAllocation(allocation!.id);
+    expect(change(await report(), start)).toMatchObject({
+      paidPaise: 0,
+      outstandingPaise: billed.totalPaise,
+    });
+
+    const all = await report();
+    expect(all.total.outstandingPaise).toBe(
+      all.rows.reduce((sum, r) => sum + r.outstandingPaise, 0),
+    );
+    for (const row of all.rows) {
+      expect(row.outstandingPaise).toBe(row.billedPaise - row.paidPaise);
+    }
+    await invoice((await enrol(owner, ids.pSouthCoaching)).accountId);
+    const south = await report(collectorSouth);
+    expect(south.rows.length).toBeGreaterThan(0);
+    expect(south.rows.every((row) => row.branchId === ids.south)).toBe(true);
+    expect((await report(ownerBeta)).rows).toEqual([]);
+    await expect(report(teacher)).rejects.toBeInstanceOf(AccessDeniedError);
   });
 });
