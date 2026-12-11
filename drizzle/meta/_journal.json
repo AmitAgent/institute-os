@@ -176,6 +176,13 @@
       "when": 1796981039541,
       "tag": "0024_guardian_portal_access",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796982211790,
+      "tag": "0025_enrollment_guardian_visibility",
+      "breakpoints": true
     }
   ]
 }

@@ -35,7 +35,7 @@ No remaining phase is SMALL: even the lightest needs tables or queries, services
 | 16    | Invoices and balances            | MEDIUM     | 16A, 16B                   | **DONE** (PR open)                |
 | 17    | Payment recording and allocation | VERY LARGE | 17A.1, 17A.2, 17B.1, 17B.2 | **DONE** (PR open)                |
 | 18    | Receipts and finance reports     | LARGE      | 18A.1, 18A.2, 18B          | **DONE** (PR open)                |
-| 19    | Parent portal MVP                | LARGE      | 19A.1, 19A.2, 19B          | IN PROGRESS (19A.1 done)          |
+| 19    | Parent portal MVP                | LARGE      | 19A.1, 19A.2, 19B          | IN PROGRESS (19A.1, 19A.2 done)   |
 | 20    | Attendance MVP                   | LARGE      | 20A.1, 20A.2, 20B          | NOT STARTED                       |
 | 21    | Parent attendance and notices    | LARGE      | 21A.1, 21A.2, 21B          | NOT STARTED                       |
 | 22    | Examinations and marks           | VERY LARGE | 22A.1, 22A.2, 22B.1, 22B.2 | NOT STARTED                       |
@@ -347,7 +347,7 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 19A.2: Child access layer and read-only views
 
-`Complexity: L` · `Fits one window: tight` · `Status: NOT STARTED` · `Depends on: 19A.1, 15B`
+`Complexity: L` · `Fits one window: tight` · `Status: DONE (ADR-0025)` · `Depends on: 19A.1, 15B`
 
 - **DB:** optional per-enrollment visibility flag. **BE:** one server function that derives the guardian's children from verified, non-revoked links on every request; a student id from the client is never authority.
 - **FE:** `/parent` child switcher, profile, authorised enrollments, fee status per enrollment.
