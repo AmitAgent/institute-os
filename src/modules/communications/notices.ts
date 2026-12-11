@@ -34,7 +34,7 @@ import {
 const n = schema.notices;
 const a = schema.noticeAudiences;
 
-async function institutionTimeZone(db: DbExecutor, tenantId: string) {
+export async function institutionTimeZone(db: DbExecutor, tenantId: string) {
   const [row] = await db
     .select({ timezone: schema.tenantSettings.timezone })
     .from(schema.tenantSettings)

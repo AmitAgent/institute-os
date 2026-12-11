@@ -27,7 +27,16 @@ import {
   createApplication,
   selectBranchProgram,
 } from "@/modules/admissions/applications";
-import { shiftDay } from "@/modules/attendance";
+import {
+  correctAttendanceMark,
+  getAttendanceSheet,
+  openAttendanceSession,
+  saveAttendanceDraft,
+  shiftDay,
+  submitAttendanceSession,
+} from "@/modules/attendance";
+import { getMyChildAttendance } from "@/modules/parent-portal";
+import { createGuardianPortalAccess } from "@/modules/students/portal-access";
 import {
   NoticeAudienceUnavailableError,
   NoticeExpiryError,
@@ -762,5 +771,160 @@ describe("notice lifecycle and permissions (21A.1)", () => {
       }),
     ).rejects.toBeInstanceOf(ZodError);
     expect(await getNotice(handle.db, owner, "not-an-id")).toBeNull();
+  });
+});
+
+let portalCount = 0;
+/** Gives the guardian a portal login and returns the signed-in parent's access context. */
+async function signInAs(guardianId: string) {
+  const email = `p21.parent.${++portalCount}@example.in`;
+  await createGuardianPortalAccess(
+    handle.db,
+    owner,
+    {
+      findOrCreateUser: async () => ({
+        id: await makeUser(email),
+        created: true,
+      }),
+      sendSetupLink: async () => {},
+    },
+    guardianId,
+    { email },
+  );
+  const [user] = await sql<{ id: string }>(
+    "select id from users where email = $1",
+    [email],
+  );
+  return contextOf(user!.id, ids.alpha);
+}
+
+describe("parent attendance history (21A.2)", () => {
+  it("a guardian sees only their linked child's submitted attendance; any other id is null", async () => {
+    const mine = await enrol(ids.pNorthSchool);
+    const theirs = await enrol(ids.pNorthSchool);
+    for (const c of [mine, theirs]) {
+      await placeEnrollmentInSection(handle.db, owner, {
+        enrollmentId: c.enrollmentId,
+        sectionId: ids.sec5A,
+      });
+    }
+    const A = await guardianOf(mine.studentId);
+    const B = await guardianOf(theirs.studentId);
+    const parentA = await signInAs(A.guardianId);
+    const parentB = await signInAs(B.guardianId);
+
+    // One submitted day (everyone in 5A marked), one draft day, one submitted day later corrected.
+    const markAll = async (label: string, date: string, submit: boolean) => {
+      const { id } = await openAttendanceSession(handle.db, teacherA, {
+        group: { sectionId: ids.sec5A },
+        date,
+        label,
+      });
+      const sheet = await getAttendanceSheet(handle.db, teacherA, id);
+      const marks = sheet!.rows.map((r) => ({
+        enrollmentId: r.enrollmentId,
+        status:
+          r.enrollmentId === mine.enrollmentId
+            ? ("absent" as const)
+            : ("present" as const),
+      }));
+      if (submit) await submitAttendanceSession(handle.db, teacherA, id, marks);
+      else await saveAttendanceDraft(handle.db, teacherA, id, marks);
+      return id;
+    };
+    await markAll("Day", shiftDay(TODAY, -2), true);
+    await markAll("Day", shiftDay(TODAY, -1), false);
+    const corrected = await markAll("Day", TODAY, true);
+    const record = (await getAttendanceSheet(
+      handle.db,
+      owner,
+      corrected,
+    ))!.rows.find((r) => r.enrollmentId === mine.enrollmentId)!.recordId!;
+    await correctAttendanceMark(handle.db, owner, {
+      recordId: record,
+      status: "late",
+      reason: "Came at 9:15",
+    });
+
+    const seen = await getMyChildAttendance(handle.db, parentA, mine.studentId);
+    expect(seen?.enrollments).toHaveLength(1);
+    const days = seen!.enrollments[0]!.days;
+    expect(days.map((d) => [d.date, d.status])).toEqual([
+      [TODAY, "late"],
+      [shiftDay(TODAY, -2), "absent"],
+    ]);
+    expect(seen!.enrollments[0]!.counts).toEqual({
+      present: 0,
+      absent: 1,
+      late: 1,
+      leave: 0,
+    });
+    // Guardian A asking for B's child, B asking for A's, malformed and unknown: all null.
+    expect(
+      await getMyChildAttendance(handle.db, parentA, theirs.studentId),
+    ).toBeNull();
+    expect(
+      await getMyChildAttendance(handle.db, parentB, mine.studentId),
+    ).toBeNull();
+    expect(await getMyChildAttendance(handle.db, parentA, "nope")).toBeNull();
+    expect(
+      await getMyChildAttendance(
+        handle.db,
+        parentA,
+        "00000000-0000-4000-8000-000000000000",
+      ),
+    ).toBeNull();
+    // B's own view shows B's child as present on the submitted days.
+    const bView = await getMyChildAttendance(
+      handle.db,
+      parentB,
+      theirs.studentId,
+    );
+    expect(
+      bView!.enrollments[0]!.days.every((d) => d.status === "present"),
+    ).toBe(true);
+  });
+
+  it("a link without attendance, a revoked link or a hidden enrollment shows nothing", async () => {
+    const c = await enrol(ids.pNorthSchool);
+    const noAttendance = await guardianOf(c.studentId, {
+      areas: ["fees", "notices"],
+    });
+    const parent = await signInAs(noAttendance.guardianId);
+    expect(
+      await getMyChildAttendance(handle.db, parent, c.studentId),
+    ).toBeNull();
+
+    const d = await enrol(ids.pNorthSchool);
+    const revoked = await guardianOf(d.studentId);
+    const revokedParent = await signInAs(revoked.guardianId);
+    expect(
+      await getMyChildAttendance(handle.db, revokedParent, d.studentId),
+    ).not.toBeNull();
+    await revokeLink(handle.db, owner, revoked.linkId, "Custody changed");
+    expect(
+      await getMyChildAttendance(handle.db, revokedParent, d.studentId),
+    ).toBeNull();
+
+    const e = await enrol(ids.pNorthSchool);
+    const hidden = await guardianOf(e.studentId);
+    const hiddenParent = await signInAs(hidden.guardianId);
+    await setEnrollmentGuardianVisibility(
+      handle.db,
+      owner,
+      e.enrollmentId,
+      false,
+    );
+    expect(
+      (await getMyChildAttendance(handle.db, hiddenParent, e.studentId))
+        ?.enrollments,
+    ).toEqual([]);
+  });
+
+  it("staff accounts get nothing from the parent layer", async () => {
+    const c = await enrol(ids.pNorthSchool);
+    await expect(
+      getMyChildAttendance(handle.db, teacherA, c.studentId),
+    ).rejects.toBeInstanceOf(AccessDeniedError);
   });
 });

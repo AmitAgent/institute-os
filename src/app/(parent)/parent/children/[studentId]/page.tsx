@@ -118,6 +118,25 @@ export default async function ChildPage({
       </section>
 
       <section
+        aria-labelledby="attendance-heading"
+        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+      >
+        <h2 id="attendance-heading" className="text-xl font-semibold">
+          {m.attendanceHeading}
+        </h2>
+        {child.permittedAccess.includes("attendance") ? (
+          <Link
+            href={`/parent/children/${child.studentId}/attendance`}
+            className="inline-flex min-h-11 items-center underline"
+          >
+            {m.attendanceLink}
+          </Link>
+        ) : (
+          <Alert variant="info">{m.attendanceNotShared}</Alert>
+        )}
+      </section>
+
+      <section
         aria-labelledby="fees-heading"
         className="flex flex-col gap-3 border-t border-slate-300 pt-4"
       >

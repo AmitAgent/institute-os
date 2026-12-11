@@ -9,3 +9,6 @@ export type {
   NoticeDraftInput,
   PublishInput,
 } from "./validators";
+export { listNoticeAudienceOptions } from "./options";
+export type { AudienceOptions, Choice } from "./options";
+export * from "./format";
