@@ -12,3 +12,4 @@ export * from "./academics";
 export * from "./coaching";
 export * from "./staff";
 export * from "./finance";
+export * from "./attendance";

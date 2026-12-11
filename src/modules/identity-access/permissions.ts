@@ -82,7 +82,18 @@ export const PERMISSIONS = {
   },
   "attendance.manage": {
     module: "attendance",
-    description: "Mark and correct attendance.",
+    description:
+      "Mark attendance, as a draft and then submitted, for the classes and batches you are assigned to teach.",
+  },
+  "attendance.review": {
+    module: "attendance",
+    description:
+      "View all submitted attendance in your branches, with its correction history.",
+  },
+  "attendance.correct": {
+    module: "attendance",
+    description:
+      "Correct a submitted attendance mark, with a reason (owner only by default).",
   },
   "fees.read": {
     module: "fees",

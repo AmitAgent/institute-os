@@ -100,6 +100,8 @@ Phase 07 added the four `branches.*` and `programs.*` rows (see ADR-0006). Phase
 | `guardians.portal`      | ✓     | ✓         |            |                     |                    |         |        |         |
 | `attendance.read`       | ✓     | ✓         |            |                     | ✓                  | ✓       |        |         |
 | `attendance.manage`     | ✓     |           |            |                     | ✓                  | ✓       |        |         |
+| `attendance.review`     | ✓     | ✓         |            |                     | ✓                  |         |        |         |
+| `attendance.correct`    | ✓     |           |            |                     |                    |         |        |         |
 | `fees.read`             | ✓     | ✓         | ✓          |                     |                    |         |        |         |
 | `fees.manage`           | ✓     |           | ✓          |                     |                    |         |        |         |
 | `fees.configure`        | ✓     |           |            |                     |                    |         |        |         |

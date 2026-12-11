@@ -36,7 +36,7 @@ No remaining phase is SMALL: even the lightest needs tables or queries, services
 | 17    | Payment recording and allocation | VERY LARGE | 17A.1, 17A.2, 17B.1, 17B.2 | **DONE** (PR open)                |
 | 18    | Receipts and finance reports     | LARGE      | 18A.1, 18A.2, 18B          | **DONE** (PR open)                |
 | 19    | Parent portal MVP                | LARGE      | 19A.1, 19A.2, 19B          | **DONE** (PR open)                |
-| 20    | Attendance MVP                   | LARGE      | 20A.1, 20A.2, 20B          | NOT STARTED                       |
+| 20    | Attendance MVP                   | LARGE      | 20A.1, 20A.2, 20B          | IN PROGRESS (20A.1 done)          |
 | 21    | Parent attendance and notices    | LARGE      | 21A.1, 21A.2, 21B          | NOT STARTED                       |
 | 22    | Examinations and marks           | VERY LARGE | 22A.1, 22A.2, 22B.1, 22B.2 | NOT STARTED                       |
 | 23    | Homework and resources           | VERY LARGE | 23A.1, 23A.2, 23B.1, 23B.2 | NOT STARTED                       |
@@ -366,7 +366,7 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 20A.1: Attendance data model and services
 
-`Complexity: L` · `Fits one window: tight (halfway stop after migration and database tests)` · `Status: NOT STARTED` · `Depends on: 14B.1, 12, 13B.3`
+`Complexity: L` · `Fits one window: tight (halfway stop after migration and database tests)` · `Status: DONE` · `Depends on: 14B.1, 12, 13B.3`
 
 - **DB:** `attendance_sessions` (unique group, date, label; a group is a section-year or a batch, exactly one), `attendance_records` (unique session and enrollment), `attendance_corrections`; triggers keep submitted records unchanged except through corrections.
 - **BE:** create session, save draft, submit, list; roster from active placements or batch assignments; teacher scope through the 14B.1 helper; statuses present, absent, late, leave; `attendance.manage` already exists.
