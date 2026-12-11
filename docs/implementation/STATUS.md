@@ -3,44 +3,30 @@
 Update this file at the end of every working session.
 
 ```text
-Current phase: 17 - Payment recording and allocation: DONE (PR open). Phase 16 DONE (PR #38 open).
-Current branch: phase/17-payments, stacked on phase/16b-invoice-screens (PR #38). Merge #38 first, then the Phase 17 PR
-  (retarget it to main if GitHub does not do so when #38 merges).
+Current phase: 18 - Receipts and finance reports: IN PROGRESS (18A.1 done). Phases 16 and 17 DONE (PRs #38, #39 open).
+Current branch: phase/18a-receipts, stacked on phase/17-payments (#39), which is stacked on phase/16b-invoice-screens
+  (#38). Merge #38, then #39, then this one (retarget each to main if GitHub does not).
 Roadmap: docs/implementation/EXECUTION_CHECKPOINTS.md has the checkpoint plan for ALL remaining phases and the session start and
   end procedure. Follow its "Ending a session" steps every time.
-Completed in Phase 17 (ADR-0020, docs/development/finance.md), one commit per checkpoint:
-  17A.1 migration 0020 payments (method, reference, whole paise, day received, collector, idempotency key unique per
-    institute, frozen, student-matches-account trigger); recordPayment (fees.collect, idempotent ON CONFLICT DO NOTHING,
-    same key with other details refused); new permission fees.collect (owner, accountant templates).
-  17A.2 migration 0021 payment_allocations with a trigger that locks payment then invoice and refuses over-allocation,
-    cancelled or other students' invoices, and cancelling a paid invoice; allocatePayment and allocatePaymentOldestFirst
-    (payment lock, then invoices in id order; idempotent per request; remainder kept as an advance; split across a
-    student's accounts allowed by default); ledger.ts; balance and invoice status read live allocations.
-  17B.1 migration 0022 payment_reversals and payment_allocation_reversals (frozen; composite keys; deferred check that a
-    reversed payment keeps no live allocation); reversePayment (with its allocations) and reversePaymentAllocation
-    (fees.manage, reason, audited, idempotent).
-  17B.2 screens: /admin/fees/payments (method filter), /admin/fees/payments/[id] (allocations, allocate per invoice or
-    oldest first, reverse allocation, reverse payment), record-payment form on the fee account page (server-made key),
-    payments on the account page, payments applied on the invoice page; five thin actions in fees/payment-actions.ts.
+Completed in 18A.1 (ADR-0021, docs/development/finance.md): migration 0023 receipts (one per payment, RCPT-000001 per
+  institute from receipt_counters, amount and branch proved equal to the payment's), receipt_lines (one per allocation,
+  amount proved), both frozen; deferred triggers refuse to commit a payment without its receipt or an allocation without
+  its line; backfill of existing payments and allocations. recordPayment issues the receipt in its transaction;
+  allocation adds lines in its transaction; ensureReceipt (repair, fees.collect); getReceipt (fees.read, branch-scoped,
+  built from stored rows; void derived from the payment's reversal, reversed lines from allocation reversals).
 Commands/tests run and results (this session, Node 26.12 locally (engines say 22), PostgreSQL 16 in docker): format:check
-  clean; lint clean (0 warnings); typecheck clean; npm test 526 passed; npm run test:db 491 passed (19 files; payments
-  suite 22 tests incl. same key x10 in parallel, payments racing for one invoice x5 rounds, parallel requests on one
-  payment x5, reversal racing allocations x6, update/delete refused on every finance table on raw SQL; payments and
-  invoices suites also run 4 times in a row, all green); drizzle-kit check fine; npm run build compiled.
-  Page smoke check on a scratch database (seed, owner, synthetic enrollment, invoice, payment, allocation): fees
-  overview, payments list (with filter), payment page, account page, invoice page, invoice list 200; unknown payment
-  404; the record form carries a new server-made key on each render.
-Known bugs or incomplete work: manual mobile and desktop check of the Phase 16 and 17 screens outstanding (Gate G1).
-  Still to confirm with the institute (00B): splitting one payment across a student's enrollments (allowed by default),
-  UPI and bank reconciliation, fee rules. Existing institutes' accountant roles do not get fees.collect automatically
-  (owner adds it; new institutes get it from the template). No refunds, no gateway, no receipts yet (Phase 18).
-Database migration status: 0000 to 0022.
-Security/tenant-isolation checks: record and allocate need fees.collect; reverse and cancel need fees.manage; reading
-  needs fees.read; every one is branch-scoped (payment and invoice branch) and tenant-scoped; malformed ids are "not
-  found"; nothing financial can be changed or deleted (triggers, proved on raw SQL); limits are enforced by the database
-  under row locks; no amounts are logged (audit log only).
-Next smallest task: 18A.1 (receipt records and numbering: one receipt per confirmed payment, voided on reversal).
-Do not do yet: approvals (Phase 27), WhatsApp delivery (Phase 25).
+  clean; lint clean (0 warnings); typecheck clean; npm test 529 passed; npm run test:db 497 passed (19 files);
+  drizzle-kit check fine; npm run build compiled. Payments suite now 28 tests (receipts: one per payment under retries and 10 parallel
+  retries, parallel numbers gap-free, void on reversal with row unchanged and number not reused, scope, raw-SQL
+  refusals incl. payment/allocation without receipt). Backfill checked by hand on a scratch database: 3 payments,
+  0023 rolled back and re-applied, same numbers in recording order, lines present, counter continued at RCPT-000004.
+Known bugs or incomplete work: no receipt screen or PDF yet (18A.2). Number format, one-or-two receipts across programs
+  and receipt look still to confirm with the institute (00B). Manual mobile check of Phase 16-17 screens outstanding.
+Database migration status: 0000 to 0023.
+Security/tenant-isolation checks: receipts read with fees.read in the person's branches and institute only; malformed
+  ids give null; receipts and lines can never be changed or deleted; no amounts logged (audit log only).
+Next smallest task: 18A.2 (PDF receipt and private download; spike the PDF library first and record it in an ADR).
+Do not do yet: approvals (Phase 27), WhatsApp delivery (Phase 25), parent download (Phase 19).
 ```
 
 ## Phase log

@@ -45,7 +45,9 @@ import {
   allocatePayment,
   allocatePaymentOldestFirst,
   cancelFeeInvoice,
+  ensureReceipt,
   getFeeInvoice,
+  getReceipt,
   listAllocationsForInvoice,
   listAllocationsForPayment,
   PaymentDateInvalidError,
@@ -968,7 +970,8 @@ describe("what the database refuses (17A.2)", () => {
     await expect(raw(big.paymentId, target, 350051)).rejects.toThrow(
       /payment_allocations_within_invoice|still owes/,
     );
-    await raw(big.paymentId, target, 350000);
+    // A valid allocation goes through the service, which adds its receipt line (18A.1).
+    await allocate(big.paymentId, [{ invoiceId: target, amount: "3500" }]);
     await expect(raw(small.paymentId, target, 51)).rejects.toThrow(
       /payment_allocations_within_invoice|still owes/,
     );
@@ -1305,5 +1308,247 @@ describe("what the database refuses (17B.1)", () => {
         [ids.alpha, allocation!.id, two.paymentId, owner.userId],
       ),
     ).rejects.toThrow(/payment_allocation_reversals_reason_valid/);
+  });
+});
+
+const receiptOf = (paymentId: string, context: AccessContext = owner) =>
+  getReceipt(handle.db, context, { paymentId });
+const receiptCounter = async () =>
+  Number(
+    (
+      await sql<{ n: number }>(
+        "select coalesce((select last_number from receipt_counters where tenant_id = $1), 0) as n",
+        [ids.alpha],
+      )
+    )[0]!.n,
+  );
+
+describe("receipts (18A.1)", () => {
+  it("a payment is recorded with its receipt, and each allocation adds a line copied from stored rows", async () => {
+    const school = await enrol(owner, ids.pNorthSchool);
+    const coaching = await enrol(owner, ids.pSouthCoaching, school.studentId);
+    const s1 = await invoice(school.accountId);
+    const c1 = await invoice(coaching.accountId);
+    const { paymentId } = await record(school.accountId, {
+      amount: "5000",
+      method: "upi",
+      reference: "UPI-777",
+    });
+    const fresh = (await receiptOf(paymentId))!;
+    expect(fresh).toMatchObject({
+      status: "issued",
+      amountPaise: 500000,
+      method: "upi",
+      reference: "UPI-777",
+      receivedOn: today,
+      collectedByName: "accountant",
+      branchName: "North",
+      programName: "School",
+      lines: [],
+    });
+    expect(fresh.receiptNumber).toMatch(/^RCPT-\d{6}$/);
+    expect(
+      await getReceipt(handle.db, principal, { receiptId: fresh.id }),
+    ).toEqual(fresh);
+    await allocate(paymentId, [
+      { invoiceId: s1, amount: "3500.50" },
+      { invoiceId: c1, amount: "1000" },
+    ]);
+    const after = (await receiptOf(paymentId))!;
+    expect(after.receiptNumber).toBe(fresh.receiptNumber);
+    expect(
+      after.lines.map((l) => [l.programName, l.amountPaise, l.reversed]).sort(),
+    ).toEqual(
+      [
+        ["Coaching", 100000, false],
+        ["School", 350050, false],
+      ].sort(),
+    );
+    const audit = await sql(
+      "select 1 from audit_logs where action = 'receipt.issued' and resource_id = $1",
+      [paymentId],
+    );
+    expect(audit).toHaveLength(1);
+  });
+
+  it("retries, parallel retries and repair calls never make a second receipt or use up a number", async () => {
+    const { accountId } = await enrol(owner, ids.pNorthSchool);
+    const key = randomUUID();
+    const first = await record(accountId, { idempotencyKey: key });
+    const before = await receiptCounter();
+    await record(accountId, { idempotencyKey: key });
+    await Promise.all(
+      Array.from({ length: 10 }, () =>
+        record(accountId, { idempotencyKey: key }),
+      ),
+    );
+    expect(await ensureReceipt(handle.db, accountant, first.paymentId)).toEqual(
+      {
+        status: "existing",
+        receiptNumber: (await receiptOf(first.paymentId))!.receiptNumber,
+      },
+    );
+    expect(await receiptCounter()).toBe(before);
+    const [count] = await sql<{ n: string }>(
+      "select count(*) as n from receipts where payment_id = $1",
+      [first.paymentId],
+    );
+    expect(Number(count!.n)).toBe(1);
+  });
+
+  it("parallel payments get different, gap-free receipt numbers", async () => {
+    const accounts = [];
+    for (let i = 0; i < 8; i++) {
+      accounts.push((await enrol(owner, ids.pNorthSchool)).accountId);
+    }
+    const before = await receiptCounter();
+    const payments = await Promise.all(accounts.map((id) => record(id)));
+    const numbers = await Promise.all(
+      payments.map(async (p) => (await receiptOf(p.paymentId))!.receiptNumber),
+    );
+    expect(new Set(numbers).size).toBe(8);
+    expect(
+      numbers.map((n) => Number(n.slice(5))).sort((a, b) => a - b),
+    ).toEqual([1, 2, 3, 4, 5, 6, 7, 8].map((k) => before + k));
+  });
+
+  it("a reversed payment voids its receipt without changing it, and its number is never reused", async () => {
+    const { accountId } = await enrol(owner, ids.pNorthSchool);
+    const a = await invoice(accountId);
+    const one = await record(accountId, { amount: "2000" });
+    await allocate(one.paymentId, [{ invoiceId: a, amount: "1500" }]);
+    const [allocation] = await listAllocationsForPayment(
+      handle.db,
+      owner,
+      one.paymentId,
+    );
+    await reverseAllocation(allocation!.id);
+    await allocate(one.paymentId, [{ invoiceId: a, amount: "500" }]);
+    const partly = (await receiptOf(one.paymentId))!;
+    expect(partly.lines.map((l) => [l.amountPaise, l.reversed]).sort()).toEqual(
+      [
+        [150000, true],
+        [50000, false],
+      ].sort(),
+    );
+    const rowBefore = await sql(
+      "select * from receipts where payment_id = $1",
+      [one.paymentId],
+    );
+    await reverse(one.paymentId);
+    const voided = (await receiptOf(one.paymentId))!;
+    expect(voided.status).toBe("void");
+    expect(voided.receiptNumber).toBe(partly.receiptNumber);
+    expect(voided.lines.every((l) => l.reversed)).toBe(true);
+    expect(
+      await sql("select * from receipts where payment_id = $1", [
+        one.paymentId,
+      ]),
+    ).toEqual(rowBefore);
+    const next = await record(accountId);
+    const nextNumber = (await receiptOf(next.paymentId))!.receiptNumber;
+    expect(Number(nextNumber.slice(5))).toBeGreaterThan(
+      Number(partly.receiptNumber.slice(5)),
+    );
+  });
+
+  it("only fees.read sees a receipt, in the person's branches and institute", async () => {
+    const north = await enrol(owner, ids.pNorthSchool);
+    const { paymentId } = await record(north.accountId);
+    expect(await receiptOf(paymentId, principal)).not.toBeNull();
+    await expect(receiptOf(paymentId, teacher)).rejects.toBeInstanceOf(
+      AccessDeniedError,
+    );
+    expect(await receiptOf(paymentId, collectorSouth)).toBeNull();
+    expect(await receiptOf(paymentId, ownerBeta)).toBeNull();
+    expect(await receiptOf("nope")).toBeNull();
+    await expect(
+      ensureReceipt(handle.db, principal, paymentId),
+    ).rejects.toBeInstanceOf(AccessDeniedError);
+    await expect(
+      ensureReceipt(handle.db, ownerBeta, paymentId),
+    ).rejects.toBeInstanceOf(FinanceNotFoundError);
+  });
+});
+
+describe("what the database refuses (18A.1)", () => {
+  it("a second receipt, a reused number, wrong copies, a payment or allocation without its receipt, and edits", async () => {
+    const one = await enrol(owner, ids.pNorthSchool);
+    const other = await enrol(owner, ids.pNorthSchool);
+    const a = await invoice(one.accountId);
+    const p1 = await record(one.accountId, { amount: "1000" });
+    const p2 = await record(other.accountId, { amount: "1000" });
+    await allocate(p1.paymentId, [{ invoiceId: a, amount: "100" }]);
+    const r1 = (await receiptOf(p1.paymentId))!;
+    const insertReceipt = (
+      paymentId: string,
+      number: string,
+      amount = 100000,
+    ) =>
+      sql(
+        "insert into receipts (tenant_id, payment_id, branch_id, receipt_number, amount_paise) values ($1, $2, $3, $4, $5)",
+        [ids.alpha, paymentId, ids.north, number, amount],
+      );
+    await expect(insertReceipt(p1.paymentId, "X-1")).rejects.toThrow(
+      /receipts_payment_key/,
+    );
+    await expect(
+      handle.pool.query(
+        "insert into receipts (tenant_id, payment_id, branch_id, receipt_number, amount_paise) select tenant_id, id, branch_id, $2, amount_paise from payments where id = $1",
+        [p2.paymentId, r1.receiptNumber],
+      ),
+    ).rejects.toThrow(/receipts_number_key|receipts_payment_key/);
+    await expect(
+      sql(
+        "insert into receipts (tenant_id, payment_id, branch_id, receipt_number, amount_paise) values ($1, $2, $3, 'X-2', 1)",
+        [ids.alpha, randomUUID(), ids.north],
+      ),
+    ).rejects.toThrow(/receipts_payment_fk/);
+    // A payment inserted on raw SQL without a receipt cannot commit.
+    await expect(
+      sql(
+        "insert into payments (tenant_id, fee_account_id, branch_id, student_id, method, amount_paise, received_on, idempotency_key, collected_by_user_id) values ($1, $2, $3, $4, 'cash', 100, $5, $6, $7)",
+        [
+          ids.alpha,
+          one.accountId,
+          ids.north,
+          one.studentId,
+          today,
+          randomUUID(),
+          owner.userId,
+        ],
+      ),
+    ).rejects.toThrow(/payments_have_receipt|committed with its receipt/);
+    // A line must copy its own payment's allocation and amount.
+    const [allocation] = await sql<{ id: string }>(
+      "select id from payment_allocations where payment_id = $1",
+      [p1.paymentId],
+    );
+    await expect(
+      sql(
+        "insert into receipt_lines (tenant_id, receipt_id, payment_id, allocation_id, amount_paise) values ($1, $2, $3, $4, 1)",
+        [ids.alpha, r1.id, p1.paymentId, allocation!.id],
+      ),
+    ).rejects.toThrow(
+      /receipt_lines_allocation_fk|receipt_lines_allocation_key/,
+    );
+    // An allocation inserted on raw SQL without its receipt line cannot commit.
+    await expect(
+      handle.pool.query(
+        "insert into payment_allocations (tenant_id, payment_id, invoice_id, fee_account_id, period_month, amount_paise, idempotency_key, allocated_by_user_id) select tenant_id, $1, id, fee_account_id, period_month, 1, $3, $4 from fee_invoices where id = $2",
+        [p1.paymentId, a, randomUUID(), owner.userId],
+      ),
+    ).rejects.toThrow(
+      /payment_allocations_have_receipt_line|committed with its receipt line/,
+    );
+    for (const table of ["receipts", "receipt_lines"]) {
+      await expect(
+        sql(`update ${table} set created_at = created_at`),
+        table,
+      ).rejects.toThrow(/never change/);
+      await expect(sql(`delete from ${table}`), table).rejects.toThrow(
+        /never change|never deleted/,
+      );
+    }
   });
 });

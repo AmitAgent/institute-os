@@ -5,6 +5,7 @@ export * from "./invoices";
 export * from "./ledger";
 export * from "./allocations";
 export * from "./reversals";
+export * from "./receipts";
 export * from "./payments";
 export * from "./errors";
 export * from "./format";
