@@ -4,10 +4,12 @@ import { redirect } from "next/navigation";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import {
+  correctAttendanceMark,
   openAttendanceSession,
   parseGroupKey,
   saveAttendanceDraft,
   submitAttendanceSession,
+  type CorrectionInput,
 } from "@/modules/attendance";
 import { marksFromForm } from "@/modules/attendance/form";
 import { requirePermission } from "@/modules/identity-access/context";
@@ -74,4 +76,22 @@ export async function saveMarksAction(
   }
   revalidatePath("/admin/attendance", "layout");
   return successState(submit ? m.submitted : m.draftSaved);
+}
+
+export async function correctMarkAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("attendance.correct");
+  try {
+    await correctAttendanceMark(getDb(), access, {
+      recordId: formText(form, "recordId") ?? "",
+      status: (formText(form, "status") ?? "") as CorrectionInput["status"],
+      reason: formText(form, "reason") ?? "",
+    });
+  } catch (error) {
+    return attendanceFailureState(error, form);
+  }
+  revalidatePath("/admin/attendance", "layout");
+  return successState(m.corrected);
 }

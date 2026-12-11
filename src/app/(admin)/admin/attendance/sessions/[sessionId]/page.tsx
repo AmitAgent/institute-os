@@ -1,17 +1,23 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { MarkingForm } from "@/components/attendance/attendance-forms";
+import {
+  CorrectionForm,
+  MarkingForm,
+} from "@/components/attendance/attendance-forms";
 import { Alert } from "@/components/ui/alert";
 import { EmptyState } from "@/components/ui/states";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import {
+  attendanceStatusOptions,
+  attendanceTimeZone,
   formatAttendanceDate,
   formatCounts,
   getAttendanceSheet,
+  listSessionCorrections,
 } from "@/modules/attendance";
 import { requirePermission } from "@/modules/identity-access/context";
-import { saveMarksAction } from "../../actions";
+import { correctMarkAction, saveMarksAction } from "../../actions";
 
 const m = messages.attendance;
 
@@ -29,6 +35,17 @@ export default async function AttendanceSessionPage({
   const db = getDb();
   const sheet = await getAttendanceSheet(db, access, sessionId);
   if (!sheet) notFound();
+  const corrections =
+    sheet.status === "submitted"
+      ? ((await listSessionCorrections(db, access, sheet.id)) ?? [])
+      : [];
+  const timeZone = await attendanceTimeZone(db, access.tenantId);
+  const when = (value: Date) =>
+    new Intl.DateTimeFormat("en-IN", {
+      dateStyle: "medium",
+      timeStyle: "short",
+      timeZone,
+    }).format(value);
   return (
     <div className="flex max-w-3xl flex-col gap-6">
       <Link
@@ -54,13 +71,7 @@ export default async function AttendanceSessionPage({
         <Alert variant="info">
           {m.submittedOn.replace(
             "{date}",
-            sheet.submittedAt
-              ? new Intl.DateTimeFormat("en-IN", {
-                  dateStyle: "medium",
-                  timeStyle: "short",
-                  timeZone: "Asia/Kolkata",
-                }).format(sheet.submittedAt)
-              : "",
+            sheet.submittedAt ? when(sheet.submittedAt) : "",
           )}
         </Alert>
       ) : (
@@ -92,6 +103,56 @@ export default async function AttendanceSessionPage({
           ))}
         </ul>
       )}
+      {sheet.canCorrect ? (
+        <section aria-labelledby="correct" className="flex flex-col gap-3">
+          <h2 id="correct" className="text-lg font-semibold">
+            {m.correctHeading}
+          </h2>
+          <p className="text-slate-700">{m.correctIntro}</p>
+          <CorrectionForm
+            action={correctMarkAction}
+            students={sheet.rows
+              .filter((r) => r.recordId && r.status)
+              .map((r) => ({
+                value: r.recordId!,
+                label: `${r.fullName} (${m.statuses[r.status!]})`,
+              }))}
+            statuses={attendanceStatusOptions}
+          />
+        </section>
+      ) : null}
+      {sheet.status === "submitted" ? (
+        <section aria-labelledby="history" className="flex flex-col gap-3">
+          <h2 id="history" className="text-lg font-semibold">
+            {m.historyHeading}
+          </h2>
+          {corrections.length === 0 ? (
+            <p className="text-slate-700">{m.historyEmpty}</p>
+          ) : (
+            <ol className="flex flex-col gap-2">
+              {corrections.map((c) => (
+                <li
+                  key={c.id}
+                  className="rounded-md border border-slate-300 p-3"
+                >
+                  <p className="text-wrap-name font-medium">
+                    {m.historyLine
+                      .replace("{student}", c.studentName)
+                      .replace("{from}", m.statuses[c.previousStatus])
+                      .replace("{to}", m.statuses[c.newStatus])}
+                  </p>
+                  <p className="text-sm text-slate-700">
+                    {m.historyBy
+                      .replace("{date}", when(c.correctedAt))
+                      .replace("{person}", c.correctedBy)
+                      .replace("{reason}", c.reason)}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+      ) : null}
     </div>
   );
 }

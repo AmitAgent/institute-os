@@ -42,6 +42,10 @@ describe("attendance actions (20A.2)", () => {
         'await requirePermission("attendance.manage")',
       );
     }
+    const correct = source.slice(source.indexOf("function correctMarkAction"));
+    expect(correct.slice(0, 250)).toContain(
+      'await requirePermission("attendance.correct")',
+    );
     expect(source).not.toMatch(/tenantId|userId|branchId/);
   });
   it("only export async functions (a server action file)", () => {

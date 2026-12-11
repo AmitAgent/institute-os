@@ -38,6 +38,7 @@ import {
 import {
   groupKey,
   idSchema,
+  isoDate,
   marksSchema,
   openSessionSchema,
   type AttendanceGroup,
@@ -687,6 +688,9 @@ export async function listSubmittedSessions(
   filters: { from: string; to: string; branchId?: string },
 ): Promise<SessionSummary[]> {
   assertCan(context, "attendance.review");
+  const from = isoDate.safeParse(filters.from);
+  const to = isoDate.safeParse(filters.to);
+  if (!from.success || !to.success) return [];
   const scope = context.branchScope;
   const branchFilter =
     scope.kind === "all"
@@ -700,8 +704,8 @@ export async function listSubmittedSessions(
       and(
         eq(ses.tenantId, context.tenantId),
         eq(ses.status, "submitted"),
-        gte(ses.sessionDate, filters.from),
-        lte(ses.sessionDate, filters.to),
+        gte(ses.sessionDate, from.data),
+        lte(ses.sessionDate, to.data),
         branchFilter,
         chosen.success ? eq(ses.branchId, chosen.data) : undefined,
       ),
@@ -709,6 +713,18 @@ export async function listSubmittedSessions(
     .orderBy(desc(ses.sessionDate), asc(ses.sessionLabel), asc(ses.id))
     .limit(SESSION_LIST_LIMIT);
   return rows.map(toSummary);
+}
+
+/** The institute's time zone, for showing submission and correction times. */
+export async function attendanceTimeZone(
+  db: DbExecutor,
+  tenantId: string,
+): Promise<string> {
+  const [row] = await db
+    .select({ timezone: schema.tenantSettings.timezone })
+    .from(schema.tenantSettings)
+    .where(eq(schema.tenantSettings.tenantId, tenantId));
+  return row?.timezone ?? "Asia/Kolkata";
 }
 
 export function shiftDay(day: string, days: number): string {

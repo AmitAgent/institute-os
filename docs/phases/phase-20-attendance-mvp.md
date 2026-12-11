@@ -1,7 +1,7 @@
 # Phase 20: Attendance MVP
 
 **Branch:** `phase/20-attendance-mvp`  
-**Status:** [ ] Not started  [ ] In progress  [ ] Complete  
+**Status:** [ ] Not started  [ ] In progress  [x] Complete (20A.1 to 20B; Gate G1 not run)  
 **Depends on:** Phases 12, 13 and 14.  
 **Checkpoints:** 20A.1, 20A.2, 20B. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 
@@ -47,8 +47,8 @@ README §9.1-9.4, §33.6, §38.3 Phase 20, §39.5
 - Cross-tenant denial.
 
 ## Acceptance criteria
-- [ ] Duplicates are prevented and teacher scope is enforced.
-- [ ] Corrections carry a reason and audit history.
+- [x] Duplicates are prevented and teacher scope is enforced.
+- [x] Corrections carry a reason and audit history.
 - [ ] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, mobile and desktop check, no secrets or real data, docs and STATUS updated, diff reviewed, pushed.
 
 ## Rollback and recovery
@@ -62,6 +62,7 @@ None.
 
 ## Questions and blockers
 - Session labels for school periods versus coaching sessions. Who may approve corrections.
+  - Answered with safe defaults in ADR-0027: free-text labels (default "Day"); corrections by the owner only (`attendance.correct`).
 
 ## Handoff to the next phase
 Phase 21 shows attendance to guardians. Phase 24 can later generate sessions from the timetable.

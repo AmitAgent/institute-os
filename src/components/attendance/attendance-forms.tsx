@@ -246,3 +246,55 @@ export function MarkingForm({
     </form>
   );
 }
+
+/** Correct one submitted mark: the student, the new mark and a reason. Owner only by default (the action checks). */
+export function CorrectionForm({
+  action,
+  students,
+  statuses,
+}: {
+  action: FormAction;
+  students: Option[];
+  statuses: Option[];
+}) {
+  return (
+    <ActionForm
+      action={action}
+      submitLabel={m.correct}
+      pendingLabel={m.correcting}
+      className="flex max-w-xl flex-col gap-4"
+    >
+      {(state) => (
+        <>
+          <NativeSelect
+            label={m.correctStudent}
+            name="recordId"
+            options={students}
+            placeholder={m.chooseStudent}
+            value={fieldValue(state, "recordId", "")}
+            error={fieldError(state, "recordId")}
+          />
+          <NativeSelect
+            label={m.correctTo}
+            name="status"
+            options={statuses}
+            placeholder={m.chooseStatus}
+            value={fieldValue(state, "status", "")}
+            error={fieldError(state, "status")}
+          />
+          <FormField
+            label={m.reason}
+            hint={m.reasonHint}
+            name="reason"
+            required
+            minLength={3}
+            maxLength={300}
+            autoComplete="off"
+            defaultValue={fieldValue(state, "reason", "")}
+            error={fieldError(state, "reason")}
+          />
+        </>
+      )}
+    </ActionForm>
+  );
+}

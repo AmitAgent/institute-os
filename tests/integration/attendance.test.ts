@@ -27,6 +27,12 @@ import {
   selectBranchProgram,
 } from "@/modules/admissions/applications";
 import {
+  AttendanceNoChangeError,
+  AttendanceRecordNotFoundError,
+  AttendanceSessionNotSubmittedError,
+  correctAttendanceMark,
+  listSessionCorrections,
+  listSubmittedSessions,
   AttendanceFutureDateError,
   AttendanceGroupUnavailableError,
   AttendanceIncompleteError,
@@ -771,5 +777,180 @@ describe("draft and submit (20A.1)", () => {
     await expect(
       submitAttendanceSession(handle.db, principal, id, allPresent("s1")),
     ).rejects.toBeInstanceOf(AccessDeniedError);
+  });
+});
+
+describe("corrections and the owner view (20B)", () => {
+  async function submitted(label = nextLabel()) {
+    const { id } = await openAttendanceSession(handle.db, teacherA, {
+      group: section(),
+      date: TODAY,
+      label,
+    });
+    await submitAttendanceSession(handle.db, teacherA, id, [
+      { enrollmentId: school.s1!, status: "absent" },
+      { enrollmentId: school.s2!, status: "present" },
+      { enrollmentId: school.s3!, status: "present" },
+    ]);
+    const sheet = await getAttendanceSheet(handle.db, owner, id);
+    const recordOf = (key: string) =>
+      sheet!.rows.find((r) => r.enrollmentId === school[key])!.recordId!;
+    return { id, recordOf };
+  }
+
+  it("the owner corrects with a reason; before, after, who and why are kept in order", async () => {
+    const { id, recordOf } = await submitted();
+    const sheet = await getAttendanceSheet(handle.db, owner, id);
+    expect(sheet?.canCorrect).toBe(true);
+    await correctAttendanceMark(handle.db, owner, {
+      recordId: recordOf("s1"),
+      status: "late",
+      reason: "Arrived at 9:20, marked absent by mistake",
+    });
+    await correctAttendanceMark(handle.db, owner, {
+      recordId: recordOf("s1"),
+      status: "present",
+      reason: "Office confirmed the gate register",
+    });
+    const history = await listSessionCorrections(handle.db, owner, id);
+    expect(
+      history?.map((h) => [h.previousStatus, h.newStatus, h.reason]),
+    ).toEqual([
+      ["absent", "late", "Arrived at 9:20, marked absent by mistake"],
+      ["late", "present", "Office confirmed the gate register"],
+    ]);
+    // The teacher of the group reads the same history; others get null.
+    expect(
+      (await listSessionCorrections(handle.db, teacherA, id))?.length,
+    ).toBe(2);
+    expect(await listSessionCorrections(handle.db, teacherB, id)).toBeNull();
+    const after = await getAttendanceSheet(handle.db, owner, id);
+    expect(after?.counts).toEqual({ present: 3, absent: 0, late: 0, leave: 0 });
+    const audits = await sql<{ reason: string; actor_user_id: string }>(
+      "select reason, actor_user_id from audit_logs where action = 'attendance.corrected' and resource_id = $1 order by created_at",
+      [recordOf("s1")],
+    );
+    expect(audits.map((a) => a.reason)).toEqual([
+      "Arrived at 9:20, marked absent by mistake",
+      "Office confirmed the gate register",
+    ]);
+    expect(audits.every((a) => a.actor_user_id === owner.userId)).toBe(true);
+  });
+
+  it("refuses a correction without a reason, with no change, or on a draft", async () => {
+    const { recordOf } = await submitted();
+    for (const reason of ["", "  ", "ok"]) {
+      await expect(
+        correctAttendanceMark(handle.db, owner, {
+          recordId: recordOf("s2"),
+          status: "absent",
+          reason,
+        }),
+      ).rejects.toBeInstanceOf(ZodError);
+    }
+    await expect(
+      correctAttendanceMark(handle.db, owner, {
+        recordId: recordOf("s2"),
+        status: "present",
+        reason: "Nothing changes",
+      }),
+    ).rejects.toBeInstanceOf(AttendanceNoChangeError);
+    const { id: draft } = await openAttendanceSession(handle.db, teacherA, {
+      group: section(),
+      date: TODAY,
+      label: nextLabel(),
+    });
+    await saveAttendanceDraft(handle.db, teacherA, draft, allPresent("s1"));
+    const [draftRecord] = await sql<{ id: string }>(
+      "select id from attendance_records where session_id = $1",
+      [draft],
+    );
+    await expect(
+      correctAttendanceMark(handle.db, owner, {
+        recordId: draftRecord!.id,
+        status: "absent",
+        reason: "Should just re-mark",
+      }),
+    ).rejects.toBeInstanceOf(AttendanceSessionNotSubmittedError);
+    const [{ count }] = (await sql<{ count: string }>(
+      "select count(*) from attendance_corrections where record_id = $1",
+      [recordOf("s2")],
+    )) as [{ count: string }];
+    expect(count).toBe("0");
+  });
+
+  it("only the owner corrects by default; another institute and malformed ids learn nothing", async () => {
+    const { recordOf } = await submitted();
+    const input = {
+      recordId: recordOf("s3"),
+      status: "absent" as const,
+      reason: "Left before the first period",
+    };
+    for (const context of [principal, coordinatorSouth, teacherA, accountant]) {
+      await expect(
+        correctAttendanceMark(handle.db, context, input),
+      ).rejects.toBeInstanceOf(AccessDeniedError);
+    }
+    await expect(
+      correctAttendanceMark(handle.db, ownerBeta, input),
+    ).rejects.toBeInstanceOf(AttendanceRecordNotFoundError);
+    await expect(
+      correctAttendanceMark(handle.db, owner, { ...input, recordId: "nope" }),
+    ).rejects.toBeInstanceOf(ZodError);
+    expect(
+      (await getAttendanceSheet(handle.db, principal, (await submitted()).id))
+        ?.canCorrect,
+    ).toBe(false);
+  });
+
+  it("the owner view lists submitted sessions only, within the person's branches and dates", async () => {
+    const { id } = await submitted();
+    const { id: draft } = await openAttendanceSession(handle.db, teacherA, {
+      group: section(),
+      date: TODAY,
+      label: nextLabel(),
+    });
+    const range = { from: shiftDay(TODAY, -1), to: TODAY };
+    const ownerList = await listSubmittedSessions(handle.db, owner, range);
+    expect(ownerList.some((s) => s.id === id)).toBe(true);
+    expect(ownerList.some((s) => s.id === draft)).toBe(false);
+    expect(ownerList.every((s) => s.status === "submitted")).toBe(true);
+    const row = ownerList.find((s) => s.id === id)!;
+    expect(row.counts).toEqual({ present: 2, absent: 1, late: 0, leave: 0 });
+    expect(row.branchName).toBe("North");
+    expect(
+      (await listSubmittedSessions(handle.db, principal, range)).some(
+        (s) => s.id === id,
+      ),
+    ).toBe(true);
+    expect(
+      await listSubmittedSessions(handle.db, coordinatorSouth, range),
+    ).toEqual([]);
+    expect(
+      await listSubmittedSessions(handle.db, owner, {
+        ...range,
+        branchId: ids.south,
+      }),
+    ).toEqual([]);
+    expect(
+      await listSubmittedSessions(handle.db, owner, {
+        from: shiftDay(TODAY, -30),
+        to: shiftDay(TODAY, -20),
+      }),
+    ).not.toContainEqual(expect.objectContaining({ id }));
+    expect(
+      await listSubmittedSessions(handle.db, owner, {
+        from: "2026-13-45",
+        to: TODAY,
+      }),
+    ).toEqual([]);
+    expect(await listSubmittedSessions(handle.db, ownerBeta, range)).toEqual(
+      [],
+    );
+    for (const context of [teacherA, accountant]) {
+      await expect(
+        listSubmittedSessions(handle.db, context, range),
+      ).rejects.toBeInstanceOf(AccessDeniedError);
+    }
   });
 });

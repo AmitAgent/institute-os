@@ -1,6 +1,7 @@
 // Public surface of the attendance module (Phase 20, ADR-0027). Server pages and actions import from here.
 export * from "./errors";
 export * from "./sessions";
+export * from "./corrections";
 export {
   DEFAULT_SESSION_LABEL,
   groupKey,
