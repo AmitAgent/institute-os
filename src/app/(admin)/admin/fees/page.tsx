@@ -68,6 +68,12 @@ export default async function FeesPage({
         >
           {m.paymentsLink}
         </Link>
+        <Link
+          href="/admin/fees/reports"
+          className="inline-flex min-h-11 items-center underline"
+        >
+          {m.reportsLink}
+        </Link>
       </nav>
       {!canConfigure ? <Alert variant="info">{m.readOnlyNote}</Alert> : null}
       {!hasAllBranches(access) ? (

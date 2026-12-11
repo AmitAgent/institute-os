@@ -453,6 +453,13 @@ export const payments = pgTable(
   (t) => [
     unique("payments_tenant_id_id_key").on(t.tenantId, t.id),
     unique("payments_idempotency_key").on(t.tenantId, t.idempotencyKey),
+    // Lets a receipt prove the amount and branch it copies are its payment's (Phase 18A.1).
+    unique("payments_tenant_id_amount_branch_key").on(
+      t.tenantId,
+      t.id,
+      t.amountPaise,
+      t.branchId,
+    ),
     index("payments_tenant_branch_idx").on(t.tenantId, t.branchId),
     index("payments_tenant_student_idx").on(t.tenantId, t.studentId),
     index("payments_tenant_account_idx").on(t.tenantId, t.feeAccountId),
@@ -521,6 +528,13 @@ export const paymentAllocations = pgTable(
   },
   (t) => [
     unique("payment_allocations_tenant_id_id_key").on(t.tenantId, t.id),
+    // Lets a receipt line prove the amount it copies is its allocation's (Phase 18A.1).
+    unique("payment_allocations_tenant_id_payment_amount_key").on(
+      t.tenantId,
+      t.id,
+      t.paymentId,
+      t.amountPaise,
+    ),
     unique("payment_allocations_tenant_id_payment_key").on(
       t.tenantId,
       t.id,
@@ -647,5 +661,98 @@ export const paymentAllocationReversals = pgTable(
       "payment_allocation_reversals_reason_valid",
       sql`btrim(${t.reason}) <> '' AND char_length(${t.reason}) <= 500`,
     ),
+  ],
+);
+
+/** The last receipt number issued to each institute (Phase 18A.1). Same pattern as invoice numbers. */
+export const receiptCounters = pgTable(
+  "receipt_counters",
+  {
+    tenantId: uuid("tenant_id")
+      .primaryKey()
+      .references(() => tenants.id),
+    lastNumber: integer("last_number").notNull().default(0),
+    updatedAt: updatedAtColumn(),
+  },
+  (t) => [check("receipt_counters_not_negative", sql`${t.lastNumber} >= 0`)],
+);
+
+/**
+ * The receipt for one payment (Phase 18A.1, README §10.6, ADR-0021). Exactly one per payment: issued in the payment's
+ * own transaction, and a deferred trigger on `payments` refuses to commit a payment without one. The amount and branch
+ * are copies, proved equal to the payment's by the composite key. A receipt is never changed or deleted; it is VOID
+ * exactly when its payment is reversed (derived, so the two cannot disagree), and its number is never reused.
+ */
+export const receipts = pgTable(
+  "receipts",
+  {
+    id: idColumn(),
+    tenantId: tenantIdColumn(),
+    paymentId: uuid("payment_id").notNull(),
+    branchId: uuid("branch_id").notNull(),
+    receiptNumber: text("receipt_number").notNull(),
+    amountPaise: bigint("amount_paise", { mode: "number" }).notNull(),
+    issuedByUserId: uuid("issued_by_user_id").references(() => users.id),
+    /** When it was issued. */
+    createdAt: createdAtColumn(),
+  },
+  (t) => [
+    unique("receipts_tenant_id_id_key").on(t.tenantId, t.id),
+    unique("receipts_tenant_id_payment_key").on(t.tenantId, t.id, t.paymentId),
+    unique("receipts_payment_key").on(t.tenantId, t.paymentId),
+    unique("receipts_number_key").on(t.tenantId, t.receiptNumber),
+    index("receipts_tenant_branch_idx").on(t.tenantId, t.branchId),
+    foreignKey({
+      name: "receipts_payment_fk",
+      columns: [t.tenantId, t.paymentId, t.amountPaise, t.branchId],
+      foreignColumns: [
+        payments.tenantId,
+        payments.id,
+        payments.amountPaise,
+        payments.branchId,
+      ],
+    }),
+    check(
+      "receipts_number_length",
+      sql`char_length(${t.receiptNumber}) BETWEEN 1 AND 40`,
+    ),
+    check("receipts_amount_valid", sql`${t.amountPaise} > 0`),
+  ],
+);
+
+/**
+ * One line of a receipt: one allocation of its payment to an invoice, added in the allocation's own transaction. The
+ * composite keys prove the line's allocation belongs to the receipt's payment and copy its amount. A line whose
+ * allocation is reversed shows as reversed (derived). Frozen by triggers.
+ */
+export const receiptLines = pgTable(
+  "receipt_lines",
+  {
+    id: idColumn(),
+    tenantId: tenantIdColumn(),
+    receiptId: uuid("receipt_id").notNull(),
+    paymentId: uuid("payment_id").notNull(),
+    allocationId: uuid("allocation_id").notNull(),
+    amountPaise: bigint("amount_paise", { mode: "number" }).notNull(),
+    createdAt: createdAtColumn(),
+  },
+  (t) => [
+    unique("receipt_lines_allocation_key").on(t.tenantId, t.allocationId),
+    index("receipt_lines_receipt_idx").on(t.tenantId, t.receiptId),
+    foreignKey({
+      name: "receipt_lines_receipt_fk",
+      columns: [t.tenantId, t.receiptId, t.paymentId],
+      foreignColumns: [receipts.tenantId, receipts.id, receipts.paymentId],
+    }),
+    foreignKey({
+      name: "receipt_lines_allocation_fk",
+      columns: [t.tenantId, t.allocationId, t.paymentId, t.amountPaise],
+      foreignColumns: [
+        paymentAllocations.tenantId,
+        paymentAllocations.id,
+        paymentAllocations.paymentId,
+        paymentAllocations.amountPaise,
+      ],
+    }),
   ],
 );

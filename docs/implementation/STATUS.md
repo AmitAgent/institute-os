@@ -3,43 +3,33 @@
 Update this file at the end of every working session.
 
 ```text
-Current phase: 17 - Payment recording and allocation: DONE (PR open). Phase 16 DONE (PR #38 open).
-Current branch: phase/17-payments, stacked on phase/16b-invoice-screens (PR #38). Merge #38 first, then the Phase 17 PR
-  (retarget it to main if GitHub does not do so when #38 merges).
+Current phase: 18 - Receipts and finance reports: DONE (18A.1, 18A.2, 18B). Phases 16 and 17 DONE.
+Current branch: phase/18b-finance-reports, stacked on phase/18a-receipts (#40, which already contains 18A.2 via #41) ->
+  phase/17-payments (#39) -> phase/16b-invoice-screens (#38). Merge #38, #39, #40, then the 18B PR (retarget each to
+  main if GitHub does not).
 Roadmap: docs/implementation/EXECUTION_CHECKPOINTS.md has the checkpoint plan for ALL remaining phases and the session start and
   end procedure. Follow its "Ending a session" steps every time.
-Completed in Phase 17 (ADR-0020, docs/development/finance.md), one commit per checkpoint:
-  17A.1 migration 0020 payments (method, reference, whole paise, day received, collector, idempotency key unique per
-    institute, frozen, student-matches-account trigger); recordPayment (fees.collect, idempotent ON CONFLICT DO NOTHING,
-    same key with other details refused); new permission fees.collect (owner, accountant templates).
-  17A.2 migration 0021 payment_allocations with a trigger that locks payment then invoice and refuses over-allocation,
-    cancelled or other students' invoices, and cancelling a paid invoice; allocatePayment and allocatePaymentOldestFirst
-    (payment lock, then invoices in id order; idempotent per request; remainder kept as an advance; split across a
-    student's accounts allowed by default); ledger.ts; balance and invoice status read live allocations.
-  17B.1 migration 0022 payment_reversals and payment_allocation_reversals (frozen; composite keys; deferred check that a
-    reversed payment keeps no live allocation); reversePayment (with its allocations) and reversePaymentAllocation
-    (fees.manage, reason, audited, idempotent).
-  17B.2 screens: /admin/fees/payments (method filter), /admin/fees/payments/[id] (allocations, allocate per invoice or
-    oldest first, reverse allocation, reverse payment), record-payment form on the fee account page (server-made key),
-    payments on the account page, payments applied on the invoice page; five thin actions in fees/payment-actions.ts.
+Completed in 18A.1 (ADR-0021): receipts (one per payment, RCPT-000001 per institute) and receipt lines, frozen,
+  enforced by deferred triggers, backfilled.
+Completed in 18A.2 (ADR-0022): on-demand PDF receipt (pdfkit + Noto fonts, Hindi checked), audited private download.
+Completed in 18B (ADR-0023, docs/development/finance.md): src/modules/finance/reports.ts - dailyCollections,
+  monthlyCollections, collectionsByMethod (by received_on, reversed payments left out and shown separately, every
+  day/month/method listed), outstandingByBranchProgram (as of today, live invoices minus live allocations, overdue
+  part); parseDayRange (default this month, max 93 days) and parseMonthRange (default 12 months, max 24); all need
+  fees.read and are branch-scoped. Screen /admin/fees/reports linked from the fees overview.
 Commands/tests run and results (this session, Node 26.12 locally (engines say 22), PostgreSQL 16 in docker): format:check
-  clean; lint clean (0 warnings); typecheck clean; npm test 526 passed; npm run test:db 491 passed (19 files; payments
-  suite 22 tests incl. same key x10 in parallel, payments racing for one invoice x5 rounds, parallel requests on one
-  payment x5, reversal racing allocations x6, update/delete refused on every finance table on raw SQL; payments and
-  invoices suites also run 4 times in a row, all green); drizzle-kit check fine; npm run build compiled.
-  Page smoke check on a scratch database (seed, owner, synthetic enrollment, invoice, payment, allocation): fees
-  overview, payments list (with filter), payment page, account page, invoice page, invoice list 200; unknown payment
-  404; the record form carries a new server-made key on each render.
-Known bugs or incomplete work: manual mobile and desktop check of the Phase 16 and 17 screens outstanding (Gate G1).
-  Still to confirm with the institute (00B): splitting one payment across a student's enrollments (allowed by default),
-  UPI and bank reconciliation, fee rules. Existing institutes' accountant roles do not get fees.collect automatically
-  (owner adds it; new institutes get it from the template). No refunds, no gateway, no receipts yet (Phase 18).
-Database migration status: 0000 to 0022.
-Security/tenant-isolation checks: record and allocate need fees.collect; reverse and cancel need fees.manage; reading
-  needs fees.read; every one is branch-scoped (payment and invoice branch) and tenant-scoped; malformed ids are "not
-  found"; nothing financial can be changed or deleted (triggers, proved on raw SQL); limits are enforced by the database
-  under row locks; no amounts are logged (audit log only).
-Next smallest task: 18A.1 (receipt records and numbering: one receipt per confirmed payment, voided on reversal).
+  clean; lint clean (0 warnings); typecheck clean; npm test 540 passed; npm run test:db 502 passed (19 files);
+  drizzle-kit check fine; npm run build compiled. Smoke on a scratch database with next start: signed out 307;
+  /admin/fees/reports 200 with totals equal to the payments table (2 payments, Rs 200); invalid ranges (reversed,
+  too long, malformed day or month) show a message and fall back to the default.
+Known bugs or incomplete work: manual mobile and desktop check of Phase 16-18 screens not done (tables scroll
+  sideways on narrow screens by design). Receipt look, number format, one-or-two receipts across programs and
+  Hindi template still to confirm with the institute (00B). No report export.
+Database migration status: 0000 to 0023 (18A.2 and 18B add none).
+Security/tenant-isolation checks: reports need fees.read and only add up the person's branches; other institutes'
+  rows never counted (tested); reports write nothing; receipt download audited.
+Next smallest task: Phase 19, checkpoint 19A.1 (guardian sign-in decision and account link). Security-critical: read
+  the Phase 19 brief and its "Needs first" before writing code.
 Do not do yet: approvals (Phase 27), WhatsApp delivery (Phase 25).
 ```
 
