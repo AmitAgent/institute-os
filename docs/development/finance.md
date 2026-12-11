@@ -1,9 +1,9 @@
 # Finance: fee configuration, fee accounts and invoices (Phases 15 and 16)
 
 Decisions: `docs/decisions/0017-fee-configuration-and-accounts.md`, `docs/decisions/0018-invoices-and-balance.md` and
-`docs/decisions/0019-invoice-cancellation.md`.
+`docs/decisions/0019-invoice-cancellation.md` and `docs/decisions/0020-payments-allocations-reversals.md`.
 Status: **Phase 15 done**; **Phase 16 done** (invoices, numbering, balance, cancellation by reversal, invoice screens).
-Payments (Phase 17) are next.
+Phase 17 (payments) in progress: 17A.1 recording done.
 
 ## Code map
 
@@ -23,6 +23,8 @@ Payments (Phase 17) are next.
 | `src/modules/finance/invoices.ts`        | Generate, cancel, list and read invoices; account balance; derived status                |
 | `src/app/(admin)/admin/fees/invoices/`   | Invoice list (month and status filters) and invoice page (cancel with reason)            |
 | `src/app/(admin)/admin/fees/accounts/`   | Fee account page: balance, make an invoice, the account's invoices                       |
+| `drizzle/0020_payments.sql`              | Payments (frozen), idempotency key per institute, student-matches-account trigger        |
+| `src/modules/finance/payments.ts`        | `recordPayment` (idempotent), payment reads                                              |
 
 ## Permissions
 
@@ -31,6 +33,7 @@ Payments (Phase 17) are next.
 | `fees.read`      | owner, principal, accountant | See heads, structures (own branches) and fee accounts |
 | `fees.configure` | owner only                   | Change heads (needs all branches) and structures      |
 | `fees.manage`    | owner, accountant            | Repair a fee account, make and cancel invoices        |
+| `fees.collect`   | owner, accountant            | Record payments                                       |
 
 ## Rules to keep
 

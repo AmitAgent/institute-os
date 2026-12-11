@@ -1,6 +1,11 @@
 /** Errors the finance services throw. Messages are written for the person using the screen and never carry amounts. */
 export type FinanceKind =
-  "fee head" | "fee structure" | "fee account" | "invoice";
+  | "fee head"
+  | "fee structure"
+  | "fee account"
+  | "invoice"
+  | "payment"
+  | "allocation";
 
 /** Missing, another institute's, or outside the person's branches. One answer for all of them. */
 export class FinanceNotFoundError extends Error {
@@ -94,5 +99,27 @@ export class FeeStructureConflictError extends Error {
       `More than one fee structure for “${feeHeadName}” applies to this student in that month. Narrow or archive one of them, then try again.`,
     );
     this.name = "FeeStructureConflictError";
+  }
+}
+
+/** The same form (idempotency key) was submitted again with different details (Phase 17A.1). */
+export class IdempotencyKeyReusedError extends Error {
+  constructor() {
+    super(
+      "This form was already submitted with different details. Reload the page and enter the payment again.",
+    );
+    this.name = "IdempotencyKeyReusedError";
+  }
+}
+
+/** The day the money was received is in the future or too long ago. */
+export class PaymentDateInvalidError extends Error {
+  constructor(readonly reason: "future" | "too_old") {
+    super(
+      reason === "future"
+        ? "The day received cannot be in the future."
+        : "The day received can be at most one year ago.",
+    );
+    this.name = "PaymentDateInvalidError";
   }
 }

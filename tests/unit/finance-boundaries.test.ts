@@ -294,3 +294,35 @@ describe("invoice cancellation and screens (Phase 16B)", () => {
     expect(invoiceStatus(false, 100, 100)).toBe("paid");
   });
 });
+
+describe("payments (Phase 17A.1)", () => {
+  const source = read("src/modules/finance/payments.ts");
+  it("fees.collect exists and only the owner and accountant templates have it", () => {
+    expect(PERMISSIONS["fees.collect"]).toBeDefined();
+    for (const template of ROLE_TEMPLATES) {
+      expect(template.permissions.includes("fees.collect"), template.key).toBe(
+        ["owner", "accountant"].includes(template.key),
+      );
+    }
+  });
+  it("recording needs fees.collect, is idempotent on the key, and never updates, deletes, logs or uses floats", () => {
+    const body = source.slice(
+      source.indexOf("export async function recordPayment"),
+    );
+    expect(body.slice(0, 300)).toContain('assertCan(context, "fees.collect")');
+    expect(body).toMatch(
+      /onConflictDoNothing\(\{ target: \[pay\.tenantId, pay\.idempotencyKey\] \}\)/,
+    );
+    expect(source).not.toMatch(/\.update\(|\.delete\(|console\.\w+\(/);
+    expect(source).not.toMatch(/parseFloat|toFixed|Math\.round/);
+    expect(source).not.toMatch(/input\.tenantId|data\.tenantId|data\.branchId/);
+    for (const name of ["getPaymentRecord", "listPaymentRecords"]) {
+      const read_ = source.slice(
+        source.indexOf(`export async function ${name}`),
+      );
+      expect(read_.slice(0, 300), name).toContain(
+        'assertCan(context, "fees.read")',
+      );
+    }
+  });
+});

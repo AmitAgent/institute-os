@@ -97,6 +97,7 @@ describe("clean database rebuild", () => {
         "fee_invoices",
         "fee_structures",
         "guardians",
+        "payments",
         "permissions",
         "programs",
         "rate_limit_counters",
@@ -124,7 +125,7 @@ describe("clean database rebuild", () => {
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(20);
+      expect(applied.rows[0].n).toBe(21);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );
@@ -503,6 +504,7 @@ describe("conventions", () => {
       "drizzle/down/0011_coaching_courses_batches.down.sql",
       "utf8",
     );
+    const down20 = readFileSync("drizzle/down/0020_payments.down.sql", "utf8");
     const down19 = readFileSync(
       "drizzle/down/0019_fee_invoice_cancellations.down.sql",
       "utf8",
@@ -576,6 +578,11 @@ describe("conventions", () => {
       "utf8",
     );
     await withTestDb(async (c) => {
+      await c.query(down20);
+      const paymentTables = await c.query(
+        "SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'payments'",
+      );
+      expect(paymentTables.rows).toHaveLength(0);
       await c.query(down19);
       const cancellationParts = await c.query(
         "SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'fee_invoice_cancellations' UNION ALL SELECT 1 FROM information_schema.columns WHERE table_name = 'fee_invoices' AND column_name = 'revision'",

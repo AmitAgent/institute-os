@@ -2,6 +2,7 @@
 export * from "./accounts";
 export * from "./configuration";
 export * from "./invoices";
+export * from "./payments";
 export * from "./errors";
 export * from "./format";
 export * from "./money";

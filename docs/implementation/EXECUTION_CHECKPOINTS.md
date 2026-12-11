@@ -33,7 +33,7 @@ No remaining phase is SMALL: even the lightest needs tables or queries, services
 | 14    | Staff and teacher profiles       | LARGE      | 14A, 14B.1, 14B.2          | **DONE**                          |
 | 15    | Fee structures and accounts      | LARGE      | 15A.1, 15A.2, 15B          | **DONE**                          |
 | 16    | Invoices and balances            | MEDIUM     | 16A, 16B                   | **DONE** (PR open)                |
-| 17    | Payment recording and allocation | VERY LARGE | 17A.1, 17A.2, 17B.1, 17B.2 | NOT STARTED                       |
+| 17    | Payment recording and allocation | VERY LARGE | 17A.1, 17A.2, 17B.1, 17B.2 | IN PROGRESS (17A.1 done)          |
 | 18    | Receipts and finance reports     | LARGE      | 18A.1, 18A.2, 18B          | NOT STARTED                       |
 | 19    | Parent portal MVP                | LARGE      | 19A.1, 19A.2, 19B          | NOT STARTED                       |
 | 20    | Attendance MVP                   | LARGE      | 20A.1, 20A.2, 20B          | NOT STARTED                       |
@@ -268,7 +268,7 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 17A.1: Payment recording with idempotency
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 16A`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE` · `Depends on: 16A`
 
 - **DB:** `payments` (method cash, UPI or bank; reference; amount in paise; collector; confirmed time; idempotency key unique per tenant).
 - **BE:** record in a transaction; a repeated key returns the same payment; a new collector permission (for example `fees.collect`) added to the permission list and role templates; audit.

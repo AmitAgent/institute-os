@@ -23,6 +23,7 @@ import { academicYears, schoolClasses } from "./academics";
 import { studentEnrollments } from "./applications";
 import { coachingCourses } from "./coaching";
 import { users } from "./identity";
+import { students } from "./students";
 import { branchPrograms } from "./organisation";
 import { tenantIdColumn, tenants } from "./tenancy";
 
@@ -409,6 +410,87 @@ export const feeInvoiceCancellations = pgTable(
     check(
       "fee_invoice_cancellations_reason_valid",
       sql`btrim(${t.reason}) <> '' AND char_length(${t.reason}) <= 500`,
+    ),
+  ],
+);
+
+export const PAYMENT_METHODS = ["cash", "upi", "bank_transfer"] as const;
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+
+/**
+ * A payment received (Phase 17A.1, README §10.4, ADR-0020): cash, UPI or bank transfer, recorded by the person who
+ * collected or confirmed it. It belongs to the fee account it was taken at (and so to that account's branch) and to the
+ * account's student; allocations (17A.2) may spread it over that student's invoices in any of their accounts, while each
+ * account's ledger stays separate. The idempotency key comes from the form the server rendered: a repeated submission
+ * with the same key returns the stored payment and creates nothing. Rows never change and are never deleted
+ * (triggers); a mistake is undone by a reversal (17B.1). Only the stored row is proof of payment.
+ */
+export const payments = pgTable(
+  "payments",
+  {
+    id: idColumn(),
+    tenantId: tenantIdColumn(),
+    feeAccountId: uuid("fee_account_id").notNull(),
+    /** The account's branch, so branch scope is a plain column. The composite key proves it. */
+    branchId: uuid("branch_id").notNull(),
+    /** The account's student. A trigger proves it. */
+    studentId: uuid("student_id").notNull(),
+    method: text("method").notNull(),
+    /** UPI transaction id, bank reference or cheque number. Required for UPI and bank transfer. */
+    reference: text("reference"),
+    amountPaise: bigint("amount_paise", { mode: "number" }).notNull(),
+    currency: text("currency").notNull().default("INR"),
+    /** The day the money was received, in the institute's time zone. */
+    receivedOn: date("received_on", { mode: "string" }).notNull(),
+    note: text("note"),
+    idempotencyKey: text("idempotency_key").notNull(),
+    collectedByUserId: uuid("collected_by_user_id")
+      .notNull()
+      .references(() => users.id),
+    /** When the payment was confirmed (recorded). */
+    createdAt: createdAtColumn(),
+  },
+  (t) => [
+    unique("payments_tenant_id_id_key").on(t.tenantId, t.id),
+    unique("payments_idempotency_key").on(t.tenantId, t.idempotencyKey),
+    index("payments_tenant_branch_idx").on(t.tenantId, t.branchId),
+    index("payments_tenant_student_idx").on(t.tenantId, t.studentId),
+    index("payments_tenant_account_idx").on(t.tenantId, t.feeAccountId),
+    foreignKey({
+      name: "payments_account_fk",
+      columns: [t.tenantId, t.feeAccountId, t.branchId],
+      foreignColumns: [
+        feeAccounts.tenantId,
+        feeAccounts.id,
+        feeAccounts.branchId,
+      ],
+    }),
+    foreignKey({
+      name: "payments_student_fk",
+      columns: [t.tenantId, t.studentId],
+      foreignColumns: [students.tenantId, students.id],
+    }),
+    check(
+      "payments_method_valid",
+      sql`${t.method} IN ('cash', 'upi', 'bank_transfer')`,
+    ),
+    check(
+      "payments_reference_valid",
+      sql`(${t.reference} IS NULL OR (btrim(${t.reference}) <> '' AND char_length(${t.reference}) <= 100))
+          AND (${t.method} = 'cash' OR ${t.reference} IS NOT NULL)`,
+    ),
+    check(
+      "payments_amount_valid",
+      sql`${t.amountPaise} > 0 AND ${t.amountPaise} <= ${sql.raw(String(MAX_AMOUNT_PAISE))}`,
+    ),
+    check("payments_currency_valid", sql`${t.currency} IN ('INR')`),
+    check(
+      "payments_note_length",
+      sql`${t.note} IS NULL OR char_length(${t.note}) <= 500`,
+    ),
+    check(
+      "payments_idempotency_key_length",
+      sql`char_length(${t.idempotencyKey}) BETWEEN 8 AND 100`,
     ),
   ],
 );
