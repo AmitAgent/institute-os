@@ -1,8 +1,9 @@
 # Finance: fee configuration, fee accounts and invoices (Phases 15 and 16)
 
-Decisions: `docs/decisions/0017-fee-configuration-and-accounts.md` and `docs/decisions/0018-invoices-and-balance.md`.
-Status: **Phase 15 done**; **16A done** (invoice tables, generation, numbering, balance). 16B (cancellation and invoice
-screens) and payments (Phase 17) are next.
+Decisions: `docs/decisions/0017-fee-configuration-and-accounts.md`, `docs/decisions/0018-invoices-and-balance.md` and
+`docs/decisions/0019-invoice-cancellation.md` and `docs/decisions/0020-payments-allocations-reversals.md`.
+Status: **Phase 15 done**; **Phase 16 done** (invoices, numbering, balance, cancellation by reversal, invoice screens).
+**Phase 17 done** (payments, allocations, reversals, payment screens). Receipts (Phase 18) are next.
 
 ## Code map
 
@@ -17,6 +18,20 @@ screens) and payments (Phase 17) are next.
 | `src/app/(admin)/admin/fees/`            | Overview, head page, new structure (two steps), structure page; thin `actions.ts`        |
 | `src/components/finance/fee-forms.tsx`   | Head form, structure form, terms form                                                    |
 | `scripts/lib/dev-tenant.ts` (`DEV_FEES`) | Demo heads and structures, marked "(demo)"                                               |
+| `drizzle/0018_fee_invoices.sql`          | Invoices, items, number counter; frozen-row triggers                                     |
+| `drizzle/0019_fee_invoice_cancellations` | Cancellations (frozen), invoice revisions, one live invoice per month (trigger)          |
+| `src/modules/finance/invoices.ts`        | Generate, cancel, list and read invoices; account balance; derived status                |
+| `src/app/(admin)/admin/fees/invoices/`   | Invoice list (month and status filters) and invoice page (cancel with reason)            |
+| `src/app/(admin)/admin/fees/accounts/`   | Fee account page: balance, make an invoice, the account's invoices                       |
+| `drizzle/0020_payments.sql`              | Payments (frozen), idempotency key per institute, student-matches-account trigger        |
+| `src/modules/finance/payments.ts`        | `recordPayment` (idempotent), payment reads                                              |
+| `drizzle/0021_payment_allocations.sql`   | Allocations (frozen); trigger-enforced limits; no cancelling a paid invoice              |
+| `src/modules/finance/allocations.ts`     | `allocatePayment`, `allocatePaymentOldestFirst` (payment lock, then invoices by id)      |
+| `src/modules/finance/ledger.ts`          | What counts: cancelled invoices, live allocations; the sums every balance uses           |
+| `drizzle/0022_payment_reversals.sql`     | Payment and allocation reversals (frozen); live/reversed functions; deferred check       |
+| `src/modules/finance/reversals.ts`       | `reversePayment` (with its allocations), `reversePaymentAllocation`                      |
+| `src/app/(admin)/admin/fees/payments/`   | Payment list (method filter) and payment page (allocate, reverse)                        |
+| `fees/payment-actions.ts`                | Five thin actions; record form on the account page carries a server-made key             |
 
 ## Permissions
 
@@ -24,7 +39,8 @@ screens) and payments (Phase 17) are next.
 | ---------------- | ---------------------------- | ----------------------------------------------------- |
 | `fees.read`      | owner, principal, accountant | See heads, structures (own branches) and fee accounts |
 | `fees.configure` | owner only                   | Change heads (needs all branches) and structures      |
-| `fees.manage`    | owner, accountant            | Repair a fee account now; invoices and payments later |
+| `fees.manage`    | owner, accountant            | Fee account repair; make/cancel invoices; reversals   |
+| `fees.collect`   | owner, accountant            | Record payments and allocate them to invoices         |
 
 ## Rules to keep
 
@@ -33,4 +49,8 @@ screens) and payments (Phase 17) are next.
 - Never log amounts. The audit log is the only place they appear.
 - Every new enrollment insert must go through `insertActiveEnrollment` so that it opens a fee account.
 - Never store an invoice total or a balance: both are sums computed on read.
-- Never change or delete an invoice or item; cancel by reversal (16B).
+- Never change or delete an invoice, item, cancellation, payment, allocation or reversal: add a reversal row
+  (`cancelFeeInvoice`, `reversePayment`, `reversePaymentAllocation`). Triggers refuse it anyway.
+- A cancelled invoice counts for nothing: filter with `cancelledSql` whenever summing invoice items.
+- Sum allocations only through `ledger.ts`, so reversed ones never count.
+- Lock a payment before its invoices, and invoices in id order. Never the other way round.

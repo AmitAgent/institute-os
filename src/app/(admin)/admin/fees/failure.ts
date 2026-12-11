@@ -5,9 +5,19 @@ import { AccessDeniedError } from "@/modules/identity-access/policy";
 import { failureState } from "@/modules/organisation/action-errors";
 import type { FormState } from "@/modules/organisation/form-state";
 import {
+  AllocationExceedsInvoiceError,
+  AllocationExceedsPaymentError,
+  IdempotencyKeyReusedError,
+  InvoiceCancelledError,
+  InvoiceHasAllocationsError,
+  PaymentDateInvalidError,
+  PaymentReversedError,
   DuplicateFeeHeadError,
   DuplicateFeeStructureError,
+  FeeAccountInactiveError,
   FeePairUnavailableError,
+  FeePeriodInvalidError,
+  FeeStructureConflictError,
   FeeTargetMismatchError,
   FinanceArchivedError,
   FinanceNotFoundError,
@@ -21,8 +31,13 @@ import {
 export function feesFailureState(error: unknown, form?: FormData): FormState {
   const values = typedValues(form);
   if (error instanceof ZodError) {
-    const state = failureState(error, form);
-    return state;
+    // An allocation's amount arrives as lines[0].amount: show it beside the "amount" field.
+    const issues = error.issues.map((issue) =>
+      issue.path[0] === "lines" && issue.path.length > 1
+        ? { ...issue, path: [String(issue.path[issue.path.length - 1])] }
+        : issue,
+    );
+    return failureState(new ZodError(issues), form);
   }
   if (error instanceof AccessDeniedError) return failureState(error, form);
   const field =
@@ -32,14 +47,31 @@ export function feesFailureState(error: unknown, form?: FormData): FormState {
         ? error.field
         : error instanceof FeePairUnavailableError
           ? "branchProgramId"
-          : null;
+          : error instanceof FeePeriodInvalidError
+            ? "period"
+            : error instanceof PaymentDateInvalidError
+              ? "receivedOn"
+              : error instanceof AllocationExceedsInvoiceError ||
+                  error instanceof AllocationExceedsPaymentError
+                ? "amount"
+                : null;
   if (
     error instanceof DuplicateFeeHeadError ||
     error instanceof DuplicateFeeStructureError ||
     error instanceof FeePairUnavailableError ||
     error instanceof FeeTargetMismatchError ||
     error instanceof FinanceArchivedError ||
-    error instanceof FinanceNotFoundError
+    error instanceof FinanceNotFoundError ||
+    error instanceof FeeAccountInactiveError ||
+    error instanceof FeePeriodInvalidError ||
+    error instanceof FeeStructureConflictError ||
+    error instanceof IdempotencyKeyReusedError ||
+    error instanceof PaymentDateInvalidError ||
+    error instanceof AllocationExceedsInvoiceError ||
+    error instanceof AllocationExceedsPaymentError ||
+    error instanceof InvoiceCancelledError ||
+    error instanceof InvoiceHasAllocationsError ||
+    error instanceof PaymentReversedError
   ) {
     return {
       status: "error",

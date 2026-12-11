@@ -1,7 +1,7 @@
 # Phase 16: Invoices and outstanding balance
 
 **Branch:** `phase/16-invoices-balances`  
-**Status:** [ ] Not started  [ ] In progress  [ ] Complete  
+**Status:** [ ] Not started  [ ] In progress  [x] Complete (16A PR #37, 16B)  
 **Depends on:** Phase 15.  
 **Checkpoints:** 16A, 16B. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 
@@ -43,8 +43,8 @@ README §10.3, §10.5, §10.7, §33.7
 - Cross-tenant and non-finance denial.
 
 ## Acceptance criteria
-- [ ] Invoice and outstanding totals match independently calculated test cases.
-- [ ] Duplicate invoices are prevented.
+- [x] Invoice and outstanding totals match independently calculated test cases.
+- [x] Duplicate invoices are prevented.
 - [ ] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, mobile and desktop check, no secrets or real data, docs and STATUS updated, diff reviewed, pushed.
 
 ## Rollback and recovery

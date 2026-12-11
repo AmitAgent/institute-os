@@ -23,6 +23,7 @@ import { academicYears, schoolClasses } from "./academics";
 import { studentEnrollments } from "./applications";
 import { coachingCourses } from "./coaching";
 import { users } from "./identity";
+import { students } from "./students";
 import { branchPrograms } from "./organisation";
 import { tenantIdColumn, tenants } from "./tenancy";
 
@@ -263,6 +264,11 @@ export const feeInvoices = pgTable(
     branchId: uuid("branch_id").notNull(),
     invoiceNumber: text("invoice_number").notNull(),
     periodMonth: date("period_month", { mode: "string" }).notNull(),
+    /**
+     * 0 for a month's first invoice. Re-billing a month whose invoice was cancelled (16B) adds revision 1, 2, ...;
+     * a trigger allows a new revision only when every earlier one is cancelled, so a month has one live invoice.
+     */
+    revision: integer("revision").notNull().default(0),
     /** The earliest due date of its items. */
     dueOn: date("due_on", { mode: "string" }).notNull(),
     issuedByUserId: uuid("issued_by_user_id")
@@ -279,10 +285,11 @@ export const feeInvoices = pgTable(
       t.periodMonth,
     ),
     unique("fee_invoices_number_key").on(t.tenantId, t.invoiceNumber),
-    unique("fee_invoices_account_period_key").on(
+    unique("fee_invoices_account_period_revision_key").on(
       t.tenantId,
       t.feeAccountId,
       t.periodMonth,
+      t.revision,
     ),
     index("fee_invoices_tenant_branch_idx").on(t.tenantId, t.branchId),
     foreignKey({
@@ -303,6 +310,7 @@ export const feeInvoices = pgTable(
       "fee_invoices_number_length",
       sql`char_length(${t.invoiceNumber}) BETWEEN 1 AND 40`,
     ),
+    check("fee_invoices_revision_valid", sql`${t.revision} >= 0`),
   ],
 );
 
@@ -328,10 +336,11 @@ export const feeInvoiceItems = pgTable(
   },
   (t) => [
     unique("fee_invoice_items_tenant_id_id_key").on(t.tenantId, t.id),
-    unique("fee_invoice_items_account_period_head_key").on(
+    // One line per fee head on an invoice. With one live invoice per account and month (trigger), a head is charged
+    // at most once a month; a cancelled invoice's lines stay as history.
+    unique("fee_invoice_items_invoice_head_key").on(
       t.tenantId,
-      t.feeAccountId,
-      t.periodMonth,
+      t.invoiceId,
       t.feeHeadId,
     ),
     index("fee_invoice_items_invoice_idx").on(t.tenantId, t.invoiceId),
@@ -370,6 +379,273 @@ export const feeInvoiceItems = pgTable(
     check(
       "fee_invoice_items_due_after_period",
       sql`${t.dueOn} >= ${t.periodMonth}`,
+    ),
+  ],
+);
+
+/**
+ * Cancelling an invoice (Phase 16B, ADR-0019): a reversal row, never a change to the invoice. At most one per invoice,
+ * so cancelling twice is a no-op. A reason is required. The row never changes and is never deleted (trigger). A
+ * cancelled invoice counts for nothing in the balance, and its month may be billed again as a new revision.
+ */
+export const feeInvoiceCancellations = pgTable(
+  "fee_invoice_cancellations",
+  {
+    id: idColumn(),
+    tenantId: tenantIdColumn(),
+    invoiceId: uuid("invoice_id").notNull(),
+    reason: text("reason").notNull(),
+    cancelledByUserId: uuid("cancelled_by_user_id")
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAtColumn(),
+  },
+  (t) => [
+    unique("fee_invoice_cancellations_invoice_key").on(t.tenantId, t.invoiceId),
+    foreignKey({
+      name: "fee_invoice_cancellations_invoice_fk",
+      columns: [t.tenantId, t.invoiceId],
+      foreignColumns: [feeInvoices.tenantId, feeInvoices.id],
+    }),
+    check(
+      "fee_invoice_cancellations_reason_valid",
+      sql`btrim(${t.reason}) <> '' AND char_length(${t.reason}) <= 500`,
+    ),
+  ],
+);
+
+export const PAYMENT_METHODS = ["cash", "upi", "bank_transfer"] as const;
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+
+/**
+ * A payment received (Phase 17A.1, README §10.4, ADR-0020): cash, UPI or bank transfer, recorded by the person who
+ * collected or confirmed it. It belongs to the fee account it was taken at (and so to that account's branch) and to the
+ * account's student; allocations (17A.2) may spread it over that student's invoices in any of their accounts, while each
+ * account's ledger stays separate. The idempotency key comes from the form the server rendered: a repeated submission
+ * with the same key returns the stored payment and creates nothing. Rows never change and are never deleted
+ * (triggers); a mistake is undone by a reversal (17B.1). Only the stored row is proof of payment.
+ */
+export const payments = pgTable(
+  "payments",
+  {
+    id: idColumn(),
+    tenantId: tenantIdColumn(),
+    feeAccountId: uuid("fee_account_id").notNull(),
+    /** The account's branch, so branch scope is a plain column. The composite key proves it. */
+    branchId: uuid("branch_id").notNull(),
+    /** The account's student. A trigger proves it. */
+    studentId: uuid("student_id").notNull(),
+    method: text("method").notNull(),
+    /** UPI transaction id, bank reference or cheque number. Required for UPI and bank transfer. */
+    reference: text("reference"),
+    amountPaise: bigint("amount_paise", { mode: "number" }).notNull(),
+    currency: text("currency").notNull().default("INR"),
+    /** The day the money was received, in the institute's time zone. */
+    receivedOn: date("received_on", { mode: "string" }).notNull(),
+    note: text("note"),
+    idempotencyKey: text("idempotency_key").notNull(),
+    collectedByUserId: uuid("collected_by_user_id")
+      .notNull()
+      .references(() => users.id),
+    /** When the payment was confirmed (recorded). */
+    createdAt: createdAtColumn(),
+  },
+  (t) => [
+    unique("payments_tenant_id_id_key").on(t.tenantId, t.id),
+    unique("payments_idempotency_key").on(t.tenantId, t.idempotencyKey),
+    index("payments_tenant_branch_idx").on(t.tenantId, t.branchId),
+    index("payments_tenant_student_idx").on(t.tenantId, t.studentId),
+    index("payments_tenant_account_idx").on(t.tenantId, t.feeAccountId),
+    foreignKey({
+      name: "payments_account_fk",
+      columns: [t.tenantId, t.feeAccountId, t.branchId],
+      foreignColumns: [
+        feeAccounts.tenantId,
+        feeAccounts.id,
+        feeAccounts.branchId,
+      ],
+    }),
+    foreignKey({
+      name: "payments_student_fk",
+      columns: [t.tenantId, t.studentId],
+      foreignColumns: [students.tenantId, students.id],
+    }),
+    check(
+      "payments_method_valid",
+      sql`${t.method} IN ('cash', 'upi', 'bank_transfer')`,
+    ),
+    check(
+      "payments_reference_valid",
+      sql`(${t.reference} IS NULL OR (btrim(${t.reference}) <> '' AND char_length(${t.reference}) <= 100))
+          AND (${t.method} = 'cash' OR ${t.reference} IS NOT NULL)`,
+    ),
+    check(
+      "payments_amount_valid",
+      sql`${t.amountPaise} > 0 AND ${t.amountPaise} <= ${sql.raw(String(MAX_AMOUNT_PAISE))}`,
+    ),
+    check("payments_currency_valid", sql`${t.currency} IN ('INR')`),
+    check(
+      "payments_note_length",
+      sql`${t.note} IS NULL OR char_length(${t.note}) <= 500`,
+    ),
+    check(
+      "payments_idempotency_key_length",
+      sql`char_length(${t.idempotencyKey}) BETWEEN 8 AND 100`,
+    ),
+  ],
+);
+
+/**
+ * Part of a payment applied to one invoice (Phase 17A.2, ADR-0020). The invoice's account and month are repeated so the
+ * composite key proves them, and so an account's allocations are a plain filter. A `BEFORE INSERT` trigger locks the
+ * payment and then the invoice and refuses an allocation that would take more than is left of the payment or more than
+ * is still owed on the invoice, one to a cancelled invoice, and one to another student's invoice: the database, not
+ * only the service, keeps the money consistent. The idempotency key is the allocation request's, from the form. Rows
+ * never change and are never deleted (triggers); a mistake is undone by a reversal (17B.1).
+ */
+export const paymentAllocations = pgTable(
+  "payment_allocations",
+  {
+    id: idColumn(),
+    tenantId: tenantIdColumn(),
+    paymentId: uuid("payment_id").notNull(),
+    invoiceId: uuid("invoice_id").notNull(),
+    feeAccountId: uuid("fee_account_id").notNull(),
+    periodMonth: date("period_month", { mode: "string" }).notNull(),
+    amountPaise: bigint("amount_paise", { mode: "number" }).notNull(),
+    idempotencyKey: text("idempotency_key").notNull(),
+    allocatedByUserId: uuid("allocated_by_user_id")
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAtColumn(),
+  },
+  (t) => [
+    unique("payment_allocations_tenant_id_id_key").on(t.tenantId, t.id),
+    unique("payment_allocations_tenant_id_payment_key").on(
+      t.tenantId,
+      t.id,
+      t.paymentId,
+    ),
+    unique("payment_allocations_request_invoice_key").on(
+      t.tenantId,
+      t.idempotencyKey,
+      t.invoiceId,
+    ),
+    index("payment_allocations_payment_idx").on(t.tenantId, t.paymentId),
+    index("payment_allocations_invoice_idx").on(t.tenantId, t.invoiceId),
+    index("payment_allocations_account_idx").on(t.tenantId, t.feeAccountId),
+    foreignKey({
+      name: "payment_allocations_payment_fk",
+      columns: [t.tenantId, t.paymentId],
+      foreignColumns: [payments.tenantId, payments.id],
+    }),
+    foreignKey({
+      name: "payment_allocations_invoice_fk",
+      columns: [t.tenantId, t.invoiceId, t.feeAccountId, t.periodMonth],
+      foreignColumns: [
+        feeInvoices.tenantId,
+        feeInvoices.id,
+        feeInvoices.feeAccountId,
+        feeInvoices.periodMonth,
+      ],
+    }),
+    check(
+      "payment_allocations_amount_valid",
+      sql`${t.amountPaise} > 0 AND ${t.amountPaise} <= ${sql.raw(String(MAX_AMOUNT_PAISE))}`,
+    ),
+    check(
+      "payment_allocations_idempotency_key_length",
+      sql`char_length(${t.idempotencyKey}) BETWEEN 8 AND 100`,
+    ),
+  ],
+);
+
+/**
+ * Reversing a payment (Phase 17B.1, ADR-0020): a row, never a change. At most one per payment. Reversing a payment also
+ * reverses every live allocation of it in the same transaction (a deferred trigger checks none is left at commit), so
+ * the invoices it paid owe again. Frozen by triggers.
+ */
+export const paymentReversals = pgTable(
+  "payment_reversals",
+  {
+    id: idColumn(),
+    tenantId: tenantIdColumn(),
+    paymentId: uuid("payment_id").notNull(),
+    reason: text("reason").notNull(),
+    reversedByUserId: uuid("reversed_by_user_id")
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAtColumn(),
+  },
+  (t) => [
+    unique("payment_reversals_tenant_id_id_key").on(t.tenantId, t.id),
+    unique("payment_reversals_tenant_id_payment_key").on(
+      t.tenantId,
+      t.id,
+      t.paymentId,
+    ),
+    unique("payment_reversals_payment_key").on(t.tenantId, t.paymentId),
+    foreignKey({
+      name: "payment_reversals_payment_fk",
+      columns: [t.tenantId, t.paymentId],
+      foreignColumns: [payments.tenantId, payments.id],
+    }),
+    check(
+      "payment_reversals_reason_valid",
+      sql`btrim(${t.reason}) <> '' AND char_length(${t.reason}) <= 500`,
+    ),
+  ],
+);
+
+/**
+ * Reversing one allocation (Phase 17B.1): on its own, to move money to another invoice, or as part of reversing its
+ * payment (`payment_reversal_id`). At most one per allocation. The payment is repeated so the composite key proves it.
+ * Frozen by triggers.
+ */
+export const paymentAllocationReversals = pgTable(
+  "payment_allocation_reversals",
+  {
+    id: idColumn(),
+    tenantId: tenantIdColumn(),
+    allocationId: uuid("allocation_id").notNull(),
+    paymentId: uuid("payment_id").notNull(),
+    paymentReversalId: uuid("payment_reversal_id"),
+    reason: text("reason").notNull(),
+    reversedByUserId: uuid("reversed_by_user_id")
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAtColumn(),
+  },
+  (t) => [
+    unique("payment_allocation_reversals_allocation_key").on(
+      t.tenantId,
+      t.allocationId,
+    ),
+    index("payment_allocation_reversals_payment_idx").on(
+      t.tenantId,
+      t.paymentId,
+    ),
+    foreignKey({
+      name: "payment_allocation_reversals_allocation_fk",
+      columns: [t.tenantId, t.allocationId, t.paymentId],
+      foreignColumns: [
+        paymentAllocations.tenantId,
+        paymentAllocations.id,
+        paymentAllocations.paymentId,
+      ],
+    }),
+    foreignKey({
+      name: "payment_allocation_reversals_payment_reversal_fk",
+      columns: [t.tenantId, t.paymentReversalId, t.paymentId],
+      foreignColumns: [
+        paymentReversals.tenantId,
+        paymentReversals.id,
+        paymentReversals.paymentId,
+      ],
+    }),
+    check(
+      "payment_allocation_reversals_reason_valid",
+      sql`btrim(${t.reason}) <> '' AND char_length(${t.reason}) <= 500`,
     ),
   ],
 );

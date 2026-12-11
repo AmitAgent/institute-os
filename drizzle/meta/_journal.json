@@ -134,6 +134,34 @@
       "when": 1796922927538,
       "tag": "0018_fee_invoices",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796966366236,
+      "tag": "0019_fee_invoice_cancellations",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796966889703,
+      "tag": "0020_payments",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796967142002,
+      "tag": "0021_payment_allocations",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796967471115,
+      "tag": "0022_payment_reversals",
+      "breakpoints": true
     }
   ]
 }

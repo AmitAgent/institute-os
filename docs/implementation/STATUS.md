@@ -3,32 +3,44 @@
 Update this file at the end of every working session.
 
 ```text
-Current phase: 16 - Invoices and balances (16A DONE; 16B next). Phase 15 PR #34 open, not merged yet.
-Current branch: phase/16-invoices, stacked on phase/15-fee-structures-accounts (Phase 15 is not merged). Rebase onto main
-  after PR #34 merges, then open the Phase 16 PR after 16B.
+Current phase: 17 - Payment recording and allocation: DONE (PR open). Phase 16 DONE (PR #38 open).
+Current branch: phase/17-payments, stacked on phase/16b-invoice-screens (PR #38). Merge #38 first, then the Phase 17 PR
+  (retarget it to main if GitHub does not do so when #38 merges).
 Roadmap: docs/implementation/EXECUTION_CHECKPOINTS.md has the checkpoint plan for ALL remaining phases and the session start and
   end procedure. Follow its "Ending a session" steps every time.
-Completed in 16A (ADR-0018, docs/development/finance.md): migration 0018 fee_invoices, fee_invoice_items,
-  fee_invoice_counters (one invoice per account and month; one item per account, month and head; composite keys to the
-  account's branch and the structure's head; append-only triggers); src/modules/finance/invoices.ts generateFeeInvoice
-  (fees.manage, branch-scoped, account row lock, idempotent, most-specific structure per head, conflicts refused,
-  one-time once, recurring from the year's or enrollment's first month, months in the institute time zone, INV-000001
-  numbers per institute), getFeeInvoice, listFeeInvoicesForAccount, getFeeAccountBalance (allocations zero until 17A.2).
-Commands/tests run and results (this session, Node 22, local PostgreSQL 16): format:check clean; lint clean; typecheck clean;
-  npm test 501 passed (2 new invoice boundary tests); npm run test:db 463 passed (new tests/integration/invoices.test.ts,
-  10 tests: pricing and specificity, mid-month class move, quarterly anchor, copies unchanged by structure edits, balance,
-  idempotent, 8 parallel calls make one invoice, 6 parallel accounts get gap-free numbers, conflict uses no number,
-  nothing due, period and inactive refusals, permissions, branch and tenant isolation, database refusals; migrations test
-  covers 0018 and its down path); drizzle-kit check fine; npm run build compiled.
-Known bugs or incomplete work: defaults pending 00B (no proration, discounts or late fees; whole paise; month periods).
-  No screens yet (16B). No smoke check (no screens). Phase 15 limits still apply (demo amounts, no browser check).
-Database migration status: 0000 to 0018.
-Security/tenant-isolation checks: generating needs fees.manage and the account's branch; reading needs fees.read and
-  shows the person's branches only; other institutes see nothing; malformed ids are "not found"; invoices and items can
-  never be changed or deleted; no amounts are logged (audit log only).
-Next smallest task: 16B (cancellation by reversal, invoice screens, Phase 16 close-out). Before the Phase 16 PR: merge
-  PR #34 and rebase this branch onto main.
-Do not do yet: payments, allocations, receipts, approvals (Phases 17, 18, 27).
+Completed in Phase 17 (ADR-0020, docs/development/finance.md), one commit per checkpoint:
+  17A.1 migration 0020 payments (method, reference, whole paise, day received, collector, idempotency key unique per
+    institute, frozen, student-matches-account trigger); recordPayment (fees.collect, idempotent ON CONFLICT DO NOTHING,
+    same key with other details refused); new permission fees.collect (owner, accountant templates).
+  17A.2 migration 0021 payment_allocations with a trigger that locks payment then invoice and refuses over-allocation,
+    cancelled or other students' invoices, and cancelling a paid invoice; allocatePayment and allocatePaymentOldestFirst
+    (payment lock, then invoices in id order; idempotent per request; remainder kept as an advance; split across a
+    student's accounts allowed by default); ledger.ts; balance and invoice status read live allocations.
+  17B.1 migration 0022 payment_reversals and payment_allocation_reversals (frozen; composite keys; deferred check that a
+    reversed payment keeps no live allocation); reversePayment (with its allocations) and reversePaymentAllocation
+    (fees.manage, reason, audited, idempotent).
+  17B.2 screens: /admin/fees/payments (method filter), /admin/fees/payments/[id] (allocations, allocate per invoice or
+    oldest first, reverse allocation, reverse payment), record-payment form on the fee account page (server-made key),
+    payments on the account page, payments applied on the invoice page; five thin actions in fees/payment-actions.ts.
+Commands/tests run and results (this session, Node 26.12 locally (engines say 22), PostgreSQL 16 in docker): format:check
+  clean; lint clean (0 warnings); typecheck clean; npm test 526 passed; npm run test:db 491 passed (19 files; payments
+  suite 22 tests incl. same key x10 in parallel, payments racing for one invoice x5 rounds, parallel requests on one
+  payment x5, reversal racing allocations x6, update/delete refused on every finance table on raw SQL; payments and
+  invoices suites also run 4 times in a row, all green); drizzle-kit check fine; npm run build compiled.
+  Page smoke check on a scratch database (seed, owner, synthetic enrollment, invoice, payment, allocation): fees
+  overview, payments list (with filter), payment page, account page, invoice page, invoice list 200; unknown payment
+  404; the record form carries a new server-made key on each render.
+Known bugs or incomplete work: manual mobile and desktop check of the Phase 16 and 17 screens outstanding (Gate G1).
+  Still to confirm with the institute (00B): splitting one payment across a student's enrollments (allowed by default),
+  UPI and bank reconciliation, fee rules. Existing institutes' accountant roles do not get fees.collect automatically
+  (owner adds it; new institutes get it from the template). No refunds, no gateway, no receipts yet (Phase 18).
+Database migration status: 0000 to 0022.
+Security/tenant-isolation checks: record and allocate need fees.collect; reverse and cancel need fees.manage; reading
+  needs fees.read; every one is branch-scoped (payment and invoice branch) and tenant-scoped; malformed ids are "not
+  found"; nothing financial can be changed or deleted (triggers, proved on raw SQL); limits are enforced by the database
+  under row locks; no amounts are logged (audit log only).
+Next smallest task: 18A.1 (receipt records and numbering: one receipt per confirmed payment, voided on reversal).
+Do not do yet: approvals (Phase 27), WhatsApp delivery (Phase 25).
 ```
 
 ## Phase log
@@ -50,4 +62,6 @@ Do not do yet: payments, allocations, receipts, approvals (Phases 17, 18, 27).
 | 12    | Complete (merged)  | PR #17           | 2026-12-06 | Structure and seed (ADR-0011); screens, placement, copy sections (ADR-0012)         |
 | 13    | Complete (merged)  | PR #18 to #27    | 2026-12-10 | Coaching courses, batches (ADR-0013); batch assignments, seats, screens (ADR-0014)  |
 | 14    | Complete (merged)  | PR #28, #30, #31 | 2026-12-10 | Staff records (ADR-0015); assignments, canTeachGroup (ADR-0016); assignment screens |
-| 15    | Complete (PR open) | next PR          | 2026-12-10 | Money, fee heads and structures, fee accounts (ADR-0017). Demo amounts until 00B    |
+| 15    | Complete (merged)  | PR #34           | 2026-12-10 | Money, fee heads and structures, fee accounts (ADR-0017). Demo amounts until 00B    |
+| 16    | Complete (PR open) | PR #37, #38      | 2026-12-11 | Invoices, balance (ADR-0018); cancellation by reversal, revisions, screens (0019)   |
+| 17    | Complete (PR open) | next PR          | 2026-12-11 | Payments, allocations, reversals, screens (ADR-0020). Split across accounts default |

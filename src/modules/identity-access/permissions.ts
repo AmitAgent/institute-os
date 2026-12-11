@@ -86,7 +86,12 @@ export const PERMISSIONS = {
   "fees.manage": {
     module: "fees",
     description:
-      "Manage invoices and payments (later phases). Does not change fee heads or fee structures.",
+      "Make and cancel invoices, and reverse payments and allocations. Does not change fee heads or fee structures.",
+  },
+  "fees.collect": {
+    module: "fees",
+    description:
+      "Record payments received (cash, UPI, bank transfer) and allocate them to invoices. Cannot reverse them.",
   },
   "fees.configure": {
     module: "fees",

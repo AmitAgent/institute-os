@@ -218,3 +218,297 @@ describe("invoices (Phase 16A)", () => {
     expect(source).not.toMatch(/totalPaise:\s*sql/);
   });
 });
+
+describe("invoice cancellation and screens (Phase 16B)", () => {
+  const source = read("src/modules/finance/invoices.ts");
+  const actions = read("src/app/(admin)/admin/fees/invoice-actions.ts");
+  const names = [...actions.matchAll(/export async function (\w+)/g)].map(
+    (m) => m[1]!,
+  );
+  it("cancelling needs fees.manage, locks the invoice and adds a row instead of changing one", () => {
+    const body = source.slice(
+      source.indexOf("export async function cancelFeeInvoice"),
+    );
+    expect(body.slice(0, 300)).toContain('assertCan(context, "fees.manage")');
+    expect(body.slice(0, 1500)).toMatch(/\.for\("update"\)/);
+    expect(body.slice(0, 2500)).toContain(".insert(cancellations)");
+    expect(source).not.toMatch(/\.update\(|\.delete\(/);
+    expect(
+      source.slice(source.indexOf("export async function listFeeInvoices(")),
+    ).toMatch(/^[\s\S]{0,300}assertCan\(context, "fees\.read"\)/);
+  });
+  it("are two thin actions behind fees.manage that never take the institute, branch or an amount from the form", () => {
+    expect(names).toEqual(["generateInvoiceAction", "cancelInvoiceAction"]);
+    expect(actions.startsWith('"use server"')).toBe(true);
+    for (const name of names) {
+      const body = actions.slice(actions.indexOf(`function ${name}`));
+      const first = body.indexOf("requirePermission(");
+      expect(body.slice(0, first), name).not.toMatch(/formText|form\.get/);
+      expect(body.slice(first, first + 45), name).toContain('"fees.manage"');
+    }
+    expect(actions).not.toMatch(
+      /["'](tenantId|branchId|amountPaise|userId)["']/,
+    );
+    expect(actions).not.toMatch(/console\.\w+\(/);
+    expect(actions.match(/feesFailureState\(error, form\)/g)).toHaveLength(2);
+  });
+  it("invoice and account pages ask for fees.read and show changes only with fees.manage", () => {
+    for (const page of [
+      "src/app/(admin)/admin/fees/invoices/page.tsx",
+      "src/app/(admin)/admin/fees/invoices/[invoiceId]/page.tsx",
+      "src/app/(admin)/admin/fees/accounts/[accountId]/page.tsx",
+    ]) {
+      const text = read(page);
+      expect(text, page).toContain('requirePermission("fees.read")');
+    }
+    expect(
+      read("src/app/(admin)/admin/fees/invoices/[invoiceId]/page.tsx"),
+    ).toMatch(/canManage && invoice\.status !== "cancelled"/);
+    expect(
+      read("src/app/(admin)/admin/fees/accounts/[accountId]/page.tsx"),
+    ).toContain('can(access, "fees.manage")');
+  });
+  it("shows invoice problems with their own message, the month error beside the month", async () => {
+    const errors = await import("@/modules/finance/errors");
+    const { feesFailureState } =
+      await import("@/app/(admin)/admin/fees/failure");
+    expect(
+      feesFailureState(new errors.FeePeriodInvalidError("too_far_ahead")),
+    ).toMatchObject({ fieldErrors: { period: expect.any(String) } });
+    for (const error of [
+      new errors.FeeAccountInactiveError(),
+      new errors.FeeStructureConflictError("Tuition"),
+      new errors.FinanceNotFoundError("invoice"),
+    ]) {
+      expect(feesFailureState(error)).toMatchObject({ message: error.message });
+    }
+  });
+  it("formats months and days without a time zone shift", async () => {
+    const { formatPeriod, formatDay, invoiceStatus } =
+      await import("@/modules/finance");
+    expect(formatPeriod("2026-05")).toBe("May 2026");
+    expect(formatDay("2026-05-01")).toMatch(/1 May 2026/);
+    expect(invoiceStatus(true, 100, 0)).toBe("cancelled");
+    expect(invoiceStatus(false, 100, 0)).toBe("unpaid");
+    expect(invoiceStatus(false, 100, 40)).toBe("partly_paid");
+    expect(invoiceStatus(false, 100, 100)).toBe("paid");
+  });
+});
+
+describe("payments (Phase 17A.1)", () => {
+  const source = read("src/modules/finance/payments.ts");
+  it("fees.collect exists and only the owner and accountant templates have it", () => {
+    expect(PERMISSIONS["fees.collect"]).toBeDefined();
+    for (const template of ROLE_TEMPLATES) {
+      expect(template.permissions.includes("fees.collect"), template.key).toBe(
+        ["owner", "accountant"].includes(template.key),
+      );
+    }
+  });
+  it("recording needs fees.collect, is idempotent on the key, and never updates, deletes, logs or uses floats", () => {
+    const body = source.slice(
+      source.indexOf("export async function recordPayment"),
+    );
+    expect(body.slice(0, 300)).toContain('assertCan(context, "fees.collect")');
+    expect(body).toMatch(
+      /onConflictDoNothing\(\{ target: \[pay\.tenantId, pay\.idempotencyKey\] \}\)/,
+    );
+    expect(source).not.toMatch(/\.update\(|\.delete\(|console\.\w+\(/);
+    expect(source).not.toMatch(/parseFloat|toFixed|Math\.round/);
+    expect(source).not.toMatch(/input\.tenantId|data\.tenantId|data\.branchId/);
+    for (const name of ["getPaymentRecord", "listPaymentRecords"]) {
+      const read_ = source.slice(
+        source.indexOf(`export async function ${name}`),
+      );
+      expect(read_.slice(0, 300), name).toContain(
+        'assertCan(context, "fees.read")',
+      );
+    }
+  });
+});
+
+describe("allocations (Phase 17A.2)", () => {
+  const source = read("src/modules/finance/allocations.ts");
+  it("need fees.collect and lock the payment before the invoices, invoices in id order", () => {
+    for (const name of ["allocatePayment", "allocatePaymentOldestFirst"]) {
+      const body = source.slice(
+        source.indexOf(`export async function ${name}`),
+      );
+      expect(body.slice(0, 300), name).toContain(
+        'assertCan(context, "fees.collect")',
+      );
+      const end = body.indexOf("\n}\n");
+      const fn = body.slice(0, end);
+      expect(fn.indexOf("lockPayment("), name).toBeGreaterThan(-1);
+      expect(fn.indexOf("lockPayment("), name).toBeLessThan(
+        fn.indexOf("lockInvoices("),
+      );
+    }
+    const lock = source.slice(source.indexOf("async function lockInvoices"));
+    expect(lock.slice(0, 2000)).toMatch(
+      /\.orderBy\(asc\(inv\.id\)\)\s*\.for\("update", \{ of: inv \}\)/,
+    );
+    expect(
+      source.slice(
+        source.indexOf("async function lockPayment"),
+        source.indexOf("async function remainingOf"),
+      ),
+    ).toContain('.for("update")');
+  });
+  it("never update, delete, log or use floating-point money; reads need fees.read", () => {
+    expect(source).not.toMatch(/\.update\(|\.delete\(|console\.\w+\(/);
+    expect(source).not.toMatch(/parseFloat|toFixed|Math\.round/);
+    for (const name of [
+      "listAllocationsForPayment",
+      "listAllocationsForInvoice",
+    ]) {
+      const body = source.slice(
+        source.indexOf(`export async function ${name}`),
+      );
+      expect(body.slice(0, 300), name).toContain(
+        'assertCan(context, "fees.read")',
+      );
+    }
+  });
+  it("the balance reads live allocations, not a stored number", () => {
+    const invoices = read("src/modules/finance/invoices.ts");
+    expect(invoices).toMatch(/allocatedForAccount\(\s*db,/);
+    expect(invoices).toMatch(
+      /allocatedByInvoice\(db, context\.tenantId, invoiceIds\)/,
+    );
+  });
+});
+
+describe("reversals (Phase 17B.1)", () => {
+  const source = read("src/modules/finance/reversals.ts");
+  it("need fees.manage, lock the payment first and only ever insert", () => {
+    for (const name of ["reversePayment", "reversePaymentAllocation"]) {
+      const body = source.slice(
+        source.indexOf(`export async function ${name}`),
+      );
+      expect(body.slice(0, 300), name).toContain(
+        'assertCan(context, "fees.manage")',
+      );
+      expect(body.slice(0, 2000), name).toContain('.for("update")');
+    }
+    expect(source).not.toMatch(/\.update\(|\.delete\(|console\.\w+\(/);
+    expect(source).toContain(".insert(payReversals)");
+    expect(source).toContain(".insert(allocReversals)");
+  });
+  it("every sum of allocations goes through the ledger's live filter", () => {
+    const ledger = read("src/modules/finance/ledger.ts");
+    expect(ledger).toMatch(
+      /liveAllocationSql\(\)[\s\S]*payment_allocation_reversals|allocReversals/,
+    );
+    for (const file of [
+      "src/modules/finance/invoices.ts",
+      "src/modules/finance/allocations.ts",
+      "src/modules/finance/payments.ts",
+    ]) {
+      expect(read(file), file).not.toMatch(/sum\(\$\{alloc\.amountPaise\}\)/);
+    }
+  });
+});
+
+describe("payment screens (Phase 17B.2)", () => {
+  const actions = read("src/app/(admin)/admin/fees/payment-actions.ts");
+  const names = [...actions.matchAll(/export async function (\w+)/g)].map(
+    (m) => m[1]!,
+  );
+  const expected: Record<string, string> = {
+    recordPaymentAction: "fees.collect",
+    allocatePaymentAction: "fees.collect",
+    allocateOldestFirstAction: "fees.collect",
+    reversePaymentAction: "fees.manage",
+    reverseAllocationAction: "fees.manage",
+  };
+  it("are five thin actions, each behind its permission before reading the form", () => {
+    expect(names).toEqual(Object.keys(expected));
+    expect(actions.startsWith('"use server"')).toBe(true);
+    for (const name of names) {
+      const body = actions.slice(actions.indexOf(`function ${name}`));
+      const first = body.indexOf("requirePermission(");
+      expect(body.slice(0, first), name).not.toMatch(/formText|form\.get/);
+      expect(body.slice(first, first + 45), name).toContain(
+        `"${expected[name]}"`,
+      );
+    }
+  });
+  it("never take the institute, branch, student, collector or paise from the form, and never log", () => {
+    expect(actions).not.toMatch(
+      /["'](tenantId|branchId|studentId|amountPaise|userId|collectedByUserId)["']/,
+    );
+    expect(actions).not.toMatch(/console\.\w+\(/);
+    expect(actions.match(/feesFailureState\(error, form\)/g)).toHaveLength(5);
+  });
+  it("idempotency keys are made on the server when the page renders, never in browser code", () => {
+    const forms = read("src/components/finance/payment-forms.tsx");
+    expect(forms.startsWith('"use client"')).toBe(true);
+    expect(forms).not.toMatch(/randomUUID|crypto\./);
+    for (const page of [
+      "src/app/(admin)/admin/fees/accounts/[accountId]/page.tsx",
+      "src/app/(admin)/admin/fees/payments/[paymentId]/page.tsx",
+    ]) {
+      expect(read(page), page).toContain('from "node:crypto"');
+      expect(read(page), page).toMatch(/idempotencyKey=\{randomUUID\(\)\}/);
+    }
+  });
+  it("pages ask for fees.read and offer changes only with the right permission", () => {
+    for (const page of [
+      "src/app/(admin)/admin/fees/payments/page.tsx",
+      "src/app/(admin)/admin/fees/payments/[paymentId]/page.tsx",
+    ]) {
+      expect(read(page), page).toContain('requirePermission("fees.read")');
+    }
+    const detail = read(
+      "src/app/(admin)/admin/fees/payments/[paymentId]/page.tsx",
+    );
+    expect(detail).toContain('can(access, "fees.collect")');
+    expect(detail).toContain('can(access, "fees.manage")');
+    expect(detail).toMatch(/canManage && !reversed \?/);
+    expect(
+      read("src/app/(admin)/admin/fees/accounts/[accountId]/page.tsx"),
+    ).toMatch(/canCollect \? \(\s*<section\s+aria-labelledby="record-heading"/);
+  });
+  it("shows payment problems with their own message, beside the right field", async () => {
+    const errors = await import("@/modules/finance/errors");
+    const { feesFailureState } =
+      await import("@/app/(admin)/admin/fees/failure");
+    expect(
+      feesFailureState(new errors.PaymentDateInvalidError("future")),
+    ).toMatchObject({ fieldErrors: { receivedOn: expect.any(String) } });
+    expect(
+      feesFailureState(new errors.AllocationExceedsInvoiceError("INV-000001")),
+    ).toMatchObject({ fieldErrors: { amount: expect.any(String) } });
+    for (const error of [
+      new errors.IdempotencyKeyReusedError(),
+      new errors.AllocationExceedsPaymentError(),
+      new errors.InvoiceCancelledError("INV-000002"),
+      new errors.InvoiceHasAllocationsError(),
+      new errors.PaymentReversedError(),
+    ]) {
+      expect(feesFailureState(error)).toMatchObject({ message: error.message });
+    }
+    const { ZodError } = await import("zod");
+    const state = feesFailureState(
+      new ZodError([
+        {
+          code: "custom",
+          path: ["lines", 0, "amount"],
+          message: "Enter an amount in rupees.",
+          input: "x",
+        },
+      ]),
+    );
+    expect(state).toMatchObject({
+      fieldErrors: { amount: "Enter an amount in rupees." },
+    });
+  });
+  it("method labels cover every method", async () => {
+    const { PAYMENT_METHODS, paymentMethodLabel } =
+      await import("@/modules/finance");
+    for (const method of PAYMENT_METHODS) {
+      expect(paymentMethodLabel(method)).toBeTruthy();
+    }
+  });
+});

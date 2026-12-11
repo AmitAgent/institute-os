@@ -39,3 +39,53 @@ export function describeAppliesTo(row: {
   );
   return parts.length ? parts.join(" · ") : m.everyone;
 }
+
+/** "2026-05" → "May 2026". Pure calendar text, no time zone involved. */
+export function formatPeriod(period: string): string {
+  const [year, month] = period.split("-").map(Number);
+  if (!year || !month) return period;
+  return new Intl.DateTimeFormat("en-IN", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(year, month - 1, 1)));
+}
+
+/** "2026-05-10" → "10 May 2026". */
+export function formatDay(day: string): string {
+  const [year, month, date] = day.split("-").map(Number);
+  if (!year || !month || !date) return day;
+  return new Intl.DateTimeFormat("en-IN", {
+    dateStyle: "medium",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(year, month - 1, date)));
+}
+
+const STATUS_LABELS = {
+  unpaid: m.statusUnpaid,
+  partly_paid: m.statusPartlyPaid,
+  paid: m.statusPaid,
+  cancelled: m.statusCancelled,
+} as const;
+
+export function invoiceStatusLabel(status: keyof typeof STATUS_LABELS): string {
+  return STATUS_LABELS[status];
+}
+
+export const invoiceStatusOptions = (
+  Object.keys(STATUS_LABELS) as (keyof typeof STATUS_LABELS)[]
+).map((value) => ({ value, label: STATUS_LABELS[value] }));
+
+const METHOD_LABELS = {
+  cash: m.methodCash,
+  upi: m.methodUpi,
+  bank_transfer: m.methodBankTransfer,
+} as const;
+
+export function paymentMethodLabel(method: keyof typeof METHOD_LABELS): string {
+  return METHOD_LABELS[method];
+}
+
+export const paymentMethodOptions = (
+  Object.keys(METHOD_LABELS) as (keyof typeof METHOD_LABELS)[]
+).map((value) => ({ value, label: METHOD_LABELS[value] }));
