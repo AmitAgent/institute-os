@@ -21,25 +21,27 @@ const wholeNumber = (min: number, max: number, message: string) =>
   );
 
 /** Rupee text such as "1,250.50" → paise, without floats. A number is taken as paise already. */
-const amount = z.union([z.string(), z.number()]).transform((value, ctx) => {
-  if (typeof value === "number") {
-    if (Number.isSafeInteger(value) && value > 0) return value;
-    ctx.addIssue({ code: "custom", message: "Enter an amount in rupees." });
-    return z.NEVER;
-  }
-  try {
-    return parseRupees(value);
-  } catch (error) {
-    ctx.addIssue({
-      code: "custom",
-      message:
-        error instanceof MoneyError
-          ? error.message
-          : "Enter an amount in rupees.",
-    });
-    return z.NEVER;
-  }
-});
+export const amountSchema = z
+  .union([z.string(), z.number()])
+  .transform((value, ctx) => {
+    if (typeof value === "number") {
+      if (Number.isSafeInteger(value) && value > 0) return value;
+      ctx.addIssue({ code: "custom", message: "Enter an amount in rupees." });
+      return z.NEVER;
+    }
+    try {
+      return parseRupees(value);
+    } catch (error) {
+      ctx.addIssue({
+        code: "custom",
+        message:
+          error instanceof MoneyError
+            ? error.message
+            : "Enter an amount in rupees.",
+      });
+      return z.NEVER;
+    }
+  });
 
 export const feeHeadSchema = z.object({
   name: z
@@ -56,7 +58,7 @@ const termsShape = {
     .trim()
     .min(1, "Enter a name.")
     .max(100, "Use at most 100 characters."),
-  amount,
+  amount: amountSchema,
   scheduleKind: z.enum(SCHEDULE_KINDS, "Choose how often it is charged."),
   intervalMonths: optional(
     wholeNumber(1, 24, "Enter a whole number of months from 1 to 24."),

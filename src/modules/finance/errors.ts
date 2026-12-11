@@ -1,6 +1,11 @@
 /** Errors the finance services throw. Messages are written for the person using the screen and never carry amounts. */
 export type FinanceKind =
-  "fee head" | "fee structure" | "fee account" | "invoice";
+  | "fee head"
+  | "fee structure"
+  | "fee account"
+  | "invoice"
+  | "payment"
+  | "allocation";
 
 /** Missing, another institute's, or outside the person's branches. One answer for all of them. */
 export class FinanceNotFoundError extends Error {
@@ -95,4 +100,86 @@ export class FeeStructureConflictError extends Error {
     );
     this.name = "FeeStructureConflictError";
   }
+}
+
+/** The same form (idempotency key) was submitted again with different details (Phase 17A.1). */
+export class IdempotencyKeyReusedError extends Error {
+  constructor() {
+    super(
+      "This form was already submitted with different details. Reload the page and enter the payment again.",
+    );
+    this.name = "IdempotencyKeyReusedError";
+  }
+}
+
+/** The day the money was received is in the future or too long ago. */
+export class PaymentDateInvalidError extends Error {
+  constructor(readonly reason: "future" | "too_old") {
+    super(
+      reason === "future"
+        ? "The day received cannot be in the future."
+        : "The day received can be at most one year ago.",
+    );
+    this.name = "PaymentDateInvalidError";
+  }
+}
+
+/** More than what is left of the payment to allocate (Phase 17A.2). */
+export class AllocationExceedsPaymentError extends Error {
+  constructor() {
+    super(
+      "That is more than what is left of this payment to allocate. Lower the amounts.",
+    );
+    this.name = "AllocationExceedsPaymentError";
+  }
+}
+
+/** More than what is still owed on the invoice. */
+export class AllocationExceedsInvoiceError extends Error {
+  constructor(readonly invoiceNumber: string) {
+    super(
+      `That is more than what is still owed on invoice ${invoiceNumber}. Lower the amount.`,
+    );
+    this.name = "AllocationExceedsInvoiceError";
+  }
+}
+
+/** The invoice is cancelled, so nothing can be allocated to it. */
+export class InvoiceCancelledError extends Error {
+  constructor(readonly invoiceNumber: string) {
+    super(
+      `Invoice ${invoiceNumber} is cancelled, so payments cannot be allocated to it.`,
+    );
+    this.name = "InvoiceCancelledError";
+  }
+}
+
+/** Live payment allocations cover the invoice, so it cannot be cancelled until they are reversed. */
+export class InvoiceHasAllocationsError extends Error {
+  constructor() {
+    super(
+      "Payments are allocated to this invoice. Reverse those allocations first, then cancel the invoice.",
+    );
+    this.name = "InvoiceHasAllocationsError";
+  }
+}
+
+/** The payment was reversed (Phase 17B.1), so it cannot be allocated. */
+export class PaymentReversedError extends Error {
+  constructor() {
+    super("This payment was reversed, so it cannot be allocated.");
+    this.name = "PaymentReversedError";
+  }
+}
+
+/** The PostgreSQL constraint (or trigger-raised constraint name) behind an error, if any. */
+export function constraintOf(error: unknown): string | undefined {
+  let current: unknown = error;
+  for (let depth = 0; depth < 4 && current; depth++) {
+    if (typeof current !== "object" || current === null) return undefined;
+    const candidate = current as { constraint?: unknown; cause?: unknown };
+    if (typeof candidate.constraint === "string") return candidate.constraint;
+    current = candidate.cause;
+  }
+  return undefined;
 }
