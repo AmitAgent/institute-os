@@ -36,7 +36,7 @@ No remaining phase is SMALL: even the lightest needs tables or queries, services
 | 17    | Payment recording and allocation | VERY LARGE | 17A.1, 17A.2, 17B.1, 17B.2 | **DONE** (PR open)                |
 | 18    | Receipts and finance reports     | LARGE      | 18A.1, 18A.2, 18B          | **DONE** (PR open)                |
 | 19    | Parent portal MVP                | LARGE      | 19A.1, 19A.2, 19B          | **DONE** (PR open)                |
-| 20    | Attendance MVP                   | LARGE      | 20A.1, 20A.2, 20B          | IN PROGRESS (20A.1 done)          |
+| 20    | Attendance MVP                   | LARGE      | 20A.1, 20A.2, 20B          | IN PROGRESS (20A.2 done)          |
 | 21    | Parent attendance and notices    | LARGE      | 21A.1, 21A.2, 21B          | NOT STARTED                       |
 | 22    | Examinations and marks           | VERY LARGE | 22A.1, 22A.2, 22B.1, 22B.2 | NOT STARTED                       |
 | 23    | Homework and resources           | VERY LARGE | 23A.1, 23A.2, 23B.1, 23B.2 | NOT STARTED                       |
@@ -376,7 +376,7 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 20A.2: Teacher marking screens
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 20A.1`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE` · `Depends on: 20A.1`
 
 - **DB:** none. **BE:** actions. **FE:** mobile-friendly marking screen: group, date, session, mark all, save draft, submit.
 - **Tests:** action boundaries, seeded page smoke check. **Done when:** a teacher marks and submits for their own group only.
