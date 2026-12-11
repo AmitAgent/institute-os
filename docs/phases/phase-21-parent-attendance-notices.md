@@ -1,7 +1,7 @@
 # Phase 21: Parent attendance view and notices
 
 **Branch:** `phase/21-parent-attendance-notices`  
-**Status:** [ ] Not started  [ ] In progress  [ ] Complete  
+**Status:** [ ] Not started  [ ] In progress  [x] Complete (21A.1 to 21B)  
 **Depends on:** Phases 19 and 20.  
 **Checkpoints:** 21A.1, 21A.2, 21B. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 
@@ -44,8 +44,8 @@ README §9.2, §14.1-14.2, §15.1, §33.9, §38.3 Phase 21
 - Cross-tenant denial.
 
 ## Acceptance criteria
-- [ ] Parents see only their linked child's authorised attendance.
-- [ ] Notification preferences exist before any message is sent.
+- [x] Parents see only their linked child's authorised attendance.
+- [x] Notification preferences exist before any message is sent.
 - [ ] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, mobile and desktop check, no secrets or real data, docs and STATUS updated, diff reviewed, pushed.
 
 ## Rollback and recovery
@@ -59,6 +59,7 @@ None.
 
 ## Questions and blockers
 - Default preference values. Notice types the institute wants.
+  - Answered with safe defaults in ADR-0028: every channel off, all kinds on, quiet 21:00-07:00; no notice types yet.
 
 ## Handoff to the next phase
 Phase 25 starts sending messages and must respect these preferences.

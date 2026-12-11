@@ -12,12 +12,18 @@ const files = (dir: string): string[] =>
 /** Modules a parent page may import: the access layer, session glue and pure formatting. */
 const ALLOWED = new Set([
   "@/modules/parent-portal",
+  // The receipt route: the guarded download, and the institute's printed details (19B).
+  "@/modules/parent-portal/receipt-download",
+  "@/modules/finance/receipt-pdf",
   "@/modules/identity-access/context",
   "@/modules/identity-access/navigation-access",
   "@/modules/tenancy/current",
   "@/modules/finance/format",
   "@/modules/finance/money",
   "@/modules/students/format",
+  // The preferences form action (21B): form result shapes and reading text from a form. No data access.
+  "@/modules/organisation/form-state",
+  "@/modules/students/form-data",
 ]);
 
 describe("parent portal boundaries (Phase 19A.2)", () => {
@@ -34,6 +40,38 @@ describe("parent portal boundaries (Phase 19A.2)", () => {
       expect(readFileSync(file, "utf8")).not.toMatch(/@\/lib\/db\/schema/);
     }
     expect(offending).toEqual([]);
+  });
+
+  it("the unchecked receipt loader is used only by finance and the parent download, which checks first", () => {
+    const callers = files("src")
+      .filter((f) => /\.tsx?$/.test(f))
+      .filter((f) =>
+        readFileSync(f, "utf8").includes("loadReceiptAfterAccessCheck"),
+      )
+      .sort();
+    expect(callers).toEqual([
+      "src/modules/finance/receipts.ts",
+      "src/modules/parent-portal/receipt-download.ts",
+    ]);
+    const download = readFileSync(
+      "src/modules/parent-portal/receipt-download.ts",
+      "utf8",
+    );
+    expect(download.indexOf("listMyChildReceipts(")).toBeLessThan(
+      download.indexOf("loadReceiptAfterAccessCheck("),
+    );
+    expect(
+      readFileSync("src/modules/parent-portal/index.ts", "utf8"),
+    ).not.toMatch(/receipt-download/);
+  });
+
+  it("the parent receipt route needs portal.parent.access and returns private no-store PDFs", () => {
+    const route = readFileSync(
+      "src/app/(parent)/parent/children/[studentId]/receipts/[paymentId]/route.ts",
+      "utf8",
+    );
+    expect(route).toMatch(/requireApiPermission\("portal\.parent\.access"\)/);
+    expect(route).toMatch(/private, no-store/);
   });
 
   it("every parent page checks portal.parent.access itself", () => {

@@ -78,6 +78,9 @@ describe("clean database rebuild", () => {
         "admission_enquiries",
         "admission_number_counters",
         "app_meta",
+        "attendance_corrections",
+        "attendance_records",
+        "attendance_sessions",
         "audit_logs",
         "branch_permissions",
         "branch_programs",
@@ -96,7 +99,10 @@ describe("clean database rebuild", () => {
         "fee_invoice_items",
         "fee_invoices",
         "fee_structures",
+        "guardian_notification_preferences",
         "guardians",
+        "notice_audiences",
+        "notices",
         "payment_allocation_reversals",
         "payment_allocations",
         "payment_reversals",
@@ -131,7 +137,7 @@ describe("clean database rebuild", () => {
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(26);
+      expect(applied.rows[0].n).toBe(29);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );
@@ -510,6 +516,15 @@ describe("conventions", () => {
       "drizzle/down/0011_coaching_courses_batches.down.sql",
       "utf8",
     );
+    const down28 = readFileSync(
+      "drizzle/down/0028_notification_preferences.down.sql",
+      "utf8",
+    );
+    const down27 = readFileSync("drizzle/down/0027_notices.down.sql", "utf8");
+    const down26 = readFileSync(
+      "drizzle/down/0026_attendance.down.sql",
+      "utf8",
+    );
     const down25 = readFileSync(
       "drizzle/down/0025_enrollment_guardian_visibility.down.sql",
       "utf8",
@@ -601,6 +616,21 @@ describe("conventions", () => {
       "utf8",
     );
     await withTestDb(async (c) => {
+      await c.query(down28);
+      const preferenceTables = await c.query(
+        "SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'guardian_notification_preferences'",
+      );
+      expect(preferenceTables.rows).toHaveLength(0);
+      await c.query(down27);
+      const noticeTables = await c.query(
+        "SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name LIKE 'notice%'",
+      );
+      expect(noticeTables.rows).toHaveLength(0);
+      await c.query(down26);
+      const attendanceTables = await c.query(
+        "SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name LIKE 'attendance_%'",
+      );
+      expect(attendanceTables.rows).toHaveLength(0);
       await c.query(down25);
       const visibility = await c.query(
         "SELECT 1 FROM information_schema.columns WHERE table_name = 'student_enrollments' AND column_name = 'visible_to_guardians'",

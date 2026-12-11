@@ -1,1 +1,3 @@
 export * from "./children";
+export * from "./attendance";
+export * from "./communications";

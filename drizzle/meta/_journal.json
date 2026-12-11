@@ -183,6 +183,27 @@
       "when": 1796982211790,
       "tag": "0025_enrollment_guardian_visibility",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797004945999,
+      "tag": "0026_attendance",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797005908467,
+      "tag": "0027_notices",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1797006521491,
+      "tag": "0028_notification_preferences",
+      "breakpoints": true
     }
   ]
 }

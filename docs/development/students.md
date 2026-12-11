@@ -52,3 +52,7 @@ Design and reasons: `docs/decisions/0009-student-guardian-identity.md`.
   student data. It finds the guardian from `context.membershipId` and the children from verified links on every
   request. Never pass a guardian id, and use a student id from the browser only to pick from that list.
 - `student_enrollments.visible_to_guardians` hides an enrollment from parents (`setEnrollmentGuardianVisibility`).
+- Parent receipts (19B, ADR-0026): `listMyChildReceipts` (index) and `downloadMyChildReceipt`
+  (`parent-portal/receipt-download.ts`, server-only, not in the index). Only that download may call
+  `loadReceiptAfterAccessCheck`, and only after the list check.
+- Parent pages are mobile-first cards; wrap names with `.text-wrap-name`. Hindi wording: see ADR-0026's bundle plan.

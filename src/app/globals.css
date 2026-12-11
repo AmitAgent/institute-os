@@ -21,9 +21,23 @@ body {
     Roboto,
     "Helvetica Neue",
     Arial,
+    /* Devanagari (Hindi names and text, Phase 19B): Android, Windows, Apple. */
+    "Noto Sans Devanagari",
+    "Nirmala UI",
+    "Kohinoor Devanagari",
     sans-serif;
   font-size: 1rem;
   line-height: 1.5;
+}
+
+/* Hindi needs room above and below the line for vowel signs, and long names must wrap on small screens. */
+:lang(hi) body,
+[lang="hi"] {
+  line-height: 1.7;
+}
+.text-wrap-name {
+  overflow-wrap: anywhere;
+  word-break: normal;
 }
 
 :focus-visible {

@@ -52,7 +52,10 @@ import {
   updateStudentAction,
   verifyLinkAction,
 } from "../actions";
-import { setEnrollmentStatusAction } from "../../admissions/applications/actions";
+import {
+  setEnrollmentGuardianVisibilityAction,
+  setEnrollmentStatusAction,
+} from "../../admissions/applications/actions";
 import {
   assignBatchAction,
   endBatchAction,
@@ -222,6 +225,28 @@ export default async function StudentDetailPage({
               <p className="text-sm text-slate-800">
                 {en.colSince}: {formatDate(enrollment.activatedAt, timeZone)}
               </p>
+              <div className="flex flex-wrap items-center gap-3 text-sm">
+                <span>
+                  {enrollment.visibleToGuardians
+                    ? en.parentsSee
+                    : en.parentsDoNotSee}
+                </span>
+                {can(access, "enrollments.manage") ? (
+                  <StepForm
+                    action={setEnrollmentGuardianVisibilityAction}
+                    hidden={{
+                      enrollmentId: enrollment.id,
+                      visible: enrollment.visibleToGuardians ? "false" : "true",
+                    }}
+                    submitLabel={
+                      enrollment.visibleToGuardians
+                        ? en.hideFromGuardians
+                        : en.showToGuardians
+                    }
+                    pendingLabel={en.savingVisibility}
+                  />
+                ) : null}
+              </div>
               {enrollment.nextStatuses.length > 0 ? (
                 <details>
                   <summary className="inline-flex min-h-11 cursor-pointer items-center underline">

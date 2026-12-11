@@ -35,9 +35,9 @@ No remaining phase is SMALL: even the lightest needs tables or queries, services
 | 16    | Invoices and balances            | MEDIUM     | 16A, 16B                   | **DONE** (PR open)                |
 | 17    | Payment recording and allocation | VERY LARGE | 17A.1, 17A.2, 17B.1, 17B.2 | **DONE** (PR open)                |
 | 18    | Receipts and finance reports     | LARGE      | 18A.1, 18A.2, 18B          | **DONE** (PR open)                |
-| 19    | Parent portal MVP                | LARGE      | 19A.1, 19A.2, 19B          | IN PROGRESS (19A.1, 19A.2 done)   |
-| 20    | Attendance MVP                   | LARGE      | 20A.1, 20A.2, 20B          | NOT STARTED                       |
-| 21    | Parent attendance and notices    | LARGE      | 21A.1, 21A.2, 21B          | NOT STARTED                       |
+| 19    | Parent portal MVP                | LARGE      | 19A.1, 19A.2, 19B          | **DONE** (PR open)                |
+| 20    | Attendance MVP                   | LARGE      | 20A.1, 20A.2, 20B          | DONE (Gate G1 not run)            |
+| 21    | Parent attendance and notices    | LARGE      | 21A.1, 21A.2, 21B          | DONE                              |
 | 22    | Examinations and marks           | VERY LARGE | 22A.1, 22A.2, 22B.1, 22B.2 | NOT STARTED                       |
 | 23    | Homework and resources           | VERY LARGE | 23A.1, 23A.2, 23B.1, 23B.2 | NOT STARTED                       |
 | 24    | Timetable and syllabus           | LARGE      | 24A.1, 24A.2, 24B          | NOT STARTED                       |
@@ -356,7 +356,7 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 19B: Receipts, mobile and Hindi-friendly layout, Phase 19 close-out
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 19A.2, 18A.2`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE (ADR-0026; manual phone check recorded as outstanding)` · `Depends on: 19A.2, 18A.2`
 
 - **DB:** none. **BE:** receipt download through the link check, audited. **FE:** mobile-first layout, Hindi-ready fonts and wrapping.
 - **Decision needed:** the app has no translation system (one English `messages` object). Default: Hindi-ready layout now, Hindi strings for the portal only through a small message-bundle pattern recorded in an ADR.
@@ -366,7 +366,7 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 20A.1: Attendance data model and services
 
-`Complexity: L` · `Fits one window: tight (halfway stop after migration and database tests)` · `Status: NOT STARTED` · `Depends on: 14B.1, 12, 13B.3`
+`Complexity: L` · `Fits one window: tight (halfway stop after migration and database tests)` · `Status: DONE` · `Depends on: 14B.1, 12, 13B.3`
 
 - **DB:** `attendance_sessions` (unique group, date, label; a group is a section-year or a batch, exactly one), `attendance_records` (unique session and enrollment), `attendance_corrections`; triggers keep submitted records unchanged except through corrections.
 - **BE:** create session, save draft, submit, list; roster from active placements or batch assignments; teacher scope through the 14B.1 helper; statuses present, absent, late, leave; `attendance.manage` already exists.
@@ -376,14 +376,14 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 20A.2: Teacher marking screens
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 20A.1`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE` · `Depends on: 20A.1`
 
 - **DB:** none. **BE:** actions. **FE:** mobile-friendly marking screen: group, date, session, mark all, save draft, submit.
 - **Tests:** action boundaries, seeded page smoke check. **Done when:** a teacher marks and submits for their own group only.
 
 ### 20B: Corrections, owner view and Phase 20 close-out
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 20A.2` · **Needs first:** who approves corrections (default: owner)
+`Complexity: M` · `Fits one window: yes` · `Status: DONE` · `Depends on: 20A.2` · **Needs first:** who approves corrections (default: owner)
 
 - **DB:** none. **BE:** correction with a mandatory reason, before and after kept, permission checked. **FE:** owner list of submitted attendance, correction form.
 - **Tests:** correction without reason refused, history complete, owner-only default. **Done when:** pull request for Phase 20. Then run **Gate G1**.
@@ -392,7 +392,7 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 21A.1: Notices and audience resolution (backend)
 
-`Complexity: L` · `Fits one window: tight` · `Status: NOT STARTED` · `Depends on: 19A.2, 20A.1`
+`Complexity: L` · `Fits one window: tight` · `Status: DONE` · `Depends on: 19A.2, 20A.1`
 
 - **DB:** `notices` (draft, published, expired), `notice_audiences` (institute, branch, program, class or section, batch, selected guardians).
 - **BE:** create, publish, expire; a server function that resolves which notices one guardian may see from verified links, enrollments, placements and batch assignments.
@@ -401,14 +401,14 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 21A.2: Staff notice screens and parent attendance history
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 21A.1`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE` · `Depends on: 21A.1`
 
 - **DB:** none. **BE:** parent attendance history per authorised enrollment through the 19A.2 access layer, submitted records only. **FE:** staff draft, publish, expire screens; parent attendance history page.
 - **Tests:** a guardian sees only their linked child's attendance; action boundaries. **Done when:** both screens work on seeded data.
 
 ### 21B: Notices in the portal, notification preferences and Phase 21 close-out
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 21A.2`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE` · `Depends on: 21A.2`
 
 - **DB:** `guardian_notification_preferences` (channels, opt-in, quiet hours), stored only. **BE:** preference services. **FE:** portal notice list, preference form.
 - **Tests:** audience on the server, preference defaults. **Done when:** pull request for Phase 21; default preference values recorded.

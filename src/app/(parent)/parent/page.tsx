@@ -20,6 +20,12 @@ export default async function ParentHome() {
         <h1 className="text-2xl font-semibold">{m.title}</h1>
         <p className="text-slate-700">{m.intro}</p>
       </div>
+      <Link
+        href="/parent/preferences"
+        className="inline-flex min-h-11 items-center self-start underline"
+      >
+        {m.preferencesLink}
+      </Link>
       {children.length === 0 ? (
         <EmptyState title={m.none} />
       ) : (
@@ -30,8 +36,10 @@ export default async function ParentHome() {
                 href={`/parent/children/${child.studentId}`}
                 className="flex min-h-14 items-center justify-between gap-3 rounded-md border border-slate-300 px-4 py-3 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2"
               >
-                <span className="flex flex-col">
-                  <span className="text-lg font-medium">{child.fullName}</span>
+                <span className="flex min-w-0 flex-col">
+                  <span className="text-wrap-name text-lg font-medium">
+                    {child.fullName}
+                  </span>
                   <span className="text-sm text-slate-700">
                     {m.relationship}{" "}
                     {RELATIONSHIP_LABELS[child.relationshipType].toLowerCase()}

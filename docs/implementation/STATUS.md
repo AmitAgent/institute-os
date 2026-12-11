@@ -3,34 +3,38 @@
 Update this file at the end of every working session.
 
 ```text
-Current phase: 19 - Parent portal MVP: IN PROGRESS (19A.1, 19A.2 done). Phases 16, 17 and 18 DONE.
-Current branch: phase/19a2-child-access, stacked on phase/18-19a-to-main (#45, into main). Merge #45, then this one
-  (retarget to main if GitHub does not).
-  Why #45 exists: #38 was merged into main before #43 and #44 were merged into its stacked branches, so Phase 18 and
-  19A.1 never reached main; #45 carries them (same content as phase/19a-guardian-access, which CI passed).
+Current phase: 21 - Parent attendance and notices: DONE (21A.1, 21A.2, 21B). Phase 20 DONE (PR #49). Next: Phase 22.
+Current branch: phase/21-parent-attendance-notices, built on phase/20-attendance-mvp (#49). Its PR targets MAIN directly
+  (no stacked PRs). Until #47, #48 and #49 are merged, the Phase 21 PR also contains them; merge in any order.
 Roadmap: docs/implementation/EXECUTION_CHECKPOINTS.md has the checkpoint plan for ALL remaining phases and the session start and
   end procedure. Follow its "Ending a session" steps every time.
-Completed in 19A.1 (ADR-0024): guardian email + password sign-in (the user's choice), guardians.membership_id,
-  guardians.portal permission, parent role only, setup link = reset link, /admin redirects parents to /parent.
-Completed in 19A.2 (ADR-0025): src/modules/parent-portal (listMyChildren, getMyChild, getMyChildFees) - guardian from
-  context.membershipId, children from verified links, every request; any id not in the list -> null/404. Migration
-  0025 student_enrollments.visible_to_guardians + setEnrollmentGuardianVisibility (enrollments.manage, audited).
-  Pages /parent (children) and /parent/children/[studentId] (details, programs, fees when the link allows "fees").
+Phase 21 summary (ADR-0028): migration 0027 notices (draft/published/expired, scheduled start, optional end) and
+  notice_audiences (institute, branch, program, class, section, batch, named guardian); triggers: never deleted,
+  publish needs an audience, published notices and audiences frozen except expiring. listNoticesForGuardian
+  resolves on the server from verified active links that allow notices, visible active enrollments, current
+  placements and open batch assignments. New keys notices.read and notices.manage (owner, principal, coordinator;
+  branch-limited staff only target and see their branches). Migration 0028 guardian_notification_preferences,
+  STORED ONLY; defaults: every channel off, notices/attendance/fees on, quiet 21:00-07:00. Screens: /admin/notices
+  (list, new, edit, publish now or later, expire); parent /parent/attendance, /parent/children/{id}/attendance (60
+  days, submitted only), /parent/notices, /parent/preferences.
 Commands/tests run and results (this session, Node 26.12 locally (engines say 22), PostgreSQL 16 in docker): format:check
-  clean; lint clean (0 warnings); typecheck clean; npm test 549 passed; npm run test:db 512 passed (20 files; new
-  matrix: A vs B, shared child, unverified, revoked, unknown, malformed, other institute, staff owner sees none,
-  teacher refused, link revoked and portal revoked with a stale context, fees-area off, hidden enrollment, fees
-  follow cancellation and reversal); drizzle-kit check fine; npm run build compiled. Smoke with next start: parent
-  setup -> sign-in; /parent lists only their child; child page shows details, program and fees matching the ledger
-  (Rs 10,000 billed, Rs 100 paid, Rs 9,900 overdue); another family's, unknown and malformed ids all 404.
-Known bugs or incomplete work: NO EMAIL PROVIDER (setup links only printed in local development). No staff button for
-  the enrollment visibility flag yet (19B). Mobile and Hindi-friendly layout pass and receipt download for parents
-  are 19B. Manual mobile check of Phase 16-19 screens outstanding. Receipt look and number format still to confirm.
-Database migration status: 0000 to 0025.
-Security/tenant-isolation checks: parent pages import only the parent-portal layer (unit test); guardian derived
-  only from the session's membership; all foreign ids identical 404; layer never writes.
-Next smallest task: 19B (parent receipt download through the access layer, mobile and Hindi-friendly layout,
-  visibility toggle on the staff side, Phase 19 close-out).
+  clean; lint clean (0 warnings); typecheck clean; npm test 578 passed; npm run test:db 542 passed (22 files; new
+  phase21 file: audience matrix for every kind, drafts/scheduled/ended/expired hidden, unverified/revoked/no-notices
+  link, hidden/withdrawn enrollment, ended batch assignment, tenant isolation, database refusals, branch-limited
+  staff, parent attendance by changed id, corrections shown, preferences defaults/save/audit/refusals);
+  drizzle-kit check fine; npm run build compiled. Smoke with next start on a throwaway database: owner creates,
+  publishes and expires a notice through the forms (audit rows); teacher on /admin/notices redirected; parent sees
+  only the notice for their child's section, their child's submitted attendance (corrected mark shown), 404 for
+  another child; preferences show defaults, save, refuse equal quiet hours; owner (not a guardian) 404.
+Known bugs or incomplete work: GATE G1 NOT RUN (needs a person and the hosting account). MANUAL CHECK ON A REAL PHONE
+  NOT DONE (Phases 16-21). No notice types yet (title and body only) until the institute names them. Preferences
+  are not used for sending until Phase 25. Existing institutes' principal and coordinator roles do not get the new
+  attendance.review / notices.* keys automatically (add-only sync). NO EMAIL PROVIDER. Hindi wording waits for Sir.
+Database migration status: 0000 to 0028.
+Security/tenant-isolation checks: notice audiences resolved only on the server from the session's guardian; drafts,
+  scheduled and expired notices never reach a guardian; parent attendance only through the child access layer;
+  all foreign ids give null/404.
+Next smallest task: Phase 22 first checkpoint (22A.1 grade scales and examination setup); read "Needs first".
 Do not do yet: approvals (Phase 27), WhatsApp delivery (Phase 25).
 ```
 
@@ -56,3 +60,7 @@ Do not do yet: approvals (Phase 27), WhatsApp delivery (Phase 25).
 | 15    | Complete (merged)  | PR #34           | 2026-12-10 | Money, fee heads and structures, fee accounts (ADR-0017). Demo amounts until 00B    |
 | 16    | Complete (PR open) | PR #37, #38      | 2026-12-11 | Invoices, balance (ADR-0018); cancellation by reversal, revisions, screens (0019)   |
 | 17    | Complete (PR open) | next PR          | 2026-12-11 | Payments, allocations, reversals, screens (ADR-0020). Split across accounts default |
+| 18    | Complete (merged)  | PR #43, #45      | 2026-12-11 | Receipts, PDF, finance reports (ADR-0021 to 0023)                                   |
+| 19    | Complete (PR open) | PR #44 to #48    | 2026-12-11 | Guardian sign-in, child access layer, parent receipts (ADR-0024 to 0026)            |
+| 20    | Complete (PR open) | PR #49           | 2026-12-11 | Attendance sessions, marks, corrections, owner view (ADR-0027). Gate G1 not run     |
+| 21    | Complete (PR open) | next PR          | 2026-12-11 | Notices, audiences, parent attendance, notification preferences (ADR-0028)          |
