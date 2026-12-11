@@ -249,6 +249,52 @@ export async function setEnrollmentStatus(
 }
 
 /**
+ * Shows or hides an enrollment from the student's verified guardians in the parent portal (Phase 19A.2,
+ * ADR-0025). Needs `enrollments.manage` and the enrollment's branch. Audited.
+ */
+export async function setEnrollmentGuardianVisibility(
+  db: Database,
+  context: AccessContext,
+  enrollmentId: string,
+  visible: boolean,
+): Promise<{ changed: boolean }> {
+  assertCan(context, "enrollments.manage");
+  const id = idSchema.safeParse(enrollmentId);
+  if (!id.success) throw new EnrollmentNotFoundError();
+  return db.transaction(async (tx) => {
+    const [before] = await tx
+      .select({
+        id: e.id,
+        branchId: e.branchId,
+        visible: e.visibleToGuardians,
+      })
+      .from(e)
+      .where(and(eq(e.tenantId, context.tenantId), eq(e.id, id.data)))
+      .for("update");
+    if (!before || !canAccessBranch(context, before.branchId)) {
+      throw new EnrollmentNotFoundError();
+    }
+    if (before.visible === visible) return { changed: false };
+    await tx
+      .update(e)
+      .set({ visibleToGuardians: visible })
+      .where(and(eq(e.tenantId, context.tenantId), eq(e.id, before.id)));
+    await writeAuditLog(tx, {
+      tenantId: context.tenantId,
+      actorUserId: context.userId,
+      source: "app",
+      requestId: context.requestId ?? null,
+      action: "enrollment.guardian_visibility_changed",
+      resourceType: "student_enrollment",
+      resourceId: before.id,
+      previousValues: { visibleToGuardians: before.visible },
+      newValues: { visibleToGuardians: visible },
+    });
+    return { changed: true };
+  });
+}
+
+/**
  * Inserts an ACTIVE enrollment, its first history row and its fee account. Used by admissions activation, which has already checked
  * the person's permission and branch scope and holds the application row locked. There is no uniqueness on
  * (student, pair): a student can hold any number of enrollments.
