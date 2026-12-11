@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { schema, type Database } from "@/lib/db";
 import { writeAuditLog, type DbTransaction } from "@/modules/audit";
@@ -121,7 +122,7 @@ async function lockPayment(
       branchId: pay.branchId,
       studentId: pay.studentId,
       amountPaise: pay.amountPaise,
-      reversed: sql<boolean>`${reversedPaymentSql()}`,
+      reversed: sql<boolean>`${reversedPaymentSql(pay.tenantId, pay.id)}`,
     })
     .from(pay)
     .where(and(eq(pay.tenantId, context.tenantId), eq(pay.id, paymentId)))
@@ -425,8 +426,13 @@ async function loadAllocations(
   where: ReturnType<typeof eq>,
 ): Promise<AllocationView[]> {
   const u = schema.users;
+  const rv = schema.paymentAllocationReversals;
+  const reverser = alias(schema.users, "reverser");
   const rows = await db
     .select({
+      reversalReason: rv.reason,
+      reversedAt: rv.createdAt,
+      reversedByName: reverser.name,
       id: alloc.id,
       paymentId: alloc.paymentId,
       invoiceId: alloc.invoiceId,
@@ -449,6 +455,11 @@ async function loadAllocations(
       and(eq(pay.tenantId, alloc.tenantId), eq(pay.id, alloc.paymentId)),
     )
     .innerJoin(u, eq(u.id, alloc.allocatedByUserId))
+    .leftJoin(
+      rv,
+      and(eq(rv.tenantId, alloc.tenantId), eq(rv.allocationId, alloc.id)),
+    )
+    .leftJoin(reverser, eq(reverser.id, rv.reversedByUserId))
     .where(and(eq(alloc.tenantId, context.tenantId), where))
     .orderBy(desc(alloc.createdAt), asc(inv.invoiceNumber));
   return rows
@@ -467,7 +478,13 @@ async function loadAllocations(
       amountPaise: row.amountPaise,
       allocatedByName: row.allocatedByName,
       createdAt: row.createdAt,
-      reversal: null,
+      reversal: row.reversedAt
+        ? {
+            reason: row.reversalReason ?? "",
+            reversedAt: row.reversedAt,
+            reversedByName: row.reversedByName ?? "",
+          }
+        : null,
     }));
 }
 

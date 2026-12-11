@@ -559,3 +559,93 @@ export const paymentAllocations = pgTable(
     ),
   ],
 );
+
+/**
+ * Reversing a payment (Phase 17B.1, ADR-0020): a row, never a change. At most one per payment. Reversing a payment also
+ * reverses every live allocation of it in the same transaction (a deferred trigger checks none is left at commit), so
+ * the invoices it paid owe again. Frozen by triggers.
+ */
+export const paymentReversals = pgTable(
+  "payment_reversals",
+  {
+    id: idColumn(),
+    tenantId: tenantIdColumn(),
+    paymentId: uuid("payment_id").notNull(),
+    reason: text("reason").notNull(),
+    reversedByUserId: uuid("reversed_by_user_id")
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAtColumn(),
+  },
+  (t) => [
+    unique("payment_reversals_tenant_id_id_key").on(t.tenantId, t.id),
+    unique("payment_reversals_tenant_id_payment_key").on(
+      t.tenantId,
+      t.id,
+      t.paymentId,
+    ),
+    unique("payment_reversals_payment_key").on(t.tenantId, t.paymentId),
+    foreignKey({
+      name: "payment_reversals_payment_fk",
+      columns: [t.tenantId, t.paymentId],
+      foreignColumns: [payments.tenantId, payments.id],
+    }),
+    check(
+      "payment_reversals_reason_valid",
+      sql`btrim(${t.reason}) <> '' AND char_length(${t.reason}) <= 500`,
+    ),
+  ],
+);
+
+/**
+ * Reversing one allocation (Phase 17B.1): on its own, to move money to another invoice, or as part of reversing its
+ * payment (`payment_reversal_id`). At most one per allocation. The payment is repeated so the composite key proves it.
+ * Frozen by triggers.
+ */
+export const paymentAllocationReversals = pgTable(
+  "payment_allocation_reversals",
+  {
+    id: idColumn(),
+    tenantId: tenantIdColumn(),
+    allocationId: uuid("allocation_id").notNull(),
+    paymentId: uuid("payment_id").notNull(),
+    paymentReversalId: uuid("payment_reversal_id"),
+    reason: text("reason").notNull(),
+    reversedByUserId: uuid("reversed_by_user_id")
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAtColumn(),
+  },
+  (t) => [
+    unique("payment_allocation_reversals_allocation_key").on(
+      t.tenantId,
+      t.allocationId,
+    ),
+    index("payment_allocation_reversals_payment_idx").on(
+      t.tenantId,
+      t.paymentId,
+    ),
+    foreignKey({
+      name: "payment_allocation_reversals_allocation_fk",
+      columns: [t.tenantId, t.allocationId, t.paymentId],
+      foreignColumns: [
+        paymentAllocations.tenantId,
+        paymentAllocations.id,
+        paymentAllocations.paymentId,
+      ],
+    }),
+    foreignKey({
+      name: "payment_allocation_reversals_payment_reversal_fk",
+      columns: [t.tenantId, t.paymentReversalId, t.paymentId],
+      foreignColumns: [
+        paymentReversals.tenantId,
+        paymentReversals.id,
+        paymentReversals.paymentId,
+      ],
+    }),
+    check(
+      "payment_allocation_reversals_reason_valid",
+      sql`btrim(${t.reason}) <> '' AND char_length(${t.reason}) <= 500`,
+    ),
+  ],
+);

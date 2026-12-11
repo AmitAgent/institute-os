@@ -10,6 +10,8 @@ import type { DbExecutor } from "@/modules/audit";
  */
 const cancellations = schema.feeInvoiceCancellations;
 const alloc = schema.paymentAllocations;
+const allocReversals = schema.paymentAllocationReversals;
+const payReversals = schema.paymentReversals;
 
 /** SQL: true when the invoice in `invoiceColumn` has been cancelled (16B). */
 export function cancelledSql(
@@ -19,14 +21,17 @@ export function cancelledSql(
   return sql`exists (select 1 from ${cancellations} where ${cancellations.tenantId} = ${tenantColumn} and ${cancellations.invoiceId} = ${invoiceColumn})`;
 }
 
-/** SQL: true when the allocation row of `payment_allocations` in the query is live. Nothing is reversed before 17B.1. */
+/** SQL: true when the `payment_allocations` row in the query is live, that is, not reversed (17B.1). */
 export function liveAllocationSql(): SQL {
-  return sql`true`;
+  return sql`not exists (select 1 from ${allocReversals} where ${allocReversals.tenantId} = ${alloc.tenantId} and ${allocReversals.allocationId} = ${alloc.id})`;
 }
 
-/** SQL: true when the payment in `paymentColumn` has been reversed. Nothing is reversed before 17B.1. */
-export function reversedPaymentSql(): SQL {
-  return sql`false`;
+/** SQL: true when the payment in `paymentColumn` has been reversed (17B.1). */
+export function reversedPaymentSql(
+  tenantColumn: AnyPgColumn,
+  paymentColumn: AnyPgColumn,
+): SQL {
+  return sql`exists (select 1 from ${payReversals} where ${payReversals.tenantId} = ${tenantColumn} and ${payReversals.paymentId} = ${paymentColumn})`;
 }
 
 function toSafeNumber(value: unknown): number {

@@ -48,3 +48,29 @@ Whether one payment may be split across a student's enrollments is still to be c
    repeating a request returns what it already did.
 9. **Balance:** invoiced (live invoices) minus live allocations, computed on read. Invoice status (unpaid, partly
    paid, paid) comes from the same sums. Nothing is stored.
+
+### Reversal (17B.1)
+
+10. **Reversal rows, never edits.** `payment_reversals` has at most one row per payment.
+    `payment_allocation_reversals` has at most one row per allocation, and points to its payment reversal when it was
+    part of one. Composite keys prove that an allocation reversal names the allocation's own payment and that payment's
+    own reversal. All reversal rows are frozen by triggers. A reason of 3 to 500 characters is required.
+11. **Reversing a payment** (`fees.manage`, the payment's branch) locks the payment. In one transaction it adds the
+    payment reversal and an allocation reversal for every live allocation. The invoices owe again, and nothing of the
+    payment is left to allocate. A deferred constraint trigger checks at commit that a reversed payment has no live
+    allocation left. Allocating a reversed payment is refused by the service and by the limit trigger.
+12. **Reversing one allocation** (`fees.manage`, both branches) moves money to another invoice. The invoice owes again
+    and the amount is back on the payment as an advance. It locks the payment first, as every other money change does.
+13. **Collectors cannot undo.** Reversals need `fees.manage`, not `fees.collect`. In the default templates only the
+    owner and the accountant have it. Two-person approval for reversals waits for the approval engine (Phase 27).
+14. **Proof.** On raw SQL, a test tries to update and to delete every finance record table (fee accounts, invoices,
+    items, cancellations, payments, allocations and both reversal tables), and every attempt is refused.
+
+## Consequences
+
+- No refunds: money handed back is outside the system until a refund flow is decided (README excludes it here).
+- No gateway: UPI and bank payments are entered by hand with their reference. Reconciliation with statements is a
+  later decision (README §40.2).
+- Receipts (Phase 18) hang off a payment. A reversed payment's receipt must be voided, not deleted.
+- Role templates: institutes that already exist keep their accountant role as it was. Their owner adds
+  `fees.collect` to it (the owner role receives it automatically).

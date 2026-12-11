@@ -378,3 +378,34 @@ describe("allocations (Phase 17A.2)", () => {
     );
   });
 });
+
+describe("reversals (Phase 17B.1)", () => {
+  const source = read("src/modules/finance/reversals.ts");
+  it("need fees.manage, lock the payment first and only ever insert", () => {
+    for (const name of ["reversePayment", "reversePaymentAllocation"]) {
+      const body = source.slice(
+        source.indexOf(`export async function ${name}`),
+      );
+      expect(body.slice(0, 300), name).toContain(
+        'assertCan(context, "fees.manage")',
+      );
+      expect(body.slice(0, 2000), name).toContain('.for("update")');
+    }
+    expect(source).not.toMatch(/\.update\(|\.delete\(|console\.\w+\(/);
+    expect(source).toContain(".insert(payReversals)");
+    expect(source).toContain(".insert(allocReversals)");
+  });
+  it("every sum of allocations goes through the ledger's live filter", () => {
+    const ledger = read("src/modules/finance/ledger.ts");
+    expect(ledger).toMatch(
+      /liveAllocationSql\(\)[\s\S]*payment_allocation_reversals|allocReversals/,
+    );
+    for (const file of [
+      "src/modules/finance/invoices.ts",
+      "src/modules/finance/allocations.ts",
+      "src/modules/finance/payments.ts",
+    ]) {
+      expect(read(file), file).not.toMatch(/sum\(\$\{alloc\.amountPaise\}\)/);
+    }
+  });
+});

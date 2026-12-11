@@ -33,7 +33,7 @@ No remaining phase is SMALL: even the lightest needs tables or queries, services
 | 14    | Staff and teacher profiles       | LARGE      | 14A, 14B.1, 14B.2          | **DONE**                          |
 | 15    | Fee structures and accounts      | LARGE      | 15A.1, 15A.2, 15B          | **DONE**                          |
 | 16    | Invoices and balances            | MEDIUM     | 16A, 16B                   | **DONE** (PR open)                |
-| 17    | Payment recording and allocation | VERY LARGE | 17A.1, 17A.2, 17B.1, 17B.2 | IN PROGRESS (17A.2 done)          |
+| 17    | Payment recording and allocation | VERY LARGE | 17A.1, 17A.2, 17B.1, 17B.2 | IN PROGRESS (17B.1 done)          |
 | 18    | Receipts and finance reports     | LARGE      | 18A.1, 18A.2, 18B          | NOT STARTED                       |
 | 19    | Parent portal MVP                | LARGE      | 19A.1, 19A.2, 19B          | NOT STARTED                       |
 | 20    | Attendance MVP                   | LARGE      | 20A.1, 20A.2, 20B          | NOT STARTED                       |
@@ -288,7 +288,7 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 17B.1: Reversal entries
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 17A.2`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE` · `Depends on: 17A.2`
 
 - **DB:** append-only reversal rows for payments and allocations, with triggers that refuse update and delete (same pattern as `enrollment_placements`).
 - **BE:** reverse a payment with a required reason and permission; invoice outstanding is restored; audited.

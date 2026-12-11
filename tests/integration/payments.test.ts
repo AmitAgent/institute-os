@@ -41,6 +41,7 @@ import {
   IdempotencyKeyReusedError,
   InvoiceCancelledError,
   InvoiceHasAllocationsError,
+  PaymentReversedError,
   allocatePayment,
   allocatePaymentOldestFirst,
   cancelFeeInvoice,
@@ -55,6 +56,8 @@ import {
   getPaymentRecord,
   listPaymentRecords,
   recordPayment,
+  reversePayment,
+  reversePaymentAllocation,
   type RecordPaymentInput,
 } from "@/modules/finance";
 
@@ -1005,5 +1008,302 @@ describe("what the database refuses (17A.2)", () => {
         [big.paymentId, target, randomUUID(), owner.userId],
       ),
     ).rejects.toThrow(/payment_allocations_amount_valid/);
+  });
+});
+
+const reverse = (
+  paymentId: string,
+  context = accountant,
+  reason = "entered twice",
+) => reversePayment(handle.db, context, { paymentId, reason });
+const reverseAllocation = (
+  allocationId: string,
+  context = accountant,
+  reason = "wrong invoice",
+) => reversePaymentAllocation(handle.db, context, { allocationId, reason });
+
+describe("reversing payments and allocations (17B.1)", () => {
+  it("reversing a payment reverses its allocations, restores every balance, and a second reversal does nothing", async () => {
+    const school = await enrol(owner, ids.pNorthSchool);
+    const coaching = await enrol(owner, ids.pSouthCoaching, school.studentId);
+    const s1 = await invoice(school.accountId);
+    const c1 = await invoice(coaching.accountId);
+    const before = [
+      await balance(school.accountId),
+      await balance(coaching.accountId),
+    ];
+    const { paymentId } = await record(school.accountId, { amount: "7000" });
+    await oldestFirst(paymentId);
+    expect((await balance(school.accountId))!.balancePaise).toBe(0);
+    expect((await balance(coaching.accountId))!.balancePaise).toBe(0);
+    const rowsBefore = await sql(
+      "select * from payment_allocations where payment_id = $1 order by id",
+      [paymentId],
+    );
+
+    expect(await reverse(paymentId)).toEqual({
+      status: "reversed",
+      allocationsReversed: 2,
+    });
+    expect(await reverse(paymentId, owner, "again")).toEqual({
+      status: "already_reversed",
+      allocationsReversed: 0,
+    });
+    expect([
+      await balance(school.accountId),
+      await balance(coaching.accountId),
+    ]).toEqual(before);
+    expect(await outstanding(s1)).toBe(350050);
+    expect(await outstanding(c1)).toBe(300000);
+    expect((await getFeeInvoice(handle.db, owner, s1))!.status).toBe("unpaid");
+    // The original rows are untouched; the reversal is new rows.
+    expect(
+      await sql(
+        "select * from payment_allocations where payment_id = $1 order by id",
+        [paymentId],
+      ),
+    ).toEqual(rowsBefore);
+    const view = (await getPaymentRecord(handle.db, owner, paymentId))!;
+    expect(view).toMatchObject({
+      amountPaise: 700000,
+      allocatedPaise: 0,
+      unallocatedPaise: 0,
+      reversal: { reason: "entered twice", reversedByName: "accountant" },
+    });
+    expect(
+      (await listAllocationsForPayment(handle.db, owner, paymentId)).every(
+        (a) => a.reversal?.reason === "entered twice",
+      ),
+    ).toBe(true);
+    await expect(oldestFirst(paymentId)).rejects.toBeInstanceOf(
+      PaymentReversedError,
+    );
+    await expect(
+      allocate(paymentId, [{ invoiceId: s1, amount: "1" }]),
+    ).rejects.toBeInstanceOf(PaymentReversedError);
+    const audit = await sql<{ new_values: Record<string, unknown> }>(
+      "select new_values from audit_logs where action = 'payment.reversed' and resource_id = $1",
+      [paymentId],
+    );
+    expect(audit).toHaveLength(1);
+    expect(audit[0]!.new_values).toMatchObject({
+      allocationsReversed: 2,
+      unallocatedPaise: 650050,
+    });
+    // Once its allocations are reversed, the invoice may be cancelled.
+    expect(
+      await cancelFeeInvoice(handle.db, accountant, {
+        invoiceId: s1,
+        reason: "billed by mistake",
+      }),
+    ).toEqual({ status: "cancelled" });
+  });
+
+  it("reversing one allocation puts the money back on the payment to allocate elsewhere", async () => {
+    const { accountId } = await enrol(owner, ids.pNorthSchool);
+    const a = await invoice(accountId); // 3,500.50
+    const b = await invoice(accountId, shift(current, 1)); // 1,000.00
+    const { paymentId } = await record(accountId, { amount: "1000" });
+    await allocate(paymentId, [{ invoiceId: a, amount: "1000" }]);
+    const [allocation] = await listAllocationsForPayment(
+      handle.db,
+      owner,
+      paymentId,
+    );
+    expect(await reverseAllocation(allocation!.id)).toEqual({
+      status: "reversed",
+      allocationsReversed: 1,
+    });
+    expect(await reverseAllocation(allocation!.id)).toEqual({
+      status: "already_reversed",
+      allocationsReversed: 0,
+    });
+    expect(await outstanding(a)).toBe(350050);
+    expect(
+      (await getPaymentRecord(handle.db, owner, paymentId))!.unallocatedPaise,
+    ).toBe(100000);
+    await allocate(paymentId, [{ invoiceId: b, amount: "1000" }]);
+    expect(await outstanding(b)).toBe(0);
+    expect(await balance(accountId)).toEqual({
+      invoicedPaise: 450050,
+      allocatedPaise: 100000,
+      balancePaise: 350050,
+    });
+    const audit = await sql(
+      "select 1 from audit_logs where action = 'payment_allocation.reversed' and resource_id = $1",
+      [paymentId],
+    );
+    expect(audit).toHaveLength(1);
+  });
+
+  it("needs fees.manage, the branch, and a reason", async () => {
+    const north = await enrol(owner, ids.pNorthSchool);
+    const inv = await invoice(north.accountId);
+    const { paymentId } = await record(north.accountId);
+    await allocate(paymentId, [{ invoiceId: inv, amount: "10" }]);
+    const [allocation] = await listAllocationsForPayment(
+      handle.db,
+      owner,
+      paymentId,
+    );
+    for (const context of [principal, teacher, collectorSouth]) {
+      await expect(reverse(paymentId, context)).rejects.toBeInstanceOf(
+        AccessDeniedError,
+      );
+      await expect(
+        reverseAllocation(allocation!.id, context),
+      ).rejects.toBeInstanceOf(AccessDeniedError);
+    }
+    await expect(reverse(paymentId, ownerBeta)).rejects.toBeInstanceOf(
+      FinanceNotFoundError,
+    );
+    await expect(
+      reverseAllocation(allocation!.id, ownerBeta),
+    ).rejects.toBeInstanceOf(FinanceNotFoundError);
+    await expect(reverse("nope")).rejects.toBeInstanceOf(FinanceNotFoundError);
+    for (const reason of ["", "no", "x".repeat(501)]) {
+      await expect(reverse(paymentId, owner, reason)).rejects.toBeInstanceOf(
+        ZodError,
+      );
+    }
+    expect(
+      (await getPaymentRecord(handle.db, owner, paymentId))!.reversal,
+    ).toBeNull();
+  });
+
+  it("a reversal racing new allocations never leaves a live allocation on a reversed payment (repeated)", async () => {
+    for (let round = 0; round < 6; round++) {
+      const { accountId } = await enrol(owner, ids.pNorthSchool);
+      const a = await invoice(accountId);
+      const b = await invoice(accountId, shift(current, 1));
+      const { paymentId } = await record(accountId, { amount: "4500.50" });
+      await allocate(paymentId, [{ invoiceId: a, amount: "100" }]);
+      const results = await Promise.allSettled([
+        oldestFirst(paymentId),
+        reverse(paymentId),
+        allocate(paymentId, [{ invoiceId: b, amount: "1000" }]),
+        reverse(paymentId),
+      ]);
+      for (const r of results) {
+        if (r.status === "rejected") {
+          // Refused because the payment was reversed first, or because oldest-first already paid invoice b.
+          expect(
+            r.reason instanceof PaymentReversedError ||
+              r.reason instanceof AllocationExceedsInvoiceError,
+          ).toBe(true);
+        }
+      }
+      const [live] = await sql<{ n: string }>(
+        "select count(*) as n from payment_allocations x where payment_id = $1 and not exists (select 1 from payment_allocation_reversals r where r.allocation_id = x.id)",
+        [paymentId],
+      );
+      expect(Number(live!.n)).toBe(0);
+      expect(await outstanding(a)).toBe(350050);
+      expect(await outstanding(b)).toBe(100000);
+      const [reversals] = await sql<{ n: string }>(
+        "select count(*) as n from payment_reversals where payment_id = $1",
+        [paymentId],
+      );
+      expect(Number(reversals!.n)).toBe(1);
+    }
+  });
+});
+
+describe("what the database refuses (17B.1)", () => {
+  it("no financial row can be changed or deleted, on raw SQL", async () => {
+    const { accountId } = await enrol(owner, ids.pNorthSchool);
+    const a = await invoice(accountId);
+    const later = await invoice(accountId, shift(current, 1));
+    await cancelFeeInvoice(handle.db, owner, {
+      invoiceId: later,
+      reason: "test row",
+    });
+    const { paymentId } = await record(accountId);
+    await allocate(paymentId, [{ invoiceId: a, amount: "10" }]);
+    await reverse(paymentId);
+    for (const table of [
+      "fee_accounts",
+      "fee_invoices",
+      "fee_invoice_items",
+      "fee_invoice_cancellations",
+      "payments",
+      "payment_allocations",
+      "payment_reversals",
+      "payment_allocation_reversals",
+    ]) {
+      const [row] = await sql<{ n: string }>(
+        `select count(*) as n from ${table}`,
+      );
+      expect(Number(row!.n), table).toBeGreaterThan(0);
+      await expect(
+        sql(`update ${table} set created_at = created_at`),
+        table,
+      ).rejects.toThrow(/never change/);
+      await expect(sql(`delete from ${table}`), table).rejects.toThrow(
+        /never (be )?deleted|never change/,
+      );
+    }
+  });
+
+  it("a second reversal, a reversed payment left with live allocations, and allocating a reversed payment", async () => {
+    const { accountId } = await enrol(owner, ids.pNorthSchool);
+    const a = await invoice(accountId);
+    const one = await record(accountId);
+    await allocate(one.paymentId, [{ invoiceId: a, amount: "10" }]);
+    // Raw reversal row without reversing the allocation: refused at commit by the deferred trigger.
+    await expect(
+      sql(
+        "insert into payment_reversals (tenant_id, payment_id, reason, reversed_by_user_id) values ($1, $2, 'raw', $3)",
+        [ids.alpha, one.paymentId, owner.userId],
+      ),
+    ).rejects.toThrow(/payment_reversals_nothing_allocated|every allocation/);
+    await reverse(one.paymentId);
+    await expect(
+      sql(
+        "insert into payment_reversals (tenant_id, payment_id, reason, reversed_by_user_id) values ($1, $2, 'again', $3)",
+        [ids.alpha, one.paymentId, owner.userId],
+      ),
+    ).rejects.toThrow(/payment_reversals_payment_key/);
+    await expect(
+      handle.pool.query(
+        "insert into payment_allocations (tenant_id, payment_id, invoice_id, fee_account_id, period_month, amount_paise, idempotency_key, allocated_by_user_id) select tenant_id, $1, id, fee_account_id, period_month, 1, $3, $4 from fee_invoices where id = $2",
+        [one.paymentId, a, randomUUID(), owner.userId],
+      ),
+    ).rejects.toThrow(/payment_allocations_payment_live|reversed payment/);
+    // An allocation reversal must name its own payment, and its payment reversal must be that payment's.
+    const two = await record(accountId);
+    await allocate(two.paymentId, [{ invoiceId: a, amount: "10" }]);
+    const [allocation] = await sql<{ id: string }>(
+      "select id from payment_allocations where payment_id = $1",
+      [two.paymentId],
+    );
+    const [otherReversal] = await sql<{ id: string }>(
+      "select id from payment_reversals where payment_id = $1",
+      [one.paymentId],
+    );
+    await expect(
+      sql(
+        "insert into payment_allocation_reversals (tenant_id, allocation_id, payment_id, reason, reversed_by_user_id) values ($1, $2, $3, 'raw', $4)",
+        [ids.alpha, allocation!.id, one.paymentId, owner.userId],
+      ),
+    ).rejects.toThrow(/payment_allocation_reversals_allocation_fk/);
+    await expect(
+      sql(
+        "insert into payment_allocation_reversals (tenant_id, allocation_id, payment_id, payment_reversal_id, reason, reversed_by_user_id) values ($1, $2, $3, $4, 'raw', $5)",
+        [
+          ids.alpha,
+          allocation!.id,
+          two.paymentId,
+          otherReversal!.id,
+          owner.userId,
+        ],
+      ),
+    ).rejects.toThrow(/payment_allocation_reversals_payment_reversal_fk/);
+    await expect(
+      sql(
+        "insert into payment_allocation_reversals (tenant_id, allocation_id, payment_id, reason, reversed_by_user_id) values ($1, $2, $3, ' ', $4)",
+        [ids.alpha, allocation!.id, two.paymentId, owner.userId],
+      ),
+    ).rejects.toThrow(/payment_allocation_reversals_reason_valid/);
   });
 });

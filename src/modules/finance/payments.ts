@@ -1,4 +1,5 @@
 import { and, desc, eq, or, sql, type SQL } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { PAYMENT_METHODS, type PaymentMethod } from "@/lib/db/schema/finance";
 import { schema, type Database } from "@/lib/db";
@@ -210,6 +211,8 @@ export type PaymentView = {
   allocatedPaise: number;
   /** Paise not yet applied: the advance. Zero once the payment is reversed. */
   unallocatedPaise: number;
+  /** Set once the payment is reversed (17B.1). */
+  reversal: { reason: string; reversedAt: Date; reversedByName: string } | null;
 };
 
 /** Payments in the person's branches, newest first. */
@@ -225,8 +228,13 @@ async function loadPayments(
   const bp = schema.branchPrograms;
   const pr = schema.programs;
   const u = schema.users;
+  const rv = schema.paymentReversals;
+  const reverser = alias(schema.users, "reverser");
   const rows = await db
     .select({
+      reversalReason: rv.reason,
+      reversedAt: rv.createdAt,
+      reversedByName: reverser.name,
       id: pay.id,
       feeAccountId: pay.feeAccountId,
       branchId: pay.branchId,
@@ -257,6 +265,8 @@ async function loadPayments(
     )
     .innerJoin(pr, and(eq(pr.tenantId, bp.tenantId), eq(pr.id, bp.programId)))
     .innerJoin(u, eq(u.id, pay.collectedByUserId))
+    .leftJoin(rv, and(eq(rv.tenantId, pay.tenantId), eq(rv.paymentId, pay.id)))
+    .leftJoin(reverser, eq(reverser.id, rv.reversedByUserId))
     .where(
       and(
         eq(pay.tenantId, context.tenantId),
@@ -271,13 +281,20 @@ async function loadPayments(
     context.tenantId,
     rows.map((row) => row.id),
   );
-  return rows.map((row) => {
+  return rows.map(({ reversalReason, reversedAt, reversedByName, ...row }) => {
     const allocatedPaise = allocated.get(row.id) ?? 0;
     return {
       ...row,
       method: row.method as PaymentMethod,
       allocatedPaise,
-      unallocatedPaise: row.amountPaise - allocatedPaise,
+      unallocatedPaise: reversedAt ? 0 : row.amountPaise - allocatedPaise,
+      reversal: reversedAt
+        ? {
+            reason: reversalReason ?? "",
+            reversedAt,
+            reversedByName: reversedByName ?? "",
+          }
+        : null,
     };
   });
 }
