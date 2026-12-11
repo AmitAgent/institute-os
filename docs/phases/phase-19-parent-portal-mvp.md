@@ -1,7 +1,7 @@
 # Phase 19: Parent portal: safe read-only MVP
 
 **Branch:** `phase/19-parent-portal-mvp`  
-**Status:** [ ] Not started  [x] In progress (19A.1, 19A.2 done)  [ ] Complete  
+**Status:** [ ] Not started  [ ] In progress  [x] Complete (19A.1 to 19B)  
 **Depends on:** Phases 10, 11, 15 and 18.  
 **Checkpoints:** 19A.1, 19A.2, 19B. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 
@@ -47,9 +47,9 @@ README §14.1-14.2, §31, §39.2, §39.4
 - Cross-tenant denial.
 
 ## Acceptance criteria
-- [ ] Guardian A cannot access an unrelated student's data by changing a URL or request ID.
-- [ ] Receipt download works only for authorised guardians.
-- [ ] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, mobile and desktop check, no secrets or real data, docs and STATUS updated, diff reviewed, pushed.
+- [x] Guardian A cannot access an unrelated student's data by changing a URL or request ID.
+- [x] Receipt download works only for authorised guardians.
+- [ ] Common checks pass (README §38.4). All automated checks pass; the manual check on a real phone is still outstanding (recorded in STATUS): lint, type-check, tests, build, clean-database migration, mobile and desktop check, no secrets or real data, docs and STATUS updated, diff reviewed, pushed.
 
 ## Rollback and recovery
 Revert the phase branch. For a migration, write down the down-path before applying it and state any data-loss risk.

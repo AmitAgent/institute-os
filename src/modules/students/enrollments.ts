@@ -46,6 +46,8 @@ export type EnrollmentView = {
   applicationId: string | null;
   status: EnrollmentStatus;
   activatedAt: Date;
+  /** Shown to the student's verified guardians in the parent portal (Phase 19A.2). */
+  visibleToGuardians: boolean;
   /** What this person may do next: the statuses the current one can move to. Empty without `enrollments.manage`. */
   nextStatuses: EnrollmentStatus[];
 };
@@ -78,6 +80,7 @@ const columns = {
   applicationId: e.applicationId,
   status: e.status,
   activatedAt: e.activatedAt,
+  visibleToGuardians: e.visibleToGuardians,
 };
 
 function joined(db: Database) {

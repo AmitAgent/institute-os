@@ -35,8 +35,10 @@ import {
 import {
   getMyChild,
   getMyChildFees,
+  listMyChildReceipts,
   listMyChildren,
 } from "@/modules/parent-portal";
+import { downloadMyChildReceipt } from "@/modules/parent-portal/receipt-download";
 import { createGuardian } from "@/modules/students/guardians";
 import { linkGuardian, revokeLink, verifyLink } from "@/modules/students/links";
 import {
@@ -2068,5 +2070,135 @@ describe("parent portal child access (19A.2)", () => {
       [coaching.enrollmentId],
     );
     expect(audit).toBeDefined();
+  });
+
+  it("receipts (19B): a parent downloads only their own child's receipts, audited; everything else is null", async () => {
+    const institute = {
+      name: "Test Institute",
+      details: [],
+      timeZone: "Asia/Kolkata",
+    };
+    const mine = await enrol(owner, ids.pNorthSchool);
+    const hiddenProgram = await enrol(
+      owner,
+      ids.pSouthCoaching,
+      mine.studentId,
+    );
+    const feesOff = await enrol(owner, ids.pNorthSchool);
+    const theirs = await enrol(owner, ids.pNorthSchool);
+    const A = await parent();
+    const B = await parent();
+    await linkTo(A.guardianId, mine.studentId);
+    await linkTo(A.guardianId, feesOff.studentId, { areas: ["attendance"] });
+    await linkTo(B.guardianId, theirs.studentId);
+    const ctxA = await signInAs(A.guardianId);
+    const ctxB = await signInAs(B.guardianId);
+
+    const paid = await record(mine.accountId, { amount: "500" });
+    const reversedPay = await record(mine.accountId, { amount: "50" });
+    await reverse(reversedPay.paymentId);
+    const hiddenPay = await record(hiddenProgram.accountId, { amount: "70" });
+    await setEnrollmentGuardianVisibility(
+      handle.db,
+      owner,
+      hiddenProgram.enrollmentId,
+      false,
+    );
+    const offPay = await record(feesOff.accountId, { amount: "80" });
+    const theirPay = await record(theirs.accountId, { amount: "90" });
+
+    const list = (await listMyChildReceipts(handle.db, ctxA, mine.studentId))!;
+    expect(list.map((r) => [r.paymentId, r.void]).sort()).toEqual(
+      [
+        [paid.paymentId, false],
+        [reversedPay.paymentId, true],
+      ].sort(),
+    );
+    expect(
+      await listMyChildReceipts(handle.db, ctxA, feesOff.studentId),
+    ).toBeNull();
+
+    const downloads = async (paymentId: string) =>
+      Number(
+        (
+          await sql<{ n: string }>(
+            "select count(*) as n from audit_logs where action = 'receipt.downloaded' and resource_id = $1",
+            [paymentId],
+          )
+        )[0]!.n,
+      );
+    const file = (await downloadMyChildReceipt(
+      handle.db,
+      ctxA,
+      mine.studentId,
+      paid.paymentId,
+      institute,
+    ))!;
+    expect(file.bytes.subarray(0, 5).toString()).toBe("%PDF-");
+    const [entry] = await sql<{
+      actor_user_id: string;
+      new_values: Record<string, string>;
+    }>(
+      "select actor_user_id, new_values from audit_logs where action = 'receipt.downloaded' and resource_id = $1",
+      [paid.paymentId],
+    );
+    expect(entry!.actor_user_id).toBe(ctxA.userId);
+    expect(entry!.new_values).toMatchObject({
+      portal: "parent",
+      studentId: mine.studentId,
+    });
+    expect(
+      await downloadMyChildReceipt(
+        handle.db,
+        ctxA,
+        mine.studentId,
+        reversedPay.paymentId,
+        institute,
+      ),
+    ).not.toBeNull();
+
+    // Every refusal is the same null, and writes no audit row.
+    const refused: [AccessContext, string, string][] = [
+      [ctxA, mine.studentId, theirPay.paymentId],
+      [ctxA, theirs.studentId, theirPay.paymentId],
+      [ctxB, mine.studentId, paid.paymentId],
+      [ctxB, theirs.studentId, paid.paymentId],
+      [ctxA, mine.studentId, hiddenPay.paymentId],
+      [ctxA, hiddenProgram.studentId, hiddenPay.paymentId],
+      [ctxA, feesOff.studentId, offPay.paymentId],
+      [ctxA, mine.studentId, randomUUID()],
+      [ctxA, mine.studentId, "not-an-id"],
+      [owner, mine.studentId, paid.paymentId],
+    ];
+    for (const [context, studentId, paymentId] of refused) {
+      expect(
+        await downloadMyChildReceipt(
+          handle.db,
+          context,
+          studentId,
+          paymentId,
+          institute,
+        ),
+        `${studentId} ${paymentId}`,
+      ).toBeNull();
+    }
+    for (const id of [
+      theirPay.paymentId,
+      hiddenPay.paymentId,
+      offPay.paymentId,
+    ]) {
+      expect(await downloads(id)).toBe(0);
+    }
+    expect(await downloads(paid.paymentId)).toBe(1);
+    // A teacher (no parent portal) is refused outright.
+    await expect(
+      downloadMyChildReceipt(
+        handle.db,
+        teacher,
+        mine.studentId,
+        paid.paymentId,
+        institute,
+      ),
+    ).rejects.toBeInstanceOf(AccessDeniedError);
   });
 });

@@ -1,6 +1,9 @@
 import { getDb } from "@/lib/db";
 import { requireApiPermission } from "@/modules/identity-access/context";
-import { downloadReceipt } from "@/modules/finance/receipt-pdf";
+import {
+  downloadReceipt,
+  receiptInstitute,
+} from "@/modules/finance/receipt-pdf";
 import { getCurrentTenantResult } from "@/modules/tenancy/current";
 
 export const dynamic = "force-dynamic";
@@ -25,21 +28,13 @@ export async function GET(
       { status: 404, headers: noStore },
     );
   }
-  const { settings } = tenant.config;
-  const place = [settings.city, settings.state, settings.postalCode]
-    .filter(Boolean)
-    .join(", ");
-  const details = [
-    settings.addressLine,
-    place,
-    [settings.contactPhone, settings.contactEmail].filter(Boolean).join(" · "),
-  ].filter((line): line is string => Boolean(line));
   const { paymentId } = await params;
-  const receipt = await downloadReceipt(getDb(), result.access, paymentId, {
-    name: tenant.config.name,
-    details,
-    timeZone: settings.timezone,
-  });
+  const receipt = await downloadReceipt(
+    getDb(),
+    result.access,
+    paymentId,
+    receiptInstitute(tenant.config),
+  );
   if (!receipt) {
     return Response.json(
       { error: "not_found" },

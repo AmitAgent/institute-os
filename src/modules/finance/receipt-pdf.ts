@@ -12,6 +12,7 @@ import {
 import { formatDate } from "@/modules/students/format";
 import { formatDay, formatPeriod, paymentMethodLabel } from "./format";
 import { addPaise, formatPaise } from "./money";
+import type { TenantConfig } from "@/modules/tenancy/types";
 import { getReceipt, type ReceiptView } from "./receipts";
 
 /**
@@ -310,6 +311,58 @@ export async function renderReceiptPdf(
   return Buffer.concat(chunks);
 }
 
+/** The institute's printed details, from its stored settings. */
+export function receiptInstitute(config: TenantConfig): ReceiptInstitute {
+  const { settings } = config;
+  const place = [settings.city, settings.state, settings.postalCode]
+    .filter(Boolean)
+    .join(", ");
+  return {
+    name: config.name,
+    details: [
+      settings.addressLine,
+      place,
+      [settings.contactPhone, settings.contactEmail]
+        .filter(Boolean)
+        .join(" · "),
+    ].filter((line): line is string => Boolean(line)),
+    timeZone: settings.timezone,
+  };
+}
+
+/**
+ * Builds the PDF for a receipt that the caller has ALREADY been allowed to see, and writes the download's audit row
+ * before returning the bytes (if the audit write fails, nothing is returned). Used by the staff route below and by
+ * the parent portal (Phase 19B), which add their own checks first.
+ */
+export async function receiptFileAfterAccessCheck(
+  db: Database,
+  context: AccessContext,
+  receipt: ReceiptView,
+  institute: ReceiptInstitute,
+  now: Date,
+  audit: Record<string, string> = {},
+): Promise<{ fileName: string; bytes: Buffer }> {
+  const bytes = await renderReceiptPdf(
+    receiptDocument(receipt, institute, now),
+    now,
+  );
+  await writeAuditLog(db, {
+    ...auditBase(context),
+    action: "receipt.downloaded",
+    resourceType: "payment",
+    resourceId: receipt.paymentId,
+    newValues: {
+      receiptId: receipt.id,
+      receiptNumber: receipt.receiptNumber,
+      status: receipt.status,
+      ...audit,
+    },
+  });
+  const safeName = receipt.receiptNumber.replace(/[^A-Za-z0-9._-]/g, "_");
+  return { fileName: `${safeName}.pdf`, bytes };
+}
+
 /**
  * The receipt PDF for a payment, for someone with `fees.read` in its branch, or null. Every successful download
  * writes an audit row before the bytes are returned; if the audit write fails, nothing is returned.
@@ -324,21 +377,7 @@ export async function downloadReceipt(
   assertCan(context, "fees.read");
   const receipt = await getReceipt(db, context, { paymentId });
   if (!receipt) return null;
-  const bytes = await renderReceiptPdf(
-    receiptDocument(receipt, institute, now),
-    now,
-  );
-  await writeAuditLog(db, {
-    ...auditBase(context),
-    action: "receipt.downloaded",
-    resourceType: "payment",
-    resourceId: receipt.paymentId,
-    newValues: {
-      receiptId: receipt.id,
-      receiptNumber: receipt.receiptNumber,
-      status: receipt.status,
-    },
+  return receiptFileAfterAccessCheck(db, context, receipt, institute, now, {
+    portal: "staff",
   });
-  const safeName = receipt.receiptNumber.replace(/[^A-Za-z0-9._-]/g, "_");
-  return { fileName: `${safeName}.pdf`, bytes };
 }

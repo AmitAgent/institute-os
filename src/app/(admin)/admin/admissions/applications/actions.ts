@@ -24,7 +24,10 @@ import {
 } from "@/modules/admissions/applications";
 import { applicationFailureState } from "./failure";
 import { requirePermission } from "@/modules/identity-access/context";
-import { setEnrollmentStatus } from "@/modules/students/enrollments";
+import {
+  setEnrollmentGuardianVisibility,
+  setEnrollmentStatus,
+} from "@/modules/students/enrollments";
 import { formText } from "@/modules/students/form-data";
 import { successState, type FormState } from "@/modules/organisation";
 
@@ -259,6 +262,31 @@ export async function activateAction(
   }
   refresh();
   return successState(m.activated);
+}
+
+/** Phase 19B: show or hide an enrollment from the student's guardians in the parent portal. */
+export async function setEnrollmentGuardianVisibilityAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("enrollments.manage");
+  const visible = text(form, "visible") === "true";
+  try {
+    await setEnrollmentGuardianVisibility(
+      getDb(),
+      access,
+      text(form, "enrollmentId"),
+      visible,
+    );
+  } catch (error) {
+    return applicationFailureState(error, form);
+  }
+  refresh();
+  return successState(
+    visible
+      ? messages.enrollments.shownToGuardians
+      : messages.enrollments.hiddenFromGuardians,
+  );
 }
 
 export async function setEnrollmentStatusAction(

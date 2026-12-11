@@ -11,7 +11,11 @@ import {
   type AccessContext,
 } from "@/modules/identity-access/policy";
 import { listStudentsGuardianMayAccess } from "@/modules/students/access";
-import { cancelledSql, liveAllocationSql } from "@/modules/finance/ledger";
+import {
+  cancelledSql,
+  liveAllocationSql,
+  reversedPaymentSql,
+} from "@/modules/finance/ledger";
 import { todayInInstitute } from "@/modules/finance/invoices";
 
 /**
@@ -278,4 +282,65 @@ export async function getMyChildFees(
     });
   }
   return { asOf, enrollments };
+}
+
+export type ChildReceipt = {
+  paymentId: string;
+  receiptNumber: string;
+  receivedOn: string;
+  amountPaise: number;
+  programName: string;
+  /** The payment was reversed; the receipt is kept and marked void. */
+  void: boolean;
+};
+
+export const PARENT_RECEIPT_LIMIT = 50;
+
+/**
+ * Receipts for payments on this child's VISIBLE enrollments, newest first, or null when the parent may not see the
+ * child or the link does not include fees. This list is also the permission check for downloading one.
+ */
+export async function listMyChildReceipts(
+  db: Database,
+  context: AccessContext,
+  studentId: string,
+): Promise<ChildReceipt[] | null> {
+  const child = await getMyChild(db, context, studentId);
+  if (!child || !child.permittedAccess.includes("fees")) return null;
+  const enrollmentIds = child.enrollments.map((e) => e.enrollmentId);
+  if (enrollmentIds.length === 0) return [];
+  const pay = schema.payments;
+  const rc = schema.receipts;
+  const fa = schema.feeAccounts;
+  const rows = await db
+    .select({
+      paymentId: pay.id,
+      receiptNumber: rc.receiptNumber,
+      receivedOn: pay.receivedOn,
+      amountPaise: pay.amountPaise,
+      enrollmentId: fa.enrollmentId,
+      void: sql<boolean>`${reversedPaymentSql(pay.tenantId, pay.id)}`,
+    })
+    .from(pay)
+    .innerJoin(rc, and(eq(rc.tenantId, pay.tenantId), eq(rc.paymentId, pay.id)))
+    .innerJoin(
+      fa,
+      and(eq(fa.tenantId, pay.tenantId), eq(fa.id, pay.feeAccountId)),
+    )
+    .where(
+      and(
+        eq(pay.tenantId, context.tenantId),
+        eq(pay.studentId, child.studentId),
+        inArray(fa.enrollmentId, enrollmentIds),
+      ),
+    )
+    .orderBy(desc(pay.receivedOn), desc(rc.receiptNumber))
+    .limit(PARENT_RECEIPT_LIMIT);
+  const programOf = new Map(
+    child.enrollments.map((e) => [e.enrollmentId, e.programName]),
+  );
+  return rows.map(({ enrollmentId, ...row }) => ({
+    ...row,
+    programName: programOf.get(enrollmentId) ?? "",
+  }));
 }

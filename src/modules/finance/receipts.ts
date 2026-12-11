@@ -1,4 +1,4 @@
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { schema, type Database } from "@/lib/db";
 import { writeAuditLog, type DbTransaction } from "@/modules/audit";
@@ -197,6 +197,33 @@ export async function getReceipt(
   by: { receiptId: string } | { paymentId: string },
 ): Promise<ReceiptView | null> {
   assertCan(context, "fees.read");
+  return loadReceipt(
+    db,
+    context.tenantId,
+    by,
+    branchVisibility(context, rc.branchId),
+  );
+}
+
+/**
+ * The receipt of a payment, for the parent portal (Phase 19B), with NO permission or branch check of its own. Only
+ * `src/modules/parent-portal` may call it, and only after it has proved the payment belongs to a child the signed-in
+ * guardian may see with fees (a unit test enforces who calls it).
+ */
+export function loadReceiptAfterAccessCheck(
+  db: Database,
+  tenantId: string,
+  paymentId: string,
+): Promise<ReceiptView | null> {
+  return loadReceipt(db, tenantId, { paymentId }, undefined);
+}
+
+async function loadReceipt(
+  db: Database,
+  tenantId: string,
+  by: { receiptId: string } | { paymentId: string },
+  branchFilter: SQL | undefined,
+): Promise<ReceiptView | null> {
   const raw = "receiptId" in by ? by.receiptId : by.paymentId;
   const id = idSchema.safeParse(raw);
   if (!id.success) return null;
@@ -242,9 +269,9 @@ export async function getReceipt(
     .innerJoin(collector, eq(collector.id, pay.collectedByUserId))
     .where(
       and(
-        eq(rc.tenantId, context.tenantId),
+        eq(rc.tenantId, tenantId),
         "receiptId" in by ? eq(rc.id, id.data) : eq(rc.paymentId, id.data),
-        branchVisibility(context, rc.branchId),
+        branchFilter,
       ),
     );
   if (!row) return null;
@@ -289,7 +316,7 @@ export async function getReceipt(
         eq(linePr.id, lineBp.programId),
       ),
     )
-    .where(and(eq(line.tenantId, context.tenantId), eq(line.receiptId, row.id)))
+    .where(and(eq(line.tenantId, tenantId), eq(line.receiptId, row.id)))
     .orderBy(asc(inv.periodMonth), asc(inv.invoiceNumber));
 
   const { void: isVoid, ...rest } = row;

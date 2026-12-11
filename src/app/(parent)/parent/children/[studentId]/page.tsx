@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
-import { Table } from "@/components/ui/table";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { formatDay, formatPeriod } from "@/modules/finance/format";
@@ -10,6 +9,7 @@ import { requirePermission } from "@/modules/identity-access/context";
 import {
   getMyChild,
   getMyChildFees,
+  listMyChildReceipts,
   listMyChildren,
 } from "@/modules/parent-portal";
 import {
@@ -37,9 +37,10 @@ export default async function ChildPage({
   const db = getDb();
   const child = await getMyChild(db, access, studentId);
   if (!child) notFound();
-  const [children, fees, tenant] = await Promise.all([
+  const [children, fees, receipts, tenant] = await Promise.all([
     listMyChildren(db, access),
     getMyChildFees(db, access, child.studentId),
+    listMyChildReceipts(db, access, child.studentId),
     requireTenant(),
   ]);
   const others = children.filter((c) => c.studentId !== child.studentId);
@@ -63,7 +64,9 @@ export default async function ChildPage({
           </Link>
         ))}
       </nav>
-      <h1 className="text-2xl font-semibold">{child.fullName}</h1>
+      <h1 className="text-wrap-name text-2xl font-semibold">
+        {child.fullName}
+      </h1>
 
       <section
         aria-labelledby="details-heading"
@@ -147,52 +150,99 @@ export default async function ChildPage({
                     </>
                   ) : null}
                 </dl>
-                <Table
-                  caption={`${m.feesHeading}: ${e.programName}`}
-                  emptyTitle={m.noInvoices}
-                  headers={[
-                    m.colMonth,
-                    m.colDue,
-                    m.colTotal,
-                    m.colPaid,
-                    m.colOutstanding,
-                  ]}
-                  rows={e.invoices.map((i) => [
-                    <span key="p" className="flex flex-col">
-                      {formatPeriod(i.period)}
-                      <span className="text-xs text-slate-600">
-                        {i.invoiceNumber}
-                      </span>
-                    </span>,
-                    formatDay(i.dueOn),
-                    <span key="t" className="font-mono">
-                      {formatPaise(i.totalPaise)}
-                    </span>,
-                    <span key="d" className="font-mono">
-                      {formatPaise(i.paidPaise)}
-                    </span>,
-                    <span
-                      key="o"
-                      className="flex flex-wrap items-center gap-2 font-mono"
-                    >
-                      {formatPaise(i.outstandingPaise)}
-                      {i.overdue ? (
-                        <span className="rounded-full border border-red-700 bg-red-50 px-2 text-xs text-red-900">
-                          {m.overdueBadge}
-                        </span>
-                      ) : i.outstandingPaise === 0 ? (
-                        <span className="rounded-full border border-green-700 bg-green-50 px-2 text-xs text-green-900">
-                          {m.paidBadge}
-                        </span>
-                      ) : null}
-                    </span>,
-                  ])}
-                />
+                {e.invoices.length === 0 ? (
+                  <p>{m.noInvoices}</p>
+                ) : (
+                  <ul className="flex flex-col gap-2">
+                    {e.invoices.map((i) => (
+                      <li
+                        key={i.invoiceNumber}
+                        className="flex flex-wrap items-start justify-between gap-2 rounded-md border border-slate-300 px-4 py-3"
+                      >
+                        <div className="flex min-w-0 flex-col">
+                          <span className="font-medium">
+                            {formatPeriod(i.period)}
+                          </span>
+                          <span className="text-sm text-slate-700">
+                            {m.invoiceLine
+                              .replace("{invoice}", i.invoiceNumber)
+                              .replace("{date}", formatDay(i.dueOn))}
+                          </span>
+                          <span className="text-sm text-slate-700">
+                            {m.amountLine
+                              .replace("{total}", formatPaise(i.totalPaise))
+                              .replace("{paid}", formatPaise(i.paidPaise))}
+                          </span>
+                        </div>
+                        <div className="flex flex-col items-end gap-1">
+                          <span className="font-mono font-semibold">
+                            {formatPaise(i.outstandingPaise)}
+                          </span>
+                          {i.overdue ? (
+                            <span className="rounded-full border border-red-700 bg-red-50 px-2 text-xs text-red-900">
+                              {m.overdueBadge}
+                            </span>
+                          ) : i.outstandingPaise === 0 ? (
+                            <span className="rounded-full border border-green-700 bg-green-50 px-2 text-xs text-green-900">
+                              {m.paidBadge}
+                            </span>
+                          ) : null}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
             ))}
           </>
         )}
       </section>
+
+      {receipts ? (
+        <section
+          aria-labelledby="receipts-heading"
+          className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+        >
+          <h2 id="receipts-heading" className="text-xl font-semibold">
+            {m.receiptsHeading}
+          </h2>
+          {receipts.length === 0 ? (
+            <p>{m.noReceipts}</p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {receipts.map((r) => (
+                <li
+                  key={r.paymentId}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-300 px-4 py-3"
+                >
+                  <div className="flex min-w-0 flex-col">
+                    <span className="font-mono font-semibold">
+                      {formatPaise(r.amountPaise)}
+                    </span>
+                    <span className="text-sm text-slate-700">
+                      {m.receiptLine
+                        .replace("{date}", formatDay(r.receivedOn))
+                        .replace("{program}", r.programName)}
+                    </span>
+                    {r.void ? (
+                      <span className="text-sm font-medium text-red-800">
+                        {m.voidReceipt}
+                      </span>
+                    ) : null}
+                  </div>
+                  {/* A plain link: the route answers with the PDF as a download, so no client code is needed. */}
+                  <a
+                    href={`/parent/children/${child.studentId}/receipts/${r.paymentId}`}
+                    className="inline-flex min-h-11 items-center rounded-md border border-slate-400 px-4 font-medium"
+                  >
+                    {m.downloadReceipt.replace("{number}", r.receiptNumber)}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ) : null}
     </div>
   );
 }
