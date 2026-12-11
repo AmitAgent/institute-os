@@ -51,3 +51,10 @@ npm run access -- set-branches --tenant amit-coaching-hansi --email teacher@exam
 ## Role and permission matrix
 
 See the table in the ADR. It is generated from `permissions.ts` and `role-templates.ts`; a test fails if a key or role is missing from the ADR.
+
+## Portals (Phase 19A.1)
+
+Each portal layout needs its own permission (`portal.admin.access`, `portal.parent.access`, `portal.student.access`).
+Sign-in sends everyone to `/admin`; a member without admin access but with parent (or student) access is redirected to
+`/parent` (or `/student`) by the admin layout. Parent-portal memberships are granted and removed only through
+`grantParentPortalMembership` and `removeParentPortalMembership` in `memberships.ts` (`guardians.portal`).

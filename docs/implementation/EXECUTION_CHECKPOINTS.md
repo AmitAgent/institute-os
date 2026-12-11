@@ -35,7 +35,7 @@ No remaining phase is SMALL: even the lightest needs tables or queries, services
 | 16    | Invoices and balances            | MEDIUM     | 16A, 16B                   | **DONE** (PR open)                |
 | 17    | Payment recording and allocation | VERY LARGE | 17A.1, 17A.2, 17B.1, 17B.2 | **DONE** (PR open)                |
 | 18    | Receipts and finance reports     | LARGE      | 18A.1, 18A.2, 18B          | **DONE** (PR open)                |
-| 19    | Parent portal MVP                | LARGE      | 19A.1, 19A.2, 19B          | NOT STARTED                       |
+| 19    | Parent portal MVP                | LARGE      | 19A.1, 19A.2, 19B          | IN PROGRESS (19A.1 done)          |
 | 20    | Attendance MVP                   | LARGE      | 20A.1, 20A.2, 20B          | NOT STARTED                       |
 | 21    | Parent attendance and notices    | LARGE      | 21A.1, 21A.2, 21B          | NOT STARTED                       |
 | 22    | Examinations and marks           | VERY LARGE | 22A.1, 22A.2, 22B.1, 22B.2 | NOT STARTED                       |
@@ -337,7 +337,7 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 19A.1: Guardian sign-in decision and account link
 
-`Complexity: L` · `Fits one window: tight (halfway stop after the ADR and migration)` · `Status: NOT STARTED` · `Depends on: 10, 11, 18B` · **Needs first:** login method (default: password with a setup link created by staff)
+`Complexity: L` · `Fits one window: tight (halfway stop after the ADR and migration)` · `Status: DONE (email + password, chosen by the user; ADR-0024)` · `Depends on: 10, 11, 18B` · **Needs first:** login method (default: password with a setup link created by staff)
 
 - **DB:** nullable link from a guardian to a user, unique per tenant, tenant key; a guardian role template. Note: `users.email` is required but guardians have only a phone, so the ADR must decide how a guardian gets an email-like login.
 - **BE:** staff action to create portal access and a setup link using the existing reset mechanism; sign-in rate limit; no leak of whether an ID exists.

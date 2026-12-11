@@ -61,3 +61,36 @@ export async function createUserWithPassword(
   });
   return { id: user.id, email: user.email };
 }
+
+/**
+ * Accounts for the parent portal (Phase 19A.1, ADR-0024). A new account has NO password: the person chooses one
+ * through the setup link, which is the ordinary password-reset link (single use, one hour). Existing accounts are
+ * reused as they are and never changed here.
+ */
+export function createPortalAccounts(auth: Auth) {
+  return {
+    async findOrCreateUser(input: {
+      email: string;
+      name: string;
+    }): Promise<{ id: string; created: boolean }> {
+      const email = emailSchema.parse(input.email);
+      const name = nameSchema.parse(input.name);
+      const ctx = await auth.$context;
+      const found = await ctx.internalAdapter.findUserByEmail(email);
+      if (found) return { id: found.user.id, created: false };
+      const user = await ctx.internalAdapter.createUser(
+        { name, email, emailVerified: false },
+        { method: "admin" },
+      );
+      return { id: user.id, created: true };
+    },
+    async sendSetupLink(email: string): Promise<void> {
+      await auth.api.requestPasswordReset({
+        body: {
+          email: emailSchema.parse(email),
+          redirectTo: "/reset-password",
+        },
+      });
+    },
+  };
+}
