@@ -1,9 +1,11 @@
 # Finance: fee configuration, fee accounts and invoices (Phases 15 and 16)
 
 Decisions: `docs/decisions/0017-fee-configuration-and-accounts.md`, `docs/decisions/0018-invoices-and-balance.md` and
-`docs/decisions/0019-invoice-cancellation.md` and `docs/decisions/0020-payments-allocations-reversals.md`.
+`docs/decisions/0019-invoice-cancellation.md` and `docs/decisions/0020-payments-allocations-reversals.md` `docs/decisions/0021-receipts.md`, `docs/decisions/0022-receipt-pdf.md` and
+`docs/decisions/0023-finance-reports.md`.
 Status: **Phase 15 done**; **Phase 16 done** (invoices, numbering, balance, cancellation by reversal, invoice screens).
-**Phase 17 done** (payments, allocations, reversals, payment screens). Receipts (Phase 18) are next.
+**Phase 17 done** (payments, allocations, reversals, payment screens). **Phase 18 done** (receipts, PDF download, finance
+reports).
 
 ## Code map
 
@@ -32,6 +34,12 @@ Status: **Phase 15 done**; **Phase 16 done** (invoices, numbering, balance, canc
 | `src/modules/finance/reversals.ts`       | `reversePayment` (with its allocations), `reversePaymentAllocation`                      |
 | `src/app/(admin)/admin/fees/payments/`   | Payment list (method filter) and payment page (allocate, reverse)                        |
 | `fees/payment-actions.ts`                | Five thin actions; record form on the account page carries a server-made key             |
+| `drizzle/0023_receipts.sql`              | Receipts, lines, counter (frozen); deferred "has receipt/line" triggers; backfill        |
+| `src/modules/finance/receipts.ts`        | `issueReceiptTx`, `addReceiptLinesTx` (inside the money transactions), `getReceipt`      |
+| `src/modules/finance/receipt-pdf.ts`     | Server-only: `receiptDocument` (pure), `renderReceiptPdf` (pdfkit), `downloadReceipt`    |
+| `fees/payments/[paymentId]/receipt`      | Route handler: fees.read, audited, private no-store PDF attachment                       |
+| `src/modules/finance/reports.ts`         | Daily, monthly, by-method collections; outstanding by branch and program (fees.read)     |
+| `fees/reports/page.tsx`                  | Report screen; ranges in the query string, invalid ranges fall back to the default       |
 
 ## Permissions
 
@@ -54,3 +62,7 @@ Status: **Phase 15 done**; **Phase 16 done** (invoices, numbering, balance, canc
 - A cancelled invoice counts for nothing: filter with `cancelledSql` whenever summing invoice items.
 - Sum allocations only through `ledger.ts`, so reversed ones never count.
 - Lock a payment before its invoices, and invoices in id order. Never the other way round.
+- Reports use the ledger's definitions (`ledger.ts`); never write a second rule for "paid" or "reversed".
+- Never import `receipt-pdf.ts` from client code or re-export it from the finance index.
+- Any new code that inserts a payment or an allocation must issue its receipt or receipt line in the same
+  transaction (`issueReceiptTx`, `addReceiptLinesTx`); the database refuses to commit otherwise.

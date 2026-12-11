@@ -15,7 +15,17 @@ import { GuardianNotFoundError } from "@/modules/students/errors";
 import { RELATIONSHIP_LABELS } from "@/modules/students/format";
 import { getGuardian } from "@/modules/students/guardians";
 import { listLinksForGuardian } from "@/modules/students/links";
-import { updateGuardianAction } from "../actions";
+import {
+  createPortalAccessAction,
+  revokePortalAccessAction,
+  updateGuardianAction,
+} from "../actions";
+import {
+  CreatePortalAccessForm,
+  RevokePortalAccessForm,
+} from "@/components/students/portal-access-forms";
+import { getGuardianPortalAccess } from "@/modules/students/portal-access";
+import { getEnv } from "@/lib/env";
 
 const m = messages.students;
 
@@ -37,6 +47,11 @@ export default async function GuardianDetailPage({
   }
   const canEdit = can(access, "guardians.manage") && hasAllBranches(access);
   const canSeeStudents = can(access, "students.read");
+  const canPortal = can(access, "guardians.portal") && hasAllBranches(access);
+  const portal = canPortal
+    ? await getGuardianPortalAccess(getDb(), access, guardian.id)
+    : null;
+  const devMailOnly = !["local", "test"].includes(getEnv().APP_ENV);
   const links = canSeeStudents
     ? await listLinksForGuardian(getDb(), access, guardian.id)
     : [];
@@ -84,6 +99,39 @@ export default async function GuardianDetailPage({
           </>
         )}
       </section>
+
+      {portal ? (
+        <section
+          aria-labelledby="portal-heading"
+          className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+        >
+          <h2 id="portal-heading" className="text-lg font-semibold">
+            {m.portalHeading}
+          </h2>
+          {portal.status === "active" ? (
+            <>
+              <p>{m.portalActive.replace("{email}", portal.email)}</p>
+              <RevokePortalAccessForm
+                action={revokePortalAccessAction}
+                guardianId={guardian.id}
+              />
+            </>
+          ) : portal.mayCreate ? (
+            <>
+              <p>{m.portalNone}</p>
+              {devMailOnly ? (
+                <Alert variant="warning">{m.portalNoMailer}</Alert>
+              ) : null}
+              <CreatePortalAccessForm
+                action={createPortalAccessAction}
+                guardianId={guardian.id}
+              />
+            </>
+          ) : (
+            <Alert variant="info">{m.portalNeedsVerifiedLink}</Alert>
+          )}
+        </section>
+      ) : null}
 
       <section
         aria-labelledby="students-heading"

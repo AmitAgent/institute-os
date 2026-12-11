@@ -3,43 +3,36 @@
 Update this file at the end of every working session.
 
 ```text
-Current phase: 17 - Payment recording and allocation: DONE (PR open). Phase 16 DONE (PR #38 open).
-Current branch: phase/17-payments, stacked on phase/16b-invoice-screens (PR #38). Merge #38 first, then the Phase 17 PR
-  (retarget it to main if GitHub does not do so when #38 merges).
+Current phase: 19 - Parent portal MVP: IN PROGRESS (19A.1 done). Phases 16, 17 and 18 DONE.
+Current branch: phase/19a-guardian-access, stacked on phase/18-receipts-finance-reports (#43) -> phase/16b-invoice-
+  screens (#38). Merge #43, then #38 into main, then this one (retarget to main if GitHub does not).
+  Why #43 exists: #39 was merged before #40, so Phase 18 never reached #38's branch; #43 carries it (same content as
+  phase/18b-finance-reports, which CI passed).
 Roadmap: docs/implementation/EXECUTION_CHECKPOINTS.md has the checkpoint plan for ALL remaining phases and the session start and
   end procedure. Follow its "Ending a session" steps every time.
-Completed in Phase 17 (ADR-0020, docs/development/finance.md), one commit per checkpoint:
-  17A.1 migration 0020 payments (method, reference, whole paise, day received, collector, idempotency key unique per
-    institute, frozen, student-matches-account trigger); recordPayment (fees.collect, idempotent ON CONFLICT DO NOTHING,
-    same key with other details refused); new permission fees.collect (owner, accountant templates).
-  17A.2 migration 0021 payment_allocations with a trigger that locks payment then invoice and refuses over-allocation,
-    cancelled or other students' invoices, and cancelling a paid invoice; allocatePayment and allocatePaymentOldestFirst
-    (payment lock, then invoices in id order; idempotent per request; remainder kept as an advance; split across a
-    student's accounts allowed by default); ledger.ts; balance and invoice status read live allocations.
-  17B.1 migration 0022 payment_reversals and payment_allocation_reversals (frozen; composite keys; deferred check that a
-    reversed payment keeps no live allocation); reversePayment (with its allocations) and reversePaymentAllocation
-    (fees.manage, reason, audited, idempotent).
-  17B.2 screens: /admin/fees/payments (method filter), /admin/fees/payments/[id] (allocations, allocate per invoice or
-    oldest first, reverse allocation, reverse payment), record-payment form on the fee account page (server-made key),
-    payments on the account page, payments applied on the invoice page; five thin actions in fees/payment-actions.ts.
+Completed in 19A.1 (ADR-0024; the user chose email + password on 2026-12-11): migration 0024 guardians.membership_id
+  (composite FK to tenant_memberships, unique per membership); permission guardians.portal (owner, principal);
+  checked membership services grantParentPortalMembership / removeParentPortalMembership (never reactivate a removed
+  membership); src/modules/students/portal-access.ts (create: verified guardian only, account found or created
+  without a password, parent role only, setup link = password-reset link; revoke: unlink, drop parent role, revoke
+  membership if no role left; both audited, email never in the audit log); createPortalAccounts in users.ts; guardian
+  page "Parent portal" section; /admin redirects parent-only members to /parent.
 Commands/tests run and results (this session, Node 26.12 locally (engines say 22), PostgreSQL 16 in docker): format:check
-  clean; lint clean (0 warnings); typecheck clean; npm test 526 passed; npm run test:db 491 passed (19 files; payments
-  suite 22 tests incl. same key x10 in parallel, payments racing for one invoice x5 rounds, parallel requests on one
-  payment x5, reversal racing allocations x6, update/delete refused on every finance table on raw SQL; payments and
-  invoices suites also run 4 times in a row, all green); drizzle-kit check fine; npm run build compiled.
-  Page smoke check on a scratch database (seed, owner, synthetic enrollment, invoice, payment, allocation): fees
-  overview, payments list (with filter), payment page, account page, invoice page, invoice list 200; unknown payment
-  404; the record form carries a new server-made key on each render.
-Known bugs or incomplete work: manual mobile and desktop check of the Phase 16 and 17 screens outstanding (Gate G1).
-  Still to confirm with the institute (00B): splitting one payment across a student's enrollments (allowed by default),
-  UPI and bank reconciliation, fee rules. Existing institutes' accountant roles do not get fees.collect automatically
-  (owner adds it; new institutes get it from the template). No refunds, no gateway, no receipts yet (Phase 18).
-Database migration status: 0000 to 0022.
-Security/tenant-isolation checks: record and allocate need fees.collect; reverse and cancel need fees.manage; reading
-  needs fees.read; every one is branch-scoped (payment and invoice branch) and tenant-scoped; malformed ids are "not
-  found"; nothing financial can be changed or deleted (triggers, proved on raw SQL); limits are enforced by the database
-  under row locks; no amounts are logged (audit log only).
-Next smallest task: 18A.1 (receipt records and numbering: one receipt per confirmed payment, voided on reversal).
+  clean; lint clean (0 warnings); typecheck clean; npm test 544 passed; npm run test:db 510 passed (20 files, new
+  guardian-portal suite: real Better Auth on a throwaway database - setup link, password, sign-in, parent-only
+  permissions, verified-only, permission and institute checks, removed-membership and shared-email refusals,
+  teacher-parent, revocation, enumeration-safe sign-in and reset); drizzle-kit check fine; npm run build compiled.
+  Smoke with next start on a scratch database: guardian page shows "Signs in as ..."; guardian sign-in 401 before
+  setup; setup link from the dev mailer -> password 200 -> sign-in 200; /admin, /admin/fees, /admin/students,
+  /admin/guardians all 307 to /parent; /parent 200; only permission portal.parent.access; staff receipt route 403.
+Known bugs or incomplete work: NO EMAIL PROVIDER - setup links are only printed in local development, so guardians
+  cannot get their link in production until one is chosen (open since ADR-0004). /parent shows no child data yet
+  (19A.2). Manual mobile check of Phase 16-19 screens outstanding. Receipt look and number format still to confirm (00B).
+Database migration status: 0000 to 0024.
+Security/tenant-isolation checks: guardian accounts get only portal.parent.access; staff pages and APIs refuse them;
+  other institutes refused; unverified or revoked links cannot get access; removed memberships never reactivated.
+Next smallest task: 19A.2 (child access layer and read-only views: one server function deriving the guardian's
+  children from guardians.membership_id and verified links on every request; full A-cannot-see-B matrix).
 Do not do yet: approvals (Phase 27), WhatsApp delivery (Phase 25).
 ```
 

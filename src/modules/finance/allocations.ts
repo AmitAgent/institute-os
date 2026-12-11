@@ -24,6 +24,7 @@ import {
   reversedPaymentSql,
 } from "./ledger";
 import { addPaise } from "./money";
+import { addReceiptLinesTx } from "./receipts";
 import { amountSchema, idSchema } from "./validators";
 
 /**
@@ -228,19 +229,23 @@ async function insertAllocations(
   key: string,
   lines: { invoice: OpenInvoice; amountPaise: number }[],
 ): Promise<number> {
+  let created: { id: string; amountPaise: number }[];
   try {
-    await tx.insert(alloc).values(
-      lines.map((line) => ({
-        tenantId: context.tenantId,
-        paymentId: payment.id,
-        invoiceId: line.invoice.id,
-        feeAccountId: line.invoice.feeAccountId,
-        periodMonth: line.invoice.periodMonth,
-        amountPaise: line.amountPaise,
-        idempotencyKey: key,
-        allocatedByUserId: context.userId,
-      })),
-    );
+    created = await tx
+      .insert(alloc)
+      .values(
+        lines.map((line) => ({
+          tenantId: context.tenantId,
+          paymentId: payment.id,
+          invoiceId: line.invoice.id,
+          feeAccountId: line.invoice.feeAccountId,
+          periodMonth: line.invoice.periodMonth,
+          amountPaise: line.amountPaise,
+          idempotencyKey: key,
+          allocatedByUserId: context.userId,
+        })),
+      )
+      .returning({ id: alloc.id, amountPaise: alloc.amountPaise });
   } catch (error) {
     const constraint = constraintOf(error);
     if (constraint === "payment_allocations_within_payment") {
@@ -261,6 +266,8 @@ async function insertAllocations(
     }
     throw error;
   }
+  // Each allocation's receipt line, in the same transaction (18A.1).
+  await addReceiptLinesTx(tx, context, payment, created);
   const total = lines.reduce((sum, l) => addPaise(sum, l.amountPaise), 0);
   await writeAuditLog(tx, {
     ...auditBase(context),

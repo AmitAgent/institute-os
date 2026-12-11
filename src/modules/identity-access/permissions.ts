@@ -71,6 +71,11 @@ export const PERMISSIONS = {
     description:
       "Verify a guardian's link to a student, or revoke it. Verified links are what give a parent access.",
   },
+  "guardians.portal": {
+    module: "guardians",
+    description:
+      "Give a guardian with a verified link a parent-portal login (by email), or take it away.",
+  },
   "attendance.read": {
     module: "attendance",
     description: "View attendance.",

@@ -1,5 +1,6 @@
+import { and, count, eq } from "drizzle-orm";
 import { z } from "zod";
-import type { Database } from "@/lib/db";
+import { schema, type Database } from "@/lib/db";
 import {
   assignRoleUnchecked,
   grantMembershipUnchecked,
@@ -108,4 +109,86 @@ export async function setBranchScope(
     { tenantId: context.tenantId, ...data },
     actorOf(context),
   );
+}
+
+/** The role that carries only `portal.parent.access` (role templates). */
+export const PARENT_ROLE_KEY = "parent";
+
+/**
+ * Parent-portal membership (Phase 19A.1, ADR-0024), for `guardians.portal` holders. Gives the user an active
+ * membership of this institute with the `parent` role. A REVOKED membership is never reactivated here, because it
+ * may still carry old staff roles: the caller gets `{ status: "removed" }` and must refuse.
+ */
+export async function grantParentPortalMembership(
+  db: Database,
+  context: AccessContext,
+  userId: string,
+): Promise<
+  { status: "granted"; membershipId: string } | { status: "removed" }
+> {
+  assertCan(context, "guardians.portal");
+  const id = z.uuid().parse(userId);
+  const [existing] = await db
+    .select({ status: schema.tenantMemberships.status })
+    .from(schema.tenantMemberships)
+    .where(
+      and(
+        eq(schema.tenantMemberships.tenantId, context.tenantId),
+        eq(schema.tenantMemberships.userId, id),
+      ),
+    );
+  if (existing && existing.status !== "active") return { status: "removed" };
+  const input = { tenantId: context.tenantId, userId: id };
+  const { membershipId } = await grantMembershipUnchecked(
+    db,
+    input,
+    actorOf(context),
+  );
+  await assignRoleUnchecked(
+    db,
+    { ...input, roleKey: PARENT_ROLE_KEY },
+    actorOf(context),
+  );
+  return { status: "granted", membershipId };
+}
+
+/**
+ * Removes the `parent` role from a membership of this institute; if no role is left, the membership is revoked.
+ * Other roles (a teacher who is also a parent) are kept.
+ */
+export async function removeParentPortalMembership(
+  db: Database,
+  context: AccessContext,
+  membershipId: string,
+): Promise<void> {
+  assertCan(context, "guardians.portal");
+  const id = z.uuid().parse(membershipId);
+  const [membership] = await db
+    .select({ userId: schema.tenantMemberships.userId })
+    .from(schema.tenantMemberships)
+    .where(
+      and(
+        eq(schema.tenantMemberships.tenantId, context.tenantId),
+        eq(schema.tenantMemberships.id, id),
+      ),
+    );
+  if (!membership) return;
+  const input = { tenantId: context.tenantId, userId: membership.userId };
+  await unassignRoleUnchecked(
+    db,
+    { ...input, roleKey: PARENT_ROLE_KEY },
+    actorOf(context),
+  );
+  const [left] = await db
+    .select({ n: count() })
+    .from(schema.userRoleAssignments)
+    .where(
+      and(
+        eq(schema.userRoleAssignments.tenantId, context.tenantId),
+        eq(schema.userRoleAssignments.membershipId, id),
+      ),
+    );
+  if ((left?.n ?? 0) === 0) {
+    await revokeMembershipUnchecked(db, input, actorOf(context));
+  }
 }

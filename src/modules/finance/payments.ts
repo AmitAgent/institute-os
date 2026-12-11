@@ -17,6 +17,7 @@ import {
 } from "./errors";
 import { todayInInstitute } from "./invoices";
 import { allocatedByPayment } from "./ledger";
+import { issueReceiptTx } from "./receipts";
 import { amountSchema, idSchema } from "./validators";
 
 /**
@@ -174,6 +175,12 @@ export async function recordPayment(
       if (!same) throw new IdempotencyKeyReusedError();
       return { status: "existing" as const, paymentId: existing.id };
     }
+    // The receipt is issued in the same transaction (18A.1): a payment never exists without one.
+    await issueReceiptTx(tx, context, {
+      id: created.id,
+      branchId: account.branchId,
+      amountPaise: data.amount,
+    });
     await writeAuditLog(tx, {
       ...auditBase(context),
       action: "payment.recorded",

@@ -1,7 +1,7 @@
 # Phase 18: Receipts and finance reports
 
 **Branch:** `phase/18-receipts-finance-reports`  
-**Status:** [ ] Not started  [ ] In progress  [ ] Complete  
+**Status:** [ ] Not started  [ ] In progress  [x] Complete (18A.1 to 18B)  
 **Depends on:** Phase 17.  
 **Checkpoints:** 18A.1, 18A.2, 18B. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 
@@ -45,9 +45,9 @@ README §10.6-10.7, §11, §33.7, §38.3 Phase 18
 - Report totals reconcile with payments.
 
 ## Acceptance criteria
-- [ ] A confirmed payment creates one receipt and authorised staff can retrieve it.
-- [ ] Receipt access is private and auditable.
-- [ ] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, mobile and desktop check, no secrets or real data, docs and STATUS updated, diff reviewed, pushed.
+- [x] A confirmed payment creates one receipt and authorised staff can retrieve it.
+- [x] Receipt access is private and auditable.
+- [ ] Common checks pass (README §38.4). All automated checks pass; the manual mobile and desktop check is still outstanding (see STATUS): lint, type-check, tests, build, clean-database migration, mobile and desktop check, no secrets or real data, docs and STATUS updated, diff reviewed, pushed.
 
 ## Rollback and recovery
 Revert the phase branch. For a migration, write down the down-path before applying it and state any data-loss risk.
