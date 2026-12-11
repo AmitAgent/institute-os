@@ -326,3 +326,55 @@ describe("payments (Phase 17A.1)", () => {
     }
   });
 });
+
+describe("allocations (Phase 17A.2)", () => {
+  const source = read("src/modules/finance/allocations.ts");
+  it("need fees.collect and lock the payment before the invoices, invoices in id order", () => {
+    for (const name of ["allocatePayment", "allocatePaymentOldestFirst"]) {
+      const body = source.slice(
+        source.indexOf(`export async function ${name}`),
+      );
+      expect(body.slice(0, 300), name).toContain(
+        'assertCan(context, "fees.collect")',
+      );
+      const end = body.indexOf("\n}\n");
+      const fn = body.slice(0, end);
+      expect(fn.indexOf("lockPayment("), name).toBeGreaterThan(-1);
+      expect(fn.indexOf("lockPayment("), name).toBeLessThan(
+        fn.indexOf("lockInvoices("),
+      );
+    }
+    const lock = source.slice(source.indexOf("async function lockInvoices"));
+    expect(lock.slice(0, 2000)).toMatch(
+      /\.orderBy\(asc\(inv\.id\)\)\s*\.for\("update", \{ of: inv \}\)/,
+    );
+    expect(
+      source.slice(
+        source.indexOf("async function lockPayment"),
+        source.indexOf("async function remainingOf"),
+      ),
+    ).toContain('.for("update")');
+  });
+  it("never update, delete, log or use floating-point money; reads need fees.read", () => {
+    expect(source).not.toMatch(/\.update\(|\.delete\(|console\.\w+\(/);
+    expect(source).not.toMatch(/parseFloat|toFixed|Math\.round/);
+    for (const name of [
+      "listAllocationsForPayment",
+      "listAllocationsForInvoice",
+    ]) {
+      const body = source.slice(
+        source.indexOf(`export async function ${name}`),
+      );
+      expect(body.slice(0, 300), name).toContain(
+        'assertCan(context, "fees.read")',
+      );
+    }
+  });
+  it("the balance reads live allocations, not a stored number", () => {
+    const invoices = read("src/modules/finance/invoices.ts");
+    expect(invoices).toMatch(/allocatedForAccount\(\s*db,/);
+    expect(invoices).toMatch(
+      /allocatedByInvoice\(db, context\.tenantId, invoiceIds\)/,
+    );
+  });
+});

@@ -28,3 +28,23 @@ Whether one payment may be split across a student's enrollments is still to be c
    their permissions until an owner adds it.
 4. **Frozen rows.** Triggers refuse any update or delete of a payment (`finance_record_frozen`, shared by every
    finance record table from 0019 on).
+
+### Allocation (17A.2)
+
+5. **`payment_allocations` row per part of a payment applied to one invoice.** It repeats the invoice's account and
+   month (proved by the composite key), so each account's ledger is a plain filter. **Default, to confirm with the
+   institute:** one payment may be split across the same student's invoices in any of their accounts (School and
+   Coaching). The ledgers stay separate because each allocation names one invoice of one account.
+6. **Limits enforced by the database.** A `BEFORE INSERT` trigger locks the payment, then the invoice. It refuses an
+   allocation that would take more than is left of the payment or more than the invoice still owes. It also refuses
+   one to a cancelled invoice or to another student's invoice. Cancelling an invoice that live allocations cover is
+   refused the same way, under the invoice lock. "Live" and "reversed" are two small SQL functions that reversals
+   (0022) replace.
+7. **Lock order.** The service always locks the payment row first and then the invoices in id order, and the trigger
+   takes the same locks again. Two requests therefore cannot deadlock in a cycle, and racing requests are
+   serialised: tests run six payments racing for one invoice and parallel requests on one payment, five rounds each.
+8. **Two ways to allocate:** chosen amounts per invoice, or oldest due date first. What is not allocated stays on the
+   payment as an advance and can be allocated later. Each request carries its own idempotency key from the form, and
+   repeating a request returns what it already did.
+9. **Balance:** invoiced (live invoices) minus live allocations, computed on read. Invoice status (unpaid, partly
+   paid, paid) comes from the same sums. Nothing is stored.

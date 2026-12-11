@@ -1,4 +1,4 @@
-import { and, desc, eq, type SQL } from "drizzle-orm";
+import { and, desc, eq, or, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { PAYMENT_METHODS, type PaymentMethod } from "@/lib/db/schema/finance";
 import { schema, type Database } from "@/lib/db";
@@ -15,6 +15,7 @@ import {
   PaymentDateInvalidError,
 } from "./errors";
 import { todayInInstitute } from "./invoices";
+import { allocatedByPayment } from "./ledger";
 import { amountSchema, idSchema } from "./validators";
 
 /**
@@ -205,6 +206,10 @@ export type PaymentView = {
   note: string | null;
   collectedByName: string;
   createdAt: Date;
+  /** Paise applied to invoices by live allocations. */
+  allocatedPaise: number;
+  /** Paise not yet applied: the advance. Zero once the payment is reversed. */
+  unallocatedPaise: number;
 };
 
 /** Payments in the person's branches, newest first. */
@@ -261,7 +266,20 @@ async function loadPayments(
     )
     .orderBy(desc(pay.receivedOn), desc(pay.createdAt))
     .limit(limit);
-  return rows.map((row) => ({ ...row, method: row.method as PaymentMethod }));
+  const allocated = await allocatedByPayment(
+    db,
+    context.tenantId,
+    rows.map((row) => row.id),
+  );
+  return rows.map((row) => {
+    const allocatedPaise = allocated.get(row.id) ?? 0;
+    return {
+      ...row,
+      method: row.method as PaymentMethod,
+      allocatedPaise,
+      unallocatedPaise: row.amountPaise - allocatedPaise,
+    };
+  });
 }
 
 export async function getPaymentRecord(
@@ -278,7 +296,10 @@ export async function getPaymentRecord(
 
 export const PAYMENT_LIST_LIMIT = 200;
 
-/** Recent payments in the person's branches, optionally of one method or taken at one fee account. */
+/**
+ * Recent payments in the person's branches, optionally of one method, or for one fee account: taken there, or with
+ * allocations to its invoices.
+ */
 export async function listPaymentRecords(
   db: Database,
   context: AccessContext,
@@ -297,7 +318,12 @@ export async function listPaymentRecords(
     context,
     and(
       method ? eq(pay.method, method) : undefined,
-      account.success ? eq(pay.feeAccountId, account.data) : undefined,
+      account.success
+        ? or(
+            eq(pay.feeAccountId, account.data),
+            sql`exists (select 1 from ${schema.paymentAllocations} where ${schema.paymentAllocations.tenantId} = ${pay.tenantId} and ${schema.paymentAllocations.paymentId} = ${pay.id} and ${schema.paymentAllocations.feeAccountId} = ${account.data})`,
+          )
+        : undefined,
     ),
     PAYMENT_LIST_LIMIT,
   );

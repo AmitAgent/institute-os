@@ -4,7 +4,10 @@ import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ZodError } from "zod";
 import { createDb, type DbHandle } from "@/lib/db";
-import { confirmNewStudent } from "@/modules/admissions/application-duplicates";
+import {
+  confirmNewStudent,
+  linkExistingStudent,
+} from "@/modules/admissions/application-duplicates";
 import {
   activateApplication,
   approveApplication,
@@ -32,8 +35,18 @@ import {
   offerProgramAtBranch,
 } from "@/modules/organisation";
 import {
+  AllocationExceedsInvoiceError,
+  AllocationExceedsPaymentError,
   FinanceNotFoundError,
   IdempotencyKeyReusedError,
+  InvoiceCancelledError,
+  InvoiceHasAllocationsError,
+  allocatePayment,
+  allocatePaymentOldestFirst,
+  cancelFeeInvoice,
+  getFeeInvoice,
+  listAllocationsForInvoice,
+  listAllocationsForPayment,
   PaymentDateInvalidError,
   createFeeHead,
   createFeeStructure,
@@ -136,10 +149,7 @@ async function enrol(
     guardianPhone: "90000 12345",
   });
   if (existingStudentId) {
-    await sql(
-      "update admission_applications set student_id = $2, duplicate_review_status = 'linked' where id = $1",
-      [id, existingStudentId],
-    ).catch(async () => confirmNewStudent(handle.db, context, id));
+    await linkExistingStudent(handle.db, context, id, existingStudentId);
   } else {
     await confirmNewStudent(handle.db, context, id);
   }
@@ -611,5 +621,389 @@ describe("what the database refuses (17A.1)", () => {
     await expect(insert({ key: "short" })).rejects.toThrow(
       /payments_idempotency_key_length/,
     );
+  });
+});
+
+const oldestFirst = (
+  paymentId: string,
+  context = accountant,
+  key = randomUUID(),
+) =>
+  allocatePaymentOldestFirst(handle.db, context, {
+    paymentId,
+    idempotencyKey: key,
+  });
+const allocate = (
+  paymentId: string,
+  lines: { invoiceId: string; amount: string | number }[],
+  context = accountant,
+  key = randomUUID(),
+) =>
+  allocatePayment(handle.db, context, {
+    paymentId,
+    idempotencyKey: key,
+    lines,
+  });
+const outstanding = async (invoiceId: string) =>
+  (await getFeeInvoice(handle.db, owner, invoiceId))!.outstandingPaise;
+const balance = (accountId: string) =>
+  getFeeAccountBalance(handle.db, owner, accountId);
+
+describe("allocating a payment (17A.2)", () => {
+  it("oldest due first, keeps the remainder as an advance, and the balance reads the allocations", async () => {
+    const { accountId } = await enrol(owner, ids.pNorthSchool);
+    const first = await invoice(accountId); // 1,000.00 + 2,500.50 one-time
+    const second = await invoice(accountId, shift(current, 1)); // 1,000.00
+    const { paymentId } = await record(accountId, { amount: "5000" });
+    const result = await oldestFirst(paymentId);
+    expect(result).toEqual({
+      status: "created",
+      allocatedPaise: 350050 + 100000,
+      remainingPaise: 500000 - 450050,
+    });
+    expect(await outstanding(first)).toBe(0);
+    expect(await outstanding(second)).toBe(0);
+    expect((await getFeeInvoice(handle.db, owner, first))!.status).toBe("paid");
+    expect(await balance(accountId)).toEqual({
+      invoicedPaise: 450050,
+      allocatedPaise: 450050,
+      balancePaise: 0,
+    });
+    const view = (await getPaymentRecord(handle.db, owner, paymentId))!;
+    expect(view).toMatchObject({
+      allocatedPaise: 450050,
+      unallocatedPaise: 49950,
+    });
+
+    // The advance pays part of a later invoice.
+    const third = await invoice(accountId, shift(current, 2));
+    expect(await oldestFirst(paymentId)).toEqual({
+      status: "created",
+      allocatedPaise: 49950,
+      remainingPaise: 0,
+    });
+    const thirdView = (await getFeeInvoice(handle.db, owner, third))!;
+    expect(thirdView).toMatchObject({
+      status: "partly_paid",
+      allocatedPaise: 49950,
+      outstandingPaise: 100000 - 49950,
+    });
+    expect(await balance(accountId)).toEqual({
+      invoicedPaise: 550050,
+      allocatedPaise: 500000,
+      balancePaise: 50050,
+    });
+    // Nothing left: a further request allocates nothing and creates nothing.
+    expect(await oldestFirst(paymentId)).toEqual({
+      status: "nothing_to_allocate",
+      allocatedPaise: 0,
+      remainingPaise: 0,
+    });
+    expect(
+      (await listAllocationsForPayment(handle.db, principal, paymentId))
+        .map((a) => a.amountPaise)
+        .sort((a, b) => a - b),
+    ).toEqual([49950, 100000, 350050]);
+    expect(
+      (await listAllocationsForInvoice(handle.db, principal, third)).map(
+        (a) => a.amountPaise,
+      ),
+    ).toEqual([49950]);
+    const audits = await sql(
+      "select 1 from audit_logs where action = 'payment.allocated' and resource_id = $1",
+      [paymentId],
+    );
+    expect(audits).toHaveLength(2);
+  });
+
+  it("chosen amounts: refused over the invoice or the payment, and a repeated request creates nothing", async () => {
+    const { accountId } = await enrol(owner, ids.pNorthSchool);
+    const a = await invoice(accountId); // 3,500.50
+    const b = await invoice(accountId, shift(current, 1)); // 1,000.00
+    const { paymentId } = await record(accountId, { amount: "2000" });
+    await expect(
+      allocate(paymentId, [{ invoiceId: b, amount: "1000.01" }]),
+    ).rejects.toBeInstanceOf(AllocationExceedsInvoiceError);
+    await expect(
+      allocate(paymentId, [
+        { invoiceId: a, amount: "1500" },
+        { invoiceId: b, amount: "600" },
+      ]),
+    ).rejects.toBeInstanceOf(AllocationExceedsPaymentError);
+    await expect(
+      allocate(paymentId, [
+        { invoiceId: a, amount: "1" },
+        { invoiceId: a, amount: "1" },
+      ]),
+    ).rejects.toBeInstanceOf(ZodError);
+    for (const amount of ["0", "-1", "0.001"]) {
+      await expect(
+        allocate(paymentId, [{ invoiceId: a, amount }]),
+      ).rejects.toBeInstanceOf(ZodError);
+    }
+    const key = randomUUID();
+    const done = await allocate(
+      paymentId,
+      [
+        { invoiceId: a, amount: "1,200.25" },
+        { invoiceId: b, amount: "500" },
+      ],
+      accountant,
+      key,
+    );
+    expect(done).toEqual({
+      status: "created",
+      allocatedPaise: 170025,
+      remainingPaise: 200000 - 170025,
+    });
+    expect(
+      await allocate(
+        paymentId,
+        [{ invoiceId: a, amount: "1" }],
+        accountant,
+        key,
+      ),
+    ).toEqual({
+      status: "existing",
+      allocatedPaise: 170025,
+      remainingPaise: 29975,
+    });
+    expect(await outstanding(a)).toBe(350050 - 120025);
+    expect(await outstanding(b)).toBe(50000);
+    expect((await getFeeInvoice(handle.db, owner, b))!.status).toBe(
+      "partly_paid",
+    );
+  });
+
+  it("one payment split across a student's two accounts; each ledger stays separate", async () => {
+    const school = await enrol(owner, ids.pNorthSchool);
+    const coaching = await enrol(owner, ids.pSouthCoaching, school.studentId);
+    expect(coaching.studentId).toBe(school.studentId);
+    const s1 = await invoice(school.accountId); // 3,500.50
+    const c1 = await invoice(coaching.accountId); // 3,000.00
+    const { paymentId } = await record(school.accountId, { amount: "6000" });
+    await allocate(paymentId, [
+      { invoiceId: s1, amount: "3500.50" },
+      { invoiceId: c1, amount: "2499.50" },
+    ]);
+    expect(await balance(school.accountId)).toEqual({
+      invoicedPaise: 350050,
+      allocatedPaise: 350050,
+      balancePaise: 0,
+    });
+    expect(await balance(coaching.accountId)).toEqual({
+      invoicedPaise: 300000,
+      allocatedPaise: 249950,
+      balancePaise: 50050,
+    });
+    expect(
+      (
+        await listPaymentRecords(handle.db, owner, {
+          feeAccountId: coaching.accountId,
+        })
+      ).map((p) => p.id),
+    ).toEqual([paymentId]);
+    // A branch-limited collector sees neither the north payment nor can use it on the south invoice.
+    await expect(oldestFirst(paymentId, collectorSouth)).rejects.toBeInstanceOf(
+      FinanceNotFoundError,
+    );
+    // A south payment cannot reach the north invoice for that collector, but can pay the south one.
+    const south = await record(
+      coaching.accountId,
+      { amount: "1000" },
+      collectorSouth,
+    );
+    const r = await oldestFirst(south.paymentId, collectorSouth);
+    expect(r).toEqual({
+      status: "created",
+      allocatedPaise: 50050,
+      remainingPaise: 100000 - 50050,
+    });
+    await expect(
+      allocate(
+        south.paymentId,
+        [{ invoiceId: s1, amount: "1" }],
+        collectorSouth,
+      ),
+    ).rejects.toBeInstanceOf(FinanceNotFoundError);
+  });
+
+  it("refuses another student's invoice, a cancelled invoice, and cancelling an invoice that is paid", async () => {
+    const one = await enrol(owner, ids.pNorthSchool);
+    const other = await enrol(owner, ids.pNorthSchool);
+    const mine = await invoice(one.accountId);
+    const theirs = await invoice(other.accountId);
+    const { paymentId } = await record(one.accountId, { amount: "100" });
+    await expect(
+      allocate(paymentId, [{ invoiceId: theirs, amount: "1" }]),
+    ).rejects.toBeInstanceOf(FinanceNotFoundError);
+    await allocate(paymentId, [{ invoiceId: mine, amount: "50" }]);
+    await expect(
+      cancelFeeInvoice(handle.db, accountant, {
+        invoiceId: mine,
+        reason: "mistake",
+      }),
+    ).rejects.toBeInstanceOf(InvoiceHasAllocationsError);
+    const later = await invoice(one.accountId, shift(current, 1));
+    await cancelFeeInvoice(handle.db, accountant, {
+      invoiceId: later,
+      reason: "mistake",
+    });
+    await expect(
+      allocate(paymentId, [{ invoiceId: later, amount: "1" }]),
+    ).rejects.toBeInstanceOf(InvoiceCancelledError);
+    // Oldest-first skips cancelled invoices.
+    expect(await oldestFirst(paymentId)).toEqual({
+      status: "created",
+      allocatedPaise: 5000,
+      remainingPaise: 0,
+    });
+  });
+
+  it("permissions and institutes", async () => {
+    const { accountId } = await enrol(owner, ids.pNorthSchool);
+    const inv = await invoice(accountId);
+    const { paymentId } = await record(accountId);
+    for (const context of [principal, teacher]) {
+      await expect(oldestFirst(paymentId, context)).rejects.toBeInstanceOf(
+        AccessDeniedError,
+      );
+      await expect(
+        allocate(paymentId, [{ invoiceId: inv, amount: "1" }], context),
+      ).rejects.toBeInstanceOf(AccessDeniedError);
+    }
+    await expect(oldestFirst(paymentId, ownerBeta)).rejects.toBeInstanceOf(
+      FinanceNotFoundError,
+    );
+    await expect(oldestFirst("nope")).rejects.toBeInstanceOf(
+      FinanceNotFoundError,
+    );
+    expect(
+      await listAllocationsForPayment(handle.db, ownerBeta, paymentId),
+    ).toEqual([]);
+    expect((await oldestFirst(paymentId, owner)).status).toBe("created");
+  });
+});
+
+describe("allocation under concurrency (17A.2)", () => {
+  it("payments racing for one invoice never over-pay it (repeated)", async () => {
+    for (let round = 0; round < 5; round++) {
+      const { accountId } = await enrol(owner, ids.pNorthSchool);
+      const target = await invoice(accountId); // 3,500.50
+      const payments = await Promise.all(
+        Array.from({ length: 6 }, () =>
+          record(accountId, { amount: "3500.50" }),
+        ),
+      );
+      const results = await Promise.allSettled(
+        payments.map((p) =>
+          allocate(p.paymentId, [{ invoiceId: target, amount: "3500.50" }]),
+        ),
+      );
+      expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+      for (const r of results) {
+        if (r.status === "rejected") {
+          expect(r.reason).toBeInstanceOf(AllocationExceedsInvoiceError);
+        }
+      }
+      expect(await outstanding(target)).toBe(0);
+      const [sum] = await sql<{ s: string }>(
+        "select sum(amount_paise)::text as s from payment_allocations where invoice_id = $1",
+        [target],
+      );
+      expect(sum!.s).toBe("350050");
+    }
+  });
+
+  it("parallel requests on one payment never spend more than it holds (repeated)", async () => {
+    for (let round = 0; round < 5; round++) {
+      const { accountId } = await enrol(owner, ids.pNorthSchool);
+      const invoices = [];
+      for (let m = 0; m < 4; m++) {
+        invoices.push(await invoice(accountId, shift(current, m)));
+      }
+      const { paymentId } = await record(accountId, { amount: "4000" });
+      const results = await Promise.allSettled([
+        oldestFirst(paymentId),
+        oldestFirst(paymentId),
+        ...invoices.map((id) =>
+          allocate(paymentId, [{ invoiceId: id, amount: "1000" }]),
+        ),
+      ]);
+      expect(results.some((r) => r.status === "fulfilled")).toBe(true);
+      const [sum] = await sql<{ s: string }>(
+        "select coalesce(sum(amount_paise), 0)::text as s from payment_allocations where payment_id = $1",
+        [paymentId],
+      );
+      expect(Number(sum!.s)).toBeLessThanOrEqual(400000);
+      for (const id of invoices) {
+        expect(await outstanding(id)).toBeGreaterThanOrEqual(0);
+      }
+      expect(
+        (await getPaymentRecord(handle.db, owner, paymentId))!.unallocatedPaise,
+      ).toBe(400000 - Number(sum!.s));
+    }
+  });
+});
+
+describe("what the database refuses (17A.2)", () => {
+  it("over-allocation, another student's or a cancelled invoice, cancelling a paid invoice, and changing allocations", async () => {
+    const one = await enrol(owner, ids.pNorthSchool);
+    const other = await enrol(owner, ids.pNorthSchool);
+    const target = await invoice(one.accountId); // 3,500.50
+    const theirs = await invoice(other.accountId);
+    const small = await record(one.accountId, { amount: "100" });
+    const big = await record(one.accountId, { amount: "9000" });
+    const raw = (paymentId: string, invoiceId: string, amount: number) =>
+      handle.pool.query(
+        "insert into payment_allocations (tenant_id, payment_id, invoice_id, fee_account_id, period_month, amount_paise, idempotency_key, allocated_by_user_id) select tenant_id, $1, id, fee_account_id, period_month, $3, $4, $5 from fee_invoices where id = $2",
+        [paymentId, invoiceId, amount, randomUUID(), owner.userId],
+      );
+    await expect(raw(small.paymentId, target, 10001)).rejects.toThrow(
+      /payment_allocations_within_payment|exceed the amount paid/,
+    );
+    await expect(raw(big.paymentId, target, 350051)).rejects.toThrow(
+      /payment_allocations_within_invoice|still owes/,
+    );
+    await raw(big.paymentId, target, 350000);
+    await expect(raw(small.paymentId, target, 51)).rejects.toThrow(
+      /payment_allocations_within_invoice|still owes/,
+    );
+    await expect(raw(big.paymentId, theirs, 1)).rejects.toThrow(
+      /payment_allocations_same_student|own student/,
+    );
+    await expect(
+      sql(
+        "insert into fee_invoice_cancellations (tenant_id, invoice_id, reason, cancelled_by_user_id) values ($1, $2, 'raw', $3)",
+        [ids.alpha, target, owner.userId],
+      ),
+    ).rejects.toThrow(
+      /fee_invoice_cancellations_unallocated|reverse the payment/,
+    );
+    const later = await invoice(one.accountId, shift(current, 1));
+    await sql(
+      "insert into fee_invoice_cancellations (tenant_id, invoice_id, reason, cancelled_by_user_id) values ($1, $2, 'raw', $3)",
+      [ids.alpha, later, owner.userId],
+    );
+    await expect(raw(big.paymentId, later, 1)).rejects.toThrow(
+      /payment_allocations_invoice_live|cancelled invoice/,
+    );
+    await expect(
+      sql(
+        "update payment_allocations set amount_paise = 1 where payment_id = $1",
+        [big.paymentId],
+      ),
+    ).rejects.toThrow(/never change/);
+    await expect(
+      sql("delete from payment_allocations where payment_id = $1", [
+        big.paymentId,
+      ]),
+    ).rejects.toThrow(/never deleted/);
+    await expect(
+      handle.pool.query(
+        "insert into payment_allocations (tenant_id, payment_id, invoice_id, fee_account_id, period_month, amount_paise, idempotency_key, allocated_by_user_id) select tenant_id, $1, id, fee_account_id, period_month, 0, $3, $4 from fee_invoices where id = $2",
+        [big.paymentId, target, randomUUID(), owner.userId],
+      ),
+    ).rejects.toThrow(/payment_allocations_amount_valid/);
   });
 });

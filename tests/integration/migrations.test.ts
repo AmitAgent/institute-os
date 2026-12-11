@@ -97,6 +97,7 @@ describe("clean database rebuild", () => {
         "fee_invoices",
         "fee_structures",
         "guardians",
+        "payment_allocations",
         "payments",
         "permissions",
         "programs",
@@ -125,7 +126,7 @@ describe("clean database rebuild", () => {
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(21);
+      expect(applied.rows[0].n).toBe(22);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );
@@ -504,6 +505,10 @@ describe("conventions", () => {
       "drizzle/down/0011_coaching_courses_batches.down.sql",
       "utf8",
     );
+    const down21 = readFileSync(
+      "drizzle/down/0021_payment_allocations.down.sql",
+      "utf8",
+    );
     const down20 = readFileSync("drizzle/down/0020_payments.down.sql", "utf8");
     const down19 = readFileSync(
       "drizzle/down/0019_fee_invoice_cancellations.down.sql",
@@ -578,6 +583,11 @@ describe("conventions", () => {
       "utf8",
     );
     await withTestDb(async (c) => {
+      await c.query(down21);
+      const allocationParts = await c.query(
+        "SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'payment_allocations' UNION ALL SELECT 1 FROM pg_proc WHERE proname IN ('payment_allocation_is_live', 'payment_is_reversed', 'fee_invoice_cancellations_unallocated')",
+      );
+      expect(allocationParts.rows).toHaveLength(0);
       await c.query(down20);
       const paymentTables = await c.query(
         "SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'payments'",

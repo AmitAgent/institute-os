@@ -3,7 +3,7 @@
 Decisions: `docs/decisions/0017-fee-configuration-and-accounts.md`, `docs/decisions/0018-invoices-and-balance.md` and
 `docs/decisions/0019-invoice-cancellation.md` and `docs/decisions/0020-payments-allocations-reversals.md`.
 Status: **Phase 15 done**; **Phase 16 done** (invoices, numbering, balance, cancellation by reversal, invoice screens).
-Phase 17 (payments) in progress: 17A.1 recording done.
+Phase 17 (payments) in progress: 17A.1 recording and 17A.2 allocation done.
 
 ## Code map
 
@@ -25,6 +25,9 @@ Phase 17 (payments) in progress: 17A.1 recording done.
 | `src/app/(admin)/admin/fees/accounts/`   | Fee account page: balance, make an invoice, the account's invoices                       |
 | `drizzle/0020_payments.sql`              | Payments (frozen), idempotency key per institute, student-matches-account trigger        |
 | `src/modules/finance/payments.ts`        | `recordPayment` (idempotent), payment reads                                              |
+| `drizzle/0021_payment_allocations.sql`   | Allocations (frozen); trigger-enforced limits; no cancelling a paid invoice              |
+| `src/modules/finance/allocations.ts`     | `allocatePayment`, `allocatePaymentOldestFirst` (payment lock, then invoices by id)      |
+| `src/modules/finance/ledger.ts`          | What counts: cancelled invoices, live allocations; the sums every balance uses           |
 
 ## Permissions
 
@@ -33,7 +36,7 @@ Phase 17 (payments) in progress: 17A.1 recording done.
 | `fees.read`      | owner, principal, accountant | See heads, structures (own branches) and fee accounts |
 | `fees.configure` | owner only                   | Change heads (needs all branches) and structures      |
 | `fees.manage`    | owner, accountant            | Repair a fee account, make and cancel invoices        |
-| `fees.collect`   | owner, accountant            | Record payments                                       |
+| `fees.collect`   | owner, accountant            | Record payments and allocate them to invoices         |
 
 ## Rules to keep
 
@@ -44,3 +47,5 @@ Phase 17 (payments) in progress: 17A.1 recording done.
 - Never store an invoice total or a balance: both are sums computed on read.
 - Never change or delete an invoice, item or cancellation; cancel with `cancelFeeInvoice` (a new row).
 - A cancelled invoice counts for nothing: filter with `cancelledSql` whenever summing invoice items.
+- Sum allocations only through `ledger.ts`, so reversed ones never count.
+- Lock a payment before its invoices, and invoices in id order. Never the other way round.

@@ -8,7 +8,6 @@ import {
   sql,
   type SQL,
 } from "drizzle-orm";
-import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { schema, type Database } from "@/lib/db";
 import {
@@ -23,7 +22,14 @@ import {
   type AccessContext,
 } from "@/modules/identity-access/policy";
 import {
+  allocatedByInvoice,
+  allocatedForAccount,
+  cancelledSql,
+} from "./ledger";
+import {
   FeeAccountInactiveError,
+  InvoiceHasAllocationsError,
+  constraintOf,
   FeePeriodInvalidError,
   FeeStructureConflictError,
   FinanceNotFoundError,
@@ -380,14 +386,6 @@ export async function generateFeeInvoice(
   });
 }
 
-/** SQL: true when the invoice in `invoiceColumn` has been cancelled (16B). */
-export function cancelledSql(
-  tenantColumn: AnyPgColumn,
-  invoiceColumn: AnyPgColumn,
-): SQL {
-  return sql`exists (select 1 from ${cancellations} where ${cancellations.tenantId} = ${tenantColumn} and ${cancellations.invoiceId} = ${invoiceColumn})`;
-}
-
 const cancelSchema = z.object({
   invoiceId: idSchema,
   reason: z
@@ -440,7 +438,7 @@ export async function cancelFeeInvoice(
         ),
       );
     if (already) return { status: "already_cancelled" as const };
-    await assertNothingAllocated();
+    await assertNothingAllocated(tx, context.tenantId, row.id);
     const [created] = await tx
       .insert(cancellations)
       .values({
@@ -449,7 +447,13 @@ export async function cancelFeeInvoice(
         reason,
         cancelledByUserId: context.userId,
       })
-      .returning({ id: cancellations.id });
+      .returning({ id: cancellations.id })
+      .catch((error: unknown) => {
+        if (constraintOf(error) === "fee_invoice_cancellations_unallocated") {
+          throw new InvoiceHasAllocationsError();
+        }
+        throw error;
+      });
     await writeAuditLog(tx, {
       ...auditBase(context),
       action: "fee_invoice.cancelled",
@@ -465,16 +469,16 @@ export async function cancelFeeInvoice(
   });
 }
 
-/**
- * Paise allocated from live (not reversed) payments to each invoice. Phase 17A.2 fills this in from its allocations
- * table; until then no payment exists, so nothing is allocated.
- */
-export async function allocatedPaiseByInvoice(): Promise<Map<string, number>> {
-  return new Map();
+/** Refuses to cancel an invoice that live payment allocations cover (17A.2). The caller holds the invoice lock. */
+async function assertNothingAllocated(
+  tx: DbTransaction,
+  tenantId: string,
+  invoiceId: string,
+): Promise<void> {
+  const allocated = await allocatedByInvoice(tx, tenantId, [invoiceId]);
+  if ((allocated.get(invoiceId) ?? 0) > 0)
+    throw new InvoiceHasAllocationsError();
 }
-
-/** Refuses to cancel an invoice that payments are allocated to. Nothing can be allocated before Phase 17A.2. */
-async function assertNothingAllocated(): Promise<void> {}
 
 export const INVOICE_STATUSES = [
   "unpaid",
@@ -632,7 +636,7 @@ async function loadInvoices(
         ),
       )
       .orderBy(asc(item.dueOn), asc(item.description)),
-    allocatedPaiseByInvoice(),
+    allocatedByInvoice(db, context.tenantId, invoiceIds),
     todayInInstitute(db, context.tenantId),
   ]);
   return rows.map((row) => {
@@ -785,7 +789,11 @@ export async function getFeeAccountBalance(
       ),
     );
   const invoicedPaise = toSafeNumber(sum?.total);
-  const allocatedPaise = await allocatedPaiseForAccount();
+  const allocatedPaise = await allocatedForAccount(
+    db,
+    context.tenantId,
+    account.id,
+  );
   return {
     invoicedPaise,
     allocatedPaise,
@@ -793,7 +801,14 @@ export async function getFeeAccountBalance(
   };
 }
 
-/** Paise allocated from live payments to the account's live invoices. Zero until Phase 17A.2 adds allocations. */
-async function allocatedPaiseForAccount(): Promise<number> {
-  return 0;
+/** Every invoice of one student, across their fee accounts, in the person's branches (17A.2 allocation screen). */
+export async function listFeeInvoicesForStudent(
+  db: Database,
+  context: AccessContext,
+  studentId: string,
+): Promise<FeeInvoiceView[]> {
+  assertCan(context, "fees.read");
+  const id = idSchema.safeParse(studentId);
+  if (!id.success) return [];
+  return loadInvoices(db, context, eq(schema.students.id, id.data));
 }

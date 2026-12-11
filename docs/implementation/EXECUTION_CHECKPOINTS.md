@@ -33,7 +33,7 @@ No remaining phase is SMALL: even the lightest needs tables or queries, services
 | 14    | Staff and teacher profiles       | LARGE      | 14A, 14B.1, 14B.2          | **DONE**                          |
 | 15    | Fee structures and accounts      | LARGE      | 15A.1, 15A.2, 15B          | **DONE**                          |
 | 16    | Invoices and balances            | MEDIUM     | 16A, 16B                   | **DONE** (PR open)                |
-| 17    | Payment recording and allocation | VERY LARGE | 17A.1, 17A.2, 17B.1, 17B.2 | IN PROGRESS (17A.1 done)          |
+| 17    | Payment recording and allocation | VERY LARGE | 17A.1, 17A.2, 17B.1, 17B.2 | IN PROGRESS (17A.2 done)          |
 | 18    | Receipts and finance reports     | LARGE      | 18A.1, 18A.2, 18B          | NOT STARTED                       |
 | 19    | Parent portal MVP                | LARGE      | 19A.1, 19A.2, 19B          | NOT STARTED                       |
 | 20    | Attendance MVP                   | LARGE      | 20A.1, 20A.2, 20B          | NOT STARTED                       |
@@ -278,7 +278,7 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 17A.2: Allocation across invoices
 
-`Complexity: L` · `Fits one window: tight (may carry over; do not stop half-way through the locking code)` · `Status: NOT STARTED` · `Depends on: 17A.1`
+`Complexity: L` · `Fits one window: tight (may carry over; do not stop half-way through the locking code)` · `Status: DONE (default: one payment may be split across a student's accounts)` · `Depends on: 17A.1`
 
 - **DB:** `payment_allocations` with checks: allocated cannot exceed paid, allocation cannot exceed the invoice's outstanding amount.
 - **BE:** allocate with row locks in a fixed order, advance remainder, ledgers stay separate per enrollment (one payment may be split; confirm with Sir). The 16A balance function now reads allocations.

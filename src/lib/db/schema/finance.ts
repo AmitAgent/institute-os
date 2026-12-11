@@ -494,3 +494,68 @@ export const payments = pgTable(
     ),
   ],
 );
+
+/**
+ * Part of a payment applied to one invoice (Phase 17A.2, ADR-0020). The invoice's account and month are repeated so the
+ * composite key proves them, and so an account's allocations are a plain filter. A `BEFORE INSERT` trigger locks the
+ * payment and then the invoice and refuses an allocation that would take more than is left of the payment or more than
+ * is still owed on the invoice, one to a cancelled invoice, and one to another student's invoice: the database, not
+ * only the service, keeps the money consistent. The idempotency key is the allocation request's, from the form. Rows
+ * never change and are never deleted (triggers); a mistake is undone by a reversal (17B.1).
+ */
+export const paymentAllocations = pgTable(
+  "payment_allocations",
+  {
+    id: idColumn(),
+    tenantId: tenantIdColumn(),
+    paymentId: uuid("payment_id").notNull(),
+    invoiceId: uuid("invoice_id").notNull(),
+    feeAccountId: uuid("fee_account_id").notNull(),
+    periodMonth: date("period_month", { mode: "string" }).notNull(),
+    amountPaise: bigint("amount_paise", { mode: "number" }).notNull(),
+    idempotencyKey: text("idempotency_key").notNull(),
+    allocatedByUserId: uuid("allocated_by_user_id")
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAtColumn(),
+  },
+  (t) => [
+    unique("payment_allocations_tenant_id_id_key").on(t.tenantId, t.id),
+    unique("payment_allocations_tenant_id_payment_key").on(
+      t.tenantId,
+      t.id,
+      t.paymentId,
+    ),
+    unique("payment_allocations_request_invoice_key").on(
+      t.tenantId,
+      t.idempotencyKey,
+      t.invoiceId,
+    ),
+    index("payment_allocations_payment_idx").on(t.tenantId, t.paymentId),
+    index("payment_allocations_invoice_idx").on(t.tenantId, t.invoiceId),
+    index("payment_allocations_account_idx").on(t.tenantId, t.feeAccountId),
+    foreignKey({
+      name: "payment_allocations_payment_fk",
+      columns: [t.tenantId, t.paymentId],
+      foreignColumns: [payments.tenantId, payments.id],
+    }),
+    foreignKey({
+      name: "payment_allocations_invoice_fk",
+      columns: [t.tenantId, t.invoiceId, t.feeAccountId, t.periodMonth],
+      foreignColumns: [
+        feeInvoices.tenantId,
+        feeInvoices.id,
+        feeInvoices.feeAccountId,
+        feeInvoices.periodMonth,
+      ],
+    }),
+    check(
+      "payment_allocations_amount_valid",
+      sql`${t.amountPaise} > 0 AND ${t.amountPaise} <= ${sql.raw(String(MAX_AMOUNT_PAISE))}`,
+    ),
+    check(
+      "payment_allocations_idempotency_key_length",
+      sql`char_length(${t.idempotencyKey}) BETWEEN 8 AND 100`,
+    ),
+  ],
+);
