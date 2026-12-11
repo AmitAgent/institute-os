@@ -12,6 +12,7 @@ Design and reasons: `docs/decisions/0009-student-guardian-identity.md`.
 | `src/modules/students/guardians.ts`           | list / get / create (optionally with a link) / update guardian                              |
 | `src/modules/students/links.ts`               | link, edit details, verify, revoke, list links                                              |
 | `src/modules/students/access.ts`              | `linkGrantsAccess`, `listStudentsGuardianMayAccess`, `guardianMayAccess` (used by Phase 19) |
+| `src/modules/students/portal-access.ts`       | Guardian parent-portal login by email (19A.1, ADR-0024): create, read, revoke               |
 | `src/lib/db/schema/students.ts`, `0007_*.sql` | tables, constraints, triggers (down path in `drizzle/down/`)                                |
 
 ## Trying it locally
@@ -35,3 +36,12 @@ Design and reasons: `docs/decisions/0009-student-guardian-identity.md`.
 - `tests/integration/students.test.ts` (needs PostgreSQL): shared phone, many-to-many, unverified/revoked grant nothing, cross-institute,
   permissions, audit contents, database guards.
 - `tests/unit/students/*`: validators, the access rule, and source checks on the screens and actions.
+
+## Parent-portal access (Phase 19A.1, ADR-0024)
+
+- Guardians sign in with **email + password**. Staff with `guardians.portal` (owner, principal; every branch) enter the
+  email on the guardian page. The guardian gets a one-time setup link (the password-reset link) and chooses a password.
+- Only a guardian with a verified, active link to a student can be given access. `guardians.membership_id` is the only
+  link between a signed-in person and a guardian; never take a guardian or student id from a request.
+- The account gets only the `parent` role. A removed membership is never reactivated.
+- Setup emails are printed to the server console in local development only; production needs an email provider first.

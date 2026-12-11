@@ -1,7 +1,7 @@
 # Phase 19: Parent portal: safe read-only MVP
 
 **Branch:** `phase/19-parent-portal-mvp`  
-**Status:** [ ] Not started  [ ] In progress  [ ] Complete  
+**Status:** [ ] Not started  [x] In progress (19A.1 done)  [ ] Complete  
 **Depends on:** Phases 10, 11, 15 and 18.  
 **Checkpoints:** 19A.1, 19A.2, 19B. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 
@@ -61,7 +61,8 @@ Possibly. Phone OTP needs an SMS or WhatsApp provider.
 `feat: add safe read-only parent portal` on `phase/19-parent-portal-mvp`
 
 ## Questions and blockers
-- Guardian login method: password with staff-sent setup link, phone OTP, or both. Language and wording with Sir.
+- Guardian login method: **decided 2026-12-11: email + password** with a setup link (ADR-0024). Language and wording with Sir.
+- Email provider for setup links (open since ADR-0004): needed before guardians can use the portal in production.
 
 ## Handoff to the next phase
 Phase 20 adds attendance. Phase 21 shows it to guardians.

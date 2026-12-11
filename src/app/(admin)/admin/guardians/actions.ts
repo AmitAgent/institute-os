@@ -7,6 +7,15 @@ import { requirePermission } from "@/modules/identity-access/context";
 import { studentFailureState } from "@/modules/students/action-errors";
 import { formText, linkDetailsFromForm } from "@/modules/students/form-data";
 import { createGuardian, updateGuardian } from "@/modules/students/guardians";
+import { getAuth } from "@/modules/identity-access/auth";
+import { createPortalAccounts } from "@/modules/identity-access/users";
+import {
+  GuardianAlreadyHasPortalError,
+  GuardianNotVerifiedError,
+  PortalAccountUnavailableError,
+  createGuardianPortalAccess,
+  revokeGuardianPortalAccess,
+} from "@/modules/students/portal-access";
 import { successState, type FormState } from "@/modules/organisation";
 
 /**
@@ -56,4 +65,62 @@ export async function updateGuardianAction(
   }
   revalidatePath("/admin", "layout");
   return successState(messages.students.guardianSaved);
+}
+
+function portalFailure(error: unknown, form: FormData): FormState {
+  if (
+    error instanceof GuardianNotVerifiedError ||
+    error instanceof GuardianAlreadyHasPortalError ||
+    error instanceof PortalAccountUnavailableError
+  ) {
+    return {
+      status: "error",
+      message: error.message,
+      fieldErrors: {},
+      values: { email: formText(form, "email") ?? "" },
+    };
+  }
+  return studentFailureState(error, form);
+}
+
+/** Phase 19A.1: give a verified guardian a parent-portal login and email them the setup link. */
+export async function createPortalAccessAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("guardians.portal");
+  const email = (formText(form, "email") ?? "").trim().toLowerCase();
+  try {
+    await createGuardianPortalAccess(
+      getDb(),
+      access,
+      createPortalAccounts(getAuth()),
+      formText(form, "guardianId") ?? "",
+      { email },
+    );
+  } catch (error) {
+    return portalFailure(error, form);
+  }
+  revalidatePath("/admin/guardians", "layout");
+  return successState(
+    messages.students.portalCreated.replace("{email}", email),
+  );
+}
+
+export async function revokePortalAccessAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("guardians.portal");
+  try {
+    await revokeGuardianPortalAccess(
+      getDb(),
+      access,
+      formText(form, "guardianId") ?? "",
+    );
+  } catch (error) {
+    return portalFailure(error, form);
+  }
+  revalidatePath("/admin/guardians", "layout");
+  return successState(messages.students.portalRevoked);
 }
