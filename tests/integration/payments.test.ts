@@ -28,6 +28,10 @@ import {
   AccessDeniedError,
   type AccessContext,
 } from "@/modules/identity-access/policy";
+import {
+  downloadReceipt,
+  receiptDocument,
+} from "@/modules/finance/receipt-pdf";
 import { ensureRoleTemplates } from "@/modules/identity-access/role-sync";
 import {
   createBranch,
@@ -146,9 +150,10 @@ async function enrol(
   context: AccessContext,
   pairId: string,
   existingStudentId?: string,
+  applicantName?: string,
 ) {
   const { id } = await createApplication(handle.db, context, {
-    applicantName: `Payment Child ${++child}`,
+    applicantName: applicantName ?? `Payment Child ${++child}`,
     dateOfBirth: "2014-06-30",
     guardianName: `Payment Guardian ${child}`,
     guardianPhone: "90000 12345",
@@ -1550,5 +1555,133 @@ describe("what the database refuses (18A.1)", () => {
         /never change|never deleted/,
       );
     }
+  });
+});
+
+describe("receipt download (18A.2)", () => {
+  const institute = {
+    name: "Test Institute",
+    details: ["1 Test Road"],
+    timeZone: "Asia/Kolkata",
+  };
+  const rowCounts = async () =>
+    (
+      await sql<{ table_name: string; n: string }>(
+        `select table_name, (xpath('/row/n/text()', query_to_xml(format('select count(*) as n from %I', table_name), false, true, '')))[1]::text as n
+         from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE' and table_name <> 'audit_logs' order by 1`,
+      )
+    ).map((r) => `${r.table_name}=${r.n}`);
+  const downloads = async (paymentId: string) =>
+    Number(
+      (
+        await sql<{ n: string }>(
+          "select count(*) as n from audit_logs where action = 'receipt.downloaded' and resource_id = $1",
+          [paymentId],
+        )
+      )[0]!.n,
+    );
+
+  it("builds the PDF only from stored rows, audits every download and stores nothing else", async () => {
+    const { accountId } = await enrol(
+      owner,
+      ids.pNorthSchool,
+      undefined,
+      "आरव शर्मा",
+    );
+    const a = await invoice(accountId);
+    const { paymentId } = await record(accountId, {
+      amount: "2500.50",
+      method: "upi",
+      reference: "UPI-4242",
+    });
+    await allocate(paymentId, [{ invoiceId: a, amount: "2000" }]);
+    const stored = (await receiptOf(paymentId))!;
+    const now = new Date("2026-12-11T08:00:00Z");
+    const document = receiptDocument(stored, institute, now);
+    expect(document.fields).toEqual(
+      expect.arrayContaining([
+        ["Receipt number", stored.receiptNumber],
+        ["Reference", "UPI-4242"],
+        ["Method", "UPI"],
+      ]),
+    );
+    expect(document.fields.find(([label]) => label === "Student")![1]).toMatch(
+      /^आरव शर्मा( \(.+\))?$/,
+    );
+    expect(document.totals).toEqual([
+      ["Amount received", "₹2,500.50"],
+      ["Applied to invoices", "₹2,000.00"],
+      ["Not yet applied", "₹500.50"],
+    ]);
+    expect(document.voidNotice).toBeNull();
+
+    const before = await rowCounts();
+    const file = (await downloadReceipt(
+      handle.db,
+      principal,
+      paymentId,
+      institute,
+      now,
+    ))!;
+    expect(file.fileName).toBe(`${stored.receiptNumber}.pdf`);
+    expect(file.bytes.subarray(0, 5).toString()).toBe("%PDF-");
+    const again = (await downloadReceipt(
+      handle.db,
+      accountant,
+      paymentId,
+      institute,
+      now,
+    ))!;
+    expect(again.bytes.equals(file.bytes)).toBe(true);
+    expect(await rowCounts()).toEqual(before);
+    expect(await downloads(paymentId)).toBe(2);
+    const [entry] = await sql<{ actor_user_id: string; new_values: unknown }>(
+      "select actor_user_id, new_values from audit_logs where action = 'receipt.downloaded' and resource_id = $1 order by created_at limit 1",
+      [paymentId],
+    );
+    expect(entry!.actor_user_id).toBe(principal.userId);
+    expect(entry!.new_values).toMatchObject({
+      receiptNumber: stored.receiptNumber,
+      status: "issued",
+    });
+  });
+
+  it("a reversed payment's receipt still downloads, marked void", async () => {
+    const { accountId } = await enrol(owner, ids.pNorthSchool);
+    const { paymentId } = await record(accountId);
+    await reverse(paymentId);
+    const stored = (await receiptOf(paymentId))!;
+    expect(receiptDocument(stored, institute, new Date()).voidNotice).toMatch(
+      /VOID/,
+    );
+    expect(
+      await downloadReceipt(handle.db, owner, paymentId, institute),
+    ).not.toBeNull();
+    const [entry] = await sql<{ new_values: { status: string } }>(
+      "select new_values from audit_logs where action = 'receipt.downloaded' and resource_id = $1",
+      [paymentId],
+    );
+    expect(entry!.new_values.status).toBe("void");
+  });
+
+  it("is denied without fees.read, outside the person's branches or institute, and for unknown ids, with no audit row", async () => {
+    const { accountId } = await enrol(owner, ids.pNorthSchool);
+    const { paymentId } = await record(accountId);
+    await expect(
+      downloadReceipt(handle.db, teacher, paymentId, institute),
+    ).rejects.toBeInstanceOf(AccessDeniedError);
+    expect(
+      await downloadReceipt(handle.db, collectorSouth, paymentId, institute),
+    ).toBeNull();
+    expect(
+      await downloadReceipt(handle.db, ownerBeta, paymentId, institute),
+    ).toBeNull();
+    expect(
+      await downloadReceipt(handle.db, owner, randomUUID(), institute),
+    ).toBeNull();
+    expect(
+      await downloadReceipt(handle.db, owner, "../etc/passwd", institute),
+    ).toBeNull();
+    expect(await downloads(paymentId)).toBe(0);
   });
 });

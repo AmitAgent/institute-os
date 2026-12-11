@@ -16,6 +16,7 @@ import {
   formatPaise,
   formatPeriod,
   getPaymentRecord,
+  getReceipt,
   listAllocationsForPayment,
   listFeeInvoicesForStudent,
   paiseToInput,
@@ -50,6 +51,7 @@ export default async function PaymentPage({
   const canManage = can(access, "fees.manage");
   const reversed = payment.reversal !== null;
   const allocations = await listAllocationsForPayment(db, access, payment.id);
+  const receipt = await getReceipt(db, access, { paymentId: payment.id });
   const canAllocate = canCollect && !reversed && payment.unallocatedPaise > 0;
   const open = canAllocate
     ? (await listFeeInvoicesForStudent(db, access, payment.studentId))
@@ -133,6 +135,36 @@ export default async function PaymentPage({
         <dt className="font-medium">{m.unallocatedLabel}</dt>
         <dd className="font-mono">{formatPaise(payment.unallocatedPaise)}</dd>
       </dl>
+
+      {receipt ? (
+        <section
+          aria-labelledby="receipt-heading"
+          className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+        >
+          <h2 id="receipt-heading" className="text-xl font-semibold">
+            {m.receiptHeading}
+          </h2>
+          <p>
+            {m.receiptNumberLabel}:{" "}
+            <span className="font-mono">{receipt.receiptNumber}</span>
+          </p>
+          {receipt.status === "void" ? (
+            <Alert variant="info">{m.receiptVoid}</Alert>
+          ) : null}
+          <div className="flex flex-wrap items-center gap-3">
+            {/* A plain link: the route returns the PDF as a download, so no client code is needed. */}
+            <a
+              href={`/admin/fees/payments/${payment.id}/receipt`}
+              className="inline-flex min-h-11 items-center rounded-md border border-slate-400 px-4 font-medium underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+            >
+              {m.downloadReceipt}
+            </a>
+            <span className="text-sm text-slate-600">
+              {m.downloadReceiptHint}
+            </span>
+          </div>
+        </section>
+      ) : null}
 
       <section
         aria-labelledby="allocations-heading"
