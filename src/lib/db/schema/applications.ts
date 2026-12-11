@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   check,
   date,
   foreignKey,
@@ -287,6 +288,11 @@ export const studentEnrollments = pgTable(
     /** The application this came from. One application leads to at most one enrollment. */
     applicationId: uuid("application_id"),
     status: text("status").notNull().default("active"),
+    /**
+     * Whether the student's verified guardians see this enrollment in the parent portal (Phase 19A.2, ADR-0025).
+     * On by default; staff turn it off for an enrollment parents should not see.
+     */
+    visibleToGuardians: boolean("visible_to_guardians").notNull().default(true),
     activatedByUserId: uuid("activated_by_user_id")
       .notNull()
       .references(() => users.id),

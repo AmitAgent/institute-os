@@ -32,6 +32,18 @@ import {
   downloadReceipt,
   receiptDocument,
 } from "@/modules/finance/receipt-pdf";
+import {
+  getMyChild,
+  getMyChildFees,
+  listMyChildren,
+} from "@/modules/parent-portal";
+import { createGuardian } from "@/modules/students/guardians";
+import { linkGuardian, revokeLink, verifyLink } from "@/modules/students/links";
+import {
+  createGuardianPortalAccess,
+  revokeGuardianPortalAccess,
+} from "@/modules/students/portal-access";
+import { setEnrollmentGuardianVisibility } from "@/modules/students/enrollments";
 import { ensureRoleTemplates } from "@/modules/identity-access/role-sync";
 import {
   createBranch,
@@ -1868,5 +1880,193 @@ describe("finance reports (18B)", () => {
     expect(south.rows.every((row) => row.branchId === ids.south)).toBe(true);
     expect((await report(ownerBeta)).rows).toEqual([]);
     await expect(report(teacher)).rejects.toBeInstanceOf(AccessDeniedError);
+  });
+});
+
+describe("parent portal child access (19A.2)", () => {
+  let portalCount = 0;
+  /** A guardian with portal access; returns its id and the signed-in parent's access context. */
+  async function parent() {
+    const { id: guardianId } = await createGuardian(handle.db, owner, {
+      fullName: `Portal Parent ${++portalCount}`,
+      phone: "90000 12345",
+    });
+    return { guardianId, context: null as AccessContext | null };
+  }
+  async function linkTo(
+    guardianId: string,
+    studentId: string,
+    options: { verified?: boolean; areas?: ("fees" | "attendance")[] } = {},
+  ) {
+    const { id } = await linkGuardian(handle.db, owner, {
+      studentId,
+      guardianId,
+      details: {
+        relationshipType: "mother",
+        isPrimaryContact: false,
+        mayReceiveMessages: false,
+        permittedAccess: options.areas ?? ["fees", "attendance"],
+      },
+    });
+    if (options.verified !== false) {
+      await verifyLink(handle.db, owner, id, "in_person");
+    }
+    return id;
+  }
+  async function signInAs(guardianId: string) {
+    const email = `portal.parent.${++portalCount}@example.in`;
+    await createGuardianPortalAccess(
+      handle.db,
+      owner,
+      {
+        findOrCreateUser: async () => ({
+          id: await makeUser(email),
+          created: true,
+        }),
+        sendSetupLink: async () => {},
+      },
+      guardianId,
+      { email },
+    );
+    const [user] = await sql<{ id: string }>(
+      "select id from users where email = $1",
+      [email],
+    );
+    return contextOf(user!.id, ids.alpha);
+  }
+  const names = async (context: AccessContext) =>
+    (await listMyChildren(handle.db, context)).map((c) => c.studentId).sort();
+
+  it("guardian A sees only A's verified children; B's child, unverified, revoked, unknown and malformed ids all give null", async () => {
+    const a1 = await enrol(owner, ids.pNorthSchool);
+    const a2 = await enrol(owner, ids.pNorthSchool);
+    const b1 = await enrol(owner, ids.pNorthSchool);
+    const shared = await enrol(owner, ids.pNorthSchool);
+    const unverified = await enrol(owner, ids.pNorthSchool);
+    const revoked = await enrol(owner, ids.pNorthSchool);
+    const A = await parent();
+    const B = await parent();
+    await linkTo(A.guardianId, a1.studentId);
+    await linkTo(A.guardianId, a2.studentId, { areas: ["attendance"] });
+    await linkTo(A.guardianId, shared.studentId);
+    await linkTo(A.guardianId, unverified.studentId, { verified: false });
+    const revokedLink = await linkTo(A.guardianId, revoked.studentId);
+    await revokeLink(handle.db, owner, revokedLink, "not their guardian");
+    await linkTo(B.guardianId, b1.studentId);
+    await linkTo(B.guardianId, shared.studentId);
+    const ctxA = await signInAs(A.guardianId);
+    const ctxB = await signInAs(B.guardianId);
+
+    expect(await names(ctxA)).toEqual(
+      [a1.studentId, a2.studentId, shared.studentId].sort(),
+    );
+    expect(await names(ctxB)).toEqual([b1.studentId, shared.studentId].sort());
+    for (const id of [
+      b1.studentId,
+      unverified.studentId,
+      revoked.studentId,
+      randomUUID(),
+      "not-an-id",
+      "",
+    ]) {
+      expect(await getMyChild(handle.db, ctxA, id), id).toBeNull();
+      expect(await getMyChildFees(handle.db, ctxA, id), id).toBeNull();
+    }
+    expect(await getMyChild(handle.db, ctxB, a1.studentId)).toBeNull();
+    expect(
+      (await getMyChild(handle.db, ctxB, shared.studentId))?.studentId,
+    ).toBe(shared.studentId);
+    // A link without "fees" shows the child but not the fees.
+    expect(await getMyChild(handle.db, ctxA, a2.studentId)).not.toBeNull();
+    expect(await getMyChildFees(handle.db, ctxA, a2.studentId)).toBeNull();
+    // Staff are not guardians: the owner (who holds every permission) sees no children; a teacher is refused.
+    expect(await listMyChildren(handle.db, owner)).toEqual([]);
+    expect(await getMyChild(handle.db, owner, a1.studentId)).toBeNull();
+    await expect(listMyChildren(handle.db, teacher)).rejects.toBeInstanceOf(
+      AccessDeniedError,
+    );
+    // Another institute's parent context sees nothing here.
+    expect(await getMyChild(handle.db, ownerBeta, a1.studentId)).toBeNull();
+
+    // Revoking the link removes the child at once; removing portal access empties even a stale context.
+    const [aLink] = await sql<{ id: string }>(
+      "select id from student_guardians where guardian_id = $1 and student_id = $2",
+      [A.guardianId, a1.studentId],
+    );
+    await revokeLink(handle.db, owner, aLink!.id, "custody changed");
+    expect(await getMyChild(handle.db, ctxA, a1.studentId)).toBeNull();
+    await revokeGuardianPortalAccess(handle.db, owner, B.guardianId);
+    expect(await listMyChildren(handle.db, ctxB)).toEqual([]);
+    expect(await getMyChild(handle.db, ctxB, shared.studentId)).toBeNull();
+  });
+
+  it("fees follow the ledger, and enrollments hidden from guardians disappear with their fees", async () => {
+    const school = await enrol(owner, ids.pNorthSchool);
+    const coaching = await enrol(owner, ids.pSouthCoaching, school.studentId);
+    const P = await parent();
+    await linkTo(P.guardianId, school.studentId);
+    const ctx = await signInAs(P.guardianId);
+
+    const inv = await invoice(school.accountId);
+    const billed = (await getFeeInvoice(handle.db, owner, inv))!;
+    const cancelledInv = await invoice(school.accountId, shift(current, 1));
+    await cancelFeeInvoice(handle.db, accountant, {
+      invoiceId: cancelledInv,
+      reason: "billed by mistake",
+    });
+    await invoice(coaching.accountId);
+    const { paymentId } = await record(school.accountId, { amount: "300" });
+    await allocate(paymentId, [{ invoiceId: inv, amount: "200" }]);
+    const second = await record(school.accountId, { amount: "100" });
+    await allocate(second.paymentId, [{ invoiceId: inv, amount: "100" }]);
+    await reverse(second.paymentId);
+
+    const fees = (await getMyChildFees(handle.db, ctx, school.studentId))!;
+    expect(fees.asOf).toBe(today);
+    const schoolFees = fees.enrollments.find(
+      (e) => e.enrollmentId === school.enrollmentId,
+    )!;
+    expect(schoolFees.invoices).toHaveLength(1);
+    expect(schoolFees.invoices[0]).toMatchObject({
+      invoiceNumber: billed.invoiceNumber,
+      totalPaise: billed.totalPaise,
+      paidPaise: 20000,
+      outstandingPaise: billed.totalPaise - 20000,
+      overdue: billed.dueOn < today,
+    });
+    expect(schoolFees.outstandingPaise).toBe(billed.totalPaise - 20000);
+    expect(fees.enrollments.map((e) => e.enrollmentId).sort()).toEqual(
+      [school.enrollmentId, coaching.enrollmentId].sort(),
+    );
+
+    await expect(
+      setEnrollmentGuardianVisibility(
+        handle.db,
+        collectorSouth,
+        coaching.enrollmentId,
+        false,
+      ),
+    ).rejects.toBeInstanceOf(AccessDeniedError);
+    expect(
+      await setEnrollmentGuardianVisibility(
+        handle.db,
+        owner,
+        coaching.enrollmentId,
+        false,
+      ),
+    ).toEqual({ changed: true });
+    const child = (await getMyChild(handle.db, ctx, school.studentId))!;
+    expect(child.enrollments.map((e) => e.enrollmentId)).toEqual([
+      school.enrollmentId,
+    ]);
+    const hidden = (await getMyChildFees(handle.db, ctx, school.studentId))!;
+    expect(hidden.enrollments.map((e) => e.enrollmentId)).toEqual([
+      school.enrollmentId,
+    ]);
+    const [audit] = await sql(
+      "select 1 from audit_logs where action = 'enrollment.guardian_visibility_changed' and resource_id = $1",
+      [coaching.enrollmentId],
+    );
+    expect(audit).toBeDefined();
   });
 });

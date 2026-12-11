@@ -131,7 +131,7 @@ describe("clean database rebuild", () => {
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(25);
+      expect(applied.rows[0].n).toBe(26);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );
@@ -510,6 +510,10 @@ describe("conventions", () => {
       "drizzle/down/0011_coaching_courses_batches.down.sql",
       "utf8",
     );
+    const down25 = readFileSync(
+      "drizzle/down/0025_enrollment_guardian_visibility.down.sql",
+      "utf8",
+    );
     const down24 = readFileSync(
       "drizzle/down/0024_guardian_portal_access.down.sql",
       "utf8",
@@ -597,6 +601,11 @@ describe("conventions", () => {
       "utf8",
     );
     await withTestDb(async (c) => {
+      await c.query(down25);
+      const visibility = await c.query(
+        "SELECT 1 FROM information_schema.columns WHERE table_name = 'student_enrollments' AND column_name = 'visible_to_guardians'",
+      );
+      expect(visibility.rows).toHaveLength(0);
       await c.query(down24);
       const portalColumn = await c.query(
         "SELECT 1 FROM information_schema.columns WHERE table_name = 'guardians' AND column_name = 'membership_id'",
