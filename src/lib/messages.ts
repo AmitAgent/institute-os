@@ -483,6 +483,23 @@ export const messages = {
     saveGuardian: "Save changes",
     savingGuardian: "Saving…",
     guardianSaved: "Guardian saved.",
+    portalHeading: "Parent portal",
+    portalNone: "This guardian cannot sign in to the parent portal yet.",
+    portalNeedsVerifiedLink:
+      "Verify this guardian's link to a student first. Only a verified guardian can be given a login.",
+    portalActive: "Signs in as {email}.",
+    portalEmailLabel: "Guardian's email",
+    portalEmailHint:
+      "They will get an email with a link to choose their password. The link works once, for one hour. You never see their password.",
+    portalCreate: "Create portal access",
+    portalCreating: "Creating…",
+    portalCreated:
+      "Portal access created. A setup email has been sent to {email}.",
+    portalRevoke: "Remove portal access",
+    portalRevoking: "Removing…",
+    portalRevoked: "Portal access removed. They can no longer sign in here.",
+    portalNoMailer:
+      "No email service is set up yet, so setup emails are not delivered outside local development.",
     guardianDetailsHeading: "Details",
     guardianReadOnly:
       "You can read guardian records but not change them. Ask the institute owner if you need to.",

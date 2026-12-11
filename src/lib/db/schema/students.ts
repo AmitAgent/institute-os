@@ -12,6 +12,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { createdAtColumn, idColumn, updatedAtColumn } from "../conventions";
+import { tenantMemberships } from "./access";
 import { users } from "./identity";
 import { tenantIdColumn } from "./tenancy";
 
@@ -113,11 +114,22 @@ export const guardians = pgTable(
     fullName: text("full_name").notNull(),
     /** A contact number. NOT unique and never used to find, link or merge people (README §7.3, §14.2). */
     phone: text("phone").notNull(),
+    /**
+     * The guardian's parent-portal account, as a membership of THIS institute (Phase 19A.1, ADR-0024). Null = no
+     * portal access. The composite key keeps it inside the institute; one guardian per membership.
+     */
+    membershipId: uuid("membership_id"),
     createdAt: createdAtColumn(),
     updatedAt: updatedAtColumn(),
   },
   (t) => [
     unique("guardians_tenant_id_id_key").on(t.tenantId, t.id),
+    unique("guardians_tenant_membership_key").on(t.tenantId, t.membershipId),
+    foreignKey({
+      name: "guardians_membership_fk",
+      columns: [t.tenantId, t.membershipId],
+      foreignColumns: [tenantMemberships.tenantId, tenantMemberships.id],
+    }),
     index("guardians_tenant_name_idx").on(t.tenantId, t.fullName),
     check(
       "guardians_full_name_valid",

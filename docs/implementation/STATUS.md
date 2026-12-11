@@ -3,33 +3,36 @@
 Update this file at the end of every working session.
 
 ```text
-Current phase: 18 - Receipts and finance reports: DONE (18A.1, 18A.2, 18B). Phases 16 and 17 DONE.
-Current branch: phase/18b-finance-reports, stacked on phase/18a-receipts (#40, which already contains 18A.2 via #41) ->
-  phase/17-payments (#39) -> phase/16b-invoice-screens (#38). Merge #38, #39, #40, then the 18B PR (retarget each to
-  main if GitHub does not).
+Current phase: 19 - Parent portal MVP: IN PROGRESS (19A.1 done). Phases 16, 17 and 18 DONE.
+Current branch: phase/19a-guardian-access, stacked on phase/18-receipts-finance-reports (#43) -> phase/16b-invoice-
+  screens (#38). Merge #43, then #38 into main, then this one (retarget to main if GitHub does not).
+  Why #43 exists: #39 was merged before #40, so Phase 18 never reached #38's branch; #43 carries it (same content as
+  phase/18b-finance-reports, which CI passed).
 Roadmap: docs/implementation/EXECUTION_CHECKPOINTS.md has the checkpoint plan for ALL remaining phases and the session start and
   end procedure. Follow its "Ending a session" steps every time.
-Completed in 18A.1 (ADR-0021): receipts (one per payment, RCPT-000001 per institute) and receipt lines, frozen,
-  enforced by deferred triggers, backfilled.
-Completed in 18A.2 (ADR-0022): on-demand PDF receipt (pdfkit + Noto fonts, Hindi checked), audited private download.
-Completed in 18B (ADR-0023, docs/development/finance.md): src/modules/finance/reports.ts - dailyCollections,
-  monthlyCollections, collectionsByMethod (by received_on, reversed payments left out and shown separately, every
-  day/month/method listed), outstandingByBranchProgram (as of today, live invoices minus live allocations, overdue
-  part); parseDayRange (default this month, max 93 days) and parseMonthRange (default 12 months, max 24); all need
-  fees.read and are branch-scoped. Screen /admin/fees/reports linked from the fees overview.
+Completed in 19A.1 (ADR-0024; the user chose email + password on 2026-12-11): migration 0024 guardians.membership_id
+  (composite FK to tenant_memberships, unique per membership); permission guardians.portal (owner, principal);
+  checked membership services grantParentPortalMembership / removeParentPortalMembership (never reactivate a removed
+  membership); src/modules/students/portal-access.ts (create: verified guardian only, account found or created
+  without a password, parent role only, setup link = password-reset link; revoke: unlink, drop parent role, revoke
+  membership if no role left; both audited, email never in the audit log); createPortalAccounts in users.ts; guardian
+  page "Parent portal" section; /admin redirects parent-only members to /parent.
 Commands/tests run and results (this session, Node 26.12 locally (engines say 22), PostgreSQL 16 in docker): format:check
-  clean; lint clean (0 warnings); typecheck clean; npm test 540 passed; npm run test:db 502 passed (19 files);
-  drizzle-kit check fine; npm run build compiled. Smoke on a scratch database with next start: signed out 307;
-  /admin/fees/reports 200 with totals equal to the payments table (2 payments, Rs 200); invalid ranges (reversed,
-  too long, malformed day or month) show a message and fall back to the default.
-Known bugs or incomplete work: manual mobile and desktop check of Phase 16-18 screens not done (tables scroll
-  sideways on narrow screens by design). Receipt look, number format, one-or-two receipts across programs and
-  Hindi template still to confirm with the institute (00B). No report export.
-Database migration status: 0000 to 0023 (18A.2 and 18B add none).
-Security/tenant-isolation checks: reports need fees.read and only add up the person's branches; other institutes'
-  rows never counted (tested); reports write nothing; receipt download audited.
-Next smallest task: Phase 19, checkpoint 19A.1 (guardian sign-in decision and account link). Security-critical: read
-  the Phase 19 brief and its "Needs first" before writing code.
+  clean; lint clean (0 warnings); typecheck clean; npm test 544 passed; npm run test:db 510 passed (20 files, new
+  guardian-portal suite: real Better Auth on a throwaway database - setup link, password, sign-in, parent-only
+  permissions, verified-only, permission and institute checks, removed-membership and shared-email refusals,
+  teacher-parent, revocation, enumeration-safe sign-in and reset); drizzle-kit check fine; npm run build compiled.
+  Smoke with next start on a scratch database: guardian page shows "Signs in as ..."; guardian sign-in 401 before
+  setup; setup link from the dev mailer -> password 200 -> sign-in 200; /admin, /admin/fees, /admin/students,
+  /admin/guardians all 307 to /parent; /parent 200; only permission portal.parent.access; staff receipt route 403.
+Known bugs or incomplete work: NO EMAIL PROVIDER - setup links are only printed in local development, so guardians
+  cannot get their link in production until one is chosen (open since ADR-0004). /parent shows no child data yet
+  (19A.2). Manual mobile check of Phase 16-19 screens outstanding. Receipt look and number format still to confirm (00B).
+Database migration status: 0000 to 0024.
+Security/tenant-isolation checks: guardian accounts get only portal.parent.access; staff pages and APIs refuse them;
+  other institutes refused; unverified or revoked links cannot get access; removed memberships never reactivated.
+Next smallest task: 19A.2 (child access layer and read-only views: one server function deriving the guardian's
+  children from guardians.membership_id and verified links on every request; full A-cannot-see-B matrix).
 Do not do yet: approvals (Phase 27), WhatsApp delivery (Phase 25).
 ```
 
