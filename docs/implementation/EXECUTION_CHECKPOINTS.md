@@ -37,7 +37,7 @@ No remaining phase is SMALL: even the lightest needs tables or queries, services
 | 18    | Receipts and finance reports     | LARGE      | 18A.1, 18A.2, 18B          | **DONE** (PR open)                |
 | 19    | Parent portal MVP                | LARGE      | 19A.1, 19A.2, 19B          | **DONE** (PR open)                |
 | 20    | Attendance MVP                   | LARGE      | 20A.1, 20A.2, 20B          | DONE (Gate G1 not run)            |
-| 21    | Parent attendance and notices    | LARGE      | 21A.1, 21A.2, 21B          | IN PROGRESS (21A.2 done)          |
+| 21    | Parent attendance and notices    | LARGE      | 21A.1, 21A.2, 21B          | DONE                              |
 | 22    | Examinations and marks           | VERY LARGE | 22A.1, 22A.2, 22B.1, 22B.2 | NOT STARTED                       |
 | 23    | Homework and resources           | VERY LARGE | 23A.1, 23A.2, 23B.1, 23B.2 | NOT STARTED                       |
 | 24    | Timetable and syllabus           | LARGE      | 24A.1, 24A.2, 24B          | NOT STARTED                       |
@@ -408,7 +408,7 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 21B: Notices in the portal, notification preferences and Phase 21 close-out
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 21A.2`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE` · `Depends on: 21A.2`
 
 - **DB:** `guardian_notification_preferences` (channels, opt-in, quiet hours), stored only. **BE:** preference services. **FE:** portal notice list, preference form.
 - **Tests:** audience on the server, preference defaults. **Done when:** pull request for Phase 21; default preference values recorded.

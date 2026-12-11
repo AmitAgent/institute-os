@@ -20,6 +20,12 @@ export default async function ParentHome() {
         <h1 className="text-2xl font-semibold">{m.title}</h1>
         <p className="text-slate-700">{m.intro}</p>
       </div>
+      <Link
+        href="/parent/preferences"
+        className="inline-flex min-h-11 items-center self-start underline"
+      >
+        {m.preferencesLink}
+      </Link>
       {children.length === 0 ? (
         <EmptyState title={m.none} />
       ) : (

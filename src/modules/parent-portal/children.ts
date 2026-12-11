@@ -40,7 +40,7 @@ const pr = schema.programs;
 const idSchema = z.uuid();
 
 /** The guardian this signed-in account is, in this institute, or null (a staff member, a removed link, ...). */
-async function myGuardianId(
+export async function myGuardianId(
   db: Database,
   context: AccessContext,
 ): Promise<string | null> {

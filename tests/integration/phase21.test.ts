@@ -35,7 +35,17 @@ import {
   shiftDay,
   submitAttendanceSession,
 } from "@/modules/attendance";
-import { getMyChildAttendance } from "@/modules/parent-portal";
+import {
+  getMyChildAttendance,
+  getMyNotificationPreferences,
+  listMyNotices,
+  NotAGuardianError,
+  saveMyNotificationPreferences,
+} from "@/modules/parent-portal";
+import {
+  DEFAULT_NOTIFICATION_PREFERENCES,
+  getGuardianNotificationPreferences,
+} from "@/modules/communications";
 import { createGuardianPortalAccess } from "@/modules/students/portal-access";
 import {
   NoticeAudienceUnavailableError,
@@ -926,5 +936,142 @@ describe("parent attendance history (21A.2)", () => {
     await expect(
       getMyChildAttendance(handle.db, teacherA, c.studentId),
     ).rejects.toBeInstanceOf(AccessDeniedError);
+  });
+});
+
+describe("notices in the portal and notification preferences (21B)", () => {
+  it("the portal lists notices resolved for the signed-in guardian only", async () => {
+    const mine = await enrol(ids.pNorthSchool);
+    await placeEnrollmentInSection(handle.db, owner, {
+      enrollmentId: mine.enrollmentId,
+      sectionId: ids.sec5B,
+    });
+    const other = await enrol(ids.pSouthSchool);
+    const A = await guardianOf(mine.studentId);
+    const B = await guardianOf(other.studentId);
+    const parentA = await signInAs(A.guardianId);
+    const parentB = await signInAs(B.guardianId);
+    const forA = await published([{ scope: "section", targetId: ids.sec5B }]);
+    const forB = await published([
+      { scope: "guardian", targetId: B.guardianId },
+    ]);
+    const a = (await listMyNotices(handle.db, parentA)).map((n) => n.id);
+    const b = (await listMyNotices(handle.db, parentB)).map((n) => n.id);
+    expect(a).toContain(forA);
+    expect(a).not.toContain(forB);
+    expect(b).toContain(forB);
+    expect(b).not.toContain(forA);
+    await expect(listMyNotices(handle.db, teacherA)).rejects.toBeInstanceOf(
+      AccessDeniedError,
+    );
+  });
+
+  it("preferences start at the recorded defaults, save, and are the guardian's own", async () => {
+    const c = await enrol(ids.pNorthSchool);
+    const A = await guardianOf(c.studentId);
+    const B = await guardianOf(c.studentId);
+    const parentA = await signInAs(A.guardianId);
+    const parentB = await signInAs(B.guardianId);
+    expect(DEFAULT_NOTIFICATION_PREFERENCES).toEqual({
+      whatsappOptIn: false,
+      smsOptIn: false,
+      emailOptIn: false,
+      noticesEnabled: true,
+      attendanceEnabled: true,
+      feesEnabled: true,
+      quietHoursStart: "21:00",
+      quietHoursEnd: "07:00",
+    });
+    expect(await getMyNotificationPreferences(handle.db, parentA)).toEqual({
+      ...DEFAULT_NOTIFICATION_PREFERENCES,
+      saved: false,
+    });
+    const chosen = {
+      ...DEFAULT_NOTIFICATION_PREFERENCES,
+      whatsappOptIn: true,
+      feesEnabled: false,
+      quietHoursStart: "22:30",
+    };
+    await saveMyNotificationPreferences(handle.db, parentA, chosen);
+    expect(await getMyNotificationPreferences(handle.db, parentA)).toEqual({
+      ...chosen,
+      saved: true,
+    });
+    // B, on the same child, is untouched; Phase 25 reads the same values by guardian id.
+    expect(
+      (await getMyNotificationPreferences(handle.db, parentB))?.saved,
+    ).toBe(false);
+    expect(
+      await getGuardianNotificationPreferences(
+        handle.db,
+        ids.alpha,
+        A.guardianId,
+      ),
+    ).toEqual({ ...chosen, saved: true });
+    expect(
+      (
+        await getGuardianNotificationPreferences(
+          handle.db,
+          ids.beta,
+          A.guardianId,
+        )
+      ).saved,
+    ).toBe(false);
+    await saveMyNotificationPreferences(handle.db, parentA, {
+      ...chosen,
+      emailOptIn: true,
+    });
+    const [audit] = await sql<{
+      previous_values: Record<string, unknown>;
+      new_values: Record<string, unknown>;
+      actor_user_id: string;
+    }>(
+      "select previous_values, new_values, actor_user_id from audit_logs where action = 'guardian.notification_preferences_saved' and resource_id = $1 order by created_at desc limit 1",
+      [A.guardianId],
+    );
+    expect(audit?.previous_values).toEqual({ emailOptIn: false });
+    expect(audit?.new_values).toEqual({ emailOptIn: true });
+    expect(audit?.actor_user_id).toBe(parentA.userId);
+  });
+
+  it("refuses bad quiet hours and staff accounts", async () => {
+    const c = await enrol(ids.pNorthSchool);
+    const parent = await signInAs((await guardianOf(c.studentId)).guardianId);
+    for (const bad of [
+      { quietHoursStart: "25:00" },
+      { quietHoursStart: "9pm" },
+      { quietHoursStart: "07:00", quietHoursEnd: "07:00" },
+    ]) {
+      await expect(
+        saveMyNotificationPreferences(handle.db, parent, {
+          ...DEFAULT_NOTIFICATION_PREFERENCES,
+          ...bad,
+        }),
+      ).rejects.toBeInstanceOf(ZodError);
+    }
+    // A teacher has no parent-portal access; the owner has every key but is not a guardian.
+    await expect(
+      saveMyNotificationPreferences(
+        handle.db,
+        teacherA,
+        DEFAULT_NOTIFICATION_PREFERENCES,
+      ),
+    ).rejects.toBeInstanceOf(AccessDeniedError);
+    await expect(
+      saveMyNotificationPreferences(
+        handle.db,
+        owner,
+        DEFAULT_NOTIFICATION_PREFERENCES,
+      ),
+    ).rejects.toBeInstanceOf(NotAGuardianError);
+    expect(await getMyNotificationPreferences(handle.db, owner)).toBeNull();
+    await expect(
+      sql(
+        "insert into guardian_notification_preferences (tenant_id, guardian_id, quiet_hours_start, quiet_hours_end, updated_by_user_id) values ($1, $2, '08:00', '08:00', $3)",
+        [ids.alpha, (await guardianOf(c.studentId)).guardianId, owner.userId],
+      ),
+    ).rejects.toMatchObject({
+      constraint: "guardian_notification_preferences_quiet_hours_valid",
+    });
   });
 });

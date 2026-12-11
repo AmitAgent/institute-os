@@ -1,10 +1,12 @@
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   check,
   foreignKey,
   index,
   pgTable,
   text,
+  time,
   timestamp,
   unique,
   uuid,
@@ -184,5 +186,50 @@ export const noticeAudiences = pgTable(
   ],
 );
 
+/**
+ * How a guardian wants to be contacted (Phase 21B, ADR-0028). STORED ONLY: nothing sends messages yet. Phase 25 must
+ * read it (through `getGuardianNotificationPreferences`, which supplies the defaults when there is no row) before
+ * every message. Consent is never assumed: every channel starts off. Quiet hours are local times in the institute's
+ * zone.
+ */
+export const guardianNotificationPreferences = pgTable(
+  "guardian_notification_preferences",
+  {
+    id: idColumn(),
+    tenantId: tenantIdColumn(),
+    guardianId: uuid("guardian_id").notNull(),
+    whatsappOptIn: boolean("whatsapp_opt_in").notNull().default(false),
+    smsOptIn: boolean("sms_opt_in").notNull().default(false),
+    emailOptIn: boolean("email_opt_in").notNull().default(false),
+    noticesEnabled: boolean("notices_enabled").notNull().default(true),
+    attendanceEnabled: boolean("attendance_enabled").notNull().default(true),
+    feesEnabled: boolean("fees_enabled").notNull().default(true),
+    quietHoursStart: time("quiet_hours_start").notNull().default("21:00"),
+    quietHoursEnd: time("quiet_hours_end").notNull().default("07:00"),
+    updatedByUserId: uuid("updated_by_user_id")
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAtColumn(),
+    updatedAt: updatedAtColumn(),
+  },
+  (t) => [
+    unique("guardian_notification_preferences_guardian_key").on(
+      t.tenantId,
+      t.guardianId,
+    ),
+    foreignKey({
+      name: "guardian_notification_preferences_guardian_fk",
+      columns: [t.tenantId, t.guardianId],
+      foreignColumns: [guardians.tenantId, guardians.id],
+    }),
+    check(
+      "guardian_notification_preferences_quiet_hours_valid",
+      sql`${t.quietHoursStart} <> ${t.quietHoursEnd}`,
+    ),
+  ],
+);
+
 export type NoticeRow = typeof notices.$inferSelect;
 export type NoticeAudienceRow = typeof noticeAudiences.$inferSelect;
+export type GuardianNotificationPreferencesRow =
+  typeof guardianNotificationPreferences.$inferSelect;

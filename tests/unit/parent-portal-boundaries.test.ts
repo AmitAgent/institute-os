@@ -21,6 +21,9 @@ const ALLOWED = new Set([
   "@/modules/finance/format",
   "@/modules/finance/money",
   "@/modules/students/format",
+  // The preferences form action (21B): form result shapes and reading text from a form. No data access.
+  "@/modules/organisation/form-state",
+  "@/modules/students/form-data",
 ]);
 
 describe("parent portal boundaries (Phase 19A.2)", () => {

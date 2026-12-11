@@ -12,3 +12,9 @@ export type {
 export { listNoticeAudienceOptions } from "./options";
 export type { AudienceOptions, Choice } from "./options";
 export * from "./format";
+export {
+  DEFAULT_NOTIFICATION_PREFERENCES,
+  getGuardianNotificationPreferences,
+  saveGuardianNotificationPreferences,
+} from "./preferences";
+export type { NotificationPreferences, PreferencesInput } from "./preferences";
