@@ -11,6 +11,7 @@ import {
   formatPaise,
   formatPeriod,
   getFeeInvoice,
+  listAllocationsForInvoice,
 } from "@/modules/finance";
 import { requirePermission } from "@/modules/identity-access/context";
 import { can } from "@/modules/identity-access/policy";
@@ -32,6 +33,11 @@ export default async function InvoicePage({
   const invoice = await getFeeInvoice(getDb(), access, invoiceId);
   if (!invoice) notFound();
   const canManage = can(access, "fees.manage");
+  const allocations = await listAllocationsForInvoice(
+    getDb(),
+    access,
+    invoice.id,
+  );
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
@@ -114,6 +120,33 @@ export default async function InvoicePage({
             <span key="a" className="font-mono whitespace-nowrap">
               {formatPaise(line.amountPaise)}
             </span>,
+          ])}
+        />
+      </section>
+
+      <section
+        aria-labelledby="applied-heading"
+        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+      >
+        <h2 id="applied-heading" className="text-lg font-semibold">
+          {m.paymentsAppliedHeading}
+        </h2>
+        <Table
+          caption={m.paymentsAppliedHeading}
+          headers={[m.colPayment, m.colAmount, m.colAllocationState]}
+          emptyTitle={m.noAllocations}
+          rows={allocations.map((row) => [
+            <Link
+              key="p"
+              href={`/admin/fees/payments/${row.paymentId}`}
+              className="inline-flex min-h-11 items-center underline"
+            >
+              {formatDate(row.createdAt, timeZone)}
+            </Link>,
+            <span key="a" className="font-mono whitespace-nowrap">
+              {formatPaise(row.amountPaise)}
+            </span>,
+            row.reversal ? m.allocationReversed : m.allocationLive,
           ])}
         />
       </section>

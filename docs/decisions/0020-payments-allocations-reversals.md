@@ -66,6 +66,13 @@ Whether one payment may be split across a student's enrollments is still to be c
 14. **Proof.** On raw SQL, a test tries to update and to delete every finance record table (fee accounts, invoices,
     items, cancellations, payments, allocations and both reversal tables), and every attempt is refused.
 
+### Screens (17B.2)
+
+15. The record-payment form is on the fee account page. When the server renders it, it puts a new idempotency key in
+    the form, so a double click or a resubmission records the payment once, and success redirects to the stored
+    payment. Each allocate form gets its own key. The payment page lists the allocations and offers allocation (per
+    invoice, or oldest first) to `fees.collect` and reversals to `fees.manage`. The payment list filters by method.
+
 ## Consequences
 
 - No refunds: money handed back is outside the system until a refund flow is decided (README excludes it here).

@@ -1,7 +1,10 @@
+import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GenerateInvoiceForm } from "@/components/finance/invoice-forms";
 import { InvoicesTable } from "@/components/finance/invoice-parts";
+import { RecordPaymentForm } from "@/components/finance/payment-forms";
+import { PaymentsTable } from "@/components/finance/payment-parts";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
@@ -10,12 +13,15 @@ import {
   getFeeAccount,
   getFeeAccountBalance,
   listFeeInvoicesForAccount,
+  listPaymentRecords,
+  paymentMethodOptions,
   todayInInstitute,
 } from "@/modules/finance";
 import { ENROLLMENT_STATUS_LABELS } from "@/modules/admissions/application-format";
 import { requirePermission } from "@/modules/identity-access/context";
 import { can } from "@/modules/identity-access/policy";
 import { generateInvoiceAction } from "../../invoice-actions";
+import { recordPaymentAction } from "../../payment-actions";
 
 const m = messages.fees;
 
@@ -29,12 +35,14 @@ export default async function FeeAccountPage({
   const db = getDb();
   const account = await getFeeAccount(db, access, accountId);
   if (!account) notFound();
-  const [balance, invoices, today] = await Promise.all([
+  const [balance, invoices, payments, today] = await Promise.all([
     getFeeAccountBalance(db, access, account.id),
     listFeeInvoicesForAccount(db, access, account.id),
+    listPaymentRecords(db, access, { feeAccountId: account.id }),
     todayInInstitute(db, access.tenantId),
   ]);
   const canManage = can(access, "fees.manage");
+  const canCollect = can(access, "fees.collect");
   const active = account.enrollmentStatus === "active";
 
   return (
@@ -85,6 +93,25 @@ export default async function FeeAccountPage({
         <p className="text-sm text-slate-700">{m.balanceNote}</p>
       </section>
 
+      {canCollect ? (
+        <section
+          aria-labelledby="record-heading"
+          className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+        >
+          <h2 id="record-heading" className="text-lg font-semibold">
+            {m.recordHeading}
+          </h2>
+          <p className="text-sm text-slate-700">{m.recordIntro}</p>
+          <RecordPaymentForm
+            action={recordPaymentAction}
+            feeAccountId={account.id}
+            idempotencyKey={randomUUID()}
+            methods={paymentMethodOptions}
+            today={today}
+          />
+        </section>
+      ) : null}
+
       {canManage ? (
         <section
           aria-labelledby="generate-heading"
@@ -116,6 +143,17 @@ export default async function FeeAccountPage({
           {m.accountInvoicesHeading}
         </h2>
         <InvoicesTable invoices={invoices} showStudent={false} />
+      </section>
+
+      <section
+        aria-labelledby="account-payments-heading"
+        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+      >
+        <h2 id="account-payments-heading" className="text-lg font-semibold">
+          {m.accountPaymentsHeading}
+        </h2>
+        <p className="text-sm text-slate-700">{m.accountPaymentsIntro}</p>
+        <PaymentsTable payments={payments} showStudent={false} />
       </section>
     </div>
   );

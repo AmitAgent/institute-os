@@ -1,7 +1,7 @@
 # Phase 17: Payment recording and allocation
 
 **Branch:** `phase/17-payment-recording-allocation`  
-**Status:** [ ] Not started  [ ] In progress  [ ] Complete  
+**Status:** [ ] Not started  [ ] In progress  [x] Complete (17A.1 to 17B.2)  
 **Depends on:** Phases 06 and 16.  
 **Checkpoints:** 17A.1, 17A.2, 17B.1, 17B.2. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 
@@ -46,9 +46,9 @@ README §10.4-10.5, §10.7, §32.6, §48 rules 11-12, §33.7
 - Cross-tenant and permission denial.
 
 ## Acceptance criteria
-- [ ] Duplicate requests cannot create duplicate payments.
-- [ ] A payment can be allocated across eligible invoices.
-- [ ] Confirmed payments are never deleted.
+- [x] Duplicate requests cannot create duplicate payments.
+- [x] A payment can be allocated across eligible invoices.
+- [x] Confirmed payments are never deleted.
 - [ ] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, mobile and desktop check, no secrets or real data, docs and STATUS updated, diff reviewed, pushed.
 
 ## Rollback and recovery

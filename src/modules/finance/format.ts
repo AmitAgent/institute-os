@@ -75,3 +75,17 @@ export function invoiceStatusLabel(status: keyof typeof STATUS_LABELS): string {
 export const invoiceStatusOptions = (
   Object.keys(STATUS_LABELS) as (keyof typeof STATUS_LABELS)[]
 ).map((value) => ({ value, label: STATUS_LABELS[value] }));
+
+const METHOD_LABELS = {
+  cash: m.methodCash,
+  upi: m.methodUpi,
+  bank_transfer: m.methodBankTransfer,
+} as const;
+
+export function paymentMethodLabel(method: keyof typeof METHOD_LABELS): string {
+  return METHOD_LABELS[method];
+}
+
+export const paymentMethodOptions = (
+  Object.keys(METHOD_LABELS) as (keyof typeof METHOD_LABELS)[]
+).map((value) => ({ value, label: METHOD_LABELS[value] }));

@@ -409,3 +409,106 @@ describe("reversals (Phase 17B.1)", () => {
     }
   });
 });
+
+describe("payment screens (Phase 17B.2)", () => {
+  const actions = read("src/app/(admin)/admin/fees/payment-actions.ts");
+  const names = [...actions.matchAll(/export async function (\w+)/g)].map(
+    (m) => m[1]!,
+  );
+  const expected: Record<string, string> = {
+    recordPaymentAction: "fees.collect",
+    allocatePaymentAction: "fees.collect",
+    allocateOldestFirstAction: "fees.collect",
+    reversePaymentAction: "fees.manage",
+    reverseAllocationAction: "fees.manage",
+  };
+  it("are five thin actions, each behind its permission before reading the form", () => {
+    expect(names).toEqual(Object.keys(expected));
+    expect(actions.startsWith('"use server"')).toBe(true);
+    for (const name of names) {
+      const body = actions.slice(actions.indexOf(`function ${name}`));
+      const first = body.indexOf("requirePermission(");
+      expect(body.slice(0, first), name).not.toMatch(/formText|form\.get/);
+      expect(body.slice(first, first + 45), name).toContain(
+        `"${expected[name]}"`,
+      );
+    }
+  });
+  it("never take the institute, branch, student, collector or paise from the form, and never log", () => {
+    expect(actions).not.toMatch(
+      /["'](tenantId|branchId|studentId|amountPaise|userId|collectedByUserId)["']/,
+    );
+    expect(actions).not.toMatch(/console\.\w+\(/);
+    expect(actions.match(/feesFailureState\(error, form\)/g)).toHaveLength(5);
+  });
+  it("idempotency keys are made on the server when the page renders, never in browser code", () => {
+    const forms = read("src/components/finance/payment-forms.tsx");
+    expect(forms.startsWith('"use client"')).toBe(true);
+    expect(forms).not.toMatch(/randomUUID|crypto\./);
+    for (const page of [
+      "src/app/(admin)/admin/fees/accounts/[accountId]/page.tsx",
+      "src/app/(admin)/admin/fees/payments/[paymentId]/page.tsx",
+    ]) {
+      expect(read(page), page).toContain('from "node:crypto"');
+      expect(read(page), page).toMatch(/idempotencyKey=\{randomUUID\(\)\}/);
+    }
+  });
+  it("pages ask for fees.read and offer changes only with the right permission", () => {
+    for (const page of [
+      "src/app/(admin)/admin/fees/payments/page.tsx",
+      "src/app/(admin)/admin/fees/payments/[paymentId]/page.tsx",
+    ]) {
+      expect(read(page), page).toContain('requirePermission("fees.read")');
+    }
+    const detail = read(
+      "src/app/(admin)/admin/fees/payments/[paymentId]/page.tsx",
+    );
+    expect(detail).toContain('can(access, "fees.collect")');
+    expect(detail).toContain('can(access, "fees.manage")');
+    expect(detail).toMatch(/canManage && !reversed \?/);
+    expect(
+      read("src/app/(admin)/admin/fees/accounts/[accountId]/page.tsx"),
+    ).toMatch(/canCollect \? \(\s*<section\s+aria-labelledby="record-heading"/);
+  });
+  it("shows payment problems with their own message, beside the right field", async () => {
+    const errors = await import("@/modules/finance/errors");
+    const { feesFailureState } =
+      await import("@/app/(admin)/admin/fees/failure");
+    expect(
+      feesFailureState(new errors.PaymentDateInvalidError("future")),
+    ).toMatchObject({ fieldErrors: { receivedOn: expect.any(String) } });
+    expect(
+      feesFailureState(new errors.AllocationExceedsInvoiceError("INV-000001")),
+    ).toMatchObject({ fieldErrors: { amount: expect.any(String) } });
+    for (const error of [
+      new errors.IdempotencyKeyReusedError(),
+      new errors.AllocationExceedsPaymentError(),
+      new errors.InvoiceCancelledError("INV-000002"),
+      new errors.InvoiceHasAllocationsError(),
+      new errors.PaymentReversedError(),
+    ]) {
+      expect(feesFailureState(error)).toMatchObject({ message: error.message });
+    }
+    const { ZodError } = await import("zod");
+    const state = feesFailureState(
+      new ZodError([
+        {
+          code: "custom",
+          path: ["lines", 0, "amount"],
+          message: "Enter an amount in rupees.",
+          input: "x",
+        },
+      ]),
+    );
+    expect(state).toMatchObject({
+      fieldErrors: { amount: "Enter an amount in rupees." },
+    });
+  });
+  it("method labels cover every method", async () => {
+    const { PAYMENT_METHODS, paymentMethodLabel } =
+      await import("@/modules/finance");
+    for (const method of PAYMENT_METHODS) {
+      expect(paymentMethodLabel(method)).toBeTruthy();
+    }
+  });
+});

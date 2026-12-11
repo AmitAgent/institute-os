@@ -3,7 +3,7 @@
 Decisions: `docs/decisions/0017-fee-configuration-and-accounts.md`, `docs/decisions/0018-invoices-and-balance.md` and
 `docs/decisions/0019-invoice-cancellation.md` and `docs/decisions/0020-payments-allocations-reversals.md`.
 Status: **Phase 15 done**; **Phase 16 done** (invoices, numbering, balance, cancellation by reversal, invoice screens).
-Phase 17 (payments) in progress: 17A.1 recording, 17A.2 allocation and 17B.1 reversals done.
+**Phase 17 done** (payments, allocations, reversals, payment screens). Receipts (Phase 18) are next.
 
 ## Code map
 
@@ -30,6 +30,8 @@ Phase 17 (payments) in progress: 17A.1 recording, 17A.2 allocation and 17B.1 rev
 | `src/modules/finance/ledger.ts`          | What counts: cancelled invoices, live allocations; the sums every balance uses           |
 | `drizzle/0022_payment_reversals.sql`     | Payment and allocation reversals (frozen); live/reversed functions; deferred check       |
 | `src/modules/finance/reversals.ts`       | `reversePayment` (with its allocations), `reversePaymentAllocation`                      |
+| `src/app/(admin)/admin/fees/payments/`   | Payment list (method filter) and payment page (allocate, reverse)                        |
+| `fees/payment-actions.ts`                | Five thin actions; record form on the account page carries a server-made key             |
 
 ## Permissions
 
