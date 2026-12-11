@@ -34,7 +34,7 @@ No remaining phase is SMALL: even the lightest needs tables or queries, services
 | 15    | Fee structures and accounts      | LARGE      | 15A.1, 15A.2, 15B          | **DONE**                          |
 | 16    | Invoices and balances            | MEDIUM     | 16A, 16B                   | **DONE** (PR open)                |
 | 17    | Payment recording and allocation | VERY LARGE | 17A.1, 17A.2, 17B.1, 17B.2 | **DONE** (PR open)                |
-| 18    | Receipts and finance reports     | LARGE      | 18A.1, 18A.2, 18B          | IN PROGRESS (18A.1, 18A.2 done)   |
+| 18    | Receipts and finance reports     | LARGE      | 18A.1, 18A.2, 18B          | **DONE** (PR open)                |
 | 19    | Parent portal MVP                | LARGE      | 19A.1, 19A.2, 19B          | NOT STARTED                       |
 | 20    | Attendance MVP                   | LARGE      | 20A.1, 20A.2, 20B          | NOT STARTED                       |
 | 21    | Parent attendance and notices    | LARGE      | 21A.1, 21A.2, 21B          | NOT STARTED                       |
@@ -327,7 +327,7 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 18B: Finance reports and Phase 18 close-out
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 18A.1`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE (ADR-0023)` · `Depends on: 18A.1`
 
 - **DB:** none (indexes only if measured). **BE:** daily and monthly collections, outstanding by branch and program, payment-method breakdown, each with its date range in India time. **FE:** report screens.
 - **Tests:** totals match a fixture, reversed payments excluded, branch-scoped user sees only their branches.

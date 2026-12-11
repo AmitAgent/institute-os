@@ -3,32 +3,34 @@
 Update this file at the end of every working session.
 
 ```text
-Current phase: 18 - Receipts and finance reports: IN PROGRESS (18A.1, 18A.2 done). Phases 16 and 17 DONE (PRs #38, #39 open).
-Current branch: phase/18a2-receipt-pdf, stacked on phase/18a-receipts (#40) -> phase/17-payments (#39) ->
-  phase/16b-invoice-screens (#38). Merge #38, #39, #40, then this one (retarget each to main if GitHub does not).
+Current phase: 18 - Receipts and finance reports: DONE (18A.1, 18A.2, 18B). Phases 16 and 17 DONE.
+Current branch: phase/18b-finance-reports, stacked on phase/18a-receipts (#40, which already contains 18A.2 via #41) ->
+  phase/17-payments (#39) -> phase/16b-invoice-screens (#38). Merge #38, #39, #40, then the 18B PR (retarget each to
+  main if GitHub does not).
 Roadmap: docs/implementation/EXECUTION_CHECKPOINTS.md has the checkpoint plan for ALL remaining phases and the session start and
   end procedure. Follow its "Ending a session" steps every time.
-Completed in 18A.1 (ADR-0021): receipts (one per payment, RCPT-000001 per institute) and receipt_lines (one per
-  allocation), frozen, enforced by deferred triggers, backfilled; issued inside the payment and allocation transactions.
-Completed in 18A.2 (ADR-0022, docs/development/finance.md): pdfkit 0.21.0 (pdf-lib rejected: crashes on Devanagari) with
-  Noto Sans + Noto Sans Devanagari committed in assets/fonts (OFL); src/modules/finance/receipt-pdf.ts (server-only:
-  receiptDocument pure, renderReceiptPdf, downloadReceipt audits every download before returning bytes); route
-  GET /admin/fees/payments/{id}/receipt (fees.read, branch-scoped, private no-store attachment, 404 otherwise);
-  receipt section with number, void notice and download link on the payment page. Nothing stored.
+Completed in 18A.1 (ADR-0021): receipts (one per payment, RCPT-000001 per institute) and receipt lines, frozen,
+  enforced by deferred triggers, backfilled.
+Completed in 18A.2 (ADR-0022): on-demand PDF receipt (pdfkit + Noto fonts, Hindi checked), audited private download.
+Completed in 18B (ADR-0023, docs/development/finance.md): src/modules/finance/reports.ts - dailyCollections,
+  monthlyCollections, collectionsByMethod (by received_on, reversed payments left out and shown separately, every
+  day/month/method listed), outstandingByBranchProgram (as of today, live invoices minus live allocations, overdue
+  part); parseDayRange (default this month, max 93 days) and parseMonthRange (default 12 months, max 24); all need
+  fees.read and are branch-scoped. Screen /admin/fees/reports linked from the fees overview.
 Commands/tests run and results (this session, Node 26.12 locally (engines say 22), PostgreSQL 16 in docker): format:check
-  clean; lint clean (0 warnings); typecheck clean; npm test 536 passed; npm run test:db 500 passed (19 files);
-  drizzle-kit check fine; npm run build compiled. Smoke on a scratch database with next start: signed out 307 to sign-in,
-  owner download 200 (application/pdf, attachment RCPT-000001.pdf, private no-store, nosniff, %PDF-), unknown and
-  malformed ids 404, payment page shows number and download link, exactly one receipt.downloaded audit row. Rendered
-  receipts (Hindi student and program names, void notice, reversed line) checked by eye.
-Known bugs or incomplete work: receipt look, number format, one-or-two receipts across programs and Hindi template still
-  to confirm with the institute (00B); no logo on the PDF. Manual mobile check of Phase 16-18 screens outstanding.
-Database migration status: 0000 to 0023 (18A.2 adds none).
-Security/tenant-isolation checks: receipt download needs fees.read in the person's branches and institute; refused and
-  unknown requests write no audit row; PDF built only from stored rows; no amounts logged (audit log only).
-Next smallest task: 18B (finance reports: daily and monthly collections, outstanding by branch and program, method
-  breakdown; Phase 18 close-out).
-Do not do yet: approvals (Phase 27), WhatsApp delivery (Phase 25), parent download (Phase 19).
+  clean; lint clean (0 warnings); typecheck clean; npm test 540 passed; npm run test:db 502 passed (19 files);
+  drizzle-kit check fine; npm run build compiled. Smoke on a scratch database with next start: signed out 307;
+  /admin/fees/reports 200 with totals equal to the payments table (2 payments, Rs 200); invalid ranges (reversed,
+  too long, malformed day or month) show a message and fall back to the default.
+Known bugs or incomplete work: manual mobile and desktop check of Phase 16-18 screens not done (tables scroll
+  sideways on narrow screens by design). Receipt look, number format, one-or-two receipts across programs and
+  Hindi template still to confirm with the institute (00B). No report export.
+Database migration status: 0000 to 0023 (18A.2 and 18B add none).
+Security/tenant-isolation checks: reports need fees.read and only add up the person's branches; other institutes'
+  rows never counted (tested); reports write nothing; receipt download audited.
+Next smallest task: Phase 19, checkpoint 19A.1 (guardian sign-in decision and account link). Security-critical: read
+  the Phase 19 brief and its "Needs first" before writing code.
+Do not do yet: approvals (Phase 27), WhatsApp delivery (Phase 25).
 ```
 
 ## Phase log
