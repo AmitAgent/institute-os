@@ -1,7 +1,7 @@
 # Phase 19: Parent portal: safe read-only MVP
 
 **Branch:** `phase/19-parent-portal-mvp`  
-**Status:** [ ] Not started  [x] In progress (19A.1 done)  [ ] Complete  
+**Status:** [ ] Not started  [x] In progress (19A.1, 19A.2 done)  [ ] Complete  
 **Depends on:** Phases 10, 11, 15 and 18.  
 **Checkpoints:** 19A.1, 19A.2, 19B. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 

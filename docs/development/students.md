@@ -45,3 +45,10 @@ Design and reasons: `docs/decisions/0009-student-guardian-identity.md`.
   link between a signed-in person and a guardian; never take a guardian or student id from a request.
 - The account gets only the `parent` role. A removed membership is never reactivated.
 - Setup emails are printed to the server console in local development only; production needs an email provider first.
+
+## Parent portal reads (Phase 19A.2, ADR-0025)
+
+- `src/modules/parent-portal` (`listMyChildren`, `getMyChild`, `getMyChildFees`) is the ONLY way parent pages read
+  student data. It finds the guardian from `context.membershipId` and the children from verified links on every
+  request. Never pass a guardian id, and use a student id from the browser only to pick from that list.
+- `student_enrollments.visible_to_guardians` hides an enrollment from parents (`setEnrollmentGuardianVisibility`).
