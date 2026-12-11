@@ -102,6 +102,11 @@ Phase 07 added the four `branches.*` and `programs.*` rows (see ADR-0006). Phase
 | `attendance.manage`     | ✓     |           |            |                     | ✓                  | ✓       |        |         |
 | `attendance.review`     | ✓     | ✓         |            |                     | ✓                  |         |        |         |
 | `attendance.correct`    | ✓     |           |            |                     |                    |         |        |         |
+| `exams.read`            | ✓     | ✓         |            |                     | ✓                  | ✓       |        |         |
+| `exams.manage`          | ✓     | ✓         |            |                     | ✓                  |         |        |         |
+| `exams.enter`           | ✓     |           |            |                     |                    | ✓       |        |         |
+| `exams.approve`         | ✓     | ✓         |            |                     | ✓                  |         |        |         |
+| `exams.publish`         | ✓     | ✓         |            |                     |                    |         |        |         |
 | `notices.read`          | ✓     | ✓         |            |                     | ✓                  |         |        |         |
 | `notices.manage`        | ✓     | ✓         |            |                     | ✓                  |         |        |         |
 | `fees.read`             | ✓     | ✓         | ✓          |                     |                    |         |        |         |

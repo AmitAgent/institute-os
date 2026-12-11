@@ -38,7 +38,7 @@ No remaining phase is SMALL: even the lightest needs tables or queries, services
 | 19    | Parent portal MVP                | LARGE      | 19A.1, 19A.2, 19B          | **DONE** (PR open)                |
 | 20    | Attendance MVP                   | LARGE      | 20A.1, 20A.2, 20B          | DONE (Gate G1 not run)            |
 | 21    | Parent attendance and notices    | LARGE      | 21A.1, 21A.2, 21B          | DONE                              |
-| 22    | Examinations and marks           | VERY LARGE | 22A.1, 22A.2, 22B.1, 22B.2 | NOT STARTED                       |
+| 22    | Examinations and marks           | VERY LARGE | 22A.1, 22A.2, 22B.1, 22B.2 | IN PROGRESS (22A.1 done)          |
 | 23    | Homework and resources           | VERY LARGE | 23A.1, 23A.2, 23B.1, 23B.2 | NOT STARTED                       |
 | 24    | Timetable and syllabus           | LARGE      | 24A.1, 24A.2, 24B          | NOT STARTED                       |
 | 25    | WhatsApp receipt delivery        | VERY LARGE | 25A.1, 25A.2, 25B.1, 25B.2 | NOT STARTED                       |
@@ -417,7 +417,7 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 22A.1: Grade scales and examination setup
 
-`Complexity: L` · `Fits one window: tight (halfway stop after services)` · `Status: NOT STARTED` · `Depends on: 14B.1, 12, 13B.3` · **Needs first:** grading scale and pass rules (default: demo scale marked demo)
+`Complexity: L` · `Fits one window: tight (halfway stop after services)` · `Status: DONE` · `Depends on: 14B.1, 12, 13B.3` · **Needs first:** grading scale and pass rules (default: demo scale marked demo)
 
 - **DB:** grade scales, `examinations`, `examination_subjects`; school exams and coaching tests keep separate formats.
 - **BE:** configuration services; new permissions to manage, enter, approve and publish exams added to the permission list and role templates.

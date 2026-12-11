@@ -92,6 +92,8 @@ describe("clean database rebuild", () => {
         "enrollment_batch_assignments",
         "enrollment_history",
         "enrollment_placements",
+        "examination_subjects",
+        "examinations",
         "fee_accounts",
         "fee_heads",
         "fee_invoice_cancellations",
@@ -99,6 +101,8 @@ describe("clean database rebuild", () => {
         "fee_invoice_items",
         "fee_invoices",
         "fee_structures",
+        "grade_scale_bands",
+        "grade_scales",
         "guardian_notification_preferences",
         "guardians",
         "notice_audiences",
@@ -137,7 +141,7 @@ describe("clean database rebuild", () => {
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(29);
+      expect(applied.rows[0].n).toBe(30);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );
@@ -516,6 +520,10 @@ describe("conventions", () => {
       "drizzle/down/0011_coaching_courses_batches.down.sql",
       "utf8",
     );
+    const down29 = readFileSync(
+      "drizzle/down/0029_examinations.down.sql",
+      "utf8",
+    );
     const down28 = readFileSync(
       "drizzle/down/0028_notification_preferences.down.sql",
       "utf8",
@@ -616,6 +624,7 @@ describe("conventions", () => {
       "utf8",
     );
     await withTestDb(async (c) => {
+      await c.query(down29);
       await c.query(down28);
       const preferenceTables = await c.query(
         "SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = 'guardian_notification_preferences'",

@@ -95,6 +95,31 @@ export const PERMISSIONS = {
     description:
       "Correct a submitted attendance mark, with a reason (owner only by default).",
   },
+  "exams.read": {
+    module: "exams",
+    description:
+      "Open examinations. Teachers see only the papers they are assigned to mark.",
+  },
+  "exams.manage": {
+    module: "exams",
+    description:
+      "Set up grade scales, examinations and their papers (subjects and maximum marks).",
+  },
+  "exams.enter": {
+    module: "exams",
+    description:
+      "Enter and submit marks for the subjects and classes or batches you are assigned to teach.",
+  },
+  "exams.approve": {
+    module: "exams",
+    description:
+      "Check submitted marks and approve them, or correct them with a reason. Never marks you entered yourself.",
+  },
+  "exams.publish": {
+    module: "exams",
+    description:
+      "Publish approved results, and correct published marks with a reason. Never marks you entered yourself.",
+  },
   "notices.read": {
     module: "notices",
     description: "View institute notices and who they are for.",
@@ -190,6 +215,7 @@ export const ADMIN_SECTION_PERMISSIONS: Readonly<
   guardians: "guardians.read",
   staff: "staff.read",
   attendance: "attendance.read",
+  exams: "exams.read",
   notices: "notices.read",
   fees: "fees.read",
 };
