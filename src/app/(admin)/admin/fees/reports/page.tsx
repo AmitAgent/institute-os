@@ -1,0 +1,344 @@
+import Link from "next/link";
+import { Alert } from "@/components/ui/alert";
+import { Table } from "@/components/ui/table";
+import { getDb } from "@/lib/db";
+import { messages } from "@/lib/messages";
+import {
+  ReportRangeError,
+  collectionsByMethod,
+  dailyCollections,
+  formatDay,
+  formatPaise,
+  formatPeriod,
+  monthlyCollections,
+  outstandingByBranchProgram,
+  parseDayRange,
+  parseMonthRange,
+  paymentMethodLabel,
+  reportToday,
+  type CollectionsReport,
+} from "@/modules/finance";
+import { requirePermission } from "@/modules/identity-access/context";
+import { hasAllBranches } from "@/modules/identity-access/policy";
+
+export const dynamic = "force-dynamic";
+
+const m = messages.fees;
+
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+const text = (value: string | string[] | undefined) =>
+  typeof value === "string" ? value.trim() : "";
+
+const inputClass =
+  "min-h-11 rounded-md border border-slate-500 bg-white px-3 text-base text-slate-900";
+const buttonClass =
+  "inline-flex min-h-11 items-center rounded-md border border-slate-500 px-4 font-medium text-slate-900 hover:bg-slate-50";
+
+function Field({
+  id,
+  name,
+  label,
+  type,
+  value,
+}: {
+  id: string;
+  name: string;
+  label: string;
+  type: "date" | "month";
+  value: string;
+}) {
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id} className="text-sm font-medium text-slate-900">
+        {label}
+      </label>
+      <input
+        id={id}
+        name={name}
+        type={type}
+        defaultValue={value}
+        className={inputClass}
+      />
+    </div>
+  );
+}
+
+function summary(report: CollectionsReport) {
+  return (
+    <>
+      <p className="font-medium">
+        {m.collectionsTotal
+          .replace("{count}", String(report.total.count))
+          .replace("{amount}", formatPaise(report.total.totalPaise))}
+      </p>
+      {report.reversed.count > 0 ? (
+        <p className="text-sm text-slate-700">
+          {m.reversedInRange
+            .replace("{count}", String(report.reversed.count))
+            .replace("{amount}", formatPaise(report.reversed.totalPaise))}
+        </p>
+      ) : null}
+    </>
+  );
+}
+
+const money = (paise: number) => (
+  <span className="font-mono">{formatPaise(paise)}</span>
+);
+
+/** Finance reports (Phase 18B, ADR-0023). Read-only; every figure is computed from stored rows on each request. */
+export default async function FinanceReportsPage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
+  const access = await requirePermission("fees.read");
+  const params = await searchParams;
+  const db = getDb();
+  const today = await reportToday(db, access);
+
+  const raw = {
+    from: text(params.from),
+    to: text(params.to),
+    fromMonth: text(params.fromMonth),
+    toMonth: text(params.toMonth),
+  };
+  let dayError: string | null = null;
+  let range = parseDayRange({}, today);
+  try {
+    range = parseDayRange({ from: raw.from, to: raw.to }, today);
+  } catch (error) {
+    if (!(error instanceof ReportRangeError)) throw error;
+    dayError = error.message;
+  }
+  let monthError: string | null = null;
+  let months = parseMonthRange({}, today);
+  try {
+    months = parseMonthRange({ from: raw.fromMonth, to: raw.toMonth }, today);
+  } catch (error) {
+    if (!(error instanceof ReportRangeError)) throw error;
+    monthError = error.message;
+  }
+
+  const [daily, methods, monthly, outstanding] = await Promise.all([
+    dailyCollections(db, access, range),
+    collectionsByMethod(db, access, range),
+    monthlyCollections(db, access, months),
+    outstandingByBranchProgram(db, access),
+  ]);
+
+  return (
+    <div className="flex flex-col gap-8">
+      <Link
+        href="/admin/fees"
+        className="inline-flex min-h-11 items-center underline"
+      >
+        {m.backToFees}
+      </Link>
+      <div className="flex flex-col gap-1">
+        <h1 className="text-2xl font-semibold">{m.reportsTitle}</h1>
+        <p className="text-slate-700">{m.reportsIntro}</p>
+      </div>
+      {!hasAllBranches(access) ? (
+        <Alert variant="info">{m.reportsLimitedNote}</Alert>
+      ) : null}
+
+      <section
+        aria-labelledby="collections-heading"
+        className="flex flex-col gap-4"
+      >
+        <h2 id="collections-heading" className="text-xl font-semibold">
+          {m.collectionsHeading}
+        </h2>
+        <form
+          method="get"
+          action="/admin/fees/reports"
+          className="flex flex-wrap items-end gap-3"
+        >
+          <Field
+            id="report-from"
+            name="from"
+            label={m.reportFrom}
+            type="date"
+            value={range.from}
+          />
+          <Field
+            id="report-to"
+            name="to"
+            label={m.reportTo}
+            type="date"
+            value={range.to}
+          />
+          <input type="hidden" name="fromMonth" value={months.from} />
+          <input type="hidden" name="toMonth" value={months.to} />
+          <button type="submit" className={buttonClass}>
+            {m.reportShow}
+          </button>
+        </form>
+        {dayError ? <Alert variant="error">{dayError}</Alert> : null}
+        <p className="text-sm text-slate-700">
+          {m.collectionsRange
+            .replace("{from}", formatDay(range.from))
+            .replace("{to}", formatDay(range.to))
+            .replace("{zone}", daily.timeZone)}
+        </p>
+        {summary(daily)}
+        <div className="grid gap-6 lg:grid-cols-2">
+          <div className="flex flex-col gap-2">
+            <h3 className="text-lg font-semibold">{m.dailyHeading}</h3>
+            <Table
+              caption={m.dailyHeading}
+              headers={[m.colDay, m.colPayments, m.colTotal]}
+              rows={[
+                ...daily.rows.map((row) => [
+                  formatDay(row.key),
+                  String(row.count),
+                  money(row.totalPaise),
+                ]),
+                [
+                  <strong key="t">{m.totalRow}</strong>,
+                  <strong key="c">{daily.total.count}</strong>,
+                  <strong key="a">{money(daily.total.totalPaise)}</strong>,
+                ],
+              ]}
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            <h3 className="text-lg font-semibold">{m.methodHeading}</h3>
+            <Table
+              caption={m.methodHeading}
+              headers={[m.colMethod, m.colPayments, m.colTotal]}
+              rows={[
+                ...methods.rows.map((row) => [
+                  paymentMethodLabel(row.key),
+                  String(row.count),
+                  money(row.totalPaise),
+                ]),
+                [
+                  <strong key="t">{m.totalRow}</strong>,
+                  <strong key="c">{methods.total.count}</strong>,
+                  <strong key="a">{money(methods.total.totalPaise)}</strong>,
+                ],
+              ]}
+            />
+          </div>
+        </div>
+      </section>
+
+      <section
+        aria-labelledby="monthly-heading"
+        className="flex flex-col gap-4 border-t border-slate-300 pt-4"
+      >
+        <h2 id="monthly-heading" className="text-xl font-semibold">
+          {m.monthlyHeading}
+        </h2>
+        <form
+          method="get"
+          action="/admin/fees/reports"
+          className="flex flex-wrap items-end gap-3"
+        >
+          <input type="hidden" name="from" value={range.from} />
+          <input type="hidden" name="to" value={range.to} />
+          <Field
+            id="report-from-month"
+            name="fromMonth"
+            label={m.reportFromMonth}
+            type="month"
+            value={months.from}
+          />
+          <Field
+            id="report-to-month"
+            name="toMonth"
+            label={m.reportToMonth}
+            type="month"
+            value={months.to}
+          />
+          <button type="submit" className={buttonClass}>
+            {m.reportShow}
+          </button>
+        </form>
+        {monthError ? <Alert variant="error">{monthError}</Alert> : null}
+        <p className="text-sm text-slate-700">
+          {m.monthlyRange
+            .replace("{from}", formatPeriod(months.from))
+            .replace("{to}", formatPeriod(months.to))}
+        </p>
+        {summary(monthly)}
+        <Table
+          caption={m.monthlyHeading}
+          headers={[m.colMonth, m.colPayments, m.colTotal]}
+          rows={[
+            ...monthly.rows.map((row) => [
+              formatPeriod(row.key),
+              String(row.count),
+              money(row.totalPaise),
+            ]),
+            [
+              <strong key="t">{m.totalRow}</strong>,
+              <strong key="c">{monthly.total.count}</strong>,
+              <strong key="a">{money(monthly.total.totalPaise)}</strong>,
+            ],
+          ]}
+        />
+      </section>
+
+      <section
+        aria-labelledby="outstanding-heading"
+        className="flex flex-col gap-4 border-t border-slate-300 pt-4"
+      >
+        <h2 id="outstanding-heading" className="text-xl font-semibold">
+          {m.outstandingHeading}
+        </h2>
+        <p className="text-sm text-slate-700">
+          {m.outstandingAsOf.replace("{date}", formatDay(outstanding.asOf))}
+        </p>
+        <Table
+          caption={m.outstandingHeading}
+          emptyTitle={m.noInvoicesYet}
+          headers={[
+            m.colBranch,
+            m.programLabel,
+            m.colOpenInvoices,
+            m.colBilled,
+            m.colPaid,
+            m.colOutstanding,
+            m.colOverdue,
+          ]}
+          rows={
+            outstanding.rows.length === 0
+              ? []
+              : [
+                  ...outstanding.rows.map((row) => [
+                    row.branchName,
+                    row.programName,
+                    String(row.openInvoices),
+                    money(row.billedPaise),
+                    money(row.paidPaise),
+                    money(row.outstandingPaise),
+                    money(row.overduePaise),
+                  ]),
+                  [
+                    <strong key="t">{m.totalRow}</strong>,
+                    "",
+                    <strong key="o">{outstanding.total.openInvoices}</strong>,
+                    <strong key="b">
+                      {money(outstanding.total.billedPaise)}
+                    </strong>,
+                    <strong key="p">
+                      {money(outstanding.total.paidPaise)}
+                    </strong>,
+                    <strong key="u">
+                      {money(outstanding.total.outstandingPaise)}
+                    </strong>,
+                    <strong key="d">
+                      {money(outstanding.total.overduePaise)}
+                    </strong>,
+                  ],
+                ]
+          }
+        />
+      </section>
+    </div>
+  );
+}

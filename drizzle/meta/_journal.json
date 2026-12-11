@@ -162,6 +162,13 @@
       "when": 1796967471115,
       "tag": "0022_payment_reversals",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796968672396,
+      "tag": "0023_receipts",
+      "breakpoints": true
     }
   ]
 }
