@@ -1,7 +1,12 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, gt, isNull, lte, sql } from "drizzle-orm";
 import { schema, type Database } from "@/lib/db";
 import { isPermissionKey, type PermissionKey } from "./permissions";
-import type { AccessContext, AccessFailure, BranchScope } from "./policy";
+import type {
+  AccessContext,
+  AccessFailure,
+  BranchScope,
+  ResourceGrant,
+} from "./policy";
 
 /**
  * Builds the access context for one request: who (session user), where (the tenant the server resolved
@@ -9,6 +14,10 @@ import type { AccessContext, AccessFailure, BranchScope } from "./policy";
  *
  * It is read from the database on every request, so revoking a membership, removing a role or archiving a
  * role takes effect on the very next request. Nothing is cached across requests.
+ *
+ * Temporary grants (Phase 27A.2, ADR-0034) are added here too, only while started, not expired and not revoked, so
+ * expiry and revocation apply on the next request. A grant without a record joins `permissions`; a grant on one record
+ * goes to `resourceGrants` only. Permanent roles are read exactly as before.
  */
 export type AccessResult =
   { ok: true; context: AccessContext } | { ok: false; reason: AccessFailure };
@@ -72,12 +81,42 @@ export async function loadAccessContext(
   const permissions = new Set<PermissionKey>(
     rows.map((r) => r.key).filter(isPermissionKey),
   );
+  const resourceGrants: ResourceGrant[] = [];
+  const g = schema.permissionGrants;
+  const grants = await db
+    .select({
+      key: schema.permissions.key,
+      resourceType: g.resourceType,
+      resourceId: g.resourceId,
+    })
+    .from(g)
+    .innerJoin(schema.permissions, eq(schema.permissions.id, g.permissionId))
+    .where(
+      and(
+        eq(g.tenantId, input.tenantId),
+        eq(g.membershipId, membership.id),
+        isNull(g.revokedAt),
+        lte(g.startsAt, sql`now()`),
+        gt(g.expiresAt, sql`now()`),
+      ),
+    );
+  for (const grant of grants) {
+    if (!isPermissionKey(grant.key)) continue;
+    if (grant.resourceType && grant.resourceId)
+      resourceGrants.push({
+        permission: grant.key,
+        resourceType: grant.resourceType,
+        resourceId: grant.resourceId,
+      });
+    else permissions.add(grant.key);
+  }
   return {
     userId: input.userId,
     tenantId: input.tenantId,
     membershipId: membership.id,
     permissions,
     branchScope,
+    ...(resourceGrants.length > 0 ? { resourceGrants } : {}),
     ...(input.requestId ? { requestId: input.requestId } : {}),
   };
 }

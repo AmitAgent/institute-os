@@ -282,16 +282,21 @@ export function FeeTermsForm({
   structureId,
   current,
   scheduleKinds,
+  needsApproval = false,
 }: {
   action: FormAction;
   structureId: string;
   current: FeeTerms;
   scheduleKinds: Option[];
+  /** Phase 27B: the change goes for approval, so ask why and say so on the button. */
+  needsApproval?: boolean;
 }) {
   return (
     <ActionForm
       action={action}
-      submitLabel={m.saveStructure}
+      submitLabel={
+        needsApproval ? messages.approvals.sendForApproval : m.saveStructure
+      }
       pendingLabel={m.saving}
       className="flex max-w-xl flex-col gap-4"
     >
@@ -303,6 +308,15 @@ export function FeeTermsForm({
             current={current}
             scheduleKinds={scheduleKinds}
           />
+          {needsApproval ? (
+            <FormField
+              label={messages.approvals.fieldReason}
+              name="reason"
+              maxLength={500}
+              defaultValue={fieldValue(state, "reason", "")}
+              error={fieldError(state, "reason")}
+            />
+          ) : null}
         </>
       )}
     </ActionForm>

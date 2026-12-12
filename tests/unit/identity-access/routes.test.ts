@@ -15,6 +15,9 @@ describe("classifyPath", () => {
     ["/api/authx", "private-api"], // a look-alike of /api/auth is NOT public
     ["/api/auth", "public-api"],
     ["/api/auth/sign-in/email", "public-api"],
+    ["/api/cron/jobs", "public-api"],
+    ["/api/webhooks/whatsapp", "public-api"],
+    ["/api/cronx", "private-api"],
     ["/dev/components", "dev"],
     ["/", "open"],
     ["/sign-in", "open"],

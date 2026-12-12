@@ -1,7 +1,7 @@
 # Phase 26: Notification centre and preferences
 
 **Branch:** `phase/26-notification-centre`  
-**Status:** [ ] Not started  [ ] In progress  [ ] Complete  
+**Status:** [ ] Not started  [ ] In progress  [x] Complete (mock providers)  
 **Depends on:** Phase 25.  
 **Checkpoints:** 26A, 26B. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 
@@ -45,9 +45,9 @@ README §9.2, §11.4, §11.7, §15.1, §33.9, §38.3 Phase 26
 - Reminders stay disabled until approved.
 
 ## Acceptance criteria
-- [ ] Retries, opt-outs and delivery failures are visible to authorised staff.
-- [ ] Fee reminders cannot send before owner approval.
-- [ ] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, mobile and desktop check, no secrets or real data, docs and STATUS updated, diff reviewed, pushed.
+- [x] Retries, opt-outs and delivery failures are visible to authorised staff.
+- [x] Fee reminders cannot send before owner approval.
+- [ ] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, no secrets or real data, docs and STATUS updated, pushed: done. **Mobile and desktop browser check: not done.**
 
 ## Rollback and recovery
 Revert the phase branch. For a migration, write down the down-path before applying it and state any data-loss risk.

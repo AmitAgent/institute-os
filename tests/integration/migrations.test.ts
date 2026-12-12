@@ -78,6 +78,8 @@ describe("clean database rebuild", () => {
         "admission_enquiries",
         "admission_number_counters",
         "app_meta",
+        "approval_policies",
+        "approval_requests",
         "attendance_corrections",
         "attendance_records",
         "attendance_sessions",
@@ -111,12 +113,19 @@ describe("clean database rebuild", () => {
         "mark_corrections",
         "mark_sheets",
         "marks",
+        "message_templates",
         "notice_audiences",
         "notices",
+        "notification_deliveries",
+        "notification_event_channels",
+        "notification_jobs",
+        "notification_opt_outs",
+        "notification_settings",
         "payment_allocation_reversals",
         "payment_allocations",
         "payment_reversals",
         "payments",
+        "permission_grants",
         "permissions",
         "programs",
         "rate_limit_counters",
@@ -138,6 +147,8 @@ describe("clean database rebuild", () => {
         "students",
         "subjects",
         "syllabus_units",
+        "task_attachments",
+        "tasks",
         "teacher_assignments",
         "tenant_branding",
         "tenant_memberships",
@@ -152,7 +163,7 @@ describe("clean database rebuild", () => {
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(36);
+      expect(applied.rows[0].n).toBe(42);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );
@@ -531,6 +542,24 @@ describe("conventions", () => {
       "drizzle/down/0011_coaching_courses_batches.down.sql",
       "utf8",
     );
+    const down41 = readFileSync("drizzle/down/0041_approvals.down.sql", "utf8");
+    const down40 = readFileSync(
+      "drizzle/down/0040_permission_grants.down.sql",
+      "utf8",
+    );
+    const down39 = readFileSync("drizzle/down/0039_tasks.down.sql", "utf8");
+    const down38 = readFileSync(
+      "drizzle/down/0038_notification_settings.down.sql",
+      "utf8",
+    );
+    const down37 = readFileSync(
+      "drizzle/down/0037_deliveries.down.sql",
+      "utf8",
+    );
+    const down36 = readFileSync(
+      "drizzle/down/0036_notification_jobs.down.sql",
+      "utf8",
+    );
     const down35 = readFileSync(
       "drizzle/down/0035_syllabus_progress.down.sql",
       "utf8",
@@ -653,6 +682,12 @@ describe("conventions", () => {
       "utf8",
     );
     await withTestDb(async (c) => {
+      await c.query(down41);
+      await c.query(down40);
+      await c.query(down39);
+      await c.query(down38);
+      await c.query(down37);
+      await c.query(down36);
       await c.query(down35);
       await c.query(down34);
       await c.query(down33);

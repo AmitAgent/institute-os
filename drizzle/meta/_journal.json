@@ -253,6 +253,48 @@
       "when": 1797050971897,
       "tag": "0035_syllabus_progress",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797051349073,
+      "tag": "0036_notification_jobs",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797051698622,
+      "tag": "0037_deliveries",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797067080973,
+      "tag": "0038_notification_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797068997122,
+      "tag": "0039_tasks",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797069358243,
+      "tag": "0040_permission_grants",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797069707999,
+      "tag": "0041_approvals",
+      "breakpoints": true
     }
   ]
 }

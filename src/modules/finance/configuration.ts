@@ -2,6 +2,10 @@ import { and, asc, eq, isNull } from "drizzle-orm";
 import { schema, type Database } from "@/lib/db";
 import type { ScheduleKind } from "@/lib/db/schema/finance";
 import { writeAuditLog, type DbTransaction } from "@/modules/audit";
+import {
+  activePolicy,
+  ApprovalRequiredError,
+} from "@/modules/tasks-approvals/policies";
 import { PairUnavailableError } from "@/modules/academics-school/errors";
 import {
   auditBase,
@@ -505,9 +509,19 @@ async function lockStructure(
   return row;
 }
 
+export type FeeTerms = ReturnType<typeof termsColumns>;
+
+/** Validates terms from a form or a stored approval request. */
+export function parseFeeTerms(input: FeeStructureTermsInput): FeeTerms {
+  return termsColumns(feeStructureTermsSchema.parse(input));
+}
+
 /**
  * Changes a structure's name, amount and schedule. Its head and target (pair, year, class, course) are fixed: to move
  * a fee, archive it and add a new one. Invoices already issued (Phase 16) keep the amount they were issued with.
+ *
+ * Owner-only (`fees.configure`, 15A.1) while the institute has no approval policy for fee changes. With one (Phase
+ * 27B), this refuses: the change goes through an approval request instead (`changeFeeStructure`).
  */
 export async function updateFeeStructure(
   db: Database,
@@ -518,40 +532,81 @@ export async function updateFeeStructure(
   assertCan(context, "fees.configure");
   const id = idSchema.safeParse(structureId);
   if (!id.success) throw new FinanceNotFoundError("fee structure");
-  const terms = termsColumns(feeStructureTermsSchema.parse(input));
+  const terms = parseFeeTerms(input);
   return db.transaction(async (tx) => {
-    const current = await lockStructure(tx, context, id.data);
-    if (current.archivedAt) throw new FinanceArchivedError("fee structure");
-    const before = {
+    if (await activePolicy(tx, context.tenantId, "fee_structure.update"))
+      throw new ApprovalRequiredError();
+    return applyFeeStructureTerms(tx, context, id.data, terms);
+  });
+}
+
+/** A structure's current terms and branch, for a change request. Same visibility as the structure. */
+export async function feeStructureTermsFor(
+  tx: DbTransaction,
+  context: AccessContext,
+  structureId: string,
+) {
+  const id = idSchema.safeParse(structureId);
+  if (!id.success) throw new FinanceNotFoundError("fee structure");
+  const current = await lockStructure(tx, context, id.data);
+  if (current.archivedAt) throw new FinanceArchivedError("fee structure");
+  return {
+    id: current.id,
+    branchId: current.branchId,
+    terms: {
       name: current.name,
       amountPaise: current.amountPaise,
       scheduleKind: current.scheduleKind,
       intervalMonths: current.intervalMonths,
       dueDay: current.dueDay,
-    };
-    const previous: Record<string, unknown> = {};
-    const next: Record<string, unknown> = {};
-    for (const key of Object.keys(terms) as (keyof typeof terms)[]) {
-      if (before[key] !== terms[key]) {
-        previous[key] = before[key];
-        next[key] = terms[key];
-      }
+    } as FeeTerms,
+  };
+}
+
+/**
+ * Writes new terms inside the caller's transaction, with the audit row. NO permission check: `updateFeeStructure`
+ * checks `fees.configure`; the approval engine checks the approver. `approval` links the audit row to its request.
+ */
+export async function applyFeeStructureTerms(
+  tx: DbTransaction,
+  context: AccessContext,
+  structureId: string,
+  terms: FeeTerms,
+  approval?: { requestId: string },
+): Promise<{ change: "updated" | "none" }> {
+  const current = await lockStructure(tx, context, structureId);
+  if (current.archivedAt) throw new FinanceArchivedError("fee structure");
+  const before = {
+    name: current.name,
+    amountPaise: current.amountPaise,
+    scheduleKind: current.scheduleKind,
+    intervalMonths: current.intervalMonths,
+    dueDay: current.dueDay,
+  };
+  const previous: Record<string, unknown> = {};
+  const next: Record<string, unknown> = {};
+  for (const key of Object.keys(terms) as (keyof typeof terms)[]) {
+    if (before[key] !== terms[key]) {
+      previous[key] = before[key];
+      next[key] = terms[key];
     }
-    if (Object.keys(next).length === 0) return { change: "none" as const };
-    await tx
-      .update(fs)
-      .set(terms)
-      .where(and(eq(fs.tenantId, context.tenantId), eq(fs.id, id.data)));
-    await writeAuditLog(tx, {
-      ...auditBase(context),
-      action: "fee_structure.updated",
-      resourceType: "fee_structure",
-      resourceId: id.data,
-      previousValues: previous,
-      newValues: next,
-    });
-    return { change: "updated" as const };
+  }
+  if (Object.keys(next).length === 0) return { change: "none" as const };
+  await tx
+    .update(fs)
+    .set(terms)
+    .where(and(eq(fs.tenantId, context.tenantId), eq(fs.id, structureId)));
+  await writeAuditLog(tx, {
+    ...auditBase(context),
+    action: "fee_structure.updated",
+    resourceType: "fee_structure",
+    resourceId: structureId,
+    previousValues: previous,
+    newValues: approval
+      ? { ...next, approvalRequestId: approval.requestId }
+      : next,
   });
+  return { change: "updated" as const };
 }
 
 async function setStructureArchived(
