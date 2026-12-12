@@ -47,6 +47,9 @@ import {
   getGroupTimetable,
   listBranchTimetableSetup,
   listMyWeek,
+  listPlannerBranches,
+  listSlotChoices,
+  listTimetableGroups,
   publishGroupTimetable,
   retireSlot,
   TimetableConflictError,
@@ -572,5 +575,83 @@ describe("timetable model and conflict checks (24A.1)", () => {
     expect(
       batch!.slots.map((s) => [s.weekday, s.startsAt, s.endsAt, s.status]),
     ).toEqual([[1, "16:00", "17:30", "draft"]]);
+  });
+});
+
+// ---------------------------------------------------------------- 24A.2
+
+describe("timetable editor choices (24A.2)", () => {
+  it("lists groups by role: planners their branches, teachers what they teach", async () => {
+    const keys = async (c: AccessContext) =>
+      (await listTimetableGroups(handle.db, c)).map((g) => g.key).sort();
+    expect(await keys(principal)).toEqual(
+      [
+        `section:${ids.sec5A}`,
+        `section:${ids.sec5B}`,
+        `section:${ids.secSouth}`,
+        `batch:${ids.evening}`,
+      ].sort(),
+    );
+    expect(await keys(coordinatorNorth)).toEqual(
+      [
+        `section:${ids.sec5A}`,
+        `section:${ids.sec5B}`,
+        `batch:${ids.evening}`,
+      ].sort(),
+    );
+    expect(await keys(teacherB)).toEqual([`section:${ids.sec5B}`]);
+    expect(await keys(accountant)).toEqual([]);
+    expect(
+      (await listPlannerBranches(handle.db, coordinatorNorth)).map(
+        (b) => b.label,
+      ),
+    ).toEqual(["North"]);
+    expect(await listPlannerBranches(handle.db, teacherA)).toEqual([]);
+  });
+
+  it("offers the group's own teachers and subjects only, to planners only", async () => {
+    const choices = await listSlotChoices(handle.db, principal, s5B());
+    expect(choices.teachers.map((t) => t.label)).toEqual([
+      "Teacher A",
+      "Teacher B",
+    ]);
+    expect(choices.subjects.map((s) => s.label)).toEqual([
+      "Mathematics",
+      "Science",
+    ]);
+    expect(await listSlotChoices(handle.db, teacherA, s5B())).toEqual({
+      teachers: [],
+      subjects: [],
+    });
+    expect(
+      await listSlotChoices(handle.db, coordinatorNorth, sSouth()),
+    ).toEqual({ teachers: [], subjects: [] });
+  });
+
+  it("names what clashes in the refusal message", async () => {
+    await addDraftSlot(handle.db, principal, {
+      group: s5A(),
+      weekday: 2,
+      startsAt: "10:00",
+      endsAt: "10:40",
+      classroomId: ids.roomN1,
+    });
+    await publishGroupTimetable(handle.db, principal, s5A());
+    await addDraftSlot(handle.db, principal, {
+      group: s5B(),
+      weekday: 2,
+      startsAt: "10:20",
+      endsAt: "11:00",
+      classroomId: ids.roomN1,
+    });
+    const error = await publishGroupTimetable(
+      handle.db,
+      principal,
+      s5B(),
+    ).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(TimetableConflictError);
+    expect((error as Error).message).toContain(
+      "Tuesday 10:20–11:00 Class 5 B clashes with 10:00–10:40 Class 5 A: same room (Room 1).",
+    );
   });
 });

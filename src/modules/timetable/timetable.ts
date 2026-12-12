@@ -21,7 +21,11 @@ import {
   canAccessBranch,
   type AccessContext,
 } from "@/modules/identity-access/policy";
-import { canTeachGroup, institutionToday } from "@/modules/staff";
+import {
+  canTeachGroup,
+  institutionToday,
+  listMyTeacherAssignments,
+} from "@/modules/staff";
 import {
   findConflicts,
   type ConflictReason,
@@ -842,3 +846,151 @@ export async function listMyWeek(
 }
 
 export { WEEKDAYS };
+
+// ---------------------------------------------------------------- editor choices (24A.2)
+
+export type TimetableGroupChoice = {
+  key: string;
+  label: string;
+  branchId: string;
+};
+
+/**
+ * Classes and batches whose timetable the person may open: every open section and batch in a planner's branches, and
+ * the groups a teacher teaches today.
+ */
+export async function listTimetableGroups(
+  db: Database,
+  context: AccessContext,
+): Promise<TimetableGroupChoice[]> {
+  if (!can(context, "timetable.read")) return [];
+  const seen = new Map<string, TimetableGroupChoice>();
+  const yr = schema.academicYears;
+  const plans = can(context, "timetable.manage");
+  const sections = await db
+    .select({
+      id: sec.id,
+      branchId: sec.branchId,
+      label: sql<string>`${cls.name} || ' ' || ${sec.name} || ' (' || ${yr.name} || ')'`,
+    })
+    .from(sec)
+    .innerJoin(
+      cls,
+      and(eq(cls.tenantId, sec.tenantId), eq(cls.id, sec.classId)),
+    )
+    .innerJoin(
+      yr,
+      and(eq(yr.tenantId, sec.tenantId), eq(yr.id, sec.academicYearId)),
+    )
+    .where(
+      and(
+        eq(sec.tenantId, context.tenantId),
+        isNull(sec.archivedAt),
+        isNull(cls.archivedAt),
+      ),
+    )
+    .orderBy(asc(cls.sortOrder), asc(cls.name), asc(sec.name))
+    .limit(1000);
+  const batches = await db
+    .select({
+      id: bat.id,
+      branchId: course.branchId,
+      label: sql<string>`${course.name} || ' – ' || ${bat.name}`,
+    })
+    .from(bat)
+    .innerJoin(
+      course,
+      and(eq(course.tenantId, bat.tenantId), eq(course.id, bat.courseId)),
+    )
+    .where(
+      and(
+        eq(bat.tenantId, context.tenantId),
+        isNull(bat.archivedAt),
+        isNull(course.archivedAt),
+      ),
+    )
+    .orderBy(asc(course.name), asc(bat.name))
+    .limit(1000);
+  const all = [
+    ...sections.map((s) => ({
+      key: `section:${s.id}`,
+      label: s.label,
+      branchId: s.branchId,
+      group: { sectionId: s.id },
+    })),
+    ...batches.map((b) => ({
+      key: `batch:${b.id}`,
+      label: b.label,
+      branchId: b.branchId,
+      group: { batchId: b.id },
+    })),
+  ];
+  // A teacher's own groups come from their current assignments (no per-group query).
+  const taught = new Set<string>();
+  const today = await institutionToday(db, context.tenantId);
+  for (const a of await listMyTeacherAssignments(db, context, { on: today })) {
+    if (a.startsOn > today) continue;
+    taught.add(a.sectionId ? `section:${a.sectionId}` : `batch:${a.batchId}`);
+  }
+  for (const g of all) {
+    if ((plans && canAccessBranch(context, g.branchId)) || taught.has(g.key))
+      seen.set(g.key, { key: g.key, label: g.label, branchId: g.branchId });
+  }
+  return [...seen.values()];
+}
+
+/** The branches a planner works in, for the rooms and periods forms. */
+export async function listPlannerBranches(
+  db: Database,
+  context: AccessContext,
+): Promise<Choice[]> {
+  if (!can(context, "timetable.manage")) return [];
+  const b = schema.branches;
+  const rows = await db
+    .select({ value: b.id, label: b.name })
+    .from(b)
+    .where(and(eq(b.tenantId, context.tenantId), isNull(b.archivedAt)))
+    .orderBy(asc(b.name));
+  return rows.filter((r) => canAccessBranch(context, r.value));
+}
+
+/** Teachers currently assigned to the group (any subject) and the group's subjects, for the add-slot form. */
+export async function listSlotChoices(
+  db: Database,
+  context: AccessContext,
+  group: TimetableGroup,
+): Promise<{ teachers: Choice[]; subjects: Choice[] }> {
+  if (!can(context, "timetable.manage")) return { teachers: [], subjects: [] };
+  const info = await loadAttendanceGroup(db, context.tenantId, group);
+  if (!info || !canAccessBranch(context, info.branchId))
+    return { teachers: [], subjects: [] };
+  const today = await institutionToday(db, context.tenantId);
+  const teachers = await db
+    .selectDistinct({ value: st.id, label: st.fullName })
+    .from(ta)
+    .innerJoin(st, and(eq(st.tenantId, ta.tenantId), eq(st.id, ta.staffId)))
+    .where(
+      and(
+        eq(ta.tenantId, context.tenantId),
+        "sectionId" in group
+          ? eq(ta.sectionId, group.sectionId)
+          : eq(ta.batchId, group.batchId),
+        lte(ta.startsOn, today),
+        or(isNull(ta.endsOn), gte(ta.endsOn, today)),
+        isNull(st.archivedAt),
+      ),
+    )
+    .orderBy(asc(st.fullName));
+  const subjects = await db
+    .select({ value: subj.id, label: subj.name })
+    .from(subj)
+    .where(
+      and(
+        eq(subj.tenantId, context.tenantId),
+        eq(subj.branchProgramId, info.branchProgramId),
+        isNull(subj.archivedAt),
+      ),
+    )
+    .orderBy(asc(subj.name));
+  return { teachers, subjects };
+}
