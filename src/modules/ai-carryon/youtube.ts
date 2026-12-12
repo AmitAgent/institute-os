@@ -376,3 +376,307 @@ export async function getYouTubeStatus(
     history: rows.filter((r) => r.status === "disconnected").slice(0, 10),
   };
 }
+
+// ------------------------------------------------------------ refresh, check, disconnect (30B)
+
+type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
+type Actor = { tenantId: string; userId: string | null; requestId?: string };
+
+/** Google no longer honours the grant, or we cannot read it: drop the tokens and ask for a reconnect. */
+async function markNeedsReconnect(
+  tx: Tx,
+  actor: Actor,
+  channelRowId: string,
+  code: string,
+) {
+  await tx
+    .delete(youtubeCredentials)
+    .where(
+      and(
+        eq(youtubeCredentials.tenantId, actor.tenantId),
+        eq(youtubeCredentials.channelId, channelRowId),
+      ),
+    );
+  await tx
+    .update(youtubeChannels)
+    .set({ status: "needs_reconnect", lastErrorCode: code })
+    .where(
+      and(
+        eq(youtubeChannels.tenantId, actor.tenantId),
+        eq(youtubeChannels.id, channelRowId),
+      ),
+    );
+  await writeAuditLog(tx, {
+    tenantId: actor.tenantId,
+    actorUserId: actor.userId,
+    source: "app",
+    requestId: actor.requestId ?? null,
+    action: "carryon.youtube_access_lost",
+    resourceType: "youtube_channel",
+    resourceId: channelRowId,
+    newValues: { code },
+  });
+}
+
+/**
+ * SERVER-SIDE ONLY: a usable access token for the institute's connected channel, refreshed when it expires within a
+ * minute (Phase 30B). For CarryON's own later calls to YouTube; never pass the result to a browser, a log or another
+ * institute. The credentials row is locked while refreshing, so two callers never refresh at once. A refused refresh
+ * (`invalid_grant`: revoked, or 7 days old in Google's testing mode) deletes the tokens and marks the channel
+ * "needs reconnect"; a temporary failure changes nothing but the last error.
+ */
+export async function getYouTubeAccessToken(
+  db: Database,
+  actor: Actor,
+  deps: YouTubeDeps = defaultDeps(),
+  options: { forceRefresh?: boolean } = {},
+): Promise<{
+  accessToken: string;
+  channelRowId: string;
+  youtubeChannelId: string;
+}> {
+  requireReady(deps);
+  const keys = deps.keys;
+  const workspace = await loadWorkspace(db, actor.tenantId);
+  if (!workspace) throw new CarryonError("no_workspace");
+  const outcome = await db.transaction(async (tx) => {
+    const channel = await liveChannel(tx, actor.tenantId, workspace.id);
+    if (!channel) return { fail: "not_connected" as const };
+    if (channel.status !== "connected")
+      return { fail: "reconnect_needed" as const };
+    const [cred] = await tx
+      .select()
+      .from(youtubeCredentials)
+      .where(
+        and(
+          eq(youtubeCredentials.tenantId, actor.tenantId),
+          eq(youtubeCredentials.channelId, channel.id),
+        ),
+      )
+      .for("update");
+    if (!cred) {
+      await markNeedsReconnect(tx, actor, channel.id, "token_missing");
+      return { fail: "reconnect_needed" as const };
+    }
+    let access: ReturnType<typeof decryptToken>;
+    let refresh: ReturnType<typeof decryptToken>;
+    try {
+      access = decryptToken(
+        keys,
+        cred.accessTokenEncrypted,
+        tokenContext(actor.tenantId, channel.id, "access"),
+      );
+      refresh = decryptToken(
+        keys,
+        cred.refreshTokenEncrypted,
+        tokenContext(actor.tenantId, channel.id, "refresh"),
+      );
+    } catch {
+      await markNeedsReconnect(tx, actor, channel.id, "token_unreadable");
+      return { fail: "reconnect_needed" as const };
+    }
+    const fresh =
+      cred.accessExpiresAt.getTime() > Date.now() + 60_000 &&
+      !access.usedPrevious &&
+      !refresh.usedPrevious &&
+      !options.forceRefresh;
+    const result = {
+      channelRowId: channel.id,
+      youtubeChannelId: channel.youtubeChannelId,
+    };
+    if (fresh)
+      return { fail: null, ok: { ...result, accessToken: access.plaintext } };
+
+    const grant = await deps.client.refresh(refresh.plaintext);
+    if (!grant.ok) {
+      if (grant.code === "invalid_grant") {
+        await markNeedsReconnect(tx, actor, channel.id, "invalid_grant");
+        return { fail: "reconnect_needed" as const };
+      }
+      await tx
+        .update(youtubeChannels)
+        .set({
+          lastErrorCode: /^[a-z0-9_]{1,60}$/.test(grant.code)
+            ? grant.code
+            : "provider_error",
+        })
+        .where(
+          and(
+            eq(youtubeChannels.tenantId, actor.tenantId),
+            eq(youtubeChannels.id, channel.id),
+          ),
+        );
+      return { fail: "youtube_unavailable" as const };
+    }
+    // Re-encrypt both with the current key: this is how a key rotation completes.
+    await tx
+      .update(youtubeCredentials)
+      .set({
+        accessTokenEncrypted: encryptToken(
+          keys,
+          grant.accessToken,
+          tokenContext(actor.tenantId, channel.id, "access"),
+        ),
+        refreshTokenEncrypted: encryptToken(
+          keys,
+          grant.refreshToken ?? refresh.plaintext,
+          tokenContext(actor.tenantId, channel.id, "refresh"),
+        ),
+        accessExpiresAt: new Date(Date.now() + grant.expiresInSeconds * 1000),
+        ...(grant.scopes.length ? { scopes: grant.scopes } : {}),
+      })
+      .where(
+        and(
+          eq(youtubeCredentials.tenantId, actor.tenantId),
+          eq(youtubeCredentials.id, cred.id),
+        ),
+      );
+    await tx
+      .update(youtubeChannels)
+      .set({ lastErrorCode: null })
+      .where(
+        and(
+          eq(youtubeChannels.tenantId, actor.tenantId),
+          eq(youtubeChannels.id, channel.id),
+        ),
+      );
+    return { fail: null, ok: { ...result, accessToken: grant.accessToken } };
+  });
+  if (outcome.fail) throw new CarryonError(outcome.fail);
+  return outcome.ok!;
+}
+
+/** The owner's "check the connection": a fresh token and one channel lookup. Returns the title only. */
+export async function checkYouTubeConnection(
+  db: Database,
+  context: AccessContext,
+  deps: YouTubeDeps = defaultDeps(),
+): Promise<{ title: string }> {
+  assertCanAcrossAllBranches(context, "carryon.manage");
+  let token = await getYouTubeAccessToken(db, context, deps);
+  let found = await deps.client.myChannels(token.accessToken);
+  if (!found.ok && found.code === "unauthorised") {
+    // The access token was refused before its expiry (revoked at Google, for example): try one refresh.
+    token = await getYouTubeAccessToken(db, context, deps, {
+      forceRefresh: true,
+    });
+    found = await deps.client.myChannels(token.accessToken);
+  }
+  const channel = found.ok
+    ? found.channels.find((c) => c.id === token.youtubeChannelId)
+    : undefined;
+  const where = and(
+    eq(youtubeChannels.tenantId, context.tenantId),
+    eq(youtubeChannels.id, token.channelRowId),
+  );
+  if (!channel) {
+    await db
+      .update(youtubeChannels)
+      .set({
+        lastErrorCode: found.ok
+          ? "channel_not_found"
+          : /^[a-z0-9_]{1,60}$/.test(found.code)
+            ? found.code
+            : "provider_error",
+      })
+      .where(where);
+    throw new CarryonError("youtube_unavailable");
+  }
+  await db
+    .update(youtubeChannels)
+    .set({
+      title: channel.title,
+      lastCheckedAt: new Date(),
+      lastErrorCode: null,
+    })
+    .where(where);
+  return { title: channel.title };
+}
+
+/**
+ * Disconnects the live channel (Phase 30B): asks Google to revoke the grant, deletes the stored tokens and keeps the
+ * channel row as history with what Google said. The tokens are deleted even when Google cannot be reached, and the
+ * owner is told to remove access by hand in that case.
+ */
+export async function disconnectYouTube(
+  db: Database,
+  context: AccessContext,
+  deps: YouTubeDeps = defaultDeps(),
+): Promise<{ revokeOutcome: YouTubeRevokeOutcome }> {
+  assertCanAcrossAllBranches(context, "carryon.manage");
+  const workspace = await loadWorkspace(db, context.tenantId);
+  if (!workspace) throw new CarryonError("no_workspace");
+  return db.transaction(async (tx) => {
+    const [channel] = await tx
+      .select()
+      .from(youtubeChannels)
+      .where(
+        and(
+          eq(youtubeChannels.tenantId, context.tenantId),
+          eq(youtubeChannels.workspaceId, workspace.id),
+          ne(youtubeChannels.status, "disconnected"),
+        ),
+      )
+      .for("update");
+    if (!channel) throw new CarryonError("not_connected");
+    const [cred] = await tx
+      .select()
+      .from(youtubeCredentials)
+      .where(
+        and(
+          eq(youtubeCredentials.tenantId, context.tenantId),
+          eq(youtubeCredentials.channelId, channel.id),
+        ),
+      )
+      .for("update");
+    let revokeOutcome: YouTubeRevokeOutcome = "no_token";
+    if (cred && deps.keys && deps.client.kind !== "off") {
+      let refreshToken: string | null = null;
+      try {
+        refreshToken = decryptToken(
+          deps.keys,
+          cred.refreshTokenEncrypted,
+          tokenContext(context.tenantId, channel.id, "refresh"),
+        ).plaintext;
+      } catch {
+        refreshToken = null;
+      }
+      if (refreshToken) {
+        // Revoking the refresh token ends the whole grant, access token included.
+        const revoked = await deps.client.revoke(refreshToken);
+        revokeOutcome = revoked.ok ? revoked.outcome : "failed";
+      }
+    } else if (cred) revokeOutcome = "failed";
+    await tx
+      .delete(youtubeCredentials)
+      .where(
+        and(
+          eq(youtubeCredentials.tenantId, context.tenantId),
+          eq(youtubeCredentials.channelId, channel.id),
+        ),
+      );
+    await tx
+      .update(youtubeChannels)
+      .set({
+        status: "disconnected",
+        disconnectedAt: new Date(),
+        disconnectedByUserId: context.userId,
+        revokeOutcome,
+      })
+      .where(
+        and(
+          eq(youtubeChannels.tenantId, context.tenantId),
+          eq(youtubeChannels.id, channel.id),
+        ),
+      );
+    await writeAuditLog(tx, {
+      ...auditBase(context),
+      action: "carryon.youtube_disconnected",
+      resourceType: "youtube_channel",
+      resourceId: channel.id,
+      previousValues: { status: channel.status },
+      newValues: { status: "disconnected", revokeOutcome },
+    });
+    return { revokeOutcome };
+  });
+}

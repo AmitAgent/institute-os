@@ -383,3 +383,29 @@ export function CheckProviderForm({ action }: { action: FormAction }) {
     />
   );
 }
+
+const y = messages.carryon.youtube;
+
+export function CheckYouTubeForm({ action }: { action: FormAction }) {
+  return (
+    <ActionForm
+      action={action}
+      submitLabel={y.check}
+      pendingLabel={y.checking}
+      variant="secondary"
+      className="flex max-w-sm flex-col gap-3"
+    />
+  );
+}
+
+export function DisconnectYouTubeForm({ action }: { action: FormAction }) {
+  return (
+    <ActionForm
+      action={action}
+      submitLabel={y.disconnect}
+      pendingLabel={y.disconnecting}
+      variant="danger"
+      className="flex max-w-sm flex-col gap-3"
+    />
+  );
+}

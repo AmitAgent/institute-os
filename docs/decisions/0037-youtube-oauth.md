@@ -50,6 +50,21 @@ Cloud project are not settled yet (README §40.3), so everything must work again
 9. **Drivers.** `YOUTUBE_DRIVER=off` (default), `mock` (local and test only; Google simulated in memory, its "consent
    screen" redirects straight back) or `google`. Under `APP_ENV=test` the client is always the mock.
 
+### Refresh, check and disconnect (30B)
+
+10. **Refresh** (`getYouTubeAccessToken`, server-side only, for later phases): under a row lock on the credentials, an
+    access token valid for more than a minute is used as is; otherwise the refresh token is exchanged and both tokens
+    are re-encrypted with the current key (this is how a key rotation completes). `invalid_grant` (revoked, or expired
+    in testing mode) and unreadable tokens delete the credentials and set the channel to `needs_reconnect`, audited as
+    `carryon.youtube_access_lost`. A temporary failure (network, 5xx, rate limit) changes only `last_error_code`.
+11. **Check** (owner): a fresh token and one `channels?mine=true` lookup that must return the stored channel id;
+    updates the title and last-checked time. An access token refused before its expiry gets one forced refresh.
+12. **Disconnect** (owner): revokes the **refresh** token at Google (which ends the whole grant), deletes the
+    credentials and marks the channel `disconnected`, recording Google's answer: `revoked`, `already_invalid` (Google
+    no longer knew it), `no_token` (nothing stored) or `failed` (unreachable). The tokens are deleted even on `failed`,
+    and the screen tells the owner to remove CarryON at myaccount.google.com/permissions. A disconnected row never
+    changes again (trigger); connecting again creates a new row.
+
 ### Testing mode
 
 While the Google OAuth app is in **Testing** publishing status, only listed test users can consent and Google expires

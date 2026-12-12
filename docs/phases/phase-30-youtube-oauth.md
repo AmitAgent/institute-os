@@ -1,7 +1,7 @@
 # Phase 30: YouTube OAuth and channel connection
 
 **Branch:** `phase/30-youtube-oauth`  
-**Status:** [ ] Not started  [ ] In progress  [ ] Complete  
+**Status:** [ ] Not started  [ ] In progress  [x] Complete  
 **Depends on:** Phase 29.  
 **Checkpoints:** 30A, 30B. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 
@@ -44,9 +44,9 @@ README §21, §22, §31, §32.6, §33, §38.3 Phase 30, §39.6
 - Cross-tenant credential access denied.
 
 ## Acceptance criteria
-- [ ] One authorised channel can be connected and safely disconnected.
-- [ ] No token appears in logs or responses.
-- [ ] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, mobile and desktop check, no secrets or real data, docs and STATUS updated, diff reviewed, pushed.
+- [x] One authorised channel can be connected and safely disconnected (against mocked Google; no real Google Cloud project yet).
+- [x] No token appears in logs or responses.
+- [ ] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, no secrets or real data, docs and STATUS updated, pushed: done. **Mobile and desktop browser check: not done. Real Google connection: not done (needs a Google Cloud project and the channel owner).**
 
 ## Rollback and recovery
 Revert the phase branch. For a migration, write down the down-path before applying it and state any data-loss risk.
@@ -59,6 +59,7 @@ Google Cloud project is free. App verification and quota limits apply and can ta
 
 ## Questions and blockers
 - Channel ownership and OAuth access (README §40.3). Whether the OAuth app is in testing mode, where refresh tokens can expire early. Required scopes.
+- Built with defaults (ADR-0037): read-only scope only; testing mode handled as "needs to be connected again"; one channel per workspace. Still open: who owns the Google Cloud project and the channel.
 
 ## Handoff to the next phase
 Phases 31-38 build on this connection.

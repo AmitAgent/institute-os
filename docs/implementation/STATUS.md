@@ -3,33 +3,35 @@
 Update this file at the end of every working session.
 
 ```text
-Current phase: 29 - CarryON settings and providers: DONE (29A, 29B). Started before Gate G1 at the user's request
-  (2026-12-12: "complete till phase 30"). Phases 25-28 DONE (PRs #54 to #57 open).
-  Next: Phase 30 (YouTube OAuth).
-Current branch: phase/29-carryon-settings-providers, built on phase/28-owner-dashboard (#57, which contains #54 to
-  #56). Its PR targets MAIN directly (no stacked PRs); until those are merged it also contains them.
+Current phase: 30 - YouTube OAuth: DONE against mocked Google (30A, 30B). Phases 29-30 were started before Gate G1 at
+  the user's request (2026-12-12: "complete till phase 30"). Phases 25-29 DONE (PRs #54 to #57 and #60 open).
+  Next: Gate G1 and the pilot. Phase 31 only when asked.
+Current branch: phase/30-youtube-oauth, built on phase/29-carryon-settings-providers (#60, which contains #54 to #57).
+  Its PR targets MAIN directly (no stacked PRs); until those are merged it also contains them.
 Roadmap: docs/implementation/EXECUTION_CHECKPOINTS.md has the checkpoint plan for ALL remaining phases and the session start and
   end procedure. Follow its "Ending a session" steps every time.
-Phase 29 summary (ADR-0036): /admin/carryon. One CarryON workspace per institute (kind "institute"; never deleted;
-  paused = no AI). Channel settings (content types, private or unlisted start, review always on: the database refuses
-  "public" and review off), branding profile (public facts only), AI budget in micro US dollars starting at 0.
-  carryon.read / carryon.manage (owner template only; changes need all branches). Boundary: CarryON code may import
-  only the allow list in ADR-0036; scripts/carryon-boundary.ts runs in CI (npm run check:boundary). Text providers:
-  off (default), mock (local/test only), grok (xAI; key, model and prices from the environment). runAiText is the
-  only way to call a model: locks the budget row, reserves the worst case, refuses and records "blocked" when it does
-  not fit, calls the provider outside the lock, records real tokens and cost. Usage log keeps counts and cost, never
-  prompts or answers; never deleted. Usage view and a one-word provider check on the CarryON page.
-Commands/tests run and results (this session, PostgreSQL 16 in docker): see the PR. phase29: 16 tests (isolation of
-  two institutes, owner-only changes, database guards, budget refusal, concurrency: 5 parallel calls with room for 2
-  give exactly 2, failures, paused and off, no prompt or answer stored, usage log guard).
-Known bugs or incomplete work: GATE G1 NOT RUN. MANUAL CHECK ON A REAL PHONE NOT DONE (Phases 16-29). NO WHATSAPP
-  BUSINESS ACCOUNT, NO EMAIL PROVIDER, NO xAI KEY (mock only). A usage row left "reserved" by a crashed server keeps
-  counting its reservation (no sweeper). Branding has no logo yet (thumbnail phase).
-Database migration status: 0000 to 0043 (Phase 29 adds 0042 CarryON workspaces, 0043 AI usage logs).
-Security/tenant-isolation checks: every CarryON row is keyed (tenant_id, workspace_id) with composite foreign keys;
-  services take the institute only from the access context; CarryON code cannot import ERP code or tables (CI).
-Next smallest task: Phase 30A (YouTube OAuth connect flow and encrypted token storage), mock Google first.
-Do not do yet: Phase 31 onwards. Real AI or YouTube credentials before Gate G1.
+Phase 29 summary (ADR-0036): /admin/carryon. One workspace per institute; channel settings (never public, review
+  always on), branding profile, AI budget in micro US dollars (starts at 0). carryon.read / carryon.manage (owner
+  only). Boundary allow list enforced in CI (npm run check:boundary). Text providers off/mock/grok behind one
+  interface; runAiText locks the budget, reserves the worst case, refuses over budget, records real cost; usage log
+  keeps counts and cost only.
+Phase 30 summary (ADR-0037): /admin/carryon/youtube. Google OAuth code + PKCE, offline, read-only scope; state sealed
+  in an encrypted single-use cookie bound to institute and person; exactly one channel. Tokens AES-256-GCM encrypted
+  (CARRYON_TOKEN_KEY, rotation via CARRYON_TOKEN_KEY_PREVIOUS) and bound to institute + channel row; never returned,
+  logged or sent to a browser. Refresh under a row lock; invalid_grant = needs reconnect; disconnect revokes at Google
+  and deletes the tokens (even when Google is unreachable, which the owner is told). YOUTUBE_DRIVER off/mock/google.
+Commands/tests run and results (this session, PostgreSQL 16 in docker): see the PR. phase29: 16 tests, phase30: 17
+  tests (state checks, refusals revoke, encrypted storage, refresh, key rotation, temporary vs permanent failure,
+  reconnect, disconnect revokes, other institutes, no token in clear).
+Known bugs or incomplete work: GATE G1 NOT RUN. MANUAL CHECK ON A REAL PHONE NOT DONE (Phases 16-30). NO WHATSAPP
+  BUSINESS ACCOUNT, NO EMAIL PROVIDER, NO xAI KEY, NO GOOGLE CLOUD PROJECT (all mock only). Each institute host needs
+  its redirect URI registered in Google. A usage row left "reserved" by a crashed server keeps counting its reservation.
+Database migration status: 0000 to 0044 (0042 CarryON workspaces, 0043 AI usage logs, 0044 YouTube channels).
+Security/tenant-isolation checks: every CarryON and YouTube row is keyed (tenant_id, ...) with composite foreign keys;
+  tokens are bound to their row by AES-GCM associated data; services take the institute only from the access context;
+  CarryON code cannot import ERP code or tables (CI).
+Next smallest task: merge #54 to #57, #60 and the Phase 30 PR in order; then the browser smoke and Gate G1.
+Do not do yet: Phase 31 onwards until asked. Real AI or YouTube credentials before Gate G1.
 ```
 
 ## Phase log
@@ -65,4 +67,5 @@ Do not do yet: Phase 31 onwards. Real AI or YouTube credentials before Gate G1.
 | 26    | Complete (PR open) | PR #55           | 2026-12-12 | Resolver, settings, opt-outs, email channel, reminders (off), history (ADR-0033)    |
 | 27    | Complete (PR open) | PR #56           | 2026-12-12 | Tasks, temporary grants, approval engine with fee changes (ADR-0034)                |
 | 28    | Complete (PR open) | PR #57           | 2026-12-12 | Owner dashboard: students, attendance, fees = 18B reports, waiting work (ADR-0035)  |
-| 29    | Complete (PR open) | next PR          | 2026-12-12 | CarryON workspace, settings, boundary in CI, providers, budget guard (ADR-0036)     |
+| 29    | Complete (PR open) | PR #60           | 2026-12-12 | CarryON workspace, settings, boundary in CI, providers, budget guard (ADR-0036)     |
+| 30    | Complete (PR open) | next PR          | 2026-12-12 | YouTube OAuth with PKCE, encrypted tokens, refresh, revoke on disconnect (0037)     |

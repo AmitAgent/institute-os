@@ -1,5 +1,10 @@
 import Link from "next/link";
+import {
+  CheckYouTubeForm,
+  DisconnectYouTubeForm,
+} from "@/components/carryon/carryon-forms";
 import { Alert } from "@/components/ui/alert";
+import { Table } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
@@ -11,13 +16,14 @@ import {
 import { requirePermission } from "@/modules/identity-access/context";
 import { can, hasAllBranches } from "@/modules/identity-access/policy";
 import { requireTenant } from "@/modules/tenancy/current";
+import { checkYouTubeAction, disconnectYouTubeAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
 const m = messages.carryon.youtube;
 const errors = messages.carryon.errors;
 
-/** YouTube channel connection (Phase 30): status, connect. Tokens never reach this page. */
+/** YouTube channel connection (Phase 30): status, connect, check, disconnect, history. Tokens never reach this page. */
 export default async function YouTubePage({
   searchParams,
 }: {
@@ -124,7 +130,50 @@ export default async function YouTubePage({
             </Button>
           </form>
         ) : null}
+        {canManage && status.ready && channel?.status === "connected" ? (
+          <CheckYouTubeForm action={checkYouTubeAction} />
+        ) : null}
       </section>
+
+      {canManage && channel ? (
+        <section
+          aria-labelledby="disconnect-heading"
+          className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+        >
+          <h2 id="disconnect-heading" className="text-xl font-semibold">
+            {m.disconnectHeading}
+          </h2>
+          <p className="text-sm text-slate-700">{m.disconnectIntro}</p>
+          <DisconnectYouTubeForm action={disconnectYouTubeAction} />
+        </section>
+      ) : null}
+
+      {status.history.length > 0 ? (
+        <section
+          aria-labelledby="history-heading"
+          className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+        >
+          <h2 id="history-heading" className="text-xl font-semibold">
+            {m.historyHeading}
+          </h2>
+          <Table
+            caption={m.historyHeading}
+            headers={[
+              m.colChannel,
+              m.colConnected,
+              m.colDisconnected,
+              m.colGoogle,
+            ]}
+            emptyTitle=""
+            rows={status.history.map((h) => [
+              h.title,
+              formatWhen(h.connectedAt, timeZone),
+              h.disconnectedAt ? formatWhen(h.disconnectedAt, timeZone) : "–",
+              h.revokeOutcome ? m.revokeOutcomes[h.revokeOutcome] : "–",
+            ])}
+          />
+        </section>
+      ) : null}
     </div>
   );
 }

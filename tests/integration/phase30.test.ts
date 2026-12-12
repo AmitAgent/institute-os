@@ -11,8 +11,11 @@ import {
   type KeyRing,
 } from "@/integrations/youtube";
 import {
+  checkYouTubeConnection,
   completeYouTubeConnect,
   createWorkspace,
+  disconnectYouTube,
+  getYouTubeAccessToken,
   getYouTubeStatus,
   startYouTubeConnect,
   type YouTubeDeps,
@@ -351,5 +354,196 @@ describe("30A connect flow and encrypted storage", () => {
     await expect(sql("delete from youtube_channels")).rejects.toThrow(
       /never deleted/,
     );
+  });
+});
+
+describe("30B refresh, check, disconnect", () => {
+  const stored = async () => {
+    const [row] = await sql<{
+      access_token_encrypted: string;
+      refresh_token_encrypted: string;
+      access_expires_at: Date;
+    }>("select * from youtube_credentials where tenant_id = $1", [ids.alpha]);
+    return row;
+  };
+
+  it("a disconnect revokes nothing Google no longer knows, and a fresh connection starts", async () => {
+    // The channel connected above was issued by an earlier mock Google, which this one does not know.
+    google = new MockYouTubeClient();
+    expect(await disconnectYouTube(handle.db, ctx.alpha!, deps())).toEqual({
+      revokeOutcome: "already_invalid",
+    });
+    expect(await stored()).toBeUndefined();
+    await connect(ctx.alpha!);
+    expect(
+      (await getYouTubeStatus(handle.db, ctx.alpha!, deps())).history,
+    ).toHaveLength(1);
+  });
+
+  it("checks the connection and returns only the title", async () => {
+    expect(await checkYouTubeConnection(handle.db, ctx.alpha!, deps())).toEqual(
+      { title: "Mock Channel" },
+    );
+    await expect(
+      checkYouTubeConnection(handle.db, ctx.principal!, deps()),
+    ).rejects.toThrow(AccessDeniedError);
+  });
+
+  it("refreshes an access token that is about to expire, and keeps a valid one", async () => {
+    const before = google.calls.refresh;
+    const first = await getYouTubeAccessToken(handle.db, ctx.alpha!, deps());
+    expect(google.calls.refresh).toBe(before);
+    await sql(
+      "update youtube_credentials set access_expires_at = now() + interval '30 seconds' where tenant_id = $1",
+      [ids.alpha],
+    );
+    const second = await getYouTubeAccessToken(handle.db, ctx.alpha!, deps());
+    expect(google.calls.refresh).toBe(before + 1);
+    expect(second.accessToken).not.toBe(first.accessToken);
+    expect((await stored())!.access_expires_at.getTime()).toBeGreaterThan(
+      Date.now() + 3_000_000,
+    );
+  });
+
+  it("completes a key rotation on the next use", async () => {
+    const oldKey = keys.current;
+    const newKey = randomBytes(32);
+    const rotated: YouTubeDeps = {
+      client: google,
+      keys: { current: newKey, previous: oldKey },
+    };
+    const idOf = (v: string) => v.split(".")[1];
+    const beforeId = idOf((await stored())!.refresh_token_encrypted);
+    await getYouTubeAccessToken(handle.db, ctx.alpha!, rotated);
+    const after = (await stored())!;
+    expect(idOf(after.refresh_token_encrypted)).not.toBe(beforeId);
+    expect(idOf(after.access_token_encrypted)).toBe(
+      idOf(after.refresh_token_encrypted),
+    );
+    // From now on the new key alone is enough.
+    keys.current = newKey;
+    await getYouTubeAccessToken(handle.db, ctx.alpha!, deps(), {
+      forceRefresh: true,
+    });
+  });
+
+  it("a temporary Google failure changes nothing but the last error", async () => {
+    google.failNext("refresh", "network", true);
+    await expect(
+      getYouTubeAccessToken(handle.db, ctx.alpha!, deps(), {
+        forceRefresh: true,
+      }),
+    ).rejects.toMatchObject({ reason: "youtube_unavailable" });
+    const status = await getYouTubeStatus(handle.db, ctx.alpha!, deps());
+    expect(status.channel).toMatchObject({
+      status: "connected",
+      lastErrorCode: "network",
+    });
+    expect(await stored()).toBeDefined();
+  });
+
+  it("an expired or revoked refresh token deletes the tokens and asks for a reconnect", async () => {
+    for (const t of google.issuedRefreshTokens) google.revoked.add(t);
+    await expect(
+      getYouTubeAccessToken(handle.db, ctx.alpha!, deps(), {
+        forceRefresh: true,
+      }),
+    ).rejects.toMatchObject({ reason: "reconnect_needed" });
+    expect(await stored()).toBeUndefined();
+    const status = await getYouTubeStatus(handle.db, ctx.alpha!, deps());
+    expect(status.channel).toMatchObject({
+      status: "needs_reconnect",
+      lastErrorCode: "invalid_grant",
+    });
+    await expect(
+      checkYouTubeConnection(handle.db, ctx.alpha!, deps()),
+    ).rejects.toMatchObject({ reason: "reconnect_needed" });
+    const lost = await sql(
+      "select 1 from audit_logs where action = 'carryon.youtube_access_lost' and tenant_id = $1",
+      [ids.alpha],
+    );
+    expect(lost).toHaveLength(1);
+  });
+
+  it("reconnects the same channel only", async () => {
+    google.channels = [{ id: "UCanotherchannel00000001", title: "Other" }];
+    await expect(connect(ctx.alpha!)).rejects.toMatchObject({
+      reason: "channel_exists",
+    });
+    google.channels = [{ id: "UCmockchannel0000000001", title: "Renamed" }];
+    expect(await connect(ctx.alpha!)).toEqual({ title: "Renamed" });
+    expect(
+      (await getYouTubeStatus(handle.db, ctx.alpha!, deps())).channel,
+    ).toMatchObject({ status: "connected", lastErrorCode: null });
+  });
+
+  it("another institute cannot reach, use or disconnect this channel", async () => {
+    await expect(
+      getYouTubeAccessToken(handle.db, ctx.beta!, deps()),
+    ).rejects.toMatchObject({ reason: "not_connected" });
+    await expect(
+      disconnectYouTube(handle.db, ctx.beta!, deps()),
+    ).rejects.toMatchObject({ reason: "not_connected" });
+    await expect(
+      disconnectYouTube(handle.db, ctx.principal!, deps()),
+    ).rejects.toThrow(AccessDeniedError);
+    // Alpha's sealed tokens copied into a channel of beta's would not decrypt: they are bound to alpha's row.
+    expect(
+      (await getYouTubeStatus(handle.db, ctx.alpha!, deps())).channel?.status,
+    ).toBe("connected");
+  });
+
+  it("disconnect revokes at Google and deletes the stored tokens", async () => {
+    const liveRefresh = [...google.issuedRefreshTokens].filter(
+      (t) => !google.revoked.has(t),
+    );
+    expect(liveRefresh).toHaveLength(1);
+    expect(await disconnectYouTube(handle.db, ctx.alpha!, deps())).toEqual({
+      revokeOutcome: "revoked",
+    });
+    expect(google.revoked.has(liveRefresh[0]!)).toBe(true);
+    expect(await stored()).toBeUndefined();
+    const status = await getYouTubeStatus(handle.db, ctx.alpha!, deps());
+    expect(status.channel).toBeNull();
+    expect(status.history[0]).toMatchObject({
+      status: "disconnected",
+      revokeOutcome: "revoked",
+    });
+    await expect(
+      getYouTubeAccessToken(handle.db, ctx.alpha!, deps()),
+    ).rejects.toMatchObject({ reason: "not_connected" });
+    await expect(
+      disconnectYouTube(handle.db, ctx.alpha!, deps()),
+    ).rejects.toMatchObject({ reason: "not_connected" });
+    await expect(
+      sql(
+        "update youtube_channels set status = 'connected' where tenant_id = $1",
+        [ids.alpha],
+      ),
+    ).rejects.toThrow(/disconnected YouTube channel cannot change/);
+  });
+
+  it("when Google cannot be reached, the tokens are still deleted and the outcome says so", async () => {
+    await connect(ctx.alpha!);
+    google.failNext("revoke", "network", true);
+    expect(await disconnectYouTube(handle.db, ctx.alpha!, deps())).toEqual({
+      revokeOutcome: "failed",
+    });
+    expect(await stored()).toBeUndefined();
+  });
+
+  it("no token ever appears in the database in clear or in the audit log", async () => {
+    const tokens = [
+      ...google.issuedAccessTokens,
+      ...google.issuedRefreshTokens,
+    ];
+    const dump = (
+      await sql<{ j: string }>(
+        "select row_to_json(y)::text as j from youtube_channels y union all select row_to_json(a)::text from audit_logs a",
+      )
+    )
+      .map((r) => r.j)
+      .join("\n");
+    for (const t of tokens) expect(dump).not.toContain(t);
   });
 });

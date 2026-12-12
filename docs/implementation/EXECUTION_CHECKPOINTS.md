@@ -46,7 +46,7 @@ No remaining phase is SMALL: even the lightest needs tables or queries, services
 | 27    | Tasks and approvals              | LARGE      | 27A.1, 27A.2, 27B          | DONE                              |
 | 28    | Owner dashboard                  | MEDIUM     | 28A, 28B                   | DONE                              |
 | 29    | CarryON settings and providers   | MEDIUM     | 29A, 29B                   | DONE (before G1, user's request)  |
-| 30    | YouTube OAuth                    | MEDIUM     | 30A, 30B                   | NOT STARTED                       |
+| 30    | YouTube OAuth                    | MEDIUM     | 30A, 30B                   | DONE (Google mocked)              |
 | 31    | Video metadata assistant         | MEDIUM     | 31A, 31B                   | NOT STARTED                       |
 | 32    | Media upload and status          | VERY LARGE | 32A.1, 32A.2, 32B.1, 32B.2 | NOT STARTED                       |
 | 33    | Thumbnail workflow               | MEDIUM     | 33A, 33B                   | NOT STARTED                       |
@@ -615,7 +615,7 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 30B: Refresh, revoke, status screens and Phase 30 close-out
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 30A`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE (Google mocked)` · `Depends on: 30A`
 
 - **DB:** none. **BE:** refresh, revoke on disconnect. **FE:** status and disconnect screens. **Tests:** disconnect revokes, expired refresh handled. **Done when:** pull request for Phase 30.
 
