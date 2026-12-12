@@ -3,38 +3,38 @@
 Update this file at the end of every working session.
 
 ```text
-Current phase: 24 - Timetable and syllabus: DONE (24A.1, 24A.2, 24B). Phase 23 DONE (PR #52), Phase 22 DONE (PR #51).
-  Next: Phase 25.
-Current branch: phase/24-timetable-syllabus, built on phase/23-homework-resources (#52) and phase/22-exams-marks (#51).
-  Its PR targets MAIN directly (no stacked PRs); until #51 and #52 are merged it also contains them.
+Current phase: 26 - Notification centre: DONE (26A, 26B) on mock providers. Phase 25 DONE (PR #54 open).
+  Next: Phase 27.
+Current branch: phase/26-notification-centre, built on phase/25-whatsapp-receipt-delivery (#54). Its PR targets MAIN
+  directly (no stacked PRs); until #54 is merged it also contains it.
 Roadmap: docs/implementation/EXECUTION_CHECKPOINTS.md has the checkpoint plan for ALL remaining phases and the session start and
   end procedure. Follow its "Ending a session" steps every time.
-Phase 24 summary (ADR-0031): one weekly slot model, timetable_slots (section XOR batch, weekday, times, optional
-  subject, teacher, room, period; draft -> published -> retired). coaching_batch_slots (13A) unchanged; "copy the
-  batch's schedule" reads it into drafts. Periods (timetable_sessions) and classrooms are per-branch data, so pilot
-  period lengths need no code. Clash = same weekday, strictly overlapping times (touching is fine), and the same teacher
-  (any branch), room or group: a pure function for messages, and a trigger (per-institute advisory lock, no
-  btree_gist) that refuses publishing a clash. Publishing a group is refused while any clash exists; the message names
-  each one. A slot's teacher must hold the class (and subject) assignment. Migration 0034 timetable, 0035
-  syllabus_units + lesson_progress (one row per unit and group, never deleted, audited). Keys timetable.read,
-  timetable.manage (principal, coordinator), syllabus.manage (principal, coordinator), syllabus.progress (teacher:
-  only as the group's subject teacher for that subject). Screens /admin/timetable, /admin/timetable/{group},
-  /admin/timetable/{group}/progress, /admin/timetable/syllabus.
-Commands/tests run and results (this session, PostgreSQL 16 in docker): format:check clean; lint clean (0 warnings);
-  typecheck clean; npm test 629 passed; npm run test:db 585 passed (25 files; phase24: 14 tests: cross-branch teacher
-  double booking, touching and identical times, room and group clashes, DB publish guard, frozen published slots,
-  read scope, batch copy, editor choices, named clash message, unit and progress scope matrix, never-deleted progress;
-  migrations: down files 0035..0000 apply); drizzle-kit check fine; npm run build compiled. NOT RUN: a browser smoke of
-  the new screens (Phases 22-24).
-Known bugs or incomplete work: GATE G1 NOT RUN. MANUAL CHECK ON A REAL PHONE NOT DONE (Phases 16-24). NO STORAGE
-  ACCOUNT (mock only). No virus scanning. No student portal. Holidays, substitutions and teacher availability are out of
-  Phase 24. Existing institutes' roles do not get exams.* / homework.* / timetable.* / syllabus.* automatically (add-only
-  sync; use npm run access).
-Database migration status: 0000 to 0035.
-Security/tenant-isolation checks: every slot, room, period, unit and progress row carries tenant and is tied to its
-  branch and branch-program by composite foreign keys or a trigger; foreign groups and ids return null or 404.
-Next smallest task: 25A.1 notification_jobs and the bounded runner (ADR draft ready).
-Do not do yet: approvals (Phase 27).
+Phase 26 summary (ADR-0033, docs/development/notifications.md): resolveDelivery is the only place that decides send /
+  skip / defer: opt-out first, reminder approval, institute event x channel switch, guardian link (verified, active,
+  consent, area), guardian channel and kind, then quiet hours (institute's AND guardian's; deferred, never dropped).
+  notification_settings, notification_event_channels, notification_opt_outs (never deleted, only withdrawn once).
+  Events receipt, notice, absence, reminder; channels whatsapp, email. Email behind src/integrations/email (off, mock),
+  separate from the auth Mailer; address = parent-portal sign-in email. Receipt jobs only for enabled channels. Fee
+  reminders built and OFF: need owner approval (audited) and a switch; cron queues one per overdue invoice, channel and
+  week; approval re-checked at send time. /admin/messages (settings, reminders, opt-outs), /admin/messages/history
+  (failures and retries, branch-scoped), opt-out on the guardian page. Keys messages.read (owner, principal,
+  accountant), messages.manage (owner). Migration 0038.
+Commands/tests run and results (this session, PostgreSQL 16 in docker): format:check clean; lint clean; typecheck
+  clean; npm test 663 passed (resolver matrix, email driver, handler registry, auth Mailer unchanged); npm run test:db
+  614 passed (phase25 file now also holds 26A and 26B: opt-out blocks every channel and is only withdrawn, institute
+  switch beats a guardian, institute quiet hours defer, email receipt to the portal email and no_email failure,
+  reminders off until approved and switched on and re-checked at send time, history scope; migrations 0038 down path
+  applies); drizzle-kit check fine; npm run build compiled. NOT RUN: browser smoke of the new screens (Phases 22-26).
+Known bugs or incomplete work: GATE G1 NOT RUN. MANUAL CHECK ON A REAL PHONE NOT DONE (Phases 16-26). NO WHATSAPP
+  BUSINESS ACCOUNT, NO EMAIL PROVIDER (mock only; both default off). Reminder wording needs the owner's sign-off. Absence
+  and notice messages have event types and switches but no sender yet. Resend covers WhatsApp only. Existing
+  institutes' non-owner roles do not get messages.* automatically (add-only sync; use npm run access).
+Database migration status: 0000 to 0038.
+Security/tenant-isolation checks: settings, switches and opt-outs carry tenant (opt-outs tied to the guardian by a
+  composite key); every reader and writer is permission-checked and tenant-scoped; history is branch-scoped; nothing
+  stores or logs an address or a message body.
+Next smallest task: 27A.1 tasks table, create, assign, status and completion note.
+Do not do yet: CarryON (Phase 29 onwards).
 ```
 
 ## Phase log
@@ -63,6 +63,8 @@ Do not do yet: approvals (Phase 27).
 | 19    | Complete (PR open) | PR #44 to #48    | 2026-12-11 | Guardian sign-in, child access layer, parent receipts (ADR-0024 to 0026)            |
 | 20    | Complete (PR open) | PR #49           | 2026-12-11 | Attendance sessions, marks, corrections, owner view (ADR-0027). Gate G1 not run     |
 | 21    | Complete (PR open) | PR #50           | 2026-12-11 | Notices, audiences, parent attendance, notification preferences (ADR-0028)          |
-| 22    | Complete (PR open) | PR #51           | 2026-12-12 | Grade scales, exams, marks, states, separate approver, corrections (ADR-0029)       |
-| 23    | Complete (PR open) | PR #52           | 2026-12-12 | Private storage, homework and resources, parent view and downloads (ADR-0030)       |
-| 24    | Complete (PR open) | next PR          | 2026-12-12 | Timetable with clash checks, syllabus units, lesson progress (ADR-0031)             |
+| 22    | Complete (merged)  | PR #53           | 2026-12-12 | Grade scales, exams, marks, states, separate approver, corrections (ADR-0029)       |
+| 23    | Complete (merged)  | PR #53           | 2026-12-12 | Private storage, homework and resources, parent view and downloads (ADR-0030)       |
+| 24    | Complete (merged)  | PR #53           | 2026-12-12 | Timetable with clash checks, syllabus units, lesson progress (ADR-0031)             |
+| 25    | Complete (PR open) | PR #54           | 2026-12-12 | Jobs, WhatsApp receipts, consent gate, webhook, resend, usage (ADR-0032). Mock only |
+| 26    | Complete (PR open) | next PR          | 2026-12-12 | Resolver, settings, opt-outs, email channel, reminders (off), history (ADR-0033)    |

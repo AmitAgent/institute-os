@@ -41,8 +41,8 @@ No remaining phase is SMALL: even the lightest needs tables or queries, services
 | 22    | Examinations and marks           | VERY LARGE | 22A.1, 22A.2, 22B.1, 22B.2 | DONE                              |
 | 23    | Homework and resources           | VERY LARGE | 23A.1, 23A.2, 23B.1, 23B.2 | DONE                              |
 | 24    | Timetable and syllabus           | LARGE      | 24A.1, 24A.2, 24B          | DONE                              |
-| 25    | WhatsApp receipt delivery        | VERY LARGE | 25A.1, 25A.2, 25B.1, 25B.2 | NOT STARTED                       |
-| 26    | Notification centre              | MEDIUM     | 26A, 26B                   | NOT STARTED                       |
+| 25    | WhatsApp receipt delivery        | VERY LARGE | 25A.1, 25A.2, 25B.1, 25B.2 | DONE                              |
+| 26    | Notification centre              | MEDIUM     | 26A, 26B                   | DONE                              |
 | 27    | Tasks and approvals              | LARGE      | 27A.1, 27A.2, 27B          | NOT STARTED                       |
 | 28    | Owner dashboard                  | MEDIUM     | 28A, 28B                   | NOT STARTED                       |
 | 29    | CarryON settings and providers   | MEDIUM     | 29A, 29B                   | NOT STARTED                       |
@@ -505,7 +505,7 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 25A.1: Job table and runner
 
-`Complexity: L` · `Fits one window: tight` · `Status: NOT STARTED` · `Depends on: none (may be pulled forward)` · **Needs first:** confirm cron limits of the chosen Hostinger plan (default: a secret-protected trigger endpoint, documented)
+`Complexity: L` · `Fits one window: tight` · `Status: DONE` · `Depends on: none (may be pulled forward)` · **Needs first:** confirm cron limits of the chosen Hostinger plan (default: a secret-protected trigger endpoint, documented)
 
 - **DB:** `notification_jobs` (tenant, type, payload reference, status, attempts, next run, idempotency key unique per tenant, event and channel).
 - **BE:** `src/jobs`: safe claim (skip locked), retry with backoff, maximum attempts, bounded run; authenticated cron route handler. The repository has no `src/jobs` today.
@@ -513,21 +513,21 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 25A.2: Provider adapter, mock, templates and deliveries
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 25A.1`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE` · `Depends on: 25A.1`
 
 - **DB:** `message_templates`, `notification_deliveries`. **BE:** `src/integrations/whatsapp` interface, mock provider, real adapter skeleton disabled; credentials only in environment; no phone numbers or bodies in logs. **FE:** none.
 - **Tests:** everything against the mock. **Done when:** no test can reach a real provider.
 
 ### 25B.1: Receipt hook and consent gate
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 25A.2, 18A.1, 21B`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE` · `Depends on: 25A.2, 18A.1, 21B`
 
 - **DB:** none. **BE:** enqueue a job when a receipt is issued (an edit to 18A.1 code, so regression tests); consent and preference check before every send; a failure writes only the delivery record.
 - **FE:** none. **Tests:** provider throws and the payment and receipt are unchanged; no consent means no send. **Done when:** failure isolation is proved.
 
 ### 25B.2: Webhook, delivery states, resend, usage and Phase 25 close-out
 
-`Complexity: L` · `Fits one window: tight` · `Status: NOT STARTED` · `Depends on: 25B.1` · **Needs first:** business account (test on the mock only until then)
+`Complexity: L` · `Fits one window: tight` · `Status: DONE` · `Depends on: 25B.1` · **Needs first:** business account (test on the mock only until then)
 
 - **DB:** state transitions. **BE:** webhook with signature check, states pending to read and failed, manual resend by permission, usage count. **FE:** delivery list on the payment detail, usage count for the owner.
 - **Tests:** bad signature refused, state order, resend audited. **Done when:** pull request for Phase 25.
@@ -536,14 +536,14 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 26A: Preferences, templates and event types
 
-`Complexity: M` · `Fits one window: yes (halfway stop after the precedence resolver)` · `Status: NOT STARTED` · `Depends on: 25B.2, 21B`
+`Complexity: M` · `Fits one window: yes (halfway stop after the precedence resolver)` · `Status: DONE` · `Depends on: 25B.2, 21B`
 
 - **DB:** institute-level settings, opt-out records, event types (receipt, notice, absence, reminder). **BE:** precedence resolver (institute, then guardian; opt-out always wins; quiet hours defer in India time). **FE:** basic settings screens.
 - **Tests:** resolver matrix, deferral rather than drop. **Done when:** the resolver is the only place that decides whether to send.
 
 ### 26B: Email channel, delivery history, disabled reminders, Phase 26 close-out
 
-`Complexity: L` · `Fits one window: tight (halfway stop after the email channel)` · `Status: NOT STARTED` · `Depends on: 26A` · **Needs first:** email provider, reminder wording
+`Complexity: L` · `Fits one window: tight (halfway stop after the email channel)` · `Status: DONE` · `Depends on: 26A` · **Needs first:** email provider, reminder wording
 
 - **DB:** extensions to deliveries. **BE:** the existing `Mailer` only has `sendPasswordReset`; extend it without breaking the auth tests; provider adapter; reminders built behind an owner switch that is off. **FE:** delivery history with failures and retries.
 - **Tests:** auth mailer regression, history permission, reminders off by default. **Done when:** pull request for Phase 26.
