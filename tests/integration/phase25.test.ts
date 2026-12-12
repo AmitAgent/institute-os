@@ -3,6 +3,34 @@ import { execFileSync } from "node:child_process";
 import { Client } from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createDb, type DbHandle } from "@/lib/db";
+import { MockWhatsApp } from "@/integrations/whatsapp/mock";
+import { confirmNewStudent } from "@/modules/admissions/application-duplicates";
+import {
+  activateApplication,
+  approveApplication,
+  submitApplication,
+} from "@/modules/admissions/application-workflow";
+import {
+  createApplication,
+  selectBranchProgram,
+} from "@/modules/admissions/applications";
+import { saveGuardianNotificationPreferences } from "@/modules/communications/preferences";
+import { recordPayment } from "@/modules/finance";
+import { resolveAccess } from "@/modules/identity-access/access";
+import { bootstrapOwnerUnchecked } from "@/modules/identity-access/membership-store";
+import type { AccessContext } from "@/modules/identity-access/policy";
+import { ensureRoleTemplates } from "@/modules/identity-access/role-sync";
+import {
+  checkReceiptRecipients,
+  receiptWhatsAppHandler,
+} from "@/modules/notifications";
+import {
+  createBranch,
+  createProgram,
+  offerProgramAtBranch,
+} from "@/modules/organisation";
+import { createGuardian } from "@/modules/students/guardians";
+import { linkGuardian, verifyLink } from "@/modules/students/links";
 import {
   claimJobs,
   enqueueJob,
@@ -394,5 +422,362 @@ describe("templates and delivery states (25A.2)", () => {
         [ids.beta],
       ),
     ).rejects.toMatchObject({ constraint: "message_templates_name_valid" });
+  });
+});
+
+// ---------------------------------------------------------------- 25B.1
+
+let owner: AccessContext;
+const mock = new MockWhatsApp();
+const NOON_IST = new Date("2026-12-10T06:30:00Z");
+const LATE_IST = new Date("2026-12-10T17:00:00Z"); // 22:30 in India
+const run = (at = NOON_IST) =>
+  runJobs(handle.db, {
+    "receipt.whatsapp": receiptWhatsAppHandler(mock, () => at),
+  });
+
+async function guardian(
+  studentId: string,
+  opts: {
+    verified?: boolean;
+    consent?: boolean;
+    fees?: boolean;
+    whatsapp?: boolean;
+    phone?: string;
+  } = {},
+) {
+  const o = {
+    verified: true,
+    consent: true,
+    fees: true,
+    whatsapp: true,
+    phone: "98765 43210",
+    ...opts,
+  };
+  const { id: guardianId } = await createGuardian(handle.db, owner, {
+    fullName: "Phase25 Parent",
+    phone: o.phone,
+  });
+  const { id: linkId } = await linkGuardian(handle.db, owner, {
+    studentId,
+    guardianId,
+    details: {
+      relationshipType: "mother",
+      isPrimaryContact: false,
+      mayReceiveMessages: o.consent,
+      permittedAccess: o.fees ? ["fees"] : ["notices"],
+    },
+  });
+  if (o.verified) await verifyLink(handle.db, owner, linkId, "in_person");
+  await saveGuardianNotificationPreferences(
+    handle.db,
+    { tenantId: ids.alpha!, guardianId, actorUserId: owner.userId },
+    {
+      whatsappOptIn: o.whatsapp,
+      smsOptIn: false,
+      emailOptIn: false,
+      noticesEnabled: true,
+      attendanceEnabled: true,
+      feesEnabled: true,
+      quietHoursStart: "21:00",
+      quietHoursEnd: "07:00",
+    },
+  );
+  return guardianId;
+}
+
+/** Leaves no other runnable job, then records a payment; returns its id and its job. */
+async function pay(amount = "1500") {
+  await sql(
+    "update notification_jobs set status = 'cancelled', locked_at = null, locked_by = null, finished_at = now() where status in ('queued', 'running')",
+  );
+  const { paymentId } = await recordPayment(handle.db, owner, {
+    feeAccountId: ids.account!,
+    idempotencyKey: randomUUID(),
+    amount,
+    method: "cash",
+  });
+  const [j] = await sql<{ id: string }>(
+    "select id from notification_jobs where resource_id = $1 and event = 'receipt' and channel = 'whatsapp'",
+    [paymentId],
+  );
+  return { paymentId, jobId: j?.id };
+}
+const snapshot = async (paymentId: string) =>
+  sql(
+    "select to_jsonb(p) as p, to_jsonb(r) as r from payments p join receipts r on r.payment_id = p.id where p.id = $1",
+    [paymentId],
+  );
+const deliveries = (jobId: string) =>
+  sql<{
+    guardian_id: string;
+    status: string;
+    error_code: string | null;
+    provider_message_id: string | null;
+  }>(
+    "select guardian_id, status, error_code, provider_message_id from notification_deliveries where job_id = $1 order by status",
+    [jobId],
+  );
+
+describe("receipt hook and consent gate (25B.1)", () => {
+  beforeAll(async () => {
+    await ensureRoleTemplates(handle.db, ids.alpha!);
+    const [u] = await sql<{ id: string }>(
+      "insert into users (name, email) values ('owner', 'p25-owner@example.in') returning id",
+    );
+    await bootstrapOwnerUnchecked(
+      handle.db,
+      { tenantId: ids.alpha!, userId: u!.id },
+      { userId: null, source: "script" },
+    );
+    const access = await resolveAccess(handle.db, {
+      userId: u!.id,
+      tenantId: ids.alpha!,
+    });
+    if (!access.ok) throw new Error(access.reason);
+    owner = access.context;
+    const branch = (
+      await createBranch(handle.db, owner, { code: "main", name: "Main" })
+    ).id;
+    const program = (
+      await createProgram(handle.db, owner, {
+        code: "coaching",
+        name: "Coaching",
+        academicModel: "coaching",
+      })
+    ).id;
+    const pair = (
+      await offerProgramAtBranch(handle.db, owner, {
+        branchId: branch,
+        programId: program,
+      })
+    ).id;
+    const { id } = await createApplication(handle.db, owner, {
+      applicantName: "Phase25 Child",
+      dateOfBirth: "2012-04-01",
+      guardianName: "Phase25 Guardian",
+      guardianPhone: "90000 12345",
+    });
+    await confirmNewStudent(handle.db, owner, id);
+    await selectBranchProgram(handle.db, owner, id, pair);
+    await submitApplication(handle.db, owner, id);
+    await approveApplication(handle.db, owner, id);
+    const { enrollmentId } = await activateApplication(handle.db, owner, id);
+    const [account] = await sql<{ id: string; student_id: string }>(
+      "select a.id, e.student_id from fee_accounts a join student_enrollments e on e.id = a.enrollment_id where a.enrollment_id = $1",
+      [enrollmentId],
+    );
+    ids.account = account!.id;
+    ids.student = account!.student_id;
+    ids.gOk = await guardian(ids.student);
+    ids.gWhatsappOff = await guardian(ids.student, { whatsapp: false });
+    ids.gUnverified = await guardian(ids.student, { verified: false });
+    ids.gNoConsent = await guardian(ids.student, { consent: false });
+    ids.gNoFees = await guardian(ids.student, { fees: false });
+    ids.gBadPhone = await guardian(ids.student, { phone: "1234567" });
+    await sql(
+      "insert into message_templates (tenant_id, event, channel, provider_template) values ($1, 'receipt', 'whatsapp', 'fee_receipt_v1') on conflict do nothing",
+      [ids.alpha],
+    );
+  }, 120_000);
+
+  it("queues exactly one job with the payment, keyed by it", async () => {
+    const { paymentId, jobId } = await pay();
+    expect(jobId).toBeDefined();
+    const again = await enqueueJob(handle.db, {
+      tenantId: ids.alpha!,
+      event: "receipt",
+      channel: "whatsapp",
+      resourceType: "payment",
+      resourceId: paymentId,
+      idempotencyKey: `payment:${paymentId}`,
+    });
+    expect(again).toEqual({ id: jobId, created: false });
+  });
+
+  it("sends only to verified, consenting guardians who opted in, and never changes the payment", async () => {
+    const checks = await checkReceiptRecipients(
+      handle.db,
+      ids.alpha!,
+      ids.student!,
+    );
+    const reason = (g: string) =>
+      checks.find((c) => c.guardianId === ids[g])!.reason;
+    expect(
+      [
+        "gOk",
+        "gWhatsappOff",
+        "gUnverified",
+        "gNoConsent",
+        "gNoFees",
+        "gBadPhone",
+      ].map(reason),
+    ).toEqual([
+      "ok",
+      "whatsapp_off",
+      "unverified",
+      "no_consent",
+      "no_fee_access",
+      "ok",
+    ]);
+
+    mock.reset();
+    const { paymentId, jobId } = await pay("1500");
+    const before = await snapshot(paymentId);
+    expect(await run()).toMatchObject({ claimed: 1, succeeded: 1 });
+    expect(mock.sent).toHaveLength(1);
+    expect(mock.sent[0]!.to).toBe("919876543210");
+    expect(mock.sent[0]!.template).toBe("fee_receipt_v1");
+    expect(mock.sent[0]!.parameters.slice(0, 3)).toEqual([
+      "Phase25 Child",
+      (before[0] as { r: { receipt_number: string } }).r.receipt_number,
+      "₹1,500.00",
+    ]);
+    const rows = await deliveries(jobId!);
+    expect(
+      rows.map((r) => [
+        r.guardian_id === ids.gOk ? "ok" : "bad",
+        r.status,
+        r.error_code,
+      ]),
+    ).toEqual([
+      ["bad", "failed", "phone_invalid"],
+      ["ok", "queued", null],
+    ]);
+    expect(rows.find((r) => r.status === "queued")!.provider_message_id).toBe(
+      mock.sent[0]!.providerMessageId,
+    );
+    expect(await snapshot(paymentId)).toEqual(before);
+    // Nothing about the number or the text is stored.
+    const stored = JSON.stringify(
+      await sql("select * from notification_deliveries where job_id = $1", [
+        jobId,
+      ]),
+    );
+    expect(stored).not.toMatch(/98765|Phase25 Child|1,500/);
+  });
+
+  it("a provider crash leaves the payment alone, retries, and never sends twice", async () => {
+    mock.reset();
+    const { paymentId, jobId } = await pay("700");
+    const before = await snapshot(paymentId);
+    mock.throwNext();
+    expect(await run()).toMatchObject({ retried: 1 });
+    expect(
+      (await deliveries(jobId!)).find((d) => d.guardian_id === ids.gOk),
+    ).toMatchObject({
+      status: "retry_scheduled",
+      error_code: "provider_crash",
+    });
+    expect(await snapshot(paymentId)).toEqual(before);
+    await sql(
+      "update notification_jobs set next_run_at = now() where id = $1",
+      [jobId],
+    );
+    expect(await run()).toMatchObject({ succeeded: 1 });
+    expect(mock.sent).toHaveLength(1);
+    // A second job for the same payment is the same job: nothing more is sent.
+    await enqueueJob(handle.db, {
+      tenantId: ids.alpha!,
+      event: "receipt",
+      channel: "whatsapp",
+      resourceType: "payment",
+      resourceId: paymentId,
+      idempotencyKey: `payment:${paymentId}`,
+    });
+    expect((await run()).claimed).toBe(0);
+    expect(mock.sent).toHaveLength(1);
+  });
+
+  it("gives up after the last attempt and marks the delivery failed", async () => {
+    mock.reset();
+    const { jobId } = await pay("300");
+    await sql("update notification_jobs set max_attempts = 2 where id = $1", [
+      jobId,
+    ]);
+    mock.failNext("provider_error", true, 2);
+    await run();
+    await sql(
+      "update notification_jobs set next_run_at = now() where id = $1",
+      [jobId],
+    );
+    expect(await run()).toMatchObject({ failed: 1 });
+    expect(
+      (await deliveries(jobId!)).find((d) => d.guardian_id === ids.gOk),
+    ).toMatchObject({
+      status: "failed",
+      error_code: "gave_up",
+    });
+    expect((await row(jobId!)).status).toBe("failed");
+    expect(mock.sent).toHaveLength(0);
+  });
+
+  it("defers during quiet hours instead of dropping, and fails visibly without a template", async () => {
+    mock.reset();
+    const { jobId } = await pay("200");
+    expect(await run(LATE_IST)).toMatchObject({ deferred: 1 });
+    const [next] = await sql<{ at: string; attempts: number }>(
+      "select next_run_at as at, attempts from notification_jobs where id = $1",
+      [jobId],
+    );
+    expect(new Date(next!.at).toISOString()).toBe("2026-12-11T01:30:00.000Z"); // 07:00 in India
+    expect(next!.attempts).toBe(0);
+    expect(mock.sent).toHaveLength(0);
+
+    await sql(
+      "update message_templates set active = false where tenant_id = $1",
+      [ids.alpha],
+    );
+    const second = await pay("100");
+    await run();
+    expect(
+      (await deliveries(second.jobId!)).find((d) => d.guardian_id === ids.gOk),
+    ).toMatchObject({
+      status: "failed",
+      error_code: "template_missing",
+    });
+    await sql(
+      "update message_templates set active = true where tenant_id = $1",
+      [ids.alpha],
+    );
+  });
+
+  it("still records the payment when queuing the message fails", async () => {
+    await sql(
+      `create function p25_block() returns trigger as $$ begin raise exception 'blocked'; end; $$ language plpgsql`,
+    );
+    await sql(
+      "create trigger p25_block before insert on notification_jobs for each row execute function p25_block()",
+    );
+    try {
+      const { paymentId, jobId } = await pay("50");
+      expect(jobId).toBeUndefined();
+      expect(await snapshot(paymentId)).toHaveLength(1);
+    } finally {
+      await sql("drop trigger p25_block on notification_jobs");
+      await sql("drop function p25_block()");
+    }
+  });
+
+  it("never reads another institute's payment", async () => {
+    const { paymentId } = await pay("25");
+    await sql(
+      "update notification_jobs set status = 'cancelled', finished_at = now() where status = 'queued'",
+    );
+    const { id } = await enqueueJob(handle.db, {
+      tenantId: ids.beta!,
+      event: "receipt",
+      channel: "whatsapp",
+      resourceType: "payment",
+      resourceId: paymentId,
+      idempotencyKey: "cross-tenant",
+    });
+    mock.reset();
+    await run();
+    expect(await row(id)).toMatchObject({
+      status: "failed",
+      last_error_code: "payment_missing",
+    });
+    expect(mock.sent).toHaveLength(0);
   });
 });

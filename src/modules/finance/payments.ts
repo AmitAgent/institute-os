@@ -4,6 +4,7 @@ import { z } from "zod";
 import { PAYMENT_METHODS, type PaymentMethod } from "@/lib/db/schema/finance";
 import { schema, type Database } from "@/lib/db";
 import { writeAuditLog, type DbExecutor } from "@/modules/audit";
+import { queueReceiptMessage } from "@/modules/notifications/queue";
 import { auditBase, branchVisibility } from "@/modules/academics-school/shared";
 import {
   assertCan,
@@ -180,6 +181,12 @@ export async function recordPayment(
       id: created.id,
       branchId: account.branchId,
       amountPaise: data.amount,
+    });
+    // Phase 25B.1: the receipt's WhatsApp message, queued with the payment and never able to undo it.
+    await queueReceiptMessage(tx, {
+      tenantId: context.tenantId,
+      userId: context.userId,
+      paymentId: created.id,
     });
     await writeAuditLog(tx, {
       ...auditBase(context),

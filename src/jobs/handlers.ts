@@ -1,3 +1,6 @@
+import "server-only";
+import { getWhatsApp } from "@/integrations/whatsapp";
+import { receiptWhatsAppHandler } from "@/modules/notifications/receipt-job";
 import type { JobHandlers } from "./runner";
 
 /**
@@ -5,5 +8,5 @@ import type { JobHandlers } from "./runner";
  * `no_handler` rather than looping.
  */
 export function jobHandlers(): JobHandlers {
-  return {};
+  return { "receipt.whatsapp": receiptWhatsAppHandler(getWhatsApp()) };
 }
