@@ -38,7 +38,7 @@ No remaining phase is SMALL: even the lightest needs tables or queries, services
 | 19    | Parent portal MVP                | LARGE      | 19A.1, 19A.2, 19B          | **DONE** (PR open)                |
 | 20    | Attendance MVP                   | LARGE      | 20A.1, 20A.2, 20B          | DONE (Gate G1 not run)            |
 | 21    | Parent attendance and notices    | LARGE      | 21A.1, 21A.2, 21B          | DONE                              |
-| 22    | Examinations and marks           | VERY LARGE | 22A.1, 22A.2, 22B.1, 22B.2 | IN PROGRESS (22A.1 done)          |
+| 22    | Examinations and marks           | VERY LARGE | 22A.1, 22A.2, 22B.1, 22B.2 | DONE                              |
 | 23    | Homework and resources           | VERY LARGE | 23A.1, 23A.2, 23B.1, 23B.2 | NOT STARTED                       |
 | 24    | Timetable and syllabus           | LARGE      | 24A.1, 24A.2, 24B          | NOT STARTED                       |
 | 25    | WhatsApp receipt delivery        | VERY LARGE | 25A.1, 25A.2, 25B.1, 25B.2 | NOT STARTED                       |
@@ -425,7 +425,7 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 22A.2: Marks entry and calculation
 
-`Complexity: L` · `Fits one window: tight` · `Status: NOT STARTED` · `Depends on: 22A.1`
+`Complexity: L` · `Fits one window: tight` · `Status: DONE` · `Depends on: 22A.1`
 
 - **DB:** `marks` (unique exam subject and enrollment; absent stored separately from zero).
 - **BE:** entry service using teacher scope; a pure calculation module for percentage and grade, unit tested. **FE:** mobile marks entry screen.
@@ -433,7 +433,7 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 22B.1: States, separate approver and correction history
 
-`Complexity: L` · `Fits one window: tight` · `Status: NOT STARTED` · `Depends on: 22A.2`
+`Complexity: L` · `Fits one window: tight` · `Status: DONE` · `Depends on: 22A.2`
 
 - **DB:** state column with enforced transitions (draft, submitted, in review, published); versioned correction rows.
 - **BE:** transitions with separate enter, approve and publish permissions; the approver cannot be the enterer; published results are never edited in place; every change audited. **FE:** none.
@@ -441,7 +441,7 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 22B.2: Review and publish screens, Phase 22 close-out
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 22B.1`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE` · `Depends on: 22B.1`
 
 - **DB:** none. **BE:** actions. **FE:** review queue, publish, staff result view.
 - **Gap recorded:** no phase shows published results to guardians; decide before 19 to 21 style views are extended. **Done when:** pull request for Phase 22.

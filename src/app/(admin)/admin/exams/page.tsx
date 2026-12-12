@@ -13,6 +13,7 @@ import {
   listExaminations,
   listGradeScales,
   listMyPapers,
+  listReviewQueue,
   plainNumber,
 } from "@/modules/examinations";
 import { requirePermission } from "@/modules/identity-access/context";
@@ -32,11 +33,13 @@ export default async function ExamsPage() {
   const access = await requirePermission("exams.read");
   const db = getDb();
   const manage = can(access, "exams.manage");
-  const [exams, scales, myPapers] = await Promise.all([
+  const [exams, scales, myPapers, queue] = await Promise.all([
     listExaminations(db, access),
     listGradeScales(db, access),
     listMyPapers(db, access),
+    listReviewQueue(db, access),
   ]);
+  const reviews = can(access, "exams.approve") || can(access, "exams.publish");
   const enters = can(access, "exams.enter");
   const oversees =
     exams.length > 0 ||
@@ -59,6 +62,42 @@ export default async function ExamsPage() {
           </Link>
         ) : null}
       </div>
+
+      {reviews ? (
+        <section
+          aria-labelledby="review-heading"
+          className="flex flex-col gap-3"
+        >
+          <h2 id="review-heading" className="text-xl font-semibold">
+            {m.reviewHeading}
+          </h2>
+          <p className="text-slate-700">{m.reviewIntro}</p>
+          {queue.length === 0 ? (
+            <EmptyState title={m.noReview} body="" />
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {queue.map((q) => (
+                <li key={q.sheetId}>
+                  <Link
+                    href={`/admin/exams/sheets/${q.sheetId}`}
+                    className="flex min-h-11 flex-col gap-1 rounded-md border border-slate-300 p-3 hover:bg-slate-50"
+                  >
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span className="text-wrap-name font-medium">
+                        {q.examName} · {q.subjectName}
+                      </span>
+                      <SheetStatusBadge status={q.status} />
+                    </span>
+                    <span className="text-sm text-slate-700">
+                      {q.groupLabel} · {q.branchName}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ) : null}
 
       {enters ? (
         <section

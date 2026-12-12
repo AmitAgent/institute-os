@@ -1543,6 +1543,11 @@ export const messages = {
     historyEntry: "{student}: {from} → {to}, by {by} on {date}. {reason}",
     summary: "{entered} of {total} entered",
     sheetEntered: "{entered} entered",
+    viewResults: "Results by student",
+    notFinal:
+      "Some sheets are not published yet ({pending} of {sheets}), so these results are not final.",
+    sheetStates:
+      "Sheets: {draft} draft, {submitted} submitted, {in_review} approved, {published} published",
     resultsHeading: "Results",
     resultsIntro:
       "Every student's marks by subject. Totals count an absence as 0 out of the paper's maximum.",

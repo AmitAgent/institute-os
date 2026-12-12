@@ -10,21 +10,31 @@ import {
   type AccessContext,
 } from "@/modules/identity-access/policy";
 import {
+  ExaminationNotFoundError,
   MarkSheetStateError,
   MarkSheetUnavailableError,
   MarksIncompleteError,
   MarksOverMaximumError,
   SelfApprovalError,
 } from "./errors";
-import { toHundredths } from "./grading";
+import {
+  evaluate,
+  toHundredths,
+  total,
+  type Evaluation,
+  type MarkInput,
+  type PaperRules,
+} from "./grading";
 import {
   findSheet,
   loadPaper,
   markEntriesSchema,
+  paperRules,
   readableSheet,
   writeDraftMarks,
   type MarkEntry,
 } from "./marks";
+import { getExamination } from "./setup";
 import { idSchema, marksValueSchema } from "./validators";
 
 /**
@@ -96,7 +106,7 @@ export async function submitMarkSheet(
 }
 
 /** Has this person submitted the sheet, entered any of its marks, or corrected any? */
-async function touchedSheet(
+export async function touchedSheet(
   db: DbExecutor,
   context: AccessContext,
   s: { id: string; submittedByUserId: string | null },
@@ -454,4 +464,153 @@ export async function listReviewQueue(
     .orderBy(asc(sheet.submittedAt), desc(sheet.id))
     .limit(200);
   return rows.map((r) => ({ ...r, status: r.status as MarkSheetStatus }));
+}
+
+export type ResultRow = {
+  enrollmentId: string;
+  fullName: string;
+  admissionNumber: string | null;
+  groupLabel: string;
+  /** By paper id; null when the paper has no mark for this student. */
+  papers: Record<string, Evaluation | null>;
+  total: ReturnType<typeof total>;
+};
+
+export type ExamResults = {
+  papers: { id: string; subjectName: string; maxMarks: string }[];
+  rows: ResultRow[];
+  /** Sheets per state across the examination. */
+  states: Record<MarkSheetStatus, number>;
+};
+
+/**
+ * The staff result view (22B.2): every student with marks in the examination, by paper, with a total that counts an
+ * absence as 0 out of the paper's maximum. Oversight staff in the examination's branch only; null otherwise.
+ * Draft marks are included and the sheet states are returned, so the screen can say what is not final.
+ */
+export async function getExamResults(
+  db: Database,
+  context: AccessContext,
+  examinationId: string,
+): Promise<ExamResults | null> {
+  let exam;
+  try {
+    exam = await getExamination(db, context, examinationId);
+  } catch (error) {
+    if (error instanceof ExaminationNotFoundError) return null;
+    throw error;
+  }
+  const paperIds = exam.papers.map((p) => p.id);
+  const states: Record<MarkSheetStatus, number> = {
+    draft: 0,
+    submitted: 0,
+    in_review: 0,
+    published: 0,
+  };
+  if (paperIds.length === 0) return { papers: [], rows: [], states };
+  const sec = schema.schoolSections;
+  const cls = schema.schoolClasses;
+  const bat = schema.coachingBatches;
+  const course = schema.coachingCourses;
+  const sheets = await db
+    .select({ status: sheet.status })
+    .from(sheet)
+    .where(
+      and(
+        eq(sheet.tenantId, context.tenantId),
+        inArray(sheet.examinationSubjectId, paperIds),
+      ),
+    );
+  for (const s of sheets) states[s.status as MarkSheetStatus] += 1;
+  const marks = await db
+    .select({
+      paperId: mk.examinationSubjectId,
+      enrollmentId: mk.enrollmentId,
+      absent: mk.absent,
+      marks: mk.marksObtained,
+      fullName: stu.fullName,
+      admissionNumber: stu.admissionNumber,
+      groupLabel: sql<string>`coalesce(${cls.name} || ' ' || ${sec.name}, ${course.name} || ' – ' || ${bat.name})`,
+    })
+    .from(mk)
+    .innerJoin(
+      sheet,
+      and(eq(sheet.tenantId, mk.tenantId), eq(sheet.id, mk.markSheetId)),
+    )
+    .innerJoin(
+      en,
+      and(eq(en.tenantId, mk.tenantId), eq(en.id, mk.enrollmentId)),
+    )
+    .innerJoin(
+      stu,
+      and(eq(stu.tenantId, en.tenantId), eq(stu.id, en.studentId)),
+    )
+    .leftJoin(
+      sec,
+      and(eq(sec.tenantId, sheet.tenantId), eq(sec.id, sheet.sectionId)),
+    )
+    .leftJoin(cls, and(eq(cls.tenantId, sec.tenantId), eq(cls.id, sec.classId)))
+    .leftJoin(
+      bat,
+      and(eq(bat.tenantId, sheet.tenantId), eq(bat.id, sheet.batchId)),
+    )
+    .leftJoin(
+      course,
+      and(eq(course.tenantId, bat.tenantId), eq(course.id, bat.courseId)),
+    )
+    .where(
+      and(
+        eq(mk.tenantId, context.tenantId),
+        inArray(mk.examinationSubjectId, paperIds),
+      ),
+    )
+    .orderBy(asc(stu.fullName), asc(en.id))
+    .limit(5000);
+  const rules = new Map<string, PaperRules>();
+  for (const p of exam.papers) {
+    rules.set(
+      p.id,
+      await paperRules(db, context.tenantId, {
+        maxMarks: p.maxMarks,
+        passMarks: p.passMarks,
+        passPercent: exam.passPercent,
+        gradeScaleId: exam.gradeScaleId,
+      }),
+    );
+  }
+  const byStudent = new Map<
+    string,
+    Omit<ResultRow, "total"> & { inputs: Map<string, MarkInput> }
+  >();
+  for (const m of marks) {
+    const row = byStudent.get(m.enrollmentId) ?? {
+      enrollmentId: m.enrollmentId,
+      fullName: m.fullName,
+      admissionNumber: m.admissionNumber,
+      groupLabel: m.groupLabel,
+      papers: Object.fromEntries(paperIds.map((id) => [id, null])),
+      inputs: new Map<string, MarkInput>(),
+    };
+    const input = { absent: m.absent, marks: m.marks };
+    row.inputs.set(m.paperId, input);
+    row.papers[m.paperId] = evaluate(input, rules.get(m.paperId)!);
+    byStudent.set(m.enrollmentId, row);
+  }
+  return {
+    papers: exam.papers.map((p) => ({
+      id: p.id,
+      subjectName: p.subjectName,
+      maxMarks: p.maxMarks,
+    })),
+    rows: [...byStudent.values()].map(({ inputs, ...row }) => ({
+      ...row,
+      total: total(
+        exam.papers.map((p) => ({
+          mark: inputs.get(p.id) ?? null,
+          maxMarks: p.maxMarks,
+        })),
+      ),
+    })),
+    states,
+  };
 }

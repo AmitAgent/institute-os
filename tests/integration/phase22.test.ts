@@ -40,6 +40,7 @@ import {
   MarksIncompleteError,
   approveMarkSheet,
   correctMark,
+  getExamResults,
   getMarkSheet,
   listReviewQueue,
   listSheetCorrections,
@@ -1150,5 +1151,37 @@ describe("states, separate approver and correction history (22B.1)", () => {
       "marks.published",
       "marks.corrected",
     ]);
+  });
+});
+
+describe("staff result view (22B.2)", () => {
+  beforeAll(marksFixture, 120_000);
+
+  it("shows totals by student to overseers only, with sheet states", async () => {
+    const results = await getExamResults(handle.db, owner, ids.marksExam!);
+    expect(results?.papers.map((p) => p.id)).toEqual(
+      expect.arrayContaining([papers.maths, papers.science]),
+    );
+    const a2 = results!.rows.find((r) => r.enrollmentId === pupils.a2)!;
+    // Absent in maths (out of 50), science not entered: 0 / 50.
+    expect(a2.papers[papers.maths!]).toMatchObject({ state: "absent" });
+    expect(a2.total).toEqual({
+      obtained: "0",
+      maximum: "50",
+      percent: "0",
+      counted: 1,
+    });
+    expect(results!.states.in_review).toBe(1);
+    expect(
+      await getExamResults(handle.db, teacherA, ids.marksExam!),
+    ).toBeNull();
+    expect(
+      await getExamResults(handle.db, ownerBeta, ids.marksExam!),
+    ).toBeNull();
+    // The approved maths 5A sheet is waiting for a publisher, not for its approver's approval again.
+    expect(
+      (await listReviewQueue(handle.db, principal)).map((q) => q.sheetId),
+    ).toContain(ids.sheetMaths5A);
+    expect(await listReviewQueue(handle.db, teacherA)).toEqual([]);
   });
 });

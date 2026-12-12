@@ -6,7 +6,11 @@ import { messages } from "@/lib/messages";
 import {
   addDemoGradeScale,
   addPaper,
+  approveMarkSheet,
   archiveExamination,
+  correctMark,
+  publishMarkSheet,
+  submitMarkSheet,
   bandsFromText,
   createExamination,
   createGradeScale,
@@ -205,10 +209,60 @@ export async function saveMarksAction(
 ): Promise<FormState> {
   const access = await requirePermission("exams.enter");
   const sheetId = text(form, "sheetId");
+  const submit = text(form, "intent") === "submit";
   try {
-    await saveDraftMarks(getDb(), access, sheetId, markEntriesFromForm(form));
+    const entries = markEntriesFromForm(form);
+    if (submit) await submitMarkSheet(getDb(), access, sheetId, entries);
+    else await saveDraftMarks(getDb(), access, sheetId, entries);
   } catch (error) {
     return examFailureState(error, form);
   }
-  return done(m.marksSaved);
+  return done(submit ? m.marksSubmitted : m.marksSaved);
+}
+
+// ---------------------------------------------------------------- review (22B.2)
+
+export async function approveSheetAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("exams.approve");
+  try {
+    await approveMarkSheet(getDb(), access, text(form, "sheetId"));
+  } catch (error) {
+    return examFailureState(error, form);
+  }
+  return done(m.approved);
+}
+
+export async function publishSheetAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("exams.publish");
+  try {
+    await publishMarkSheet(getDb(), access, text(form, "sheetId"));
+  } catch (error) {
+    return examFailureState(error, form);
+  }
+  return done(m.published);
+}
+
+export async function correctMarkAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("exams.read");
+  try {
+    const absent = form.get("absent") === "on";
+    await correctMark(getDb(), access, {
+      markId: text(form, "markId"),
+      absent,
+      marks: absent ? null : text(form, "marks"),
+      reason: text(form, "reason"),
+    });
+  } catch (error) {
+    return examFailureState(error, form);
+  }
+  return done(m.corrected);
 }

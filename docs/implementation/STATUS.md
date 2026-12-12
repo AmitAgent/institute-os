@@ -3,39 +3,32 @@
 Update this file at the end of every working session.
 
 ```text
-Current phase: 21 - Parent attendance and notices: DONE (21A.1, 21A.2, 21B). Phase 20 DONE (PR #49). Next: Phase 22.
-Current branch: phase/21-parent-attendance-notices, built on phase/20-attendance-mvp (#49). Its PR targets MAIN directly
-  (no stacked PRs). Until #47, #48 and #49 are merged, the Phase 21 PR also contains them; merge in any order.
+Current phase: 22 - Examinations and marks: DONE (22A.1, 22A.2, 22B.1, 22B.2). Next: Phase 23 (23A.1 storage).
+Current branch: phase/22-examinations-marks. Its PR targets MAIN directly (no stacked PRs).
 Roadmap: docs/implementation/EXECUTION_CHECKPOINTS.md has the checkpoint plan for ALL remaining phases and the session start and
   end procedure. Follow its "Ending a session" steps every time.
-Phase 21 summary (ADR-0028): migration 0027 notices (draft/published/expired, scheduled start, optional end) and
-  notice_audiences (institute, branch, program, class, section, batch, named guardian); triggers: never deleted,
-  publish needs an audience, published notices and audiences frozen except expiring. listNoticesForGuardian
-  resolves on the server from verified active links that allow notices, visible active enrollments, current
-  placements and open batch assignments. New keys notices.read and notices.manage (owner, principal, coordinator;
-  branch-limited staff only target and see their branches). Migration 0028 guardian_notification_preferences,
-  STORED ONLY; defaults: every channel off, notices/attendance/fees on, quiet 21:00-07:00. Screens: /admin/notices
-  (list, new, edit, publish now or later, expire); parent /parent/attendance, /parent/children/{id}/attendance (60
-  days, submitted only), /parent/notices, /parent/preferences.
-Commands/tests run and results (this session, Node 26.12 locally (engines say 22), PostgreSQL 16 in docker): format:check
-  clean; lint clean (0 warnings); typecheck clean; npm test 578 passed; npm run test:db 542 passed (22 files; new
-  phase21 file: audience matrix for every kind, drafts/scheduled/ended/expired hidden, unverified/revoked/no-notices
-  link, hidden/withdrawn enrollment, ended batch assignment, tenant isolation, database refusals, branch-limited
-  staff, parent attendance by changed id, corrections shown, preferences defaults/save/audit/refusals);
-  drizzle-kit check fine; npm run build compiled. Smoke with next start on a throwaway database: owner creates,
-  publishes and expires a notice through the forms (audit rows); teacher on /admin/notices redirected; parent sees
-  only the notice for their child's section, their child's submitted attendance (corrected mark shown), 404 for
-  another child; preferences show defaults, save, refuse equal quiet hours; owner (not a guardian) 404.
-Known bugs or incomplete work: GATE G1 NOT RUN (needs a person and the hosting account). MANUAL CHECK ON A REAL PHONE
-  NOT DONE (Phases 16-21). No notice types yet (title and body only) until the institute names them. Preferences
-  are not used for sending until Phase 25. Existing institutes' principal and coordinator roles do not get the new
-  attendance.review / notices.* keys automatically (add-only sync). NO EMAIL PROVIDER. Hindi wording waits for Sir.
-Database migration status: 0000 to 0028.
-Security/tenant-isolation checks: notice audiences resolved only on the server from the session's guardian; drafts,
-  scheduled and expired notices never reach a guardian; parent attendance only through the child access layer;
-  all foreign ids give null/404.
-Next smallest task: Phase 22 first checkpoint (22A.1 grade scales and examination setup); read "Needs first".
-Do not do yet: approvals (Phase 27), WhatsApp delivery (Phase 25).
+Phase 22 summary (ADR-0029): migration 0029 grade scales, examinations, papers; 0030 mark_sheets (one per paper per
+  section or batch, state on the sheet) and marks (absent stored apart from zero, never above the maximum); 0031
+  mark_corrections (never changed) and triggers: states move draft → submitted → in review → published one step at a
+  time, a submitted mark changes only by applying a matching correction row, even from raw SQL. Services: subject-teacher
+  scope for entry (canTeachGroup with the subject; class teacher is not enough), submit needs every student marked or
+  absent, approve (exams.approve) and publish (exams.publish) refused to anyone who entered, submitted or corrected
+  the sheet; corrections need exams.approve before publication and exams.publish after. Pure grading module (exact
+  hundredths, half-up). Screens: papers to mark and review queue on /admin/exams, entry/review/correct/history on
+  /admin/exams/sheets/{id}, staff result view /admin/exams/{id}/results. Fixed: paperHasMarks never saw marks
+  (bare column names in a one-table Drizzle select).
+Commands/tests run and results (this session, PostgreSQL 16 in docker): format:check clean; lint clean (0 warnings);
+  typecheck clean; npm test 589 passed; npm run test:db 559 passed (23 files; phase22: 17 tests: scope matrix,
+  absent vs zero, boundaries, raw-SQL refusals, state matrix, self-approval, correction history, results);
+  drizzle-kit check fine; npm run build compiled. NOT RUN: a browser smoke of the exam screens.
+Known bugs or incomplete work: GATE G1 NOT RUN. MANUAL CHECK ON A REAL PHONE NOT DONE (Phases 16-22). Demo grading
+  scale until the institute gives its own. No phase shows results to guardians or students. Existing institutes'
+  principal/coordinator/teacher roles do not get exams.* automatically (add-only sync; use npm run access).
+Database migration status: 0000 to 0031.
+Security/tenant-isolation checks: every exam, sheet and result read checks tenant, branch and role or teaching
+  scope; foreign ids give null/404; the database refuses edits to submitted marks and self-approval by the submitter.
+Next smallest task: 23A.1 private storage adapter.
+Do not do yet: approvals (Phase 27).
 ```
 
 ## Phase log
@@ -63,4 +56,5 @@ Do not do yet: approvals (Phase 27), WhatsApp delivery (Phase 25).
 | 18    | Complete (merged)  | PR #43, #45      | 2026-12-11 | Receipts, PDF, finance reports (ADR-0021 to 0023)                                   |
 | 19    | Complete (PR open) | PR #44 to #48    | 2026-12-11 | Guardian sign-in, child access layer, parent receipts (ADR-0024 to 0026)            |
 | 20    | Complete (PR open) | PR #49           | 2026-12-11 | Attendance sessions, marks, corrections, owner view (ADR-0027). Gate G1 not run     |
-| 21    | Complete (PR open) | next PR          | 2026-12-11 | Notices, audiences, parent attendance, notification preferences (ADR-0028)          |
+| 21    | Complete (PR open) | PR #50           | 2026-12-11 | Notices, audiences, parent attendance, notification preferences (ADR-0028)          |
+| 22    | Complete (PR open) | next PR          | 2026-12-12 | Grade scales, exams, marks, states, separate approver, corrections (ADR-0029)       |

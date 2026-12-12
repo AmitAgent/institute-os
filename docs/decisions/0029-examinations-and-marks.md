@@ -67,6 +67,22 @@
   after submission invisible.
 - Every change is audited: setup, marks saved, submitted, approved, published and corrected.
 
+### Screens and the result view (22B.2)
+
+- `/admin/exams` shows "Papers for you to mark" (subject teachers) and "Waiting for you" (approvers and publishers;
+  never sheets the person worked on). `/admin/exams/sheets/{id}` is the mobile entry screen (number box with a decimal
+  keypad and a large Absent tick per student; save draft or submit), and for overseers the approve, publish and
+  correct actions with the correction history. `/admin/exams/{id}/results` is the staff result view: every student by
+  paper with totals, and a warning while any sheet is not published. Every foreign or out-of-scope id is a 404.
+- A student who moved section keeps their mark on the old section's sheet. The new section's sheet refuses to write
+  that student's mark for the same paper rather than change the other sheet.
+
+### Implementation notes
+
+- In a one-table select Drizzle writes columns without the table name, so a correlated subquery that refers to the
+  outer row must name the outer table explicitly (`"examination_subjects"."id"`). `paperHasMarks` had this bug in
+  22A.1 (it never saw marks); fixed in 22A.2.
+
 ## Not decided (recorded gaps)
 
 - The institute's real grading scale and pass rules. The demo scale stands in until then.

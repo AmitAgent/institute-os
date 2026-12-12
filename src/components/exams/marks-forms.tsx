@@ -1,8 +1,15 @@
 "use client";
 import { useActionState } from "react";
-import type { FormAction } from "@/components/organisation/action-form";
+import { NativeSelect } from "@/components/attendance/attendance-forms";
+import {
+  ActionForm,
+  fieldError,
+  fieldValue,
+  type FormAction,
+} from "@/components/organisation/action-form";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/ui/form-field";
 import { messages } from "@/lib/messages";
 import { IDLE_FORM_STATE } from "@/modules/organisation/form-state";
 
@@ -128,5 +135,63 @@ export function MarksEntryForm({
         <p className="text-sm text-slate-700">{m.submitHint}</p>
       ) : null}
     </form>
+  );
+}
+
+/** Correct one mark after submission: the student, the new marks (or absent) and a reason. The action checks who. */
+export function MarkCorrectionForm({
+  action,
+  students,
+}: {
+  action: FormAction;
+  students: { value: string; label: string }[];
+}) {
+  return (
+    <ActionForm
+      action={action}
+      submitLabel={m.correct}
+      pendingLabel={m.correcting}
+      className="flex max-w-xl flex-col gap-4"
+    >
+      {(state) => (
+        <>
+          <NativeSelect
+            label={m.correctionStudent}
+            name="markId"
+            options={students}
+            placeholder={m.choose}
+            value={fieldValue(state, "markId", "")}
+            error={fieldError(state, "markId")}
+          />
+          <FormField
+            label={m.correctionMarks}
+            hint={m.correctionMarksHint}
+            name="marks"
+            inputMode="decimal"
+            required={false}
+            defaultValue={fieldValue(state, "marks", "")}
+            error={fieldError(state, "marks")}
+          />
+          <label className="flex min-h-11 items-center gap-2">
+            <input
+              type="checkbox"
+              name="absent"
+              defaultChecked={fieldValue(state, "absent", "") === "on"}
+              className="h-5 w-5"
+            />
+            {m.absent}
+          </label>
+          <FormField
+            label={m.correctionReason}
+            name="reason"
+            required
+            minLength={3}
+            maxLength={300}
+            defaultValue={fieldValue(state, "reason", "")}
+            error={fieldError(state, "reason")}
+          />
+        </>
+      )}
+    </ActionForm>
   );
 }

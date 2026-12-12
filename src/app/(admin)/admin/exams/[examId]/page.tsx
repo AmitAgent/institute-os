@@ -88,6 +88,15 @@ export default async function ExamPage({
         {exam.archived ? <Alert variant="info">{m.archivedNote}</Alert> : null}
       </div>
 
+      {exam.hasMarks ? (
+        <Link
+          href={`/admin/exams/${exam.id}/results`}
+          className="inline-flex min-h-11 items-center self-start rounded-md border border-slate-400 px-4 font-medium hover:bg-slate-50"
+        >
+          {m.viewResults}
+        </Link>
+      ) : null}
+
       <section aria-labelledby="papers-heading" className="flex flex-col gap-3">
         <h2 id="papers-heading" className="text-xl font-semibold">
           {m.papersHeading}
