@@ -128,6 +128,8 @@ Phase 07 added the four `branches.*` and `programs.*` rows (see ADR-0006). Phase
 | `messages.manage`       | ✓     |           |            |                     |                    |         |        |         |
 | `messages.resend`       | ✓     | ✓         | ✓          |                     |                    |         |        |         |
 | `messages.usage`        | ✓     |           |            |                     |                    |         |        |         |
+| `carryon.read`          | ✓     |           |            |                     |                    |         |        |         |
+| `carryon.manage`        | ✓     |           |            |                     |                    |         |        |         |
 | `staff.read`            | ✓     | ✓         |            |                     |                    |         |        |         |
 | `staff.manage`          | ✓     |           |            |                     |                    |         |        |         |
 | `roles.read`            | ✓     | ✓         |            |                     |                    |         |        |         |

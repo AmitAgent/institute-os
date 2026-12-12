@@ -21,7 +21,8 @@
     "db:reset": "tsx scripts/db-reset.ts && npm run db:migrate && npm run db:seed",
     "db:check": "drizzle-kit check",
     "create-owner": "tsx scripts/create-owner.ts",
-    "access": "tsx scripts/manage-access.ts"
+    "access": "tsx scripts/manage-access.ts",
+    "check:boundary": "tsx scripts/carryon-boundary.ts"
   },
   "dependencies": {
     "better-auth": "1.7.29",

@@ -223,6 +223,16 @@ export const PERMISSIONS = {
     description:
       "See how many messages were handed to the WhatsApp provider this month (paid messages).",
   },
+  "carryon.read": {
+    module: "carryon",
+    description:
+      "See the AI CarryON workspace: channel settings, branding profile, AI budget and AI usage.",
+  },
+  "carryon.manage": {
+    module: "carryon",
+    description:
+      "Set up AI CarryON, change its settings, branding profile and AI budget, and connect or disconnect its YouTube channel (owner only).",
+  },
   "branches.read": {
     module: "branches",
     description: "View branches and the programs each branch offers.",
@@ -299,4 +309,5 @@ export const ADMIN_SECTION_PERMISSIONS: Readonly<
   // Everyone in the admin portal has their own tasks; managing others' needs tasks.manage (checked by the services).
   tasks: "portal.admin.access",
   approvals: "approvals.decide",
+  carryon: "carryon.read",
 };

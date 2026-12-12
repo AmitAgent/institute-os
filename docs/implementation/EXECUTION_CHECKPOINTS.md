@@ -592,7 +592,7 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 29A: Workspace, settings and module boundary
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 06, 28B`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE` · `Depends on: 06, 28B`
 
 - **DB:** `carryon_workspaces` (kind left open), channel settings, branding profile, budget. **BE:** `src/modules/ai-carryon`; an ADR defining the boundary: it may use tenancy, identity-access, audit and database conventions, and may not import ERP domain modules or tables. **FE:** settings screens.
 - **Tests:** tenant isolation. **Done when:** the allowed imports are written down.
