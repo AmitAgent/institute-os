@@ -1,7 +1,7 @@
 # Phase 22: Examinations and marks
 
 **Branch:** `phase/22-examinations-marks`  
-**Status:** [ ] Not started  [ ] In progress  [ ] Complete  
+**Status:** [ ] Not started  [ ] In progress  [x] Complete (22A.1, 22A.2, 22B.1, 22B.2)  
 **Depends on:** Phases 12, 13, 14 and 20.  
 **Checkpoints:** 22A.1, 22A.2, 22B.1, 22B.2. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 
@@ -47,8 +47,8 @@ README §13.1-13.4, §33.8, §38.3 Phase 22, §39.5
 - Cross-tenant denial.
 
 ## Acceptance criteria
-- [ ] Only authorised roles can enter, approve and publish results.
-- [ ] Every marks change is auditable.
+- [x] Only authorised roles can enter, approve and publish results.
+- [x] Every marks change is auditable.
 - [ ] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, mobile and desktop check, no secrets or real data, docs and STATUS updated, diff reviewed, pushed.
 
 ## Rollback and recovery

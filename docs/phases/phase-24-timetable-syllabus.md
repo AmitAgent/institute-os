@@ -1,7 +1,7 @@
 # Phase 24: Timetable and syllabus progress
 
 **Branch:** `phase/24-timetable-syllabus`  
-**Status:** [ ] Not started  [ ] In progress  [ ] Complete  
+**Status:** [ ] Not started  [ ] In progress  [x] Complete (24A.1, 24A.2, 24B; ADR-0031)  
 **Depends on:** Phases 13, 14 and 20.  
 **Checkpoints:** 24A.1, 24A.2, 24B. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 
@@ -43,8 +43,8 @@ README §16.1-16.3, §33.4, §38.3 Phase 24, §39.5
 - Teacher must hold the class or subject assignment.
 
 ## Acceptance criteria
-- [ ] Conflicting assignments are detected before publication.
-- [ ] Lesson progress is recorded against syllabus units.
+- [x] Conflicting assignments are detected before publication.
+- [x] Lesson progress is recorded against syllabus units.
 - [ ] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, mobile and desktop check, no secrets or real data, docs and STATUS updated, diff reviewed, pushed.
 
 ## Rollback and recovery
@@ -57,7 +57,7 @@ None.
 `feat: add timetable conflict checks and lesson progress` on `phase/24-timetable-syllabus`
 
 ## Questions and blockers
-- Period lengths and daily structure for the pilot school.
+- Period lengths and daily structure for the pilot school. Answered by design: periods are data each branch sets (ADR-0031), so nothing waits on the pilot.
 
 ## Handoff to the next phase
 Phase 28 can use lesson progress for owner reports.

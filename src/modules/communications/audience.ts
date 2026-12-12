@@ -12,6 +12,7 @@ import {
 } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { schema, type Database } from "@/lib/db";
+import type { GuardianAccessArea } from "@/lib/db/schema";
 import { listStudentsGuardianMayAccess } from "@/modules/students/access";
 
 /**
@@ -36,14 +37,24 @@ export type GuardianAudienceFacts = {
   batchIds: string[];
 };
 
+/**
+ * Also used by homework and resources (Phase 23A.2): `area` names the link permission that must allow it, and
+ * `studentId` narrows the facts to one child (so the portal can say which child an item is for).
+ */
 export async function guardianAudienceFacts(
   db: Database,
   tenantId: string,
   guardianId: string,
+  options: { area?: GuardianAccessArea; studentId?: string } = {},
 ): Promise<GuardianAudienceFacts | null> {
+  const area = options.area ?? "notices";
   const grants = (
     await listStudentsGuardianMayAccess(db, { tenantId, guardianId })
-  ).filter((g) => g.permittedAccess.includes("notices"));
+  ).filter(
+    (g) =>
+      g.permittedAccess.includes(area) &&
+      (options.studentId === undefined || g.studentId === options.studentId),
+  );
   if (grants.length === 0) return null;
   const en = schema.studentEnrollments;
   const bp = schema.branchPrograms;

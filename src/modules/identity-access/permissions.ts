@@ -95,6 +95,31 @@ export const PERMISSIONS = {
     description:
       "Correct a submitted attendance mark, with a reason (owner only by default).",
   },
+  "exams.read": {
+    module: "exams",
+    description:
+      "Open examinations. Teachers see only the papers they are assigned to mark.",
+  },
+  "exams.manage": {
+    module: "exams",
+    description:
+      "Set up grade scales, examinations and their papers (subjects and maximum marks).",
+  },
+  "exams.enter": {
+    module: "exams",
+    description:
+      "Enter and submit marks for the subjects and classes or batches you are assigned to teach.",
+  },
+  "exams.approve": {
+    module: "exams",
+    description:
+      "Check submitted marks and approve them, or correct them with a reason. Never marks you entered yourself.",
+  },
+  "exams.publish": {
+    module: "exams",
+    description:
+      "Publish approved results, and correct published marks with a reason. Never marks you entered yourself.",
+  },
   "notices.read": {
     module: "notices",
     description: "View institute notices and who they are for.",
@@ -103,6 +128,41 @@ export const PERMISSIONS = {
     module: "notices",
     description:
       "Write notice drafts, choose their audience, publish and expire them. Branch-limited staff reach only their branches.",
+  },
+  "homework.read": {
+    module: "homework",
+    description:
+      "Open homework and learning resources. Teachers see the items of the classes and batches they teach.",
+  },
+  "homework.manage": {
+    module: "homework",
+    description:
+      "Write homework and share resources (files up to 10 MB) for the classes and batches you teach, publish and archive them.",
+  },
+  "homework.review": {
+    module: "homework",
+    description:
+      "See every homework and resource item in your branches and archive any of them.",
+  },
+  "timetable.read": {
+    module: "timetable",
+    description:
+      "View published timetables. Teachers see the classes and batches they teach and their own week.",
+  },
+  "timetable.manage": {
+    module: "timetable",
+    description:
+      "Plan classrooms, periods and weekly slots in your branches, and publish them once nothing clashes.",
+  },
+  "syllabus.manage": {
+    module: "syllabus",
+    description:
+      "Write the syllabus units of subjects in your branches, and see every class's lesson progress there.",
+  },
+  "syllabus.progress": {
+    module: "syllabus",
+    description:
+      "Record lesson progress (planned, in progress, completed) for the classes and subjects you teach.",
   },
   "fees.read": {
     module: "fees",
@@ -190,6 +250,9 @@ export const ADMIN_SECTION_PERMISSIONS: Readonly<
   guardians: "guardians.read",
   staff: "staff.read",
   attendance: "attendance.read",
+  exams: "exams.read",
   notices: "notices.read",
+  homework: "homework.read",
+  timetable: "timetable.read",
   fees: "fees.read",
 };

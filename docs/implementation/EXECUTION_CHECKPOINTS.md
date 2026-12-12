@@ -38,9 +38,9 @@ No remaining phase is SMALL: even the lightest needs tables or queries, services
 | 19    | Parent portal MVP                | LARGE      | 19A.1, 19A.2, 19B          | **DONE** (PR open)                |
 | 20    | Attendance MVP                   | LARGE      | 20A.1, 20A.2, 20B          | DONE (Gate G1 not run)            |
 | 21    | Parent attendance and notices    | LARGE      | 21A.1, 21A.2, 21B          | DONE                              |
-| 22    | Examinations and marks           | VERY LARGE | 22A.1, 22A.2, 22B.1, 22B.2 | NOT STARTED                       |
-| 23    | Homework and resources           | VERY LARGE | 23A.1, 23A.2, 23B.1, 23B.2 | NOT STARTED                       |
-| 24    | Timetable and syllabus           | LARGE      | 24A.1, 24A.2, 24B          | NOT STARTED                       |
+| 22    | Examinations and marks           | VERY LARGE | 22A.1, 22A.2, 22B.1, 22B.2 | DONE                              |
+| 23    | Homework and resources           | VERY LARGE | 23A.1, 23A.2, 23B.1, 23B.2 | DONE                              |
+| 24    | Timetable and syllabus           | LARGE      | 24A.1, 24A.2, 24B          | DONE                              |
 | 25    | WhatsApp receipt delivery        | VERY LARGE | 25A.1, 25A.2, 25B.1, 25B.2 | NOT STARTED                       |
 | 26    | Notification centre              | MEDIUM     | 26A, 26B                   | NOT STARTED                       |
 | 27    | Tasks and approvals              | LARGE      | 27A.1, 27A.2, 27B          | NOT STARTED                       |
@@ -417,7 +417,7 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 22A.1: Grade scales and examination setup
 
-`Complexity: L` · `Fits one window: tight (halfway stop after services)` · `Status: NOT STARTED` · `Depends on: 14B.1, 12, 13B.3` · **Needs first:** grading scale and pass rules (default: demo scale marked demo)
+`Complexity: L` · `Fits one window: tight (halfway stop after services)` · `Status: DONE` · `Depends on: 14B.1, 12, 13B.3` · **Needs first:** grading scale and pass rules (default: demo scale marked demo)
 
 - **DB:** grade scales, `examinations`, `examination_subjects`; school exams and coaching tests keep separate formats.
 - **BE:** configuration services; new permissions to manage, enter, approve and publish exams added to the permission list and role templates.
@@ -425,7 +425,7 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 22A.2: Marks entry and calculation
 
-`Complexity: L` · `Fits one window: tight` · `Status: NOT STARTED` · `Depends on: 22A.1`
+`Complexity: L` · `Fits one window: tight` · `Status: DONE` · `Depends on: 22A.1`
 
 - **DB:** `marks` (unique exam subject and enrollment; absent stored separately from zero).
 - **BE:** entry service using teacher scope; a pure calculation module for percentage and grade, unit tested. **FE:** mobile marks entry screen.
@@ -433,7 +433,7 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 22B.1: States, separate approver and correction history
 
-`Complexity: L` · `Fits one window: tight` · `Status: NOT STARTED` · `Depends on: 22A.2`
+`Complexity: L` · `Fits one window: tight` · `Status: DONE` · `Depends on: 22A.2`
 
 - **DB:** state column with enforced transitions (draft, submitted, in review, published); versioned correction rows.
 - **BE:** transitions with separate enter, approve and publish permissions; the approver cannot be the enterer; published results are never edited in place; every change audited. **FE:** none.
@@ -441,7 +441,7 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 22B.2: Review and publish screens, Phase 22 close-out
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 22B.1`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE` · `Depends on: 22B.1`
 
 - **DB:** none. **BE:** actions. **FE:** review queue, publish, staff result view.
 - **Gap recorded:** no phase shows published results to guardians; decide before 19 to 21 style views are extended. **Done when:** pull request for Phase 22.
@@ -450,7 +450,7 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 23A.1: Private storage adapter
 
-`Complexity: L` · `Fits one window: tight (halfway stop after the interface and mock)` · `Status: NOT STARTED` · `Depends on: none (may be pulled forward)` · **Needs first:** storage account (default: mock only; Cloudflare R2 free tier, check current terms)
+`Complexity: L` · `Fits one window: tight (halfway stop after the interface and mock)` · `Status: DONE` · `Depends on: none (may be pulled forward)` · **Needs first:** storage account (default: mock only; Cloudflare R2 free tier, check current terms)
 
 - **DB:** a generic file-metadata table (key, type, size, uploader) reused by later phases.
 - **BE:** `src/integrations/storage` interface, S3-compatible adapter (one dependency, decided in an ADR) and an in-memory mock; tenant-prefixed keys; short-lived signed links only after a permission check; upload validation by content, size and safe name.
@@ -458,21 +458,21 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 23A.2: Homework and resource tables and audience services
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 23A.1, 14B.1, 21A.1`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE` · `Depends on: 23A.1, 14B.1, 21A.1`
 
 - **DB:** `homework`, `learning_resources`, `resource_assignments`. **BE:** create, publish, assign audience (reuse the 21A.1 resolver); teacher scope. **FE:** none.
 - **Tests:** audience matrix, scope, tenant isolation. **Done when:** a guardian-visible set of items can be computed.
 
 ### 23B.1: Teacher screens for homework and resources
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 23A.2`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE` · `Depends on: 23A.2`
 
 - **DB:** none. **BE:** actions with upload validation. **FE:** create homework, upload resource, choose audience, list.
 - **Tests:** action boundaries, rejected file types. **Done when:** a teacher can publish to a permitted audience.
 
 ### 23B.2: Parent view, signed download and Phase 23 close-out
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 23B.1, 19A.2`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE` · `Depends on: 23B.1, 19A.2`
 
 - **DB:** none. **BE:** download only after the guardian-link and audience check; audited. **FE:** portal homework and resources.
 - **Gap recorded:** a student portal is not in the roadmap although the brief's done-when names students. **Done when:** pull request for Phase 23.
@@ -481,7 +481,7 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 24A.1: Timetable model and conflict detection
 
-`Complexity: L` · `Fits one window: tight (halfway stop after the ADR and migration)` · `Status: NOT STARTED` · `Depends on: 13B.3, 14B.1, 20A.1`
+`Complexity: L` · `Fits one window: tight (halfway stop after the ADR and migration)` · `Status: DONE` · `Depends on: 13B.3, 14B.1, 20A.1`
 
 - **DB:** `classrooms`, `timetable_slots`, `timetable_sessions`. An ADR first: Phase 13A already stores `coaching_batch_slots`; the brief wants one slot model. Decide a link or a read path that does not redesign 13A.
 - **BE:** conflict detection for teacher, classroom and group as a pure function plus a database guard where practical (an exclusion constraint would need the `btree_gist` extension, which is a dependency decision).
@@ -489,14 +489,14 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 24A.2: Timetable editor and publish
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 24A.1`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE` · `Depends on: 24A.1`
 
 - **DB:** none. **BE:** publish blocked by conflicts, authorised planners only. **FE:** timetable editor and read views.
 - **Tests:** action boundaries, page smoke check. **Done when:** a conflict message names what clashes. **Needs first:** pilot period lengths.
 
 ### 24B: Syllabus units, lesson progress and Phase 24 close-out
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 24A.1`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE` · `Depends on: 24A.1`
 
 - **DB:** `syllabus_units`, `lesson_progress`. **BE:** a teacher updates progress only for their assignments. **FE:** syllabus and progress screens.
 - **Tests:** scope matrix. **Done when:** pull request for Phase 24.
