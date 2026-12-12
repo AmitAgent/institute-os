@@ -10,15 +10,18 @@ const read = (p: string) => readFileSync(p, "utf8");
 const ID = "1b2c3d4e-0000-4000-8000-000000000001";
 
 describe("timetable permissions (Phase 24, ADR-0031)", () => {
-  it("principals and coordinators plan, teachers only read, others nothing", () => {
+  it("principals and coordinators plan, teachers read and record progress, others nothing", () => {
     const of = (k: string) =>
       ROLE_TEMPLATES.find((t) => t.key === k)!.permissions;
     for (const k of ["principal", "branch_coordinator"])
       expect(of(k)).toContain("timetable.manage");
     expect(of("teacher")).toContain("timetable.read");
     expect(of("teacher")).not.toContain("timetable.manage");
+    expect(of("teacher")).toContain("syllabus.progress");
+    expect(of("teacher")).not.toContain("syllabus.manage");
+    expect(of("principal")).not.toContain("syllabus.progress");
     for (const k of ["accountant", "parent", "student"])
-      expect(of(k).some((p) => p.startsWith("timetable."))).toBe(false);
+      expect(of(k).some((p) => /^(timetable|syllabus)\./.test(p))).toBe(false);
   });
 });
 
@@ -39,7 +42,18 @@ describe("timetable actions (24A.2)", () => {
         'await requirePermission("timetable.manage")',
       );
     }
-    expect(source).not.toMatch(/tenantId|userId|branchScope|"status"/);
+    for (const [name, key] of [
+      ["addUnitAction", "syllabus.manage"],
+      ["recordProgressAction", "syllabus.progress"],
+    ] as const) {
+      const body = source.slice(source.indexOf(`function ${name}`));
+      expect(body.slice(0, 200), name).toContain(
+        `await requirePermission("${key}")`,
+      );
+    }
+    expect(source).not.toMatch(
+      /tenantId|userId|branchScope|updatedBy|completedOn/,
+    );
   });
 });
 

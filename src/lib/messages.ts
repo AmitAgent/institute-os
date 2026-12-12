@@ -1627,6 +1627,33 @@ export const messages = {
     readOnly:
       "You can view this timetable. Planning is done by the principal or a coordinator.",
     status: { draft: "Draft", published: "Published", retired: "Retired" },
+    syllabusLink: "Syllabus units",
+    syllabusTitle: "Syllabus units",
+    syllabusIntro:
+      "List each subject's units in teaching order. Teachers then mark each unit planned, in progress or completed for their classes.",
+    syllabusNone: "No subjects in your branches yet.",
+    unitsNone: "No units yet.",
+    unitTitle: "Unit title",
+    addUnit: "Add unit",
+    addingUnit: "Adding…",
+    unitAdded: "Unit added.",
+    progressLink: "Lesson progress",
+    progressTitle: "Lesson progress: {group}",
+    progressIntro:
+      "Where this class is with each subject's syllabus. Units without a record count as planned.",
+    progressNone: "No syllabus units for this class's subjects yet.",
+    progressCount: "{done} of {total} units completed",
+    progressStatus: {
+      planned: "Planned",
+      in_progress: "In progress",
+      completed: "Completed",
+    },
+    completedOn: "Completed {date}",
+    progressFor: "Status: {unit}",
+    progressNote: "Note (optional)",
+    saveProgress: "Save",
+    savingProgress: "Saving…",
+    progressSaved: "Progress saved.",
   },
   homework: {
     title: "Homework and resources",

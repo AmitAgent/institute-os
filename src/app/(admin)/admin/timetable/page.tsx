@@ -38,6 +38,14 @@ export default async function TimetablePage() {
       <div>
         <h1 className="text-2xl font-semibold">{m.title}</h1>
         <p className="mt-1 text-slate-700">{m.intro}</p>
+        {can(access, "syllabus.manage") ? (
+          <Link
+            href="/admin/timetable/syllabus"
+            className="mt-2 inline-flex min-h-11 items-center underline"
+          >
+            {m.syllabusLink}
+          </Link>
+        ) : null}
       </div>
       <section className="flex flex-col gap-3">
         <h2 className="text-xl font-semibold">{m.myWeek}</h2>

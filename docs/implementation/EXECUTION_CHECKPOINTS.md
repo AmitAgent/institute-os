@@ -40,7 +40,7 @@ No remaining phase is SMALL: even the lightest needs tables or queries, services
 | 21    | Parent attendance and notices    | LARGE      | 21A.1, 21A.2, 21B          | DONE                              |
 | 22    | Examinations and marks           | VERY LARGE | 22A.1, 22A.2, 22B.1, 22B.2 | DONE                              |
 | 23    | Homework and resources           | VERY LARGE | 23A.1, 23A.2, 23B.1, 23B.2 | DONE                              |
-| 24    | Timetable and syllabus           | LARGE      | 24A.1, 24A.2, 24B          | NOT STARTED                       |
+| 24    | Timetable and syllabus           | LARGE      | 24A.1, 24A.2, 24B          | DONE                              |
 | 25    | WhatsApp receipt delivery        | VERY LARGE | 25A.1, 25A.2, 25B.1, 25B.2 | NOT STARTED                       |
 | 26    | Notification centre              | MEDIUM     | 26A, 26B                   | NOT STARTED                       |
 | 27    | Tasks and approvals              | LARGE      | 27A.1, 27A.2, 27B          | NOT STARTED                       |
@@ -481,7 +481,7 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 24A.1: Timetable model and conflict detection
 
-`Complexity: L` · `Fits one window: tight (halfway stop after the ADR and migration)` · `Status: NOT STARTED` · `Depends on: 13B.3, 14B.1, 20A.1`
+`Complexity: L` · `Fits one window: tight (halfway stop after the ADR and migration)` · `Status: DONE` · `Depends on: 13B.3, 14B.1, 20A.1`
 
 - **DB:** `classrooms`, `timetable_slots`, `timetable_sessions`. An ADR first: Phase 13A already stores `coaching_batch_slots`; the brief wants one slot model. Decide a link or a read path that does not redesign 13A.
 - **BE:** conflict detection for teacher, classroom and group as a pure function plus a database guard where practical (an exclusion constraint would need the `btree_gist` extension, which is a dependency decision).
@@ -489,14 +489,14 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 24A.2: Timetable editor and publish
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 24A.1`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE` · `Depends on: 24A.1`
 
 - **DB:** none. **BE:** publish blocked by conflicts, authorised planners only. **FE:** timetable editor and read views.
 - **Tests:** action boundaries, page smoke check. **Done when:** a conflict message names what clashes. **Needs first:** pilot period lengths.
 
 ### 24B: Syllabus units, lesson progress and Phase 24 close-out
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 24A.1`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE` · `Depends on: 24A.1`
 
 - **DB:** `syllabus_units`, `lesson_progress`. **BE:** a teacher updates progress only for their assignments. **FE:** syllabus and progress screens.
 - **Tests:** scope matrix. **Done when:** pull request for Phase 24.

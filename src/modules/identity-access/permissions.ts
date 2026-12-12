@@ -154,6 +154,16 @@ export const PERMISSIONS = {
     description:
       "Plan classrooms, periods and weekly slots in your branches, and publish them once nothing clashes.",
   },
+  "syllabus.manage": {
+    module: "syllabus",
+    description:
+      "Write the syllabus units of subjects in your branches, and see every class's lesson progress there.",
+  },
+  "syllabus.progress": {
+    module: "syllabus",
+    description:
+      "Record lesson progress (planned, in progress, completed) for the classes and subjects you teach.",
+  },
   "fees.read": {
     module: "fees",
     description: "View fee structures, invoices and payments.",

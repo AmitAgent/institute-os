@@ -3,36 +3,37 @@
 Update this file at the end of every working session.
 
 ```text
-Current phase: 23 - Homework and resources: DONE (23A.1, 23A.2, 23B.1, 23B.2). Phase 22 DONE (PR #51). Next: Phase 24.
-Current branch: phase/23-homework-resources, built on phase/22-exams-marks (#51). Its PR targets MAIN directly (no
-  stacked PRs); until #51 is merged it also contains Phase 22.
+Current phase: 24 - Timetable and syllabus: DONE (24A.1, 24A.2, 24B). Phase 23 DONE (PR #52), Phase 22 DONE (PR #51).
+  Next: Phase 25.
+Current branch: phase/24-timetable-syllabus, built on phase/23-homework-resources (#52) and phase/22-exams-marks (#51).
+  Its PR targets MAIN directly (no stacked PRs); until #51 and #52 are merged it also contains them.
 Roadmap: docs/implementation/EXECUTION_CHECKPOINTS.md has the checkpoint plan for ALL remaining phases and the session start and
   end procedure. Follow its "Ending a session" steps every time.
-Phase 23 summary (ADR-0030): src/integrations/storage: StorageAdapter with S3Storage (S3-compatible private bucket,
-  SigV4 presigned URLs written on node:crypto, checked against the AWS documentation example; no new dependency) and
-  MockStorage (in memory, HMAC-signed expiring links served by /api/storage/mock). STORAGE_DRIVER=mock|s3 plus S3_*;
-  staging/production refuse the mock. Upload type decided by bytes (PDF, PNG, JPEG, WebP, Office with extension),
-  10 MB cap, safe names, keys tenants/<tenant>/<purpose>/<yyyy>/<mm>/<uuid>.<ext>. Migration 0032 stored_files (never
-  changes); 0033 learning_items (kind homework|resource, draft → published → archived, published frozen, publish needs
-  an audience) and resource_assignments (section or batch of the item's branch-program). Keys homework.read,
-  homework.manage (teacher: only groups they teach), homework.review (principal, coordinator: their branches).
-  Guardians see published items via links allowing "homework" (notice resolver reused, per child). File downloads
-  check the rules, audit file.downloaded and redirect to a five-minute signed link. Screens /admin/homework (list,
-  new with upload, item with publish/archive/file), /parent/homework.
+Phase 24 summary (ADR-0031): one weekly slot model, timetable_slots (section XOR batch, weekday, times, optional
+  subject, teacher, room, period; draft -> published -> retired). coaching_batch_slots (13A) unchanged; "copy the
+  batch's schedule" reads it into drafts. Periods (timetable_sessions) and classrooms are per-branch data, so pilot
+  period lengths need no code. Clash = same weekday, strictly overlapping times (touching is fine), and the same teacher
+  (any branch), room or group: a pure function for messages, and a trigger (per-institute advisory lock, no
+  btree_gist) that refuses publishing a clash. Publishing a group is refused while any clash exists; the message names
+  each one. A slot's teacher must hold the class (and subject) assignment. Migration 0034 timetable, 0035
+  syllabus_units + lesson_progress (one row per unit and group, never deleted, audited). Keys timetable.read,
+  timetable.manage (principal, coordinator), syllabus.manage (principal, coordinator), syllabus.progress (teacher:
+  only as the group's subject teacher for that subject). Screens /admin/timetable, /admin/timetable/{group},
+  /admin/timetable/{group}/progress, /admin/timetable/syllabus.
 Commands/tests run and results (this session, PostgreSQL 16 in docker): format:check clean; lint clean (0 warnings);
-  typecheck clean; npm test 615 passed; npm run test:db 571 passed (24 files; phase23: 12 tests: storage prefix and
-  refusals, cross-tenant links, audience matrix, teacher scope, staff read rules, DB freezes, disguised file refused,
-  signed-in parent download); drizzle-kit check fine; npm run build compiled. NOT RUN: a browser smoke of the new
-  screens (Phases 22-23); no real bucket was used (mock only).
-Known bugs or incomplete work: GATE G1 NOT RUN. MANUAL CHECK ON A REAL PHONE NOT DONE (Phases 16-23). NO STORAGE
-  ACCOUNT: the mock loses files on restart. No virus scanning. No student portal (services ready). An object stored
-  for an item whose database write then fails stays unreferenced in the bucket. Existing institutes' roles do not get
-  exams.* / homework.* automatically (add-only sync; use npm run access).
-Database migration status: 0000 to 0033.
-Security/tenant-isolation checks: no public bucket path in code; keys carry the tenant prefix (checked in the database
-  and before signing); every download checks item visibility (staff scope or guardian link) first; foreign ids 404.
-Next smallest task: 24A.1 timetable model and conflict detection (src/modules/timetable/conflicts.ts already drafted
-  on the next branch).
+  typecheck clean; npm test 629 passed; npm run test:db 585 passed (25 files; phase24: 14 tests: cross-branch teacher
+  double booking, touching and identical times, room and group clashes, DB publish guard, frozen published slots,
+  read scope, batch copy, editor choices, named clash message, unit and progress scope matrix, never-deleted progress;
+  migrations: down files 0035..0000 apply); drizzle-kit check fine; npm run build compiled. NOT RUN: a browser smoke of
+  the new screens (Phases 22-24).
+Known bugs or incomplete work: GATE G1 NOT RUN. MANUAL CHECK ON A REAL PHONE NOT DONE (Phases 16-24). NO STORAGE
+  ACCOUNT (mock only). No virus scanning. No student portal. Holidays, substitutions and teacher availability are out of
+  Phase 24. Existing institutes' roles do not get exams.* / homework.* / timetable.* / syllabus.* automatically (add-only
+  sync; use npm run access).
+Database migration status: 0000 to 0035.
+Security/tenant-isolation checks: every slot, room, period, unit and progress row carries tenant and is tied to its
+  branch and branch-program by composite foreign keys or a trigger; foreign groups and ids return null or 404.
+Next smallest task: 25A.1 notification_jobs and the bounded runner (ADR draft ready).
 Do not do yet: approvals (Phase 27).
 ```
 
@@ -63,4 +64,5 @@ Do not do yet: approvals (Phase 27).
 | 20    | Complete (PR open) | PR #49           | 2026-12-11 | Attendance sessions, marks, corrections, owner view (ADR-0027). Gate G1 not run     |
 | 21    | Complete (PR open) | PR #50           | 2026-12-11 | Notices, audiences, parent attendance, notification preferences (ADR-0028)          |
 | 22    | Complete (PR open) | PR #51           | 2026-12-12 | Grade scales, exams, marks, states, separate approver, corrections (ADR-0029)       |
-| 23    | Complete (PR open) | next PR          | 2026-12-12 | Private storage, homework and resources, parent view and downloads (ADR-0030)       |
+| 23    | Complete (PR open) | PR #52           | 2026-12-12 | Private storage, homework and resources, parent view and downloads (ADR-0030)       |
+| 24    | Complete (PR open) | next PR          | 2026-12-12 | Timetable with clash checks, syllabus units, lesson progress (ADR-0031)             |

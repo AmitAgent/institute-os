@@ -41,6 +41,20 @@ Pilot period lengths are not known.
    `timetable.read` (also teachers) shows a group's _published_ slots to its planners and teachers, and a teacher
    their own week.
 
+8. **Syllabus and lesson progress (24B).** `syllabus_units` are a subject's units in teaching order, written by
+   `syllabus.manage` (principal, coordinator) in their branches; a unit with progress is archived, never deleted.
+   `lesson_progress` is one row per unit and class or batch (planned, in progress, completed, an optional note, the
+   completion date), updated in place, never deleted, every change audited. Only the group's current _subject teacher_
+   for that subject records it (`syllabus.progress`); being class teacher is not enough, matching "only for their
+   assignments". Units without a record count as planned. A batch follows only its course's subjects. Planners in the
+   branch and the group's teachers read it; "x of y units completed" per subject shows who is behind.
+
+## Screens
+
+`/admin/timetable` (my week, the classes and batches I may open, rooms and periods for planners),
+`/admin/timetable/{group}` (slots by day, clashes named in words, publish, remove a draft, retire, copy a batch's
+advertised schedule), `/admin/timetable/syllabus` (units per subject), `/admin/timetable/{group}/progress`.
+
 ## Consequences
 
 - One query answers "is Teacher A free on Monday at 09:30" across branches.

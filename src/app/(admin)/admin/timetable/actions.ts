@@ -11,11 +11,13 @@ import { formText } from "@/modules/students/form-data";
 import {
   addDraftSlot,
   copyBatchSchedule,
+  createSyllabusUnit,
   createClassroom,
   createPeriod,
   deleteDraftSlot,
   parseTimetableGroupKey,
   publishGroupTimetable,
+  recordLessonProgress,
   retireSlot,
   TimetableNotFoundError,
 } from "@/modules/timetable";
@@ -162,4 +164,40 @@ export async function copyBatchAction(
   }
   refresh();
   return successState(m.copied.replace("{count}", String(count)));
+}
+
+export async function addUnitAction(
+  _p: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("syllabus.manage");
+  try {
+    await createSyllabusUnit(getDb(), access, {
+      subjectId: text(form, "subjectId"),
+      title: text(form, "title"),
+    });
+  } catch (error) {
+    return timetableFailureState(error, form);
+  }
+  refresh();
+  return successState(m.unitAdded);
+}
+
+export async function recordProgressAction(
+  _p: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("syllabus.progress");
+  try {
+    await recordLessonProgress(getDb(), access, {
+      unitId: text(form, "unitId"),
+      group: groupOf(form),
+      status: text(form, "status") as "planned",
+      note: text(form, "note"),
+    });
+  } catch (error) {
+    return timetableFailureState(error, form);
+  }
+  refresh();
+  return successState(m.progressSaved);
 }

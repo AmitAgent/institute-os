@@ -114,6 +114,8 @@ Phase 07 added the four `branches.*` and `programs.*` rows (see ADR-0006). Phase
 | `homework.review`       | ✓     | ✓         |            |                     | ✓                  |         |        |         |
 | `timetable.read`        | ✓     | ✓         |            |                     | ✓                  | ✓       |        |         |
 | `timetable.manage`      | ✓     | ✓         |            |                     | ✓                  |         |        |         |
+| `syllabus.manage`       | ✓     | ✓         |            |                     | ✓                  |         |        |         |
+| `syllabus.progress`     | ✓     |           |            |                     |                    | ✓       |        |         |
 | `fees.read`             | ✓     | ✓         | ✓          |                     |                    |         |        |         |
 | `fees.manage`           | ✓     |           | ✓          |                     |                    |         |        |         |
 | `fees.configure`        | ✓     |           |            |                     |                    |         |        |         |

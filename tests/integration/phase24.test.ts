@@ -43,14 +43,18 @@ import {
   copyBatchSchedule,
   createClassroom,
   createPeriod,
+  createSyllabusUnit,
   deleteDraftSlot,
+  getGroupProgress,
   getGroupTimetable,
   listBranchTimetableSetup,
   listMyWeek,
   listPlannerBranches,
   listSlotChoices,
+  listSyllabi,
   listTimetableGroups,
   publishGroupTimetable,
+  recordLessonProgress,
   retireSlot,
   TimetableConflictError,
   TimetableNotFoundError,
@@ -653,5 +657,162 @@ describe("timetable editor choices (24A.2)", () => {
     expect((error as Error).message).toContain(
       "Tuesday 10:20–11:00 Class 5 B clashes with 10:00–10:40 Class 5 A: same room (Room 1).",
     );
+  });
+});
+
+// ---------------------------------------------------------------- 24B
+
+describe("syllabus units and lesson progress (24B)", () => {
+  beforeAll(async () => {
+    ids.uFractions = (
+      await createSyllabusUnit(handle.db, principal, {
+        subjectId: ids.maths!,
+        title: "Fractions",
+      })
+    ).id;
+    ids.uDecimals = (
+      await createSyllabusUnit(handle.db, coordinatorNorth, {
+        subjectId: ids.maths!,
+        title: "Decimals",
+      })
+    ).id;
+    ids.uPlants = (
+      await createSyllabusUnit(handle.db, principal, {
+        subjectId: ids.science!,
+        title: "Plants",
+      })
+    ).id;
+    ids.uMotion = (
+      await createSyllabusUnit(handle.db, principal, {
+        subjectId: ids.physics!,
+        title: "Motion",
+      })
+    ).id;
+  });
+
+  it("only planners in the subject's branch write units", async () => {
+    await expect(
+      createSyllabusUnit(handle.db, coordinatorNorth, {
+        subjectId: ids.mathsSouth!,
+        title: "Fractions",
+      }),
+    ).rejects.toBeInstanceOf(TimetableNotFoundError);
+    await expect(
+      createSyllabusUnit(handle.db, teacherA, {
+        subjectId: ids.maths!,
+        title: "Ratios",
+      }),
+    ).rejects.toBeInstanceOf(AccessDeniedError);
+    await expect(
+      createSyllabusUnit(handle.db, principal, {
+        subjectId: ids.maths!,
+        title: "  fractions ",
+      }),
+    ).rejects.toMatchObject({
+      cause: { constraint: "syllabus_units_subject_title_lower_key" },
+    });
+    const syllabi = await listSyllabi(handle.db, coordinatorNorth);
+    const maths = syllabi.find((s) => s.subjectId === ids.maths)!;
+    expect(maths.units.map((u) => u.title)).toEqual(["Fractions", "Decimals"]);
+    expect(syllabi.some((s) => s.subjectId === ids.mathsSouth)).toBe(false);
+    expect(await listSyllabi(handle.db, teacherA)).toEqual([]);
+  });
+
+  it("a teacher records progress only for a group and subject they teach", async () => {
+    const record = (
+      c: AccessContext,
+      unitId: string,
+      group: object,
+      status = "completed",
+    ) =>
+      recordLessonProgress(handle.db, c, {
+        unitId,
+        group: group as never,
+        status: status as never,
+      });
+    await record(teacherA, ids.uFractions!, s5A(), "in_progress");
+    await record(teacherA, ids.uFractions!, s5A(), "completed");
+    await record(teacherA, ids.uMotion!, { batchId: ids.evening! });
+    // Not their class, not their subject (class teacher of 5B is not enough), wrong program, not a teacher.
+    for (const [c, unitId, group] of [
+      [teacherB, ids.uFractions!, s5A()],
+      [teacherA, ids.uPlants!, s5A()],
+      [teacherA, ids.uPlants!, s5B()],
+      [teacherA, ids.uFractions!, { batchId: ids.evening! }],
+    ] as const) {
+      await expect(record(c, unitId, group)).rejects.toBeInstanceOf(
+        TimetableNotFoundError,
+      );
+    }
+    await expect(
+      record(principal, ids.uFractions!, s5A()),
+    ).rejects.toBeInstanceOf(AccessDeniedError);
+    await expect(
+      record(teacherA, ids.uFractions!, s5A(), "done"),
+    ).rejects.toThrow();
+    const rows = await sql<{ status: string; completed_on: string | null }>(
+      "select status, completed_on::text from lesson_progress where unit_id = $1 and section_id = $2",
+      [ids.uFractions, ids.sec5A],
+    );
+    expect(rows).toEqual([{ status: "completed", completed_on: TODAY }]);
+    const audits = await sql<{ n: number }>(
+      "select count(*)::int as n from audit_logs where action = 'lesson_progress.recorded' and tenant_id = $1",
+      [ids.alpha],
+    );
+    expect(audits[0]!.n).toBe(3);
+  });
+
+  it("shows progress to the group's planners and teachers only, marking what each may update", async () => {
+    const planner = await getGroupProgress(handle.db, principal, s5A());
+    expect(
+      planner!.subjects.map((s) => [
+        s.subjectName,
+        s.completed,
+        s.total,
+        s.canRecord,
+      ]),
+    ).toEqual([
+      ["Mathematics", 1, 2, false],
+      ["Science", 0, 1, false],
+    ]);
+    expect(planner!.subjects[0]!.units.map((u) => u.status)).toEqual([
+      "completed",
+      "planned",
+    ]);
+    const teacher = await getGroupProgress(handle.db, teacherA, s5A());
+    expect(teacher!.subjects.map((s) => s.canRecord)).toEqual([true, false]);
+    // The batch only follows its course's subjects (physics, not chemistry).
+    const batch = await getGroupProgress(handle.db, teacherA, {
+      batchId: ids.evening!,
+    });
+    expect(batch!.subjects.map((s) => [s.subjectName, s.completed])).toEqual([
+      ["Physics", 1],
+    ]);
+    expect(await getGroupProgress(handle.db, teacherB, s5A())).toBeNull();
+    expect(
+      await getGroupProgress(handle.db, coordinatorNorth, sSouth()),
+    ).toBeNull();
+    expect(await getGroupProgress(handle.db, accountant, s5A())).toBeNull();
+    expect(await getGroupProgress(handle.db, ownerBeta, s5A())).toBeNull();
+  });
+
+  it("never deletes progress or a unit that has it", async () => {
+    await expect(
+      sql("delete from lesson_progress where unit_id = $1", [ids.uFractions]),
+    ).rejects.toMatchObject({ constraint: "lesson_progress_never_deleted" });
+    await expect(
+      sql("delete from syllabus_units where id = $1", [ids.uFractions]),
+    ).rejects.toMatchObject({ constraint: "syllabus_units_in_use" });
+    await expect(
+      sql("update lesson_progress set section_id = $2 where unit_id = $1", [
+        ids.uFractions,
+        ids.sec5B,
+      ]),
+    ).rejects.toMatchObject({ constraint: "lesson_progress_identity_frozen" });
+    await expect(
+      sql("update lesson_progress set completed_on = null where unit_id = $1", [
+        ids.uFractions,
+      ]),
+    ).rejects.toMatchObject({ constraint: "lesson_progress_completed_valid" });
   });
 });

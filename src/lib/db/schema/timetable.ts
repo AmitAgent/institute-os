@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   check,
+  date,
   foreignKey,
   index,
   integer,
@@ -214,3 +215,144 @@ export const timetableSlots = pgTable(
 export type ClassroomRow = typeof classrooms.$inferSelect;
 export type TimetableSessionRow = typeof timetableSessions.$inferSelect;
 export type TimetableSlotRow = typeof timetableSlots.$inferSelect;
+
+/**
+ * A unit of a subject's syllabus (Phase 24B, ADR-0031), in teaching order. Written by planners; archived, never
+ * deleted, once progress refers to it.
+ */
+export const syllabusUnits = pgTable(
+  "syllabus_units",
+  {
+    id: idColumn(),
+    tenantId: tenantIdColumn(),
+    subjectId: uuid("subject_id").notNull(),
+    branchProgramId: uuid("branch_program_id").notNull(),
+    title: text("title").notNull(),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdByUserId: uuid("created_by_user_id")
+      .notNull()
+      .references(() => users.id),
+    archivedAt: timestamptz("archived_at"),
+    createdAt: createdAtColumn(),
+  },
+  (t) => [
+    unique("syllabus_units_tenant_id_id_key").on(t.tenantId, t.id),
+    unique("syllabus_units_tenant_id_pair_key").on(
+      t.tenantId,
+      t.id,
+      t.subjectId,
+      t.branchProgramId,
+    ),
+    uniqueIndex("syllabus_units_subject_title_lower_key").on(
+      t.tenantId,
+      t.subjectId,
+      sql`lower(${t.title})`,
+    ),
+    index("syllabus_units_subject_idx").on(
+      t.tenantId,
+      t.subjectId,
+      t.sortOrder,
+    ),
+    foreignKey({
+      name: "syllabus_units_subject_fk",
+      columns: [t.tenantId, t.subjectId, t.branchProgramId],
+      foreignColumns: [
+        subjects.tenantId,
+        subjects.id,
+        subjects.branchProgramId,
+      ],
+    }),
+    check(
+      "syllabus_units_title_valid",
+      sql`btrim(${t.title}) <> '' AND char_length(${t.title}) <= 150`,
+    ),
+    check(
+      "syllabus_units_sort_order_valid",
+      sql`${t.sortOrder} BETWEEN 0 AND 1000`,
+    ),
+  ],
+);
+
+export const LESSON_PROGRESS_STATUSES = [
+  "planned",
+  "in_progress",
+  "completed",
+] as const;
+export type LessonProgressStatus = (typeof LESSON_PROGRESS_STATUSES)[number];
+
+/**
+ * Where one class or batch is with one syllabus unit (Phase 24B): planned, in progress or completed, and who said so.
+ * One row per unit and group, updated in place; every change is in the audit log.
+ */
+export const lessonProgress = pgTable(
+  "lesson_progress",
+  {
+    id: idColumn(),
+    tenantId: tenantIdColumn(),
+    unitId: uuid("unit_id").notNull(),
+    subjectId: uuid("subject_id").notNull(),
+    branchProgramId: uuid("branch_program_id").notNull(),
+    branchId: uuid("branch_id").notNull(),
+    sectionId: uuid("section_id"),
+    batchId: uuid("batch_id"),
+    status: text("status").$type<LessonProgressStatus>().notNull(),
+    note: text("note"),
+    updatedByUserId: uuid("updated_by_user_id")
+      .notNull()
+      .references(() => users.id),
+    completedOn: date("completed_on", { mode: "string" }),
+    createdAt: createdAtColumn(),
+    updatedAt: updatedAtColumn(),
+  },
+  (t) => [
+    unique("lesson_progress_unit_group_key")
+      .on(t.tenantId, t.unitId, t.sectionId, t.batchId)
+      .nullsNotDistinct(),
+    index("lesson_progress_section_idx").on(t.tenantId, t.sectionId),
+    index("lesson_progress_batch_idx").on(t.tenantId, t.batchId),
+    foreignKey({
+      name: "lesson_progress_unit_fk",
+      columns: [t.tenantId, t.unitId, t.subjectId, t.branchProgramId],
+      foreignColumns: [
+        syllabusUnits.tenantId,
+        syllabusUnits.id,
+        syllabusUnits.subjectId,
+        syllabusUnits.branchProgramId,
+      ],
+    }),
+    foreignKey({
+      name: "lesson_progress_section_fk",
+      columns: [t.tenantId, t.sectionId, t.branchProgramId, t.branchId],
+      foreignColumns: [
+        schoolSections.tenantId,
+        schoolSections.id,
+        schoolSections.branchProgramId,
+        schoolSections.branchId,
+      ],
+    }),
+    foreignKey({
+      name: "lesson_progress_batch_fk",
+      columns: [t.tenantId, t.batchId],
+      foreignColumns: [coachingBatches.tenantId, coachingBatches.id],
+    }),
+    check(
+      "lesson_progress_group_valid",
+      sql`(${t.sectionId} IS NULL) <> (${t.batchId} IS NULL)`,
+    ),
+    check(
+      "lesson_progress_status_valid",
+      sql`${t.status} IN ('planned', 'in_progress', 'completed')`,
+    ),
+    check(
+      "lesson_progress_note_valid",
+      sql`${t.note} IS NULL OR char_length(${t.note}) <= 500`,
+    ),
+    check(
+      "lesson_progress_completed_valid",
+      sql`(${t.status} = 'completed') = (${t.completedOn} IS NOT NULL)`,
+    ),
+  ],
+);
+
+export type SyllabusUnitRow = typeof syllabusUnits.$inferSelect;
+export type LessonProgressRow = typeof lessonProgress.$inferSelect;

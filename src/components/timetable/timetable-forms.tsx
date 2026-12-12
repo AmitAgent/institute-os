@@ -217,3 +217,88 @@ export function SlotForm({
     </ActionForm>
   );
 }
+
+/** A unit at the end of one subject's syllabus. */
+export function UnitForm({
+  action,
+  subjectId,
+}: {
+  action: FormAction;
+  subjectId: string;
+}) {
+  return (
+    <ActionForm
+      action={action}
+      submitLabel={m.addUnit}
+      pendingLabel={m.addingUnit}
+      className="flex flex-col gap-2"
+    >
+      {(state) => (
+        <>
+          <input type="hidden" name="subjectId" value={subjectId} />
+          <FormField
+            label={m.unitTitle}
+            name="title"
+            required
+            maxLength={150}
+            defaultValue={
+              state.status === "error" ? fieldValue(state, "title", "") : ""
+            }
+            error={fieldError(state, "title")}
+          />
+        </>
+      )}
+    </ActionForm>
+  );
+}
+
+/** One unit's status (and an optional note) for a class or batch. */
+export function ProgressForm({
+  action,
+  group,
+  unitId,
+  unitTitle,
+  status,
+  note,
+}: {
+  action: FormAction;
+  group: string;
+  unitId: string;
+  unitTitle: string;
+  status: string;
+  note: string | null;
+}) {
+  const options = Object.entries(m.progressStatus).map(([value, label]) => ({
+    value,
+    label,
+  }));
+  return (
+    <ActionForm
+      action={action}
+      submitLabel={m.saveProgress}
+      pendingLabel={m.savingProgress}
+      className="flex flex-col gap-2"
+    >
+      {(state) => (
+        <>
+          <input type="hidden" name="group" value={group} />
+          <input type="hidden" name="unitId" value={unitId} />
+          <NativeSelect
+            label={m.progressFor.replace("{unit}", unitTitle)}
+            name="status"
+            options={options}
+            value={fieldValue(state, "status", status)}
+            error={fieldError(state, "status")}
+          />
+          <FormField
+            label={m.progressNote}
+            name="note"
+            maxLength={500}
+            defaultValue={fieldValue(state, "note", note ?? "")}
+            error={fieldError(state, "note")}
+          />
+        </>
+      )}
+    </ActionForm>
+  );
+}
