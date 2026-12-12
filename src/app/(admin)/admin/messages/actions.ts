@@ -14,6 +14,7 @@ import {
   withdrawOptOut,
   type Switches,
 } from "@/modules/notifications/settings";
+import { setRemindersApproved } from "@/modules/notifications/reminders";
 import { failureState } from "@/modules/organisation/action-errors";
 import {
   successState,
@@ -98,4 +99,22 @@ export async function withdrawOptOutAction(
   }
   revalidatePath("/admin", "layout");
   return successState(m.withdrawn);
+}
+
+export async function setRemindersApprovedAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("messages.manage");
+  try {
+    await setRemindersApproved(
+      getDb(),
+      access,
+      formText(form, "approved") === "yes",
+    );
+  } catch (error) {
+    return failureState(error, form);
+  }
+  revalidatePath("/admin/messages");
+  return successState(m.remindersSaved);
 }

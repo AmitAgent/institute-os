@@ -34,7 +34,22 @@ each new sender would repeat (and eventually contradict) the rules.
 5. **Events and channels** widen to `receipt`, `notice`, `absence`, `reminder` and `whatsapp`, `email` on jobs and
    templates (migration 0038).
 6. **Permissions:** `messages.read` (owner, principal, accountant) sees settings, opt-outs and delivery history;
-   `messages.manage` (owner) changes settings, approves reminders, edits templates and records opt-outs.
+   `messages.manage` (owner) changes settings, approves reminders and records opt-outs. Templates are still rows set up by
+   hand (no editor screen yet).
+7. **Email (26B)** sits behind its own provider interface (`src/integrations/email`: `off` default, `mock`), not the
+   auth `Mailer`: password-reset mail carries live tokens and has stricter logging rules, and the auth tests build
+   their own one-method mailers. A real provider adapter, when chosen, will implement both. The address is the
+   guardian's parent-portal sign-in email while that access is active; none is a visible `no_email` failure. Email is
+   off for every event until the institute turns it on.
+8. **One job per enabled channel.** A payment queues a receipt job only for channels the institute switched on, so an
+   unused channel does not fill the history with "no recipient" failures. The resolver still decides per guardian.
+9. **Fee reminders (26B) are built and off.** Nothing is queued unless the owner approved them
+   (`notification_settings.reminders_approved_at`, audited) AND switched them on for a channel; the resolver checks
+   the approval again at send time, so withdrawing it stops reminders already queued. The cron route queues at most one
+   reminder per overdue invoice, channel and week; an invoice paid or cancelled meanwhile is skipped.
+10. **Delivery history** (`/admin/messages/history`, `messages.read`) lists every delivery newest first, failures and
+    retries filterable, plus jobs that reached nobody; branch-limited staff see only payments and invoices in their
+    branches. Names only: never an address or the text.
 
 ## Consequences
 

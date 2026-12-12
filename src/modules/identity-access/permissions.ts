@@ -191,7 +191,7 @@ export const PERMISSIONS = {
   "messages.manage": {
     module: "messages",
     description:
-      "Choose which messages the institute sends on which channel, set quiet hours, approve fee reminders, edit templates and record opt-outs (owner only).",
+      "Choose which messages the institute sends on which channel, set quiet hours, approve fee reminders and record opt-outs (owner only).",
   },
   "messages.resend": {
     module: "messages",

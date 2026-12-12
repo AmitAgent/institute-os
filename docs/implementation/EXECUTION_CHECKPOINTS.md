@@ -42,7 +42,7 @@ No remaining phase is SMALL: even the lightest needs tables or queries, services
 | 23    | Homework and resources           | VERY LARGE | 23A.1, 23A.2, 23B.1, 23B.2 | DONE                              |
 | 24    | Timetable and syllabus           | LARGE      | 24A.1, 24A.2, 24B          | DONE                              |
 | 25    | WhatsApp receipt delivery        | VERY LARGE | 25A.1, 25A.2, 25B.1, 25B.2 | DONE                              |
-| 26    | Notification centre              | MEDIUM     | 26A, 26B                   | NOT STARTED                       |
+| 26    | Notification centre              | MEDIUM     | 26A, 26B                   | DONE                              |
 | 27    | Tasks and approvals              | LARGE      | 27A.1, 27A.2, 27B          | NOT STARTED                       |
 | 28    | Owner dashboard                  | MEDIUM     | 28A, 28B                   | NOT STARTED                       |
 | 29    | CarryON settings and providers   | MEDIUM     | 29A, 29B                   | NOT STARTED                       |
@@ -536,14 +536,14 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 26A: Preferences, templates and event types
 
-`Complexity: M` · `Fits one window: yes (halfway stop after the precedence resolver)` · `Status: NOT STARTED` · `Depends on: 25B.2, 21B`
+`Complexity: M` · `Fits one window: yes (halfway stop after the precedence resolver)` · `Status: DONE` · `Depends on: 25B.2, 21B`
 
 - **DB:** institute-level settings, opt-out records, event types (receipt, notice, absence, reminder). **BE:** precedence resolver (institute, then guardian; opt-out always wins; quiet hours defer in India time). **FE:** basic settings screens.
 - **Tests:** resolver matrix, deferral rather than drop. **Done when:** the resolver is the only place that decides whether to send.
 
 ### 26B: Email channel, delivery history, disabled reminders, Phase 26 close-out
 
-`Complexity: L` · `Fits one window: tight (halfway stop after the email channel)` · `Status: NOT STARTED` · `Depends on: 26A` · **Needs first:** email provider, reminder wording
+`Complexity: L` · `Fits one window: tight (halfway stop after the email channel)` · `Status: DONE` · `Depends on: 26A` · **Needs first:** email provider, reminder wording
 
 - **DB:** extensions to deliveries. **BE:** the existing `Mailer` only has `sendPasswordReset`; extend it without breaking the auth tests; provider adapter; reminders built behind an owner switch that is off. **FE:** delivery history with failures and retries.
 - **Tests:** auth mailer regression, history permission, reminders off by default. **Done when:** pull request for Phase 26.

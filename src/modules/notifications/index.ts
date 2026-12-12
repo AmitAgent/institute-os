@@ -5,3 +5,6 @@ export * from "./queue";
 export * from "./deliveries";
 export * from "./resolver";
 export * from "./settings";
+export * from "./deliver";
+export * from "./reminders";
+export * from "./history";

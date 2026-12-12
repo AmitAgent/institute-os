@@ -1,22 +1,16 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
-import { schema, type Database } from "@/lib/db";
+import { sql } from "drizzle-orm";
+import type { Database } from "@/lib/db";
+import { offEmail } from "@/integrations/email/types";
 import type { WhatsAppProvider } from "@/integrations/whatsapp/types";
-import { toWhatsAppNumber } from "@/integrations/whatsapp/phone";
 import type { ClaimedJob, JobHandler, JobOutcome } from "@/jobs/runner";
 import { formatDay } from "@/modules/finance/format";
 import { formatPaise, type Paise } from "@/modules/finance/money";
-import { checkRecipients } from "./consent";
+import { deliver, type Providers } from "./deliver";
 
 /**
- * Sends a payment's receipt on WhatsApp (Phase 25B.1, ADR-0032). Runs in the job runner, never in the payment
- * request. It only ever writes the job and its deliveries: payments and receipts are read, never changed.
- *
- * Per guardian: the resolver's decision (skip, defer to the end of quiet hours, or send), then one delivery row and one
- * send.
- * Already-handled guardians are skipped on a re-run, so a retry never sends twice to the same person.
+ * Sends a payment's receipt on WhatsApp or email (Phases 25B.1 and 26B, ADR-0032). Runs in the job runner, never in
+ * the payment request. It only ever writes the job and its deliveries: payments and receipts are read, never changed.
  */
-const dl = schema.notificationDeliveries;
-const DONE = ["queued", "sent", "delivered", "read", "failed"] as const;
 
 type Prepared = {
   studentName: string;
@@ -66,16 +60,9 @@ async function loadPayment(
   };
 }
 
-async function setDelivery(
-  db: Database,
-  id: string,
-  values: Partial<typeof dl.$inferInsert>,
-) {
-  await db.update(dl).set(values).where(eq(dl.id, id));
-}
-
-export function receiptWhatsAppHandler(
-  provider: WhatsAppProvider,
+/** The receipt handler for either channel (the job says which). */
+export function receiptHandler(
+  providers: Providers,
   now: () => Date = () => new Date(),
 ): JobHandler {
   return async (db, job): Promise<JobOutcome> => {
@@ -84,147 +71,35 @@ export function receiptWhatsAppHandler(
     const payment = await loadPayment(db, job);
     if (!payment) return { kind: "give_up", code: "payment_missing" };
     if (payment.reversed) return { kind: "give_up", code: "payment_reversed" };
-
-    const at = now();
-    // The resolver decides (ADR-0033); this handler only acts on its decisions.
-    const recipients = (
-      await checkRecipients(db, {
-        tenantId: job.tenantId,
-        studentId: payment.studentId,
-        event: "receipt",
-        channel: "whatsapp",
-        at,
-      })
-    ).filter((r) => r.decision.kind !== "skip");
-    if (recipients.length === 0)
-      return { kind: "give_up", code: "no_recipient" };
-
-    const handled = new Set(
-      (
-        await db
-          .select({ guardianId: dl.guardianId })
-          .from(dl)
-          .where(
-            and(
-              eq(dl.tenantId, job.tenantId),
-              eq(dl.jobId, job.id),
-              inArray(dl.status, [...DONE]),
-            ),
-          )
-      ).map((r) => r.guardianId),
-    );
-    const mt = schema.messageTemplates;
-    const [template] = await db
-      .select({ name: mt.providerTemplate, language: mt.language })
-      .from(mt)
-      .where(
-        and(
-          eq(mt.tenantId, job.tenantId),
-          eq(mt.event, "receipt"),
-          eq(mt.channel, "whatsapp"),
-          eq(mt.active, true),
-        ),
-      )
-      .orderBy(mt.language)
-      .limit(1);
-
-    let deferUntil = null as Date | null;
-    let retryCode = null as string | null;
-    let gaveUp = false;
-    for (const r of recipients) {
-      if (handled.has(r.guardianId)) continue;
-      if (r.decision.kind === "defer") {
-        const quiet = r.decision.until;
-        deferUntil = deferUntil && deferUntil < quiet ? deferUntil : quiet;
-        continue;
-      }
-      await db
-        .insert(dl)
-        .values({
-          tenantId: job.tenantId,
-          jobId: job.id,
-          event: job.event,
-          channel: job.channel,
-          guardianId: r.guardianId,
-          resourceType: job.resourceType,
-          resourceId: job.resourceId,
-        })
-        .onConflictDoNothing({
-          target: [dl.tenantId, dl.jobId, dl.guardianId],
-        });
-      const [row] = await db
-        .select({ id: dl.id, attempts: dl.attempts })
-        .from(dl)
-        .where(
-          and(
-            eq(dl.tenantId, job.tenantId),
-            eq(dl.jobId, job.id),
-            eq(dl.guardianId, r.guardianId),
-          ),
-        );
-      const id = row!.id;
-      const attempts = row!.attempts + 1;
-      const fail = (code: string) =>
-        setDelivery(db, id, {
-          status: "failed",
-          errorCode: code,
-          failedAt: new Date(),
-          attempts,
-        });
-      if (!template) {
-        await fail("template_missing");
-        continue;
-      }
-      const to = toWhatsAppNumber(r.phone);
-      if (!to) {
-        await fail("phone_invalid");
-        continue;
-      }
-      let result;
-      try {
-        result = await provider.sendTemplate({
-          to,
-          template: template.name,
-          language: template.language,
-          parameters: [
-            payment.studentName,
-            payment.receiptNumber,
-            formatPaise(payment.amountPaise as Paise),
-            formatDay(payment.receivedOn),
-            payment.instituteName,
-          ],
-        });
-      } catch {
-        result = {
-          ok: false as const,
-          code: "provider_crash",
-          retryable: true,
-        };
-      }
-      if (result.ok) {
-        await setDelivery(db, id, {
-          status: "queued",
-          providerMessageId: result.providerMessageId,
-          errorCode: null,
-          attempts,
-          sentAt: new Date(),
-        });
-      } else if (result.retryable && job.attempts < job.maxAttempts) {
-        await setDelivery(db, id, {
-          status: "retry_scheduled",
-          errorCode: result.code,
-          attempts,
-        });
-        retryCode ??= result.code;
-      } else {
-        gaveUp ||= result.retryable;
-        await fail(result.retryable ? "gave_up" : result.code);
-      }
-    }
-    if (retryCode) return { kind: "retry", code: retryCode };
-    if (deferUntil) return { kind: "defer", until: deferUntil };
-    // Out of retries for someone: the job fails visibly rather than reading as a success.
-    if (gaveUp) return { kind: "give_up", code: "gave_up" };
-    return { kind: "done" };
+    const amount = formatPaise(payment.amountPaise as Paise);
+    const day = formatDay(payment.receivedOn);
+    return deliver(db, job, {
+      providers,
+      studentId: payment.studentId,
+      at: now(),
+      content: {
+        parameters: [
+          payment.studentName,
+          payment.receiptNumber,
+          amount,
+          day,
+          payment.instituteName,
+        ],
+        subject: `Receipt ${payment.receiptNumber} from ${payment.instituteName}`,
+        text: [
+          `${payment.instituteName} received ${amount} for ${payment.studentName} on ${day}.`,
+          `Receipt number: ${payment.receiptNumber}.`,
+          "You can download the receipt in the parent portal.",
+        ].join("\n\n"),
+      },
+    });
   };
+}
+
+/** The Phase 25 WhatsApp-only form, kept for its callers and tests. */
+export function receiptWhatsAppHandler(
+  provider: WhatsAppProvider,
+  now: () => Date = () => new Date(),
+): JobHandler {
+  return receiptHandler({ whatsapp: provider, email: offEmail }, now);
 }

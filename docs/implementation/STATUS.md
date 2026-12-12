@@ -3,37 +3,37 @@
 Update this file at the end of every working session.
 
 ```text
-Current phase: 25 - WhatsApp receipt delivery: DONE (25A.1, 25A.2, 25B.1, 25B.2) on the mock provider. Phases 22-24
-  merged (PR #53, which contained #51 and #52; both closed). Next: Phase 26.
-Current branch: phase/25-whatsapp-receipt-delivery, rebased on main after #53. Its PR targets MAIN (no stacked PRs).
+Current phase: 26 - Notification centre: DONE (26A, 26B) on mock providers. Phase 25 DONE (PR #54 open).
+  Next: Phase 27.
+Current branch: phase/26-notification-centre, built on phase/25-whatsapp-receipt-delivery (#54). Its PR targets MAIN
+  directly (no stacked PRs); until #54 is merged it also contains it.
 Roadmap: docs/implementation/EXECUTION_CHECKPOINTS.md has the checkpoint plan for ALL remaining phases and the session start and
   end procedure. Follow its "Ending a session" steps every time.
-Phase 25 summary (ADR-0032, docs/development/notifications.md): notification_jobs (idempotency key unique per institute,
-  event, channel), bounded runner (SKIP LOCKED, 10 minute lease, backoff 1/5/30/120/720 minutes, defer without spending
-  an attempt), POST /api/cron/jobs with CRON_SECRET. Provider interface: off (default), mock, Cloud API. recordPayment
-  writes the receipt job in a savepoint of its own transaction (outbox): a queuing failure never blocks the payment.
-  Consent gate before every send (verified + active link, may_receive_messages, fees access, guardian WhatsApp and fee
-  preferences on); quiet hours defer in institute time. Deliveries move forward only (trigger); never store a phone
-  number or text. Webhook POST /api/webhooks/whatsapp checks X-Hub-Signature-256 on the raw body before parsing.
-  Resend (messages.resend: owner, principal, accountant) queues a fresh audited job; refused while one waits or for a
-  reversed payment. Usage this month (messages.usage: owner) on the admin home. Delivery list on the payment page.
-  Migrations 0036, 0037.
+Phase 26 summary (ADR-0033, docs/development/notifications.md): resolveDelivery is the only place that decides send /
+  skip / defer: opt-out first, reminder approval, institute event x channel switch, guardian link (verified, active,
+  consent, area), guardian channel and kind, then quiet hours (institute's AND guardian's; deferred, never dropped).
+  notification_settings, notification_event_channels, notification_opt_outs (never deleted, only withdrawn once).
+  Events receipt, notice, absence, reminder; channels whatsapp, email. Email behind src/integrations/email (off, mock),
+  separate from the auth Mailer; address = parent-portal sign-in email. Receipt jobs only for enabled channels. Fee
+  reminders built and OFF: need owner approval (audited) and a switch; cron queues one per overdue invoice, channel and
+  week; approval re-checked at send time. /admin/messages (settings, reminders, opt-outs), /admin/messages/history
+  (failures and retries, branch-scoped), opt-out on the guardian page. Keys messages.read (owner, principal,
+  accountant), messages.manage (owner). Migration 0038.
 Commands/tests run and results (this session, PostgreSQL 16 in docker): format:check clean; lint clean; typecheck
-  clean; npm test 647 passed (54 files; whatsapp-webhook: forged, missing, wrong-key and tampered signatures refused
-  before parsing, verify handshake, status parsing); npm run test:db 606 passed (26 files; phase25: 21 tests: one job
-  per payment, consent matrix, provider crash leaves payment and receipt unchanged and never sends twice, give-up,
-  quiet-hours deferral, missing template, queuing failure still records the payment, cross-tenant job, forward-only
-  states, resend permission and audit, usage scope); npm run build compiled. NOT RUN: a browser smoke of the new screens
-  (Phases 22-25).
-Known bugs or incomplete work: GATE G1 NOT RUN. MANUAL CHECK ON A REAL PHONE NOT DONE (Phases 16-25). NO WHATSAPP
-  BUSINESS ACCOUNT, TEMPLATE OR CREDENTIALS (mock only; nothing is sent with the default driver "off"). NO STORAGE
-  ACCOUNT. Hostinger cron limits unconfirmed. Existing institutes' non-owner roles do not get messages.resend
-  automatically (add-only sync; use npm run access).
-Database migration status: 0000 to 0037.
-Security/tenant-isolation checks: jobs and deliveries carry tenant with composite foreign keys; the handler reads the
-  payment only within the job's institute (a foreign job gives up as payment_missing); resend, delivery list and usage
-  are tenant- and branch-scoped; webhook matches only on the provider's globally unique message id.
-Next smallest task: 26A institute-level notification settings and the precedence resolver.
+  clean; npm test 663 passed (resolver matrix, email driver, handler registry, auth Mailer unchanged); npm run test:db
+  614 passed (phase25 file now also holds 26A and 26B: opt-out blocks every channel and is only withdrawn, institute
+  switch beats a guardian, institute quiet hours defer, email receipt to the portal email and no_email failure,
+  reminders off until approved and switched on and re-checked at send time, history scope; migrations 0038 down path
+  applies); drizzle-kit check fine; npm run build compiled. NOT RUN: browser smoke of the new screens (Phases 22-26).
+Known bugs or incomplete work: GATE G1 NOT RUN. MANUAL CHECK ON A REAL PHONE NOT DONE (Phases 16-26). NO WHATSAPP
+  BUSINESS ACCOUNT, NO EMAIL PROVIDER (mock only; both default off). Reminder wording needs the owner's sign-off. Absence
+  and notice messages have event types and switches but no sender yet. Resend covers WhatsApp only. Existing
+  institutes' non-owner roles do not get messages.* automatically (add-only sync; use npm run access).
+Database migration status: 0000 to 0038.
+Security/tenant-isolation checks: settings, switches and opt-outs carry tenant (opt-outs tied to the guardian by a
+  composite key); every reader and writer is permission-checked and tenant-scoped; history is branch-scoped; nothing
+  stores or logs an address or a message body.
+Next smallest task: 27A.1 tasks table, create, assign, status and completion note.
 Do not do yet: CarryON (Phase 29 onwards).
 ```
 
@@ -66,4 +66,5 @@ Do not do yet: CarryON (Phase 29 onwards).
 | 22    | Complete (merged)  | PR #53           | 2026-12-12 | Grade scales, exams, marks, states, separate approver, corrections (ADR-0029)       |
 | 23    | Complete (merged)  | PR #53           | 2026-12-12 | Private storage, homework and resources, parent view and downloads (ADR-0030)       |
 | 24    | Complete (merged)  | PR #53           | 2026-12-12 | Timetable with clash checks, syllabus units, lesson progress (ADR-0031)             |
-| 25    | Complete (PR open) | next PR          | 2026-12-12 | Jobs, WhatsApp receipts, consent gate, webhook, resend, usage (ADR-0032). Mock only |
+| 25    | Complete (PR open) | PR #54           | 2026-12-12 | Jobs, WhatsApp receipts, consent gate, webhook, resend, usage (ADR-0032). Mock only |
+| 26    | Complete (PR open) | next PR          | 2026-12-12 | Resolver, settings, opt-outs, email channel, reminders (off), history (ADR-0033)    |

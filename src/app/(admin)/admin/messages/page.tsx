@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {
   NotificationSettingsForm,
+  RemindersApprovalForm,
   WithdrawOptOutForm,
 } from "@/components/messages/message-forms";
 import { Alert } from "@/components/ui/alert";
@@ -15,7 +16,11 @@ import {
 } from "@/modules/notifications/settings";
 import { formatDate } from "@/modules/students/format";
 import { requireTenant } from "@/modules/tenancy/current";
-import { saveSettingsAction, withdrawOptOutAction } from "./actions";
+import {
+  saveSettingsAction,
+  setRemindersApprovedAction,
+  withdrawOptOutAction,
+} from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -31,11 +36,20 @@ export default async function MessagesPage() {
     getNotificationSettings(db, access),
     listOptOuts(db, access),
   ]);
+  const remindersOn = (["whatsapp", "email"] as const).filter(
+    (c) => settings.switches.reminder[c],
+  );
   return (
     <div className="flex max-w-4xl flex-col gap-8">
       <div>
         <h1 className="text-2xl font-semibold">{m.title}</h1>
         <p className="mt-1 text-slate-700">{m.intro}</p>
+        <Link
+          href="/admin/messages/history"
+          className="mt-2 inline-flex min-h-11 items-center underline"
+        >
+          {m.historyLink}
+        </Link>
       </div>
 
       <section
@@ -72,6 +86,38 @@ export default async function MessagesPage() {
             </p>
           </>
         )}
+      </section>
+
+      <section
+        aria-labelledby="reminders-heading"
+        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+      >
+        <h2 id="reminders-heading" className="text-xl font-semibold">
+          {m.remindersHeading}
+        </h2>
+        {settings.remindersApprovedAt ? (
+          <Alert variant="info">
+            {(remindersOn.length > 0
+              ? m.remindersApproved.replace(
+                  "{channels}",
+                  remindersOn.map((c) => m.channels[c]).join(", "),
+                )
+              : m.remindersApprovedNoChannel
+            ).replace(
+              "{date}",
+              formatDate(settings.remindersApprovedAt, timeZone),
+            )}
+          </Alert>
+        ) : (
+          <Alert variant="info">{m.remindersOff}</Alert>
+        )}
+        <p className="text-sm text-slate-700">{m.remindersWording}</p>
+        {canManage ? (
+          <RemindersApprovalForm
+            action={setRemindersApprovedAction}
+            approved={settings.remindersApprovedAt !== null}
+          />
+        ) : null}
       </section>
 
       <section

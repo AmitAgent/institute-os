@@ -17,6 +17,8 @@ import { loadInstituteSettings, loadOptOuts } from "./settings";
 export type RecipientCheck = {
   guardianId: string;
   phone: string;
+  /** The guardian's parent-portal sign-in email while that access is active, else null. */
+  email: string | null;
   decision: Decision;
   /** "ok" to send now, "quiet_hours" to send later, otherwise why not. */
   reason: string;
@@ -34,10 +36,13 @@ export async function checkRecipients(
 ): Promise<RecipientCheck[]> {
   const sg = schema.studentGuardians;
   const g = schema.guardians;
+  const tm = schema.tenantMemberships;
+  const u = schema.users;
   const links = await db
     .select({
       guardianId: sg.guardianId,
       phone: g.phone,
+      email: u.email,
       verification: sg.verificationStatus,
       access: sg.accessStatus,
       consent: sg.mayReceiveMessages,
@@ -45,6 +50,15 @@ export async function checkRecipients(
     })
     .from(sg)
     .innerJoin(g, and(eq(g.tenantId, sg.tenantId), eq(g.id, sg.guardianId)))
+    .leftJoin(
+      tm,
+      and(
+        eq(tm.tenantId, g.tenantId),
+        eq(tm.id, g.membershipId),
+        eq(tm.status, "active"),
+      ),
+    )
+    .leftJoin(u, eq(u.id, tm.userId))
     .where(
       and(eq(sg.tenantId, input.tenantId), eq(sg.studentId, input.studentId)),
     );
@@ -83,6 +97,7 @@ export async function checkRecipients(
     result.push({
       guardianId: link.guardianId,
       phone: link.phone,
+      email: link.email ?? null,
       decision,
       reason:
         decision.kind === "send"

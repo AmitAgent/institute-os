@@ -182,10 +182,10 @@ describe("precedence resolver (26A)", () => {
     });
   });
 
-  it("absence and reminders are off by default; receipts and notices on", () => {
+  it("absence and reminders are off by default; receipts and notices on for WhatsApp only", () => {
     expect(EVENT_CHANNEL_DEFAULTS).toEqual({
-      receipt: { whatsapp: true, email: true },
-      notice: { whatsapp: true, email: true },
+      receipt: { whatsapp: true, email: false },
+      notice: { whatsapp: true, email: false },
       absence: { whatsapp: false, email: false },
       reminder: { whatsapp: false, email: false },
     });

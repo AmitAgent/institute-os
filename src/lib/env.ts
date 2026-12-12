@@ -87,6 +87,11 @@ const serverEnvSchema = z
     WHATSAPP_APP_SECRET: z.string().min(16).optional(),
     /** Answers the provider's webhook verification challenge. */
     WHATSAPP_VERIFY_TOKEN: z.string().min(16).optional(),
+    /**
+     * Notification email (Phase 26B, ADR-0033). `off` (default) sends nothing and deliveries say so; `mock` keeps mail in
+     * memory (local and test only). A real provider is chosen later (docs/development/notifications.md).
+     */
+    EMAIL_DRIVER: z.enum(["off", "mock"]).default("off"),
   })
   .superRefine((value, ctx) => {
     if (value.APP_ENV === "production" || value.APP_ENV === "staging") {
@@ -143,6 +148,16 @@ const serverEnvSchema = z
         code: "custom",
         path: ["WHATSAPP_DRIVER"],
         message: "must be off or cloud when APP_ENV is staging or production",
+      });
+    }
+    if (
+      value.EMAIL_DRIVER === "mock" &&
+      (value.APP_ENV === "production" || value.APP_ENV === "staging")
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["EMAIL_DRIVER"],
+        message: "must be off when APP_ENV is staging or production",
       });
     }
     if (value.WHATSAPP_DRIVER === "cloud") {

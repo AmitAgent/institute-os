@@ -3,6 +3,7 @@ import { getEnv } from "@/lib/env";
 import { bearerMatches } from "@/jobs/auth";
 import { jobHandlers } from "@/jobs/handlers";
 import { runJobs } from "@/jobs/runner";
+import { queueRemindersForApprovedInstitutes } from "@/modules/notifications/reminders";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -25,9 +26,11 @@ export async function POST(request: Request) {
       { error: "unauthorized" },
       { status: 401, headers: noStore },
     );
+  // Fee reminders (Phase 26B) are queued only for institutes whose owner approved them and turned them on.
+  const remindersQueued = await queueRemindersForApprovedInstitutes(getDb());
   const summary = await runJobs(getDb(), jobHandlers(), {
     limit: 25,
     budgetMs: 20_000,
   });
-  return Response.json(summary, { headers: noStore });
+  return Response.json({ ...summary, remindersQueued }, { headers: noStore });
 }

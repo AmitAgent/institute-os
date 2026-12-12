@@ -166,3 +166,26 @@ export function WithdrawOptOutForm({
     </ActionForm>
   );
 }
+
+/** Approve or withdraw approval of fee reminders (Phase 26B, owner). */
+export function RemindersApprovalForm({
+  action,
+  approved,
+}: {
+  action: FormAction;
+  approved: boolean;
+}) {
+  return (
+    <ActionForm
+      action={action}
+      submitLabel={approved ? m.withdrawReminders : m.approveReminders}
+      pendingLabel={approved ? m.withdrawingReminders : m.approvingReminders}
+      variant={approved ? "secondary" : "primary"}
+      className="flex flex-col gap-2"
+    >
+      {() => (
+        <input type="hidden" name="approved" value={approved ? "no" : "yes"} />
+      )}
+    </ActionForm>
+  );
+}

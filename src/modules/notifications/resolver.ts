@@ -30,15 +30,16 @@ export const EVENT_AREA: Record<NotificationEvent, GuardianAccessArea> = {
 };
 
 /**
- * The institute's switches when it has saved nothing. Receipts and notices are on (a guardian still has to opt in to a
- * channel). Absence messages and fee reminders are off until the institute chooses (README §9.2: never assume).
+ * The institute's switches when it has saved nothing. Receipts and notices are on for WhatsApp (a guardian still has
+ * to opt in). Email starts off until the institute has a provider and turns it on. Absence messages and fee reminders
+ * are off until the institute chooses (README §9.2: never assume).
  */
 export const EVENT_CHANNEL_DEFAULTS: Record<
   NotificationEvent,
   Record<NotificationChannel, boolean>
 > = {
-  receipt: { whatsapp: true, email: true },
-  notice: { whatsapp: true, email: true },
+  receipt: { whatsapp: true, email: false },
+  notice: { whatsapp: true, email: false },
   absence: { whatsapp: false, email: false },
   reminder: { whatsapp: false, email: false },
 };
