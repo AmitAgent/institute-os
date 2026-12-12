@@ -285,6 +285,22 @@ describe("giving a guardian portal access (19A.1)", () => {
       await getGuardianPortalAccess(handle.db, owner, unverified.guardianId),
     ).toEqual({ status: "none", mayCreate: false });
     const revoked = await guardian();
+    // A student must keep one guardian with access, so a second verified guardian is linked first.
+    const { id: backupId } = await createGuardian(handle.db, owner, {
+      fullName: `Portal Backup Guardian ${++counter}`,
+      phone: "90000 12346",
+    });
+    const { id: backupLink } = await linkGuardian(handle.db, owner, {
+      studentId: revoked.studentId,
+      guardianId: backupId,
+      details: {
+        relationshipType: "father",
+        isPrimaryContact: false,
+        mayReceiveMessages: false,
+        permittedAccess: ["fees"],
+      },
+    });
+    await verifyLink(handle.db, owner, backupLink, "in_person");
     await revokeLink(handle.db, owner, revoked.linkId, "moved away");
     await expect(
       give(revoked.guardianId, "parent.two@example.in"),

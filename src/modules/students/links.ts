@@ -21,6 +21,7 @@ import { linkGrantsAccess } from "./access";
 import {
   DuplicateLinkError,
   GuardianNotFoundError,
+  LastGuardianError,
   LinkNotFoundError,
   StudentNotFoundError,
 } from "./errors";
@@ -394,6 +395,28 @@ export async function revokeLink(
   return db.transaction(async (tx) => {
     const before = await lockLink(tx, context.tenantId, id.data);
     if (before.accessStatus === "revoked") return { changed: false };
+    // A student must keep at least one guardian who can see their information. Every link of this student is
+    // locked first, so two people revoking two guardians at the same moment cannot both pass this check.
+    if (linkGrantsAccess(before)) {
+      const siblings = await tx
+        .select({
+          id: links.id,
+          verificationStatus: links.verificationStatus,
+          accessStatus: links.accessStatus,
+        })
+        .from(links)
+        .where(
+          and(
+            eq(links.tenantId, context.tenantId),
+            eq(links.studentId, before.studentId),
+          ),
+        )
+        .for("update");
+      const someoneElse = siblings.some(
+        (row) => row.id !== before.id && linkGrantsAccess(row),
+      );
+      if (!someoneElse) throw new LastGuardianError();
+    }
     await tx
       .update(links)
       .set({
@@ -425,6 +448,7 @@ async function lockLink(tx: DbTransaction, tenantId: string, linkId: string) {
   const [row] = await tx
     .select({
       id: links.id,
+      studentId: links.studentId,
       relationshipType: links.relationshipType,
       verificationStatus: links.verificationStatus,
       accessStatus: links.accessStatus,
