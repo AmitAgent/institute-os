@@ -1,7 +1,7 @@
 /** Limits for student and guardian records (Phase 10, ADR-0009). The database has matching CHECK constraints (migration 0007). */
 export const MAX_NAME_LENGTH = 100;
 export const MAX_PHONE_LENGTH = 20;
-export const MIN_PHONE_DIGITS = 7;
+export const MIN_PHONE_DIGITS = 10;
 export const MAX_PHONE_DIGITS = 15;
 export const MAX_SEARCH_LENGTH = 100;
 export const MIN_REASON_LENGTH = 3;
