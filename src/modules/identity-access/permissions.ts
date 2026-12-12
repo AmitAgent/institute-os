@@ -183,6 +183,16 @@ export const PERMISSIONS = {
     description:
       "Create, change and archive fee heads and fee structures (owner only until approvals exist).",
   },
+  "messages.resend": {
+    module: "messages",
+    description:
+      "Send a payment's receipt again on WhatsApp to the guardians who may receive it, and see its delivery status.",
+  },
+  "messages.usage": {
+    module: "messages",
+    description:
+      "See how many messages were handed to the WhatsApp provider this month (paid messages).",
+  },
   "branches.read": {
     module: "branches",
     description: "View branches and the programs each branch offers.",

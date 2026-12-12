@@ -1856,5 +1856,58 @@ export const messages = {
     preferencesDefault:
       "These are the starting choices: nothing is turned on until you choose it.",
   },
+  whatsapp: {
+    heading: "WhatsApp receipt",
+    intro:
+      "Sent only to verified guardians who agreed to messages, allow fee information and turned WhatsApp on. A failure here never changes the payment.",
+    none: "No message has been sent for this payment yet.",
+    jobWaiting:
+      "A message is waiting to be sent. It goes out within a few minutes (later if it is inside quiet hours).",
+    jobFailed: "The last attempt did not send: {reason}.",
+    colGuardian: "Guardian",
+    colStatus: "Status",
+    colWhen: "Last update",
+    colAttempts: "Tries",
+    resendTag: "resent",
+    status: {
+      pending: "Waiting",
+      queued: "Handed to WhatsApp",
+      sent: "Sent",
+      delivered: "Delivered",
+      read: "Read",
+      failed: "Not sent",
+      retry_scheduled: "Will try again",
+    },
+    reasons: {
+      no_recipient: "no guardian may receive it",
+      payment_reversed: "the payment was reversed",
+      payment_missing: "the payment was not found",
+      template_missing: "no approved message template is set up",
+      phone_invalid:
+        "the guardian's phone number is not a valid Indian mobile number",
+      channel_off: "WhatsApp is not set up for this institute yet",
+      gave_up: "WhatsApp did not accept it after several tries",
+      provider_crash: "WhatsApp could not be reached",
+      provider_error: "WhatsApp refused it",
+      unknown: "an error ({code})",
+    },
+    resendSubmit: "Send receipt again",
+    resending: "Queuing…",
+    resendHint:
+      "Queues the receipt again for every guardian who may receive it. Recorded in the audit log.",
+    resent: "The receipt will be sent again within a few minutes.",
+    resendRefused: {
+      not_found: "This payment was not found.",
+      reversed: "A reversed payment's receipt is not sent.",
+      no_receipt: "This payment has no receipt.",
+      already_queued:
+        "A message for this payment is already waiting to be sent.",
+    },
+    usageHeading: "WhatsApp messages this month",
+    usageHanded: "Handed to WhatsApp (may be charged)",
+    usageDelivered: "Delivered or read",
+    usageFailed: "Not sent",
+    usageNote: "Counted from {month}, in the institute's time zone.",
+  },
   footer: { poweredBy: "Powered by Institute OS" },
 } as const;

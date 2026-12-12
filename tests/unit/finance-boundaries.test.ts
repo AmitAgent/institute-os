@@ -421,8 +421,9 @@ describe("payment screens (Phase 17B.2)", () => {
     allocateOldestFirstAction: "fees.collect",
     reversePaymentAction: "fees.manage",
     reverseAllocationAction: "fees.manage",
+    resendReceiptAction: "messages.resend", // Phase 25B.2
   };
-  it("are five thin actions, each behind its permission before reading the form", () => {
+  it("are thin actions, each behind its permission before reading the form", () => {
     expect(names).toEqual(Object.keys(expected));
     expect(actions.startsWith('"use server"')).toBe(true);
     for (const name of names) {
@@ -439,7 +440,7 @@ describe("payment screens (Phase 17B.2)", () => {
       /["'](tenantId|branchId|studentId|amountPaise|userId|collectedByUserId)["']/,
     );
     expect(actions).not.toMatch(/console\.\w+\(/);
-    expect(actions.match(/feesFailureState\(error, form\)/g)).toHaveLength(5);
+    expect(actions.match(/feesFailureState\(error, form\)/g)).toHaveLength(6);
   });
   it("idempotency keys are made on the server when the page renders, never in browser code", () => {
     const forms = read("src/components/finance/payment-forms.tsx");

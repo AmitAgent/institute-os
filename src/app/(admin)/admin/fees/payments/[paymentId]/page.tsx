@@ -4,8 +4,10 @@ import { notFound } from "next/navigation";
 import {
   AllocateForm,
   AllocateOldestFirstForm,
+  ResendReceiptForm,
   ReverseForm,
 } from "@/components/finance/payment-forms";
+import { ReceiptDeliveries } from "@/components/finance/receipt-deliveries";
 import { ReversedBadge } from "@/components/finance/payment-parts";
 import { Alert } from "@/components/ui/alert";
 import { Table } from "@/components/ui/table";
@@ -24,12 +26,17 @@ import {
 } from "@/modules/finance";
 import { requirePermission } from "@/modules/identity-access/context";
 import { can } from "@/modules/identity-access/policy";
+import {
+  latestReceiptJob,
+  listPaymentDeliveries,
+} from "@/modules/notifications/deliveries";
 import { formatDate } from "@/modules/students/format";
 import { requireTenant } from "@/modules/tenancy/current";
 import {
   allocateOldestFirstAction,
   allocatePaymentAction,
   reverseAllocationAction,
+  resendReceiptAction,
   reversePaymentAction,
 } from "../../payment-actions";
 
@@ -52,6 +59,9 @@ export default async function PaymentPage({
   const reversed = payment.reversal !== null;
   const allocations = await listAllocationsForPayment(db, access, payment.id);
   const receipt = await getReceipt(db, access, { paymentId: payment.id });
+  const deliveries = await listPaymentDeliveries(db, access, payment.id);
+  const receiptJob = await latestReceiptJob(db, access, payment.id);
+  const canResend = can(access, "messages.resend") && !reversed && !!receipt;
   const canAllocate = canCollect && !reversed && payment.unallocatedPaise > 0;
   const open = canAllocate
     ? (await listFeeInvoicesForStudent(db, access, payment.studentId))
@@ -164,6 +174,27 @@ export default async function PaymentPage({
             </span>
           </div>
         </section>
+      ) : null}
+
+      {receipt ? (
+        <ReceiptDeliveries
+          deliveries={deliveries}
+          job={receiptJob}
+          timeZone={timeZone}
+          resend={
+            canResend ? (
+              <>
+                <p className="text-sm text-slate-700">
+                  {messages.whatsapp.resendHint}
+                </p>
+                <ResendReceiptForm
+                  action={resendReceiptAction}
+                  paymentId={payment.id}
+                />
+              </>
+            ) : null
+          }
+        />
       ) : null}
 
       <section

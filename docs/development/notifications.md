@@ -1,0 +1,49 @@
+# Notifications: background jobs and WhatsApp receipts (Phase 25)
+
+Decision: `docs/decisions/0032-notification-jobs-whatsapp-receipts.md`.
+Status: **Phase 25 done** on the mock provider. Nothing is sent to a real number until a WhatsApp Business account,
+an approved template and credentials exist.
+
+## Code map
+
+| Where                                           | What                                                                                   |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `src/lib/db/schema/notifications.ts`            | `notification_jobs`, `message_templates`, `notification_deliveries`                    |
+| `drizzle/0036_notification_jobs.sql`            | Jobs (unique idempotency key per institute, event and channel)                         |
+| `drizzle/0037_deliveries.sql`                   | Templates, deliveries, the forward-only delivery state trigger                         |
+| `src/jobs/runner.ts`                            | `enqueueJob`, `claimJobs` (`SKIP LOCKED`, lease), `runJobs` (bounded), backoff         |
+| `src/jobs/handlers.ts`                          | Which handler runs each job kind (`receipt.whatsapp`)                                  |
+| `src/app/api/cron/jobs/route.ts`                | `POST`, bearer `CRON_SECRET`: runs one batch                                           |
+| `src/integrations/whatsapp/`                    | Provider interface, `off`, mock, Cloud API adapter, phone numbers, webhook signature   |
+| `src/modules/notifications/queue.ts`            | `queueReceiptMessage`: the outbox row written in the payment's transaction (savepoint) |
+| `src/modules/notifications/consent.ts`          | `checkReceiptRecipients`: the consent gate, run before every send                      |
+| `src/modules/notifications/quiet-hours.ts`      | Quiet hours in the institute's time zone (defer, never drop)                           |
+| `src/modules/notifications/receipt-job.ts`      | The receipt handler: gate, quiet hours, one delivery and one send per guardian         |
+| `src/modules/notifications/deliveries.ts`       | Webhook parsing and forward-only updates, payment delivery list, resend, usage         |
+| `src/app/api/webhooks/whatsapp/route.ts`        | Provider webhook: `GET` verify handshake, `POST` signed status updates                 |
+| `src/components/finance/receipt-deliveries.tsx` | Delivery list and resend on the payment page                                           |
+
+## Running it locally
+
+1. `WHATSAPP_DRIVER="mock"` in `.env.local` (refused in staging and production). Tests always get the mock.
+2. Set `CRON_SECRET` (32+ characters) and call the runner by hand:
+   `curl -X POST -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/jobs`
+3. Add an active template for the institute, for example
+   `insert into message_templates (tenant_id, event, channel, provider_template) values ('<tenant>', 'receipt', 'whatsapp', 'fee_receipt_v1');`
+   Without one, deliveries fail with `template_missing` (visible on the payment page).
+
+## Going live (needs the business account)
+
+- Template parameters, in order: student name, receipt number, amount, date received, institute name.
+- `WHATSAPP_DRIVER="cloud"` with `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`,
+  `WHATSAPP_VERIFY_TOKEN` (environment only, never in the repository).
+- Webhook URL in the Meta app: `https://<host>/api/webhooks/whatsapp`, verify token = `WHATSAPP_VERIFY_TOKEN`,
+  subscribe to `messages` (status updates).
+- The host's cron calls `POST /api/cron/jobs` every few minutes; the interval is the delivery delay.
+
+## Permissions
+
+`messages.resend` (owner, principal, accountant): send a payment's receipt again; audited as `receipt.resend_queued`.
+`messages.usage` (owner): this month's count on the admin home. The delivery list on a payment needs only `fees.read`.
+Existing institutes get the new keys on the owner role through the add-only role sync; give them to other roles with
+`npm run access`.

@@ -237,3 +237,23 @@ export function ReverseForm({
     </ActionForm>
   );
 }
+
+/** Queue a payment's WhatsApp receipt again (Phase 25B.2). */
+export function ResendReceiptForm({
+  action,
+  paymentId,
+}: {
+  action: FormAction;
+  paymentId: string;
+}) {
+  return (
+    <ActionForm
+      action={action}
+      submitLabel={messages.whatsapp.resendSubmit}
+      pendingLabel={messages.whatsapp.resending}
+      className="flex flex-col gap-2"
+    >
+      {() => <input type="hidden" name="paymentId" value={paymentId} />}
+    </ActionForm>
+  );
+}

@@ -11,7 +11,11 @@
  * in the portal layouts, pages and server actions, and `requireApiPermission()` / `requireApiMember()` in route handlers. A forged cookie therefore passes the middleware but never reaches any data.
  */
 export const PROTECTED_PAGE_PREFIXES = ["/admin", "/parent", "/student"];
-export const PUBLIC_API_PREFIXES = ["/api/auth"];
+/**
+ * /api/cron and /api/webhooks (Phase 25, ADR-0032) carry no session: the cron route proves itself with CRON_SECRET and
+ * the webhook with the provider's HMAC signature, both checked in constant time before anything is read.
+ */
+export const PUBLIC_API_PREFIXES = ["/api/auth", "/api/cron", "/api/webhooks"];
 
 /** Where a signed-in user without access to this institute or page is sent. Not a protected path. */
 export const NO_ACCESS_PATH = "/no-access";
