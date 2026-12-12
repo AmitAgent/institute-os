@@ -51,6 +51,16 @@ const serverEnvSchema = z
       .optional(),
     /** Public URL of this deployment, e.g. https://institute.example.in. Required in staging/production. */
     AUTH_BASE_URL: z.url().optional(),
+    /**
+     * Private file storage (Phase 23A.1, ADR-0030). `mock` keeps files in memory (development and tests only);
+     * `s3` uses an S3-compatible private bucket (e.g. Cloudflare R2) with the S3_* settings below.
+     */
+    STORAGE_DRIVER: z.enum(["mock", "s3"]).default("mock"),
+    S3_ENDPOINT: z.url().optional(),
+    S3_REGION: z.string().min(1).default("auto"),
+    S3_BUCKET: z.string().min(3).optional(),
+    S3_ACCESS_KEY_ID: z.string().min(1).optional(),
+    S3_SECRET_ACCESS_KEY: z.string().min(1).optional(),
   })
   .superRefine((value, ctx) => {
     if (value.APP_ENV === "production" || value.APP_ENV === "staging") {
@@ -71,6 +81,32 @@ const serverEnvSchema = z
           message:
             "must be an https:// URL when APP_ENV is staging or production",
         });
+      }
+    }
+    if (
+      value.STORAGE_DRIVER === "mock" &&
+      (value.APP_ENV === "production" || value.APP_ENV === "staging")
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["STORAGE_DRIVER"],
+        message:
+          "must be s3 when APP_ENV is staging or production (the mock loses files on restart)",
+      });
+    }
+    if (value.STORAGE_DRIVER === "s3") {
+      for (const key of [
+        "S3_ENDPOINT",
+        "S3_BUCKET",
+        "S3_ACCESS_KEY_ID",
+        "S3_SECRET_ACCESS_KEY",
+      ] as const) {
+        if (value[key] === undefined)
+          ctx.addIssue({
+            code: "custom",
+            path: [key],
+            message: "is required when STORAGE_DRIVER is s3",
+          });
       }
     }
     if (

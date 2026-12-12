@@ -15,3 +15,4 @@ export * from "./finance";
 export * from "./attendance";
 export * from "./communications";
 export * from "./examinations";
+export * from "./files";

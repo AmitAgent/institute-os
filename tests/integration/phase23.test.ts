@@ -1,0 +1,413 @@
+import { execFileSync } from "node:child_process";
+import { Client } from "pg";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { ZodError } from "zod";
+import { createDb, type DbHandle } from "@/lib/db";
+import {
+  assignEnrollmentToBatch,
+  createBatch,
+  createCourse,
+  linkSubjectToCourse,
+} from "@/modules/academics-coaching";
+import {
+  createAcademicYear,
+  createSchoolClass,
+  createSchoolSection,
+  createSubject,
+  placeEnrollmentInSection,
+} from "@/modules/academics-school";
+import { confirmNewStudent } from "@/modules/admissions/application-duplicates";
+import {
+  activateApplication,
+  approveApplication,
+  submitApplication,
+} from "@/modules/admissions/application-workflow";
+import {
+  createApplication,
+  selectBranchProgram,
+} from "@/modules/admissions/applications";
+import { shiftDay } from "@/modules/attendance";
+import { MockStorage } from "@/integrations/storage/mock";
+import {
+  signedFileLink,
+  storeFile,
+  UploadRejectedError,
+} from "@/modules/files/files";
+import { resolveAccess } from "@/modules/identity-access/access";
+import {
+  assignRoleUnchecked,
+  bootstrapOwnerUnchecked,
+  grantMembershipUnchecked,
+  setBranchScopeUnchecked,
+} from "@/modules/identity-access/membership-store";
+import {
+  AccessDeniedError,
+  type AccessContext,
+} from "@/modules/identity-access/policy";
+import { ensureRoleTemplates } from "@/modules/identity-access/role-sync";
+import {
+  createBranch,
+  createProgram,
+  offerProgramAtBranch,
+} from "@/modules/organisation";
+import {
+  assignStaffToBranchProgram,
+  assignTeacher,
+  createStaff,
+  institutionToday,
+  linkStaffAccount,
+} from "@/modules/staff";
+
+/**
+ * Phase 23 acceptance tests on a real, throwaway PostgreSQL database: private stored files (23A.1), homework and
+ * resources with their audiences (23A.2), screens' services (23B.1) and the parent view and download (23B.2).
+ */
+const adminUrl = process.env.DATABASE_URL;
+if (!adminUrl)
+  throw new Error("DATABASE_URL is required for integration tests");
+
+const testDbName = `institute_os_p23_${process.pid}_${Date.now()}`;
+const testUrl = (() => {
+  const url = new URL(adminUrl);
+  url.pathname = `/${testDbName}`;
+  return url.toString();
+})();
+const testEnv = {
+  ...process.env,
+  DATABASE_URL: testUrl,
+  APP_ENV: "test",
+  NODE_ENV: "test",
+} as NodeJS.ProcessEnv;
+
+let handle: DbHandle;
+const script = { userId: null, source: "script" as const };
+const ids = {} as Record<string, string>;
+let owner: AccessContext;
+let ownerBeta: AccessContext;
+let principal: AccessContext; // manage, approve, publish; all branches
+let coordinatorNorth: AccessContext; // manage, approve; north only
+let teacherA: AccessContext; // maths in 5A, physics in the evening batch, class teacher of 5B
+let teacherB: AccessContext; // maths in 5B
+let accountant: AccessContext; // no exam permission
+let TODAY: string;
+
+async function sql<T = Record<string, unknown>>(
+  text: string,
+  params: unknown[] = [],
+) {
+  const { rows } = await handle.pool.query(text, params);
+  return rows as T[];
+}
+async function makeUser(email: string): Promise<string> {
+  const [row] = await sql<{ id: string }>(
+    "insert into users (name, email) values ($1, $2) returning id",
+    [email.split("@")[0], email],
+  );
+  return row!.id;
+}
+async function makeTenant(slug: string): Promise<string> {
+  const [row] = await sql<{ id: string }>(
+    "insert into tenants (slug, name) values ($1, $2) returning id",
+    [slug, `Institute ${slug}`],
+  );
+  await sql("insert into tenant_settings (tenant_id) values ($1)", [row!.id]);
+  return row!.id;
+}
+async function member(tenantId: string, email: string, roleKey: string) {
+  const userId = await makeUser(email);
+  await grantMembershipUnchecked(handle.db, { tenantId, userId }, script);
+  await assignRoleUnchecked(handle.db, { tenantId, userId, roleKey }, script);
+  return userId;
+}
+async function contextOf(userId: string, tenantId: string) {
+  const result = await resolveAccess(handle.db, { userId, tenantId });
+  if (!result.ok) throw new Error(`expected access, got ${result.reason}`);
+  return result.context;
+}
+
+let child = 0;
+async function enrol(pairId: string, context = owner) {
+  const { id } = await createApplication(handle.db, context, {
+    applicantName: `Phase23 Child ${String(++child).padStart(2, "0")}`,
+    dateOfBirth: "2014-06-30",
+    guardianName: `Phase23 Guardian ${child}`,
+    guardianPhone: "90000 12345",
+  });
+  await confirmNewStudent(handle.db, context, id);
+  await selectBranchProgram(handle.db, context, id, pairId);
+  await submitApplication(handle.db, context, id);
+  await approveApplication(handle.db, context, id);
+  const { enrollmentId } = await activateApplication(handle.db, context, id);
+  const [row] = await sql<{ student_id: string }>(
+    "select student_id from student_enrollments where id = $1",
+    [enrollmentId],
+  );
+  return { enrollmentId, studentId: row!.student_id };
+}
+
+async function teacher(
+  email: string,
+  name: string,
+  assignments: {
+    kind: "class_teacher" | "subject_teacher";
+    sectionId?: string;
+    batchId?: string;
+    subjectId?: string;
+  }[],
+) {
+  const context = await contextOf(
+    await member(ids.alpha, email, "teacher"),
+    ids.alpha,
+  );
+  const { id: staffId } = await createStaff(handle.db, owner, {
+    fullName: name,
+    homeBranchId: ids.north,
+    employmentStatus: "active",
+  });
+  await linkStaffAccount(handle.db, owner, staffId, context.membershipId);
+  for (const pair of [ids.pNorthSchool, ids.pNorthCoaching]) {
+    await assignStaffToBranchProgram(handle.db, owner, {
+      staffId,
+      branchProgramId: pair!,
+      startsOn: shiftDay(TODAY, -90),
+    });
+  }
+  for (const a of assignments) {
+    await assignTeacher(handle.db, owner, {
+      staffId,
+      ...a,
+      startsOn: shiftDay(TODAY, -60),
+    });
+  }
+  return context;
+}
+
+beforeAll(async () => {
+  const admin = new Client({ connectionString: adminUrl });
+  await admin.connect();
+  await admin.query(`CREATE DATABASE "${testDbName}"`);
+  await admin.end();
+  execFileSync("npx", ["tsx", "scripts/migrate.ts"], {
+    env: testEnv,
+    stdio: "ignore",
+  });
+  handle = createDb(testUrl, { max: 8 });
+
+  ids.alpha = await makeTenant("alpha");
+  ids.beta = await makeTenant("beta");
+  await ensureRoleTemplates(handle.db, ids.alpha);
+  await ensureRoleTemplates(handle.db, ids.beta);
+  const ownerAlphaId = await makeUser("owner-alpha@example.in");
+  const ownerBetaId = await makeUser("owner-beta@example.in");
+  await bootstrapOwnerUnchecked(
+    handle.db,
+    { tenantId: ids.alpha, userId: ownerAlphaId },
+    script,
+  );
+  await bootstrapOwnerUnchecked(
+    handle.db,
+    { tenantId: ids.beta, userId: ownerBetaId },
+    script,
+  );
+  owner = await contextOf(ownerAlphaId, ids.alpha);
+  ownerBeta = await contextOf(ownerBetaId, ids.beta);
+  TODAY = await institutionToday(handle.db, ids.alpha);
+
+  const branch = async (code: string, name: string) =>
+    (await createBranch(handle.db, owner, { code, name })).id;
+  ids.north = await branch("north", "North");
+  ids.south = await branch("south", "South");
+  ids.school = (
+    await createProgram(handle.db, owner, {
+      code: "school",
+      name: "School",
+      academicModel: "school",
+    })
+  ).id;
+  ids.coaching = (
+    await createProgram(handle.db, owner, {
+      code: "coaching",
+      name: "Coaching",
+      academicModel: "coaching",
+    })
+  ).id;
+  const offer = async (branchId: string, programId: string) =>
+    (await offerProgramAtBranch(handle.db, owner, { branchId, programId })).id;
+  ids.pNorthSchool = await offer(ids.north, ids.school);
+  ids.pSouthSchool = await offer(ids.south, ids.school);
+  ids.pNorthCoaching = await offer(ids.north, ids.coaching);
+  ids.year = (
+    await createAcademicYear(handle.db, owner, {
+      name: "Current year",
+      startsOn: shiftDay(TODAY, -100),
+      endsOn: shiftDay(TODAY, 200),
+    })
+  ).id;
+  const schoolClass = async (pair: string, name: string) =>
+    (await createSchoolClass(handle.db, owner, { branchProgramId: pair, name }))
+      .id;
+  ids.class5North = await schoolClass(ids.pNorthSchool, "Class 5");
+  ids.class5South = await schoolClass(ids.pSouthSchool, "Class 5");
+  const section = async (classId: string, name: string) =>
+    (
+      await createSchoolSection(handle.db, owner, {
+        classId,
+        academicYearId: ids.year,
+        name,
+      })
+    ).id;
+  ids.sec5A = await section(ids.class5North, "A");
+  ids.sec5B = await section(ids.class5North, "B");
+  ids.secSouth = await section(ids.class5South, "A");
+  const subject = async (pair: string, name: string) =>
+    (await createSubject(handle.db, owner, { branchProgramId: pair, name })).id;
+  ids.maths = await subject(ids.pNorthSchool, "Mathematics");
+  ids.science = await subject(ids.pNorthSchool, "Science");
+  ids.mathsSouth = await subject(ids.pSouthSchool, "Mathematics");
+  ids.physics = await subject(ids.pNorthCoaching, "Physics");
+  ids.chemistry = await subject(ids.pNorthCoaching, "Chemistry");
+  ids.course = (
+    await createCourse(handle.db, owner, {
+      branchProgramId: ids.pNorthCoaching,
+      name: "JEE Foundation",
+    })
+  ).id;
+  await linkSubjectToCourse(handle.db, owner, ids.course, ids.physics);
+  ids.evening = (
+    await createBatch(handle.db, owner, {
+      courseId: ids.course,
+      name: "Evening",
+      slots: [{ weekday: 1, startsAt: "16:00", endsAt: "17:30" }],
+    })
+  ).id;
+
+  principal = await contextOf(
+    await member(ids.alpha, "principal@example.in", "principal"),
+    ids.alpha,
+  );
+  const coordinatorId = await member(
+    ids.alpha,
+    "coord-north@example.in",
+    "branch_coordinator",
+  );
+  await setBranchScopeUnchecked(
+    handle.db,
+    { tenantId: ids.alpha, userId: coordinatorId, branchIds: [ids.north] },
+    script,
+  );
+  coordinatorNorth = await contextOf(coordinatorId, ids.alpha);
+  accountant = await contextOf(
+    await member(ids.alpha, "accounts@example.in", "accountant"),
+    ids.alpha,
+  );
+  teacherA = await teacher("teacher-a@example.in", "Teacher A", [
+    { kind: "subject_teacher", sectionId: ids.sec5A, subjectId: ids.maths },
+    { kind: "subject_teacher", batchId: ids.evening, subjectId: ids.physics },
+    { kind: "class_teacher", sectionId: ids.sec5B },
+  ]);
+  teacherB = await teacher("teacher-b@example.in", "Teacher B", [
+    { kind: "subject_teacher", sectionId: ids.sec5B, subjectId: ids.maths },
+  ]);
+}, 180_000);
+
+afterAll(async () => {
+  await handle?.pool.end();
+  const admin = new Client({ connectionString: adminUrl });
+  await admin.connect();
+  await admin.query(`DROP DATABASE IF EXISTS "${testDbName}" WITH (FORCE)`);
+  await admin.end();
+});
+
+// ---------------------------------------------------------------- 23A.1
+
+const storage = new MockStorage("phase23-test-secret");
+const pdfBytes = new TextEncoder().encode("%PDF-1.7\nphase 23 test file\n");
+
+describe("private stored files (23A.1)", () => {
+  it("stores a validated file under the tenant prefix and audits it", async () => {
+    const stored = await storeFile(handle.db, storage, owner, {
+      purpose: "homework",
+      name: "../Chapter 3 worksheet.pdf",
+      bytes: pdfBytes,
+    });
+    expect(stored).toMatchObject({
+      fileName: "Chapter 3 worksheet.pdf",
+      contentType: "application/pdf",
+      sizeBytes: pdfBytes.byteLength,
+    });
+    const [row] = await sql<{ storage_key: string }>(
+      "select storage_key from stored_files where id = $1",
+      [stored.id],
+    );
+    expect(row!.storage_key.startsWith(`tenants/${ids.alpha}/homework/`)).toBe(
+      true,
+    );
+    expect(row!.storage_key).not.toContain("Chapter");
+    expect(storage.has(row!.storage_key)).toBe(true);
+    ids.file = stored.id;
+    const [audit] = await sql<{ action: string }>(
+      "select action from audit_logs where resource_id = $1",
+      [stored.id],
+    );
+    expect(audit?.action).toBe("file.uploaded");
+  });
+
+  it("refuses the wrong type and stores nothing", async () => {
+    const before = await sql<{ n: number }>(
+      "select count(*)::int as n from stored_files",
+    );
+    await expect(
+      storeFile(handle.db, storage, owner, {
+        purpose: "homework",
+        name: "virus.pdf",
+        bytes: new TextEncoder().encode("MZ not a pdf"),
+      }),
+    ).rejects.toBeInstanceOf(UploadRejectedError);
+    const after = await sql<{ n: number }>(
+      "select count(*)::int as n from stored_files",
+    );
+    expect(after[0]!.n).toBe(before[0]!.n);
+  });
+
+  it("signs links only for the same institute's files, and they expire", async () => {
+    const link = await signedFileLink(
+      handle.db,
+      storage,
+      owner,
+      ids.file!,
+      "test",
+    );
+    expect(link).toMatch(/^\/api\/storage\/mock\?/);
+    expect(
+      storage.open(new URL(link!, "http://localhost").searchParams),
+    ).not.toBeNull();
+    expect(
+      await signedFileLink(handle.db, storage, ownerBeta, ids.file!, "test"),
+    ).toBeNull();
+    const expired = new MockStorage(
+      "phase23-test-secret",
+      () => new Date(Date.now() + 301_000),
+    );
+    expect(
+      expired.open(new URL(link!, "http://localhost").searchParams),
+    ).toBeNull();
+  });
+
+  it("the database refuses keys outside the tenant and any change", async () => {
+    await expect(
+      sql(
+        `insert into stored_files (tenant_id, storage_key, purpose, file_name, content_type, size_bytes, sha256, uploaded_by_user_id)
+         values ($1, $2, 'homework', 'a.pdf', 'application/pdf', 10, repeat('a', 64), $3)`,
+        [ids.alpha, `tenants/${ids.beta}/homework/x.pdf`, owner.userId],
+      ),
+    ).rejects.toMatchObject({ constraint: "stored_files_key_in_tenant" });
+    await expect(
+      sql("update stored_files set file_name = 'x.pdf' where id = $1", [
+        ids.file,
+      ]),
+    ).rejects.toMatchObject({ constraint: "stored_files_frozen" });
+    await expect(
+      sql("delete from stored_files where id = $1", [ids.file]),
+    ).rejects.toMatchObject({ constraint: "stored_files_frozen" });
+  });
+});

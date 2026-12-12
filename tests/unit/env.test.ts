@@ -79,6 +79,14 @@ describe("parseEnv", () => {
       }
     });
 
+    const s3 = {
+      STORAGE_DRIVER: "s3",
+      S3_ENDPOINT: "https://storage.example.in",
+      S3_BUCKET: "institute-files",
+      S3_ACCESS_KEY_ID: "test-access-key",
+      S3_SECRET_ACCESS_KEY: "test-secret-key",
+    };
+
     it.each(["staging", "production"])(
       "requires AUTH_SECRET and an https AUTH_BASE_URL in %s",
       (appEnv) => {
@@ -99,9 +107,42 @@ describe("parseEnv", () => {
             APP_ENV: appEnv,
             AUTH_SECRET: secret,
             AUTH_BASE_URL: "https://institute.example.in",
+            ...s3,
           }).AUTH_BASE_URL,
         ).toBe("https://institute.example.in");
       },
     );
+
+    it.each(["staging", "production"])(
+      "refuses the in-memory storage mock in %s",
+      (appEnv) => {
+        expect(() =>
+          parseEnv({
+            DATABASE_URL: url,
+            APP_ENV: appEnv,
+            AUTH_SECRET: secret,
+            AUTH_BASE_URL: "https://institute.example.in",
+          }),
+        ).toThrow(/STORAGE_DRIVER/);
+      },
+    );
+
+    it("needs every S3 setting when the driver is s3, and never prints them", () => {
+      try {
+        parseEnv({
+          DATABASE_URL: url,
+          STORAGE_DRIVER: "s3",
+          S3_SECRET_ACCESS_KEY: "very-secret-key-value",
+        });
+        expect.unreachable();
+      } catch (error) {
+        const message = (error as Error).message;
+        expect(message).toMatch(
+          /S3_ENDPOINT[\s\S]*S3_BUCKET[\s\S]*S3_ACCESS_KEY_ID/,
+        );
+        expect(message).not.toContain("very-secret-key-value");
+      }
+      expect(parseEnv({ DATABASE_URL: url }).STORAGE_DRIVER).toBe("mock");
+    });
   });
 });
