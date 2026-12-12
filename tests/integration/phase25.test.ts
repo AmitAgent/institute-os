@@ -596,7 +596,7 @@ describe("receipt hook and consent gate (25B.1)", () => {
     ids.gUnverified = await guardian(ids.student, { verified: false });
     ids.gNoConsent = await guardian(ids.student, { consent: false });
     ids.gNoFees = await guardian(ids.student, { fees: false });
-    ids.gBadPhone = await guardian(ids.student, { phone: "1234567" });
+    ids.gBadPhone = await guardian(ids.student, { phone: "58765 43210" });
     await sql(
       "insert into message_templates (tenant_id, event, channel, provider_template) values ($1, 'receipt', 'whatsapp', 'fee_receipt_v1') on conflict do nothing",
       [ids.alpha],
