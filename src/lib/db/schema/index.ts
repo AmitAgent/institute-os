@@ -22,3 +22,4 @@ export * from "./notifications";
 export * from "./tasks";
 export * from "./approvals";
 export * from "./carryon";
+export * from "./youtube";

@@ -8,7 +8,20 @@ export type CarryonFailure =
   | "workspace_paused"
   | "over_budget"
   | "provider_off"
-  | "provider_failed";
+  | "provider_failed"
+  // YouTube (Phase 30)
+  | "youtube_off"
+  | "oauth_state_invalid"
+  | "oauth_denied"
+  | "oauth_failed"
+  | "no_refresh_token"
+  | "scope_missing"
+  | "no_channel"
+  | "several_channels"
+  | "channel_exists"
+  | "not_connected"
+  | "reconnect_needed"
+  | "youtube_unavailable";
 
 export class CarryonError extends Error {
   constructor(readonly reason: CarryonFailure) {

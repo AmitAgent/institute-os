@@ -164,11 +164,13 @@ describe("clean database rebuild", () => {
         "user_role_assignments",
         "users",
         "verifications",
+        "youtube_channels",
+        "youtube_credentials",
       ]);
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(44);
+      expect(applied.rows[0].n).toBe(45);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );
@@ -547,6 +549,10 @@ describe("conventions", () => {
       "drizzle/down/0011_coaching_courses_batches.down.sql",
       "utf8",
     );
+    const down44 = readFileSync(
+      "drizzle/down/0044_youtube_channels.down.sql",
+      "utf8",
+    );
     const down43 = readFileSync(
       "drizzle/down/0043_ai_usage_logs.down.sql",
       "utf8",
@@ -695,6 +701,7 @@ describe("conventions", () => {
       "utf8",
     );
     await withTestDb(async (c) => {
+      await c.query(down44);
       await c.query(down43);
       await c.query(down42);
       const carryonTables = await c.query(

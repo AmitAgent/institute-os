@@ -608,7 +608,7 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 30A: ADR, connect flow and encrypted token storage
 
-`Complexity: L` · `Fits one window: tight` · `Status: NOT STARTED` · `Depends on: 29B` · **Needs first:** Google Cloud project and channel owner access
+`Complexity: L` · `Fits one window: tight` · `Status: DONE (Google mocked)` · `Depends on: 29B` · **Needs first:** Google Cloud project and channel owner access
 
 - **DB:** `youtube_channels`, `youtube_credentials` (encrypted). **BE:** ADR on scopes and testing mode; OAuth with state check bound to tenant and user; token encryption with a key from the environment and a rotation note; tokens never returned or logged. **FE:** connect button.
 - **Tests:** Google endpoints mocked, bad state refused, token never in any response. **Done when:** a channel connects in a test environment.

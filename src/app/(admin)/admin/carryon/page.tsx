@@ -6,6 +6,7 @@ import {
   CreateWorkspaceForm,
   WorkspaceForm,
 } from "@/components/carryon/carryon-forms";
+import Link from "next/link";
 import { Alert } from "@/components/ui/alert";
 import { Table } from "@/components/ui/table";
 import { getDb } from "@/lib/db";
@@ -105,6 +106,12 @@ export default async function CarryonPage() {
         <p className="mt-1 text-slate-700">{m.intro}</p>
       </div>
       {canManage ? null : <Alert variant="info">{m.readOnly}</Alert>}
+      <Link
+        href="/admin/carryon/youtube"
+        className="inline-flex min-h-11 items-center underline"
+      >
+        {m.youtube.link}
+      </Link>
 
       <Section id="workspace" title={m.workspaceHeading}>
         {canManage ? (

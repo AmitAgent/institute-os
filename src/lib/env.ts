@@ -26,6 +26,15 @@ const usdPrice = z
   .regex(/^\d{1,4}(\.\d{1,6})?$/, "must be a price in US dollars, like 0.20")
   .transform(Number);
 
+/** 32 bytes, base64. */
+const tokenKey = z
+  .string()
+  .refine(
+    (v) =>
+      /^[A-Za-z0-9+/]{43}=$/.test(v) && Buffer.from(v, "base64").length === 32,
+    "must be 32 random bytes, base64 encoded (openssl rand -base64 32)",
+  );
+
 const serverEnvSchema = z
   .object({
     NODE_ENV: z
@@ -113,6 +122,27 @@ const serverEnvSchema = z
     /** The provider's current price per million tokens in US dollars (check xAI's pricing page; it changes). */
     XAI_INPUT_USD_PER_MTOK: usdPrice.optional(),
     XAI_OUTPUT_USD_PER_MTOK: usdPrice.optional(),
+    /**
+     * YouTube channel connection (Phase 30, ADR-0037). `off` (default) connects nothing; `mock` fakes Google in memory
+     * (local and test only); `google` uses the OAuth client below. The redirect URI to register in Google Cloud is
+     * https://<institute host>/api/carryon/youtube/callback for every institute host.
+     */
+    YOUTUBE_DRIVER: z.enum(["off", "mock", "google"]).default("off"),
+    GOOGLE_OAUTH_CLIENT_ID: z
+      .string()
+      .regex(
+        /^[\w.-]+\.apps\.googleusercontent\.com$/,
+        "must be a Google OAuth client id",
+      )
+      .optional(),
+    GOOGLE_OAUTH_CLIENT_SECRET: z.string().min(10).optional(),
+    /**
+     * Encrypts stored YouTube tokens: 32 random bytes, base64 (openssl rand -base64 32). Required unless YOUTUBE_DRIVER
+     * is off. To rotate: move the old value to CARRYON_TOKEN_KEY_PREVIOUS, set a new one, and remove the previous key
+     * once every channel has been refreshed (or reconnected). Losing the key means reconnecting every channel.
+     */
+    CARRYON_TOKEN_KEY: tokenKey.optional(),
+    CARRYON_TOKEN_KEY_PREVIOUS: tokenKey.optional(),
   })
   .superRefine((value, ctx) => {
     if (value.APP_ENV === "production" || value.APP_ENV === "staging") {
@@ -206,6 +236,48 @@ const serverEnvSchema = z
           });
       }
     }
+    if (
+      value.YOUTUBE_DRIVER === "mock" &&
+      (value.APP_ENV === "production" || value.APP_ENV === "staging")
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["YOUTUBE_DRIVER"],
+        message: "must be off or google when APP_ENV is staging or production",
+      });
+    }
+    if (
+      value.YOUTUBE_DRIVER !== "off" &&
+      value.APP_ENV !== "test" &&
+      !value.CARRYON_TOKEN_KEY
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["CARRYON_TOKEN_KEY"],
+        message: "is required when YOUTUBE_DRIVER is mock or google",
+      });
+    if (value.YOUTUBE_DRIVER === "google") {
+      for (const key of [
+        "GOOGLE_OAUTH_CLIENT_ID",
+        "GOOGLE_OAUTH_CLIENT_SECRET",
+      ] as const) {
+        if (value[key] === undefined)
+          ctx.addIssue({
+            code: "custom",
+            path: [key],
+            message: "is required when YOUTUBE_DRIVER is google",
+          });
+      }
+    }
+    if (
+      value.CARRYON_TOKEN_KEY_PREVIOUS !== undefined &&
+      value.CARRYON_TOKEN_KEY_PREVIOUS === value.CARRYON_TOKEN_KEY
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["CARRYON_TOKEN_KEY_PREVIOUS"],
+        message: "must differ from CARRYON_TOKEN_KEY",
+      });
     if (value.WHATSAPP_DRIVER === "cloud") {
       for (const key of [
         "WHATSAPP_ACCESS_TOKEN",

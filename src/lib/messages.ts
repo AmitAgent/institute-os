@@ -2351,6 +2351,82 @@ export const messages = {
       provider_off: "No AI provider is configured on this server.",
       provider_failed:
         "The AI provider did not answer properly. Nothing was charged beyond what it reported. Try again later.",
+      youtube_off: "YouTube connection is not configured on this server.",
+      oauth_state_invalid:
+        "That sign-in could not be checked (it expired, was opened in another browser or was for another account). Start again.",
+      oauth_denied: "Google access was not given. Nothing was connected.",
+      oauth_failed:
+        "Google did not complete the sign-in. Nothing was connected. Try again.",
+      no_refresh_token:
+        "Google did not give lasting access. Remove the app's access at myaccount.google.com/permissions, then connect again.",
+      scope_missing:
+        "Read access to YouTube was not ticked on Google's screen. Connect again and allow it.",
+      no_channel: "That Google account has no YouTube channel.",
+      several_channels:
+        "That Google account returned more than one channel. Choose the channel's own account on Google's screen.",
+      channel_exists:
+        "A channel is already connected. Disconnect it first to connect another.",
+      not_connected: "No YouTube channel is connected.",
+      reconnect_needed:
+        "Google no longer accepts the saved access. Connect the channel again.",
+      youtube_unavailable:
+        "Google could not be reached. Nothing changed. Try again in a few minutes.",
+    },
+    youtube: {
+      title: "YouTube channel",
+      intro:
+        "Connect the institute's YouTube channel. CarryON only asks Google for read access for now; uploading and live classes ask for more when they arrive. Nothing is published.",
+      back: "Back to AI CarryON",
+      link: "YouTube channel",
+      off: "YouTube connection is not configured on this server (YOUTUBE_DRIVER and CARRYON_TOKEN_KEY).",
+      mockNote:
+        "Test mode: Google is simulated on this server, so no real channel is connected.",
+      none: "No channel is connected.",
+      connect: "Connect a YouTube channel",
+      reconnect: "Connect again",
+      connectHint:
+        "You will be sent to Google. Sign in with the account that owns the channel and allow read access.",
+      connected: "Connected: {title}.",
+      statusLabel: "Status",
+      statuses: {
+        connected: "Connected",
+        needs_reconnect: "Needs to be connected again",
+        disconnected: "Disconnected",
+      },
+      channelId: "Channel ID",
+      access: "Access",
+      scopeNames: {
+        "https://www.googleapis.com/auth/youtube.readonly": "Read only",
+      } as Record<string, string>,
+      connectedOn: "Connected on",
+      lastChecked: "Last checked",
+      lastError: "Last problem",
+      tokenValidUntil: "Current access valid until",
+      tokensNote:
+        "The access Google gave is stored encrypted and is never shown, logged or sent to a browser.",
+      check: "Check the connection",
+      checking: "Checking…",
+      checkOk: "The channel answered: {title}.",
+      disconnectHeading: "Disconnect",
+      disconnectIntro:
+        "Disconnecting asks Google to withdraw CarryON's access and deletes the stored access here. The channel itself is not touched.",
+      disconnect: "Disconnect the channel",
+      disconnecting: "Disconnecting…",
+      disconnected:
+        "The channel is disconnected and Google's access was withdrawn.",
+      disconnectedRevokeFailed:
+        "The channel is disconnected and the stored access is deleted, but Google could not be reached to withdraw it. Remove CarryON at myaccount.google.com/permissions to be sure.",
+      historyHeading: "Earlier connections",
+      colChannel: "Channel",
+      colConnected: "Connected",
+      colDisconnected: "Disconnected",
+      colGoogle: "At Google",
+      revokeOutcomes: {
+        revoked: "Access withdrawn",
+        already_invalid: "Access had already ended",
+        no_token: "Nothing to withdraw",
+        failed: "Could not reach Google",
+      },
     },
   },
   footer: { poweredBy: "Powered by Institute OS" },
