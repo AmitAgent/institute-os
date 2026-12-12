@@ -59,6 +59,7 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
       "fees.read",
       "messages.read",
       "messages.resend",
+      "tasks.manage",
       "staff.read",
       "roles.read",
       "audit.read",

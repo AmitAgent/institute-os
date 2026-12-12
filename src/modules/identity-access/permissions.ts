@@ -183,6 +183,11 @@ export const PERMISSIONS = {
     description:
       "Create, change and archive fee heads and fee structures (owner only until approvals exist).",
   },
+  "tasks.manage": {
+    module: "tasks",
+    description:
+      "Create tasks and assign them to staff in your branches, review completed work, reassign and cancel. Everyone sees and works on their own tasks without this.",
+  },
   "messages.read": {
     module: "messages",
     description:
@@ -276,4 +281,6 @@ export const ADMIN_SECTION_PERMISSIONS: Readonly<
   timetable: "timetable.read",
   fees: "fees.read",
   messages: "messages.read",
+  // Everyone in the admin portal has their own tasks; managing others' needs tasks.manage (checked by the services).
+  tasks: "portal.admin.access",
 };

@@ -19,3 +19,4 @@ export * from "./files";
 export * from "./learning";
 export * from "./timetable";
 export * from "./notifications";
+export * from "./tasks";
