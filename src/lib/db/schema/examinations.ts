@@ -440,9 +440,59 @@ export const marks = pgTable(
   ],
 );
 
+/**
+ * A change to a mark after its sheet was submitted (22B.1). Holds the old and new values and the reason; never updated
+ * or deleted. The marks trigger accepts a change to a submitted mark only when it applies a matching row here.
+ */
+export const markCorrections = pgTable(
+  "mark_corrections",
+  {
+    id: idColumn(),
+    tenantId: tenantIdColumn(),
+    markId: uuid("mark_id").notNull(),
+    markSheetId: uuid("mark_sheet_id").notNull(),
+    previousAbsent: boolean("previous_absent").notNull(),
+    previousMarks: numeric("previous_marks", { precision: 6, scale: 2 }),
+    newAbsent: boolean("new_absent").notNull(),
+    newMarks: numeric("new_marks", { precision: 6, scale: 2 }),
+    /** The sheet's state when corrected: before publication (approver) or after (publisher). */
+    sheetStatus: text("sheet_status").$type<MarkSheetStatus>().notNull(),
+    reason: text("reason").notNull(),
+    correctedByUserId: uuid("corrected_by_user_id")
+      .notNull()
+      .references(() => users.id),
+    correctedAt: timestamptz("corrected_at").notNull().defaultNow(),
+  },
+  (t) => [
+    unique("mark_corrections_tenant_id_id_key").on(t.tenantId, t.id),
+    index("mark_corrections_sheet_idx").on(t.tenantId, t.markSheetId),
+    index("mark_corrections_mark_idx").on(t.tenantId, t.markId),
+    foreignKey({
+      name: "mark_corrections_mark_fk",
+      columns: [t.tenantId, t.markId],
+      foreignColumns: [marks.tenantId, marks.id],
+    }),
+    check(
+      "mark_corrections_values_valid",
+      sql`((${t.previousAbsent} AND ${t.previousMarks} IS NULL) OR (NOT ${t.previousAbsent} AND ${t.previousMarks} IS NOT NULL))
+        AND ((${t.newAbsent} AND ${t.newMarks} IS NULL) OR (NOT ${t.newAbsent} AND ${t.newMarks} IS NOT NULL AND ${t.newMarks} >= 0))
+        AND (${t.previousAbsent}, ${t.previousMarks}) IS DISTINCT FROM (${t.newAbsent}, ${t.newMarks})`,
+    ),
+    check(
+      "mark_corrections_status_valid",
+      sql`${t.sheetStatus} IN ('submitted', 'in_review', 'published')`,
+    ),
+    check(
+      "mark_corrections_reason_valid",
+      sql`btrim(${t.reason}) <> '' AND char_length(btrim(${t.reason})) BETWEEN 3 AND 300`,
+    ),
+  ],
+);
+
 export type GradeScaleRow = typeof gradeScales.$inferSelect;
 export type GradeScaleBandRow = typeof gradeScaleBands.$inferSelect;
 export type ExaminationRow = typeof examinations.$inferSelect;
 export type ExaminationSubjectRow = typeof examinationSubjects.$inferSelect;
 export type MarkSheetRow = typeof markSheets.$inferSelect;
 export type MarkRow = typeof marks.$inferSelect;
+export type MarkCorrectionRow = typeof markCorrections.$inferSelect;

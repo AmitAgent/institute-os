@@ -36,7 +36,15 @@ import {
   MarkSheetUnavailableError,
   MarksOverMaximumError,
   PaperExistsError,
+  SelfApprovalError,
+  MarksIncompleteError,
+  approveMarkSheet,
+  correctMark,
   getMarkSheet,
+  listReviewQueue,
+  listSheetCorrections,
+  publishMarkSheet,
+  submitMarkSheet,
   listMyPapers,
   listPaperSheets,
   openMarkSheet,
@@ -941,6 +949,206 @@ describe("marks entry and calculation (22A.2)", () => {
       "mark_sheet.opened",
       "marks.saved",
       "marks.saved",
+    ]);
+  });
+});
+
+// ---------------------------------------------------------------- 22B.1
+
+describe("states, separate approver and correction history (22B.1)", () => {
+  beforeAll(marksFixture, 120_000);
+
+  it("submits only a complete sheet, then freezes it", async () => {
+    await expect(
+      submitMarkSheet(handle.db, teacherA, ids.sheetMaths5A!),
+    ).rejects.toBeInstanceOf(MarksIncompleteError);
+    await expect(
+      submitMarkSheet(handle.db, teacherB, ids.sheetMaths5A!, []),
+    ).rejects.toBeInstanceOf(MarkSheetUnavailableError);
+    await submitMarkSheet(handle.db, teacherA, ids.sheetMaths5A!, [
+      { enrollmentId: pupils.a3!, absent: false, marks: "16.5" },
+    ]);
+    const view = await getMarkSheet(handle.db, teacherA, ids.sheetMaths5A!);
+    expect(view).toMatchObject({ status: "submitted", canEnter: false });
+    await expect(
+      saveDraftMarks(handle.db, teacherA, ids.sheetMaths5A!, [
+        { enrollmentId: pupils.a1!, absent: false, marks: "10" },
+      ]),
+    ).rejects.toBeInstanceOf(MarkSheetStateError);
+    // Raw SQL cannot edit, add or remove a submitted mark.
+    await expect(
+      sql(
+        "update marks set marks_obtained = 1 where mark_sheet_id = $1 and enrollment_id = $2",
+        [ids.sheetMaths5A, pupils.a1],
+      ),
+    ).rejects.toMatchObject({ constraint: "marks_locked" });
+    await expect(
+      sql("delete from marks where mark_sheet_id = $1", [ids.sheetMaths5A]),
+    ).rejects.toMatchObject({ constraint: "marks_locked" });
+    await expect(
+      sql(
+        "update mark_sheets set status = 'draft', submitted_by_user_id = null, submitted_at = null where id = $1",
+        [ids.sheetMaths5A],
+      ),
+    ).rejects.toMatchObject({ constraint: "mark_sheets_transition_invalid" });
+  });
+
+  it("refuses self-approval and wrong permissions; one step at a time", async () => {
+    // The teacher has no approve permission at all.
+    await expect(
+      approveMarkSheet(handle.db, teacherA, ids.sheetMaths5A!),
+    ).rejects.toBeInstanceOf(AccessDeniedError);
+    // Cannot publish before approval.
+    await expect(
+      publishMarkSheet(handle.db, principal, ids.sheetMaths5A!),
+    ).rejects.toBeInstanceOf(MarkSheetStateError);
+    // Another institute and malformed ids learn nothing.
+    await expect(
+      approveMarkSheet(handle.db, ownerBeta, ids.sheetMaths5A!),
+    ).rejects.toBeInstanceOf(MarkSheetUnavailableError);
+    // The database refuses the submitter approving even through raw SQL.
+    const [sheetRow] = await sql<{ submitted_by_user_id: string }>(
+      "select submitted_by_user_id from mark_sheets where id = $1",
+      [ids.sheetMaths5A],
+    );
+    await expect(
+      sql(
+        "update mark_sheets set status = 'in_review', approved_by_user_id = $2, approved_at = now() where id = $1",
+        [ids.sheetMaths5A, sheetRow!.submitted_by_user_id],
+      ),
+    ).rejects.toMatchObject({ constraint: "mark_sheets_self_approval" });
+    const queue = await listReviewQueue(handle.db, coordinatorNorth);
+    expect(queue.map((q) => q.sheetId)).toContain(ids.sheetMaths5A);
+    await approveMarkSheet(handle.db, coordinatorNorth, ids.sheetMaths5A!);
+    await expect(
+      approveMarkSheet(handle.db, principal, ids.sheetMaths5A!),
+    ).rejects.toBeInstanceOf(MarkSheetStateError);
+    // Coordinator cannot publish (no permission).
+    await expect(
+      publishMarkSheet(handle.db, coordinatorNorth, ids.sheetMaths5A!),
+    ).rejects.toBeInstanceOf(AccessDeniedError);
+  });
+
+  it("records corrections with a reason and blocks correctors from approving", async () => {
+    // Physics: submitted by teacher A, corrected by the principal, so the principal cannot approve it.
+    await submitMarkSheet(handle.db, teacherA, ids.sheetPhysics!, [
+      { enrollmentId: pupils.c2!, absent: true, marks: null },
+    ]);
+    const physics = await getMarkSheet(handle.db, principal, ids.sheetPhysics!);
+    const c1 = physics!.lines.find((l) => l.enrollmentId === pupils.c1)!;
+    await expect(
+      correctMark(handle.db, principal, {
+        markId: c1.markId!,
+        absent: false,
+        marks: "30",
+        reason: "x",
+      }),
+    ).rejects.toBeInstanceOf(ZodError);
+    await expect(
+      correctMark(handle.db, teacherA, {
+        markId: c1.markId!,
+        absent: false,
+        marks: "30",
+        reason: "Totalling error",
+      }),
+    ).rejects.toBeInstanceOf(AccessDeniedError);
+    await expect(
+      correctMark(handle.db, principal, {
+        markId: c1.markId!,
+        absent: false,
+        marks: "81",
+        reason: "Totalling error",
+      }),
+    ).rejects.toBeInstanceOf(MarksOverMaximumError);
+    await correctMark(handle.db, principal, {
+      markId: c1.markId!,
+      absent: false,
+      marks: "30",
+      reason: "Totalling error",
+    });
+    await expect(
+      approveMarkSheet(handle.db, principal, ids.sheetPhysics!),
+    ).rejects.toBeInstanceOf(SelfApprovalError);
+    expect(
+      (await listReviewQueue(handle.db, principal)).map((q) => q.sheetId),
+    ).not.toContain(ids.sheetPhysics);
+    await approveMarkSheet(handle.db, coordinatorNorth, ids.sheetPhysics!);
+    await expect(
+      publishMarkSheet(handle.db, principal, ids.sheetPhysics!),
+    ).rejects.toBeInstanceOf(SelfApprovalError);
+    await publishMarkSheet(handle.db, owner, ids.sheetPhysics!);
+    // After publication only exams.publish corrects; the coordinator cannot.
+    await expect(
+      correctMark(handle.db, coordinatorNorth, {
+        markId: c1.markId!,
+        absent: true,
+        reason: "Was absent that day",
+      }),
+    ).rejects.toBeInstanceOf(AccessDeniedError);
+    await correctMark(handle.db, owner, {
+      markId: c1.markId!,
+      absent: true,
+      reason: "Was absent that day",
+    });
+    const history = await listSheetCorrections(
+      handle.db,
+      teacherA,
+      ids.sheetPhysics!,
+    );
+    expect(
+      history?.map((h) => [
+        h.previousMarks,
+        h.newAbsent,
+        h.newMarks,
+        h.sheetStatus,
+        h.reason,
+      ]),
+    ).toEqual([
+      ["27.00", false, "30.00", "submitted", "Totalling error"],
+      ["30.00", true, null, "published", "Was absent that day"],
+    ]);
+    expect(
+      await listSheetCorrections(handle.db, teacherB, ids.sheetPhysics!),
+    ).toBeNull();
+    // Correction rows never change, and a mark cannot be changed by pointing at an old correction.
+    await expect(
+      sql(
+        "update mark_corrections set reason = 'edited' where mark_sheet_id = $1",
+        [ids.sheetPhysics],
+      ),
+    ).rejects.toMatchObject({ constraint: "mark_corrections_frozen" });
+    await expect(
+      sql("delete from mark_corrections where mark_sheet_id = $1", [
+        ids.sheetPhysics,
+      ]),
+    ).rejects.toMatchObject({ constraint: "mark_corrections_frozen" });
+    const [first] = await sql<{ id: string }>(
+      "select id from mark_corrections where mark_sheet_id = $1 order by corrected_at limit 1",
+      [ids.sheetPhysics],
+    );
+    await expect(
+      sql(
+        "update marks set absent = false, marks_obtained = 30, correction_id = $2 where id = $1",
+        [c1.markId, first!.id],
+      ),
+    ).rejects.toMatchObject({ constraint: "marks_locked" });
+    await expect(
+      sql("update mark_sheets set status = 'in_review' where id = $1", [
+        ids.sheetPhysics,
+      ]),
+    ).rejects.toMatchObject({ constraint: "mark_sheets_transition_invalid" });
+    const actions = await sql<{ action: string }>(
+      "select action from audit_logs where resource_id = $1 order by created_at",
+      [ids.sheetPhysics],
+    );
+    expect(actions.map((a) => a.action)).toEqual([
+      "mark_sheet.opened",
+      "marks.saved",
+      "marks.submitted",
+      "marks.corrected",
+      "marks.approved",
+      "marks.published",
+      "marks.corrected",
     ]);
   });
 });
