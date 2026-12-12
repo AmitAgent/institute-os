@@ -4,7 +4,7 @@ Update this file at the end of every working session.
 
 ```text
 Current phase: 22 - Examinations and marks: DONE (22A.1, 22A.2, 22B.1, 22B.2). Next: Phase 23 (23A.1 storage).
-Current branch: phase/22-examinations-marks. Its PR targets MAIN directly (no stacked PRs).
+Current branch: phase/22-exams-marks. Its PR targets MAIN directly (no stacked PRs).
 Roadmap: docs/implementation/EXECUTION_CHECKPOINTS.md has the checkpoint plan for ALL remaining phases and the session start and
   end procedure. Follow its "Ending a session" steps every time.
 Phase 22 summary (ADR-0029): migration 0029 grade scales, examinations, papers; 0030 mark_sheets (one per paper per
