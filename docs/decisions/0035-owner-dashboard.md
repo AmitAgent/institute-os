@@ -26,6 +26,13 @@ date ranges, and no estimates presented as facts.
 6. Students: active students and enrollments now; enrolled and left (withdrawn or completed, from enrollment history)
    in the period, by institute day.
 
+7. Fees (28B): collected and reversed in the period and outstanding today are the 18B report functions themselves
+   (`dailyCollections`, `outstandingByBranchProgram`), which now take an optional branch and program filter that only
+   narrows. The report screens pass none, so dashboard and reports cannot disagree. Drill-down goes to the finance
+   reports for the same dates.
+8. Waiting work (always live): pending approval requests for approvers, open tasks and overdue tasks for task
+   managers, in their branches (requests and tasks without a branch count for everyone in scope).
+
 ## Consequences
 
 - The dashboard is exactly as correct as the source modules, and as fast as their queries.

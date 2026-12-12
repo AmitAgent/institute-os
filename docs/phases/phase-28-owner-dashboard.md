@@ -1,7 +1,7 @@
 # Phase 28: Owner dashboard and reports
 
 **Branch:** `phase/28-owner-dashboard`  
-**Status:** [ ] Not started  [ ] In progress  [ ] Complete  
+**Status:** [ ] Not started  [ ] In progress  [x] Complete  
 **Depends on:** Phases 18, 20, 21 and 27.  
 **Checkpoints:** 28A, 28B. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 
@@ -42,9 +42,9 @@ README §18.1-18.3, §10.6, §38.3 Phase 28
 - Scoped user denied other branches.
 
 ## Acceptance criteria
-- [ ] Dashboard totals reconcile with underlying reports.
-- [ ] Every metric shows its date range.
-- [ ] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, mobile and desktop check, no secrets or real data, docs and STATUS updated, diff reviewed, pushed.
+- [x] Dashboard totals reconcile with underlying reports.
+- [x] Every metric shows its date range.
+- [ ] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, no secrets or real data, docs and STATUS updated, pushed: done. **Mobile and desktop browser check: not done.**
 
 ## Rollback and recovery
 Revert the phase branch. For a migration, write down the down-path before applying it and state any data-loss risk.
@@ -56,7 +56,7 @@ None.
 `feat: add owner dashboard and reports` on `phase/28-owner-dashboard`
 
 ## Questions and blockers
-- Which metrics Sir uses first. Whether results or timetable metrics belong here.
+- Which metrics Sir uses first. Whether results or timetable metrics belong here. Built: students, attendance, fees, waiting approvals and tasks; results and timetable are not on the dashboard.
 
 ## Handoff to the next phase
 This ends the ERP pilot scope. The next batch is AI CarryON, Phases 29-38.

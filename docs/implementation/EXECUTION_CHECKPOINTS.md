@@ -44,7 +44,7 @@ No remaining phase is SMALL: even the lightest needs tables or queries, services
 | 25    | WhatsApp receipt delivery        | VERY LARGE | 25A.1, 25A.2, 25B.1, 25B.2 | DONE                              |
 | 26    | Notification centre              | MEDIUM     | 26A, 26B                   | DONE                              |
 | 27    | Tasks and approvals              | LARGE      | 27A.1, 27A.2, 27B          | DONE                              |
-| 28    | Owner dashboard                  | MEDIUM     | 28A, 28B                   | NOT STARTED                       |
+| 28    | Owner dashboard                  | MEDIUM     | 28A, 28B                   | DONE                              |
 | 29    | CarryON settings and providers   | MEDIUM     | 29A, 29B                   | NOT STARTED                       |
 | 30    | YouTube OAuth                    | MEDIUM     | 30A, 30B                   | NOT STARTED                       |
 | 31    | Video metadata assistant         | MEDIUM     | 31A, 31B                   | NOT STARTED                       |
@@ -583,7 +583,7 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 28B: Finance metrics, approvals, drill-down and Phase 28 close-out
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 28A, 18B, 27B`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE` · `Depends on: 28A, 18B, 27B`
 
 - **DB:** none. **BE:** collection, outstanding, pending approvals. **FE:** cards and drill-down links to reports.
 - **Tests:** totals equal the 18B reports. **Done when:** pull request for Phase 28. **This ends M3.**

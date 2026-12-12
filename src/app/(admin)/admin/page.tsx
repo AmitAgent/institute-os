@@ -7,6 +7,7 @@ import {
 } from "@/components/reporting/dashboard-parts";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
+import { formatPaise } from "@/modules/finance";
 import { formatDay } from "@/modules/finance/format";
 import { requirePermission } from "@/modules/identity-access/context";
 import { AccessDeniedError, can } from "@/modules/identity-access/policy";
@@ -16,6 +17,8 @@ import {
   dashboardFilterOptions,
   dashboardToday,
   DashboardRangeError,
+  financeMetrics,
+  workMetrics,
   freshness,
   parseDashboardFilter,
   studentMetrics,
@@ -71,7 +74,8 @@ export default async function AdminHome({
 
   const showStudents = can(access, "students.read");
   const showAttendance = can(access, "attendance.review");
-  const [ownProfileId, options, students, attendance, usage] =
+  const showFinance = can(access, "fees.read");
+  const [ownProfileId, options, students, attendance, usage, finance, work] =
     await Promise.all([
       getOwnStaffProfileId(db, access),
       dashboardFilterOptions(db, access),
@@ -79,7 +83,10 @@ export default async function AdminHome({
       showAttendance ? attendanceMetrics(db, access, filter) : null,
       // Paid WhatsApp messages this month (Phase 25B.2): owner only (`messages.usage`).
       can(access, "messages.usage") ? messageUsage(db, access, timeZone) : null,
+      showFinance ? financeMetrics(db, access, filter) : null,
+      workMetrics(db, access, filter, today),
     ]);
+  const showWork = work.pendingApprovals !== null || work.openTasks !== null;
   const live = freshness(filter, today) === "live";
   const period = m.rangeLabel
     .replace("{from}", formatDay(filter.from))
@@ -89,7 +96,7 @@ export default async function AdminHome({
     to: filter.to,
     ...(filter.branchId ? { branch: filter.branchId } : {}),
   }).toString();
-  const anything = students || attendance || usage;
+  const anything = students || attendance || usage || finance || showWork;
 
   return (
     <div className="flex flex-col gap-6">
@@ -106,7 +113,7 @@ export default async function AdminHome({
         </Link>
       ) : null}
       {problem ? <Alert variant="error">{problem}</Alert> : null}
-      {students || attendance ? (
+      {students || attendance || finance ? (
         <DashboardFilterForm
           from={filter.from}
           to={filter.to}
@@ -118,6 +125,90 @@ export default async function AdminHome({
       ) : null}
       {!anything ? <Alert variant="info">{m.nothingToShow}</Alert> : null}
       <div className="grid gap-4 md:grid-cols-2">
+        {showWork ? (
+          <MetricCard
+            id="work"
+            heading={m.approvals.heading}
+            period={m.nowLabel}
+            live
+            link={null}
+          >
+            {work.pendingApprovals !== null ? (
+              <Metric
+                label={m.approvals.pending}
+                value={work.pendingApprovals}
+              />
+            ) : null}
+            {work.openTasks !== null ? (
+              <>
+                <Metric label={m.approvals.openTasks} value={work.openTasks} />
+                <Metric
+                  label={m.approvals.overdueTasks}
+                  value={work.overdueTasks ?? 0}
+                />
+              </>
+            ) : null}
+            <dt className="col-span-2 flex flex-wrap gap-x-6">
+              {work.pendingApprovals !== null ? (
+                <Link
+                  href="/admin/approvals"
+                  className="inline-flex min-h-11 items-center underline"
+                >
+                  {m.approvals.approvalsLink}
+                </Link>
+              ) : null}
+              {work.openTasks !== null ? (
+                <Link
+                  href="/admin/tasks"
+                  className="inline-flex min-h-11 items-center underline"
+                >
+                  {m.approvals.tasksLink}
+                </Link>
+              ) : null}
+            </dt>
+          </MetricCard>
+        ) : null}
+        {finance ? (
+          <MetricCard
+            id="finance"
+            heading={m.finance.heading}
+            period={period}
+            live={live}
+            link={{
+              href: `/admin/fees/reports?from=${filter.from}&to=${filter.to}`,
+              label: m.finance.link,
+            }}
+          >
+            <Metric
+              label={m.finance.collected}
+              value={formatPaise(finance.collected.totalPaise)}
+            />
+            <Metric
+              label={m.finance.payments}
+              value={finance.collected.count}
+            />
+            <Metric
+              label={m.finance.reversed}
+              value={formatPaise(finance.reversed.totalPaise)}
+            />
+            <Metric
+              label={m.finance.outstanding}
+              value={formatPaise(finance.outstanding.outstandingPaise)}
+              note={m.asOfLabel.replace(
+                "{date}",
+                formatDay(finance.outstanding.asOf),
+              )}
+            />
+            <Metric
+              label={m.finance.overdue}
+              value={formatPaise(finance.outstanding.overduePaise)}
+            />
+            <Metric
+              label={m.finance.openInvoices}
+              value={finance.outstanding.openInvoices}
+            />
+          </MetricCard>
+        ) : null}
         {students ? (
           <MetricCard
             id="students"

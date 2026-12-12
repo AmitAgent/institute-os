@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -25,6 +26,17 @@ import {
   shiftDay,
   submitAttendanceSession,
 } from "@/modules/attendance";
+import { recordPayment } from "@/modules/finance";
+import {
+  createFeeHead,
+  createFeeStructure,
+} from "@/modules/finance/configuration";
+import { generateFeeInvoice } from "@/modules/finance/invoices";
+import {
+  dailyCollections,
+  outstandingByBranchProgram,
+} from "@/modules/finance/reports";
+import { reversePayment } from "@/modules/finance/reversals";
 import { resolveAccess } from "@/modules/identity-access/access";
 import {
   assignRoleUnchecked,
@@ -41,11 +53,18 @@ import {
 } from "@/modules/organisation";
 import {
   attendanceMetrics,
+  financeMetrics,
   freshness,
   parseDashboardFilter,
   studentMetrics,
+  workMetrics,
   type DashboardFilter,
 } from "@/modules/reporting";
+import {
+  changeFeeStructure,
+  createTask,
+  saveApprovalPolicy,
+} from "@/modules/tasks-approvals";
 import {
   assignStaffToBranchProgram,
   assignTeacher,
@@ -465,5 +484,206 @@ describe("student and attendance metrics (28A)", () => {
       branchId: null,
       programId: null,
     });
+  });
+});
+
+// ---------------------------------------------------------------- 28B
+
+describe("finance, approvals and tasks against the reports (28B)", () => {
+  const accounts: Record<string, string[]> = { north: [], south: [] };
+  const structure: Record<string, string> = {};
+  const rupees = (n: number) => n * 100;
+
+  beforeAll(async () => {
+    const o = ctx.owner!;
+    for (const [key, pair] of [
+      ["north", ids.pNorth!],
+      ["south", ids.pSouth!],
+    ] as const) {
+      const { id: head } = await createFeeHead(handle.db, o, {
+        name: `Tuition ${key}`,
+      });
+      structure[key] = (
+        await createFeeStructure(handle.db, o, {
+          feeHeadId: head,
+          branchProgramId: pair,
+          name: `Monthly ${key}`,
+          amount: "1000",
+          scheduleKind: "recurring",
+          intervalMonths: 1,
+          dueDay: 5,
+        })
+      ).id;
+      for (const enrollmentId of enrolled[key]!) {
+        const [row] = await sql<{ id: string; status: string }>(
+          "select a.id, e.status from fee_accounts a join student_enrollments e on e.id = a.enrollment_id where a.enrollment_id = $1",
+          [enrollmentId],
+        );
+        if (row?.status !== "active") continue;
+        accounts[key]!.push(row.id);
+        await generateFeeInvoice(handle.db, o, { feeAccountId: row.id });
+      }
+    }
+    const pay = async (feeAccountId: string, amount: string, method = "cash") =>
+      (
+        await recordPayment(handle.db, o, {
+          feeAccountId,
+          idempotencyKey: randomUUID(),
+          amount,
+          method: method as "cash",
+          ...(method === "upi" ? { reference: "UPI-TEST-0001" } : {}),
+        })
+      ).paymentId;
+    await pay(accounts.north![0]!, "600");
+    await pay(accounts.south![0]!, "1000", "upi");
+    const wrong = await pay(accounts.north![1]!, "300");
+    await reversePayment(handle.db, o, {
+      paymentId: wrong,
+      reason: "Entered against the wrong student",
+    });
+  });
+
+  const reports = async (context: AccessContext) => ({
+    daily: await dailyCollections(handle.db, context, {
+      from: week().from,
+      to: week().to,
+    }),
+    outstanding: await outstandingByBranchProgram(handle.db, context),
+  });
+
+  it("dashboard totals equal the finance reports, and match the fixtures", async () => {
+    const dash = await financeMetrics(handle.db, ctx.owner!, week());
+    const { daily, outstanding } = await reports(ctx.owner!);
+    expect(dash.collected).toEqual(daily.total);
+    expect(dash.reversed).toEqual(daily.reversed);
+    expect(dash.outstanding).toEqual({
+      asOf: outstanding.asOf,
+      outstandingPaise: outstanding.total.outstandingPaise,
+      overduePaise: outstanding.total.overduePaise,
+      openInvoices: outstanding.total.openInvoices,
+    });
+    expect(dash.collected).toEqual({ count: 2, totalPaise: rupees(1600) });
+    expect(dash.reversed).toEqual({ count: 1, totalPaise: rupees(300) });
+    expect(outstanding.total.billedPaise).toBe(rupees(4000));
+    expect(dash.outstanding.outstandingPaise).toBe(
+      outstanding.total.billedPaise - outstanding.total.paidPaise,
+    );
+  });
+
+  it("the branch filter equals the report's rows for that branch, and a limited person sees only theirs", async () => {
+    const { outstanding } = await reports(ctx.owner!);
+    const north = outstanding.rows.filter((r) => r.branchId === ids.north);
+    const owed = north.reduce((sum, r) => sum + r.outstandingPaise, 0);
+    const dashNorth = await financeMetrics(
+      handle.db,
+      ctx.owner!,
+      week({ branchId: ids.north }),
+    );
+    expect(dashNorth.outstanding.outstandingPaise).toBe(owed);
+    expect(dashNorth.collected).toEqual({ count: 1, totalPaise: rupees(600) });
+    expect(dashNorth.reversed.totalPaise).toBe(rupees(300));
+
+    const principal = await financeMetrics(
+      handle.db,
+      ctx.principalNorth!,
+      week(),
+    );
+    expect(principal).toEqual(dashNorth);
+    const principalReports = await reports(ctx.principalNorth!);
+    expect(principal.collected).toEqual(principalReports.daily.total);
+    expect(principal.outstanding.outstandingPaise).toBe(
+      principalReports.outstanding.total.outstandingPaise,
+    );
+  });
+
+  it("program filter, empty periods and permissions", async () => {
+    expect(
+      (
+        await financeMetrics(
+          handle.db,
+          ctx.owner!,
+          week({ programId: ids.school }),
+        )
+      ).collected.totalPaise,
+    ).toBe(rupees(1600));
+    const none = await financeMetrics(
+      handle.db,
+      ctx.owner!,
+      week({ programId: ids.alpha }),
+    );
+    expect(none.collected).toEqual({ count: 0, totalPaise: 0 });
+    expect(none.outstanding.outstandingPaise).toBe(0);
+    const past = await financeMetrics(
+      handle.db,
+      ctx.owner!,
+      week({ from: shiftDay(TODAY, -60), to: shiftDay(TODAY, -40) }),
+    );
+    expect(past.collected).toEqual({ count: 0, totalPaise: 0 });
+    await expect(
+      financeMetrics(handle.db, ctx.teacherNorth!, week()),
+    ).rejects.toMatchObject({ name: "AccessDeniedError" });
+    expect(
+      (await financeMetrics(handle.db, ctx.accountant!, week())).collected,
+    ).toEqual({ count: 2, totalPaise: rupees(1600) });
+    expect(
+      (await financeMetrics(handle.db, ctx.betaOwner!, week())).collected,
+    ).toEqual({ count: 0, totalPaise: 0 });
+  });
+
+  it("pending approvals and open tasks are counted for those who handle them, in their branches", async () => {
+    await saveApprovalPolicy(handle.db, ctx.owner!, {
+      action: "fee_structure.update",
+      active: true,
+      allowSelfApproval: false,
+    });
+    await changeFeeStructure(handle.db, ctx.accountant!, structure.north!, {
+      name: "Monthly north",
+      amount: "1100",
+      scheduleKind: "recurring",
+      intervalMonths: 1,
+      dueDay: 5,
+    });
+    const task = (branchId: string, dueOn: string) =>
+      createTask(handle.db, ctx.owner!, {
+        title: "Follow up on unpaid fees",
+        description: "",
+        assigneeMembershipId: ctx.accountant!.membershipId,
+        branchId,
+        dueOn,
+        priority: "normal",
+        requiresReview: false,
+        resourceType: "",
+        resourceId: "",
+      });
+    await task(ids.north!, shiftDay(TODAY, -1));
+    await task(ids.south!, shiftDay(TODAY, 7));
+
+    expect(
+      await workMetrics(handle.db, ctx.owner!, { branchId: null }, TODAY),
+    ).toEqual({
+      pendingApprovals: 1,
+      openTasks: 2,
+      overdueTasks: 1,
+    });
+    expect(
+      await workMetrics(handle.db, ctx.owner!, { branchId: ids.south! }, TODAY),
+    ).toEqual({ pendingApprovals: 0, openTasks: 1, overdueTasks: 0 });
+    // The principal manages tasks in North only and is not an approver.
+    expect(
+      await workMetrics(
+        handle.db,
+        ctx.principalNorth!,
+        { branchId: null },
+        TODAY,
+      ),
+    ).toEqual({ pendingApprovals: null, openTasks: 1, overdueTasks: 1 });
+    expect(
+      await workMetrics(
+        handle.db,
+        ctx.teacherNorth!,
+        { branchId: null },
+        TODAY,
+      ),
+    ).toEqual({ pendingApprovals: null, openTasks: null, overdueTasks: null });
   });
 });
