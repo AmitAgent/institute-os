@@ -61,6 +61,32 @@ const serverEnvSchema = z
     S3_BUCKET: z.string().min(3).optional(),
     S3_ACCESS_KEY_ID: z.string().min(1).optional(),
     S3_SECRET_ACCESS_KEY: z.string().min(1).optional(),
+    /**
+     * Shared secret for POST /api/cron/jobs (Phase 25A.1, ADR-0032): the host's cron sends it as a bearer token. At
+     * least 32 characters. Unset: the route answers 404 and no background job runs.
+     */
+    CRON_SECRET: z
+      .string()
+      .min(32, "must be at least 32 characters (openssl rand -base64 32)")
+      .optional(),
+    /**
+     * WhatsApp receipts (Phase 25, ADR-0032). `off` (default) sends nothing; `mock` keeps messages in memory (local and
+     * test only); `cloud` uses the WhatsApp Cloud API with the settings below. Never commit real values.
+     */
+    WHATSAPP_DRIVER: z.enum(["off", "mock", "cloud"]).default("off"),
+    WHATSAPP_ACCESS_TOKEN: z.string().min(1).optional(),
+    WHATSAPP_PHONE_NUMBER_ID: z
+      .string()
+      .regex(/^\d{5,30}$/, "must be digits")
+      .optional(),
+    WHATSAPP_API_VERSION: z
+      .string()
+      .regex(/^v\d{1,3}\.\d$/, "must look like v21.0")
+      .default("v21.0"),
+    /** Signs the provider's webhook calls (X-Hub-Signature-256). */
+    WHATSAPP_APP_SECRET: z.string().min(16).optional(),
+    /** Answers the provider's webhook verification challenge. */
+    WHATSAPP_VERIFY_TOKEN: z.string().min(16).optional(),
   })
   .superRefine((value, ctx) => {
     if (value.APP_ENV === "production" || value.APP_ENV === "staging") {
@@ -106,6 +132,31 @@ const serverEnvSchema = z
             code: "custom",
             path: [key],
             message: "is required when STORAGE_DRIVER is s3",
+          });
+      }
+    }
+    if (
+      value.WHATSAPP_DRIVER === "mock" &&
+      (value.APP_ENV === "production" || value.APP_ENV === "staging")
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["WHATSAPP_DRIVER"],
+        message: "must be off or cloud when APP_ENV is staging or production",
+      });
+    }
+    if (value.WHATSAPP_DRIVER === "cloud") {
+      for (const key of [
+        "WHATSAPP_ACCESS_TOKEN",
+        "WHATSAPP_PHONE_NUMBER_ID",
+        "WHATSAPP_APP_SECRET",
+        "WHATSAPP_VERIFY_TOKEN",
+      ] as const) {
+        if (value[key] === undefined)
+          ctx.addIssue({
+            code: "custom",
+            path: [key],
+            message: "is required when WHATSAPP_DRIVER is cloud",
           });
       }
     }

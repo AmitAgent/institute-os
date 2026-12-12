@@ -253,6 +253,20 @@
       "when": 1797050971897,
       "tag": "0035_syllabus_progress",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797051349073,
+      "tag": "0036_notification_jobs",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797051698622,
+      "tag": "0037_deliveries",
+      "breakpoints": true
     }
   ]
 }
