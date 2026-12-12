@@ -26,6 +26,9 @@ import {
 } from "@/components/students/portal-access-forms";
 import { getGuardianPortalAccess } from "@/modules/students/portal-access";
 import { getEnv } from "@/lib/env";
+import { OptOutForm } from "@/components/messages/message-forms";
+import { listOptOuts } from "@/modules/notifications/settings";
+import { recordOptOutAction } from "../../messages/actions";
 
 const m = messages.students;
 
@@ -52,6 +55,13 @@ export default async function GuardianDetailPage({
     ? await getGuardianPortalAccess(getDb(), access, guardian.id)
     : null;
   const devMailOnly = !["local", "test"].includes(getEnv().APP_ENV);
+  // Phase 26A: opt-outs, for those who may see them; recording one needs messages.manage.
+  const optOuts = can(access, "messages.read")
+    ? (await listOptOuts(getDb(), access, guardian.id)).filter(
+        (o) => !o.withdrawnAt,
+      )
+    : null;
+  const canOptOut = can(access, "messages.manage");
   const links = canSeeStudents
     ? await listLinksForGuardian(getDb(), access, guardian.id)
     : [];
@@ -167,6 +177,42 @@ export default async function GuardianDetailPage({
           />
         )}
       </section>
+
+      {optOuts ? (
+        <section
+          aria-labelledby="guardian-messages-heading"
+          className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+        >
+          <h2 id="guardian-messages-heading" className="text-xl font-semibold">
+            {messages.messageCentre.guardianHeading}
+          </h2>
+          {optOuts.length > 0 ? (
+            <ul className="flex flex-col gap-1">
+              {optOuts.map((o) => (
+                <li key={o.id}>
+                  <Alert variant="warning">
+                    {messages.messageCentre.optOutsHeading}:{" "}
+                    {o.channel === "all"
+                      ? messages.messageCentre.allChannels
+                      : messages.messageCentre.channels[o.channel]}
+                  </Alert>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {canOptOut ? (
+            <>
+              <p className="text-sm text-slate-700">
+                {messages.messageCentre.guardianIntro}
+              </p>
+              <OptOutForm
+                action={recordOptOutAction}
+                guardianId={guardian.id}
+              />
+            </>
+          ) : null}
+        </section>
+      ) : null}
     </div>
   );
 }

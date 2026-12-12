@@ -3,38 +3,35 @@
 Update this file at the end of every working session.
 
 ```text
-Current phase: 25 - WhatsApp receipt delivery: DONE (25A.1, 25A.2, 25B.1, 25B.2) on the mock provider. Phases 22-24
-  merged (PR #53, which contained #51 and #52; both closed). Next: Phase 26.
-Current branch: phase/25-whatsapp-receipt-delivery, rebased on main after #53. Its PR targets MAIN (no stacked PRs).
+Current phase: 30 - YouTube OAuth: DONE against mocked Google (30A, 30B). Phases 29-30 were started before Gate G1 at
+  the user's request (2026-12-12: "complete till phase 30"). Phases 25-29 DONE (PRs #54 to #57 and #60 open).
+  Next: Gate G1 and the pilot. Phase 31 only when asked.
+Current branch: phase/30-youtube-oauth, built on phase/29-carryon-settings-providers (#60, which contains #54 to #57).
+  Its PR targets MAIN directly (no stacked PRs); until those are merged it also contains them.
 Roadmap: docs/implementation/EXECUTION_CHECKPOINTS.md has the checkpoint plan for ALL remaining phases and the session start and
   end procedure. Follow its "Ending a session" steps every time.
-Phase 25 summary (ADR-0032, docs/development/notifications.md): notification_jobs (idempotency key unique per institute,
-  event, channel), bounded runner (SKIP LOCKED, 10 minute lease, backoff 1/5/30/120/720 minutes, defer without spending
-  an attempt), POST /api/cron/jobs with CRON_SECRET. Provider interface: off (default), mock, Cloud API. recordPayment
-  writes the receipt job in a savepoint of its own transaction (outbox): a queuing failure never blocks the payment.
-  Consent gate before every send (verified + active link, may_receive_messages, fees access, guardian WhatsApp and fee
-  preferences on); quiet hours defer in institute time. Deliveries move forward only (trigger); never store a phone
-  number or text. Webhook POST /api/webhooks/whatsapp checks X-Hub-Signature-256 on the raw body before parsing.
-  Resend (messages.resend: owner, principal, accountant) queues a fresh audited job; refused while one waits or for a
-  reversed payment. Usage this month (messages.usage: owner) on the admin home. Delivery list on the payment page.
-  Migrations 0036, 0037.
-Commands/tests run and results (this session, PostgreSQL 16 in docker): format:check clean; lint clean; typecheck
-  clean; npm test 647 passed (54 files; whatsapp-webhook: forged, missing, wrong-key and tampered signatures refused
-  before parsing, verify handshake, status parsing); npm run test:db 606 passed (26 files; phase25: 21 tests: one job
-  per payment, consent matrix, provider crash leaves payment and receipt unchanged and never sends twice, give-up,
-  quiet-hours deferral, missing template, queuing failure still records the payment, cross-tenant job, forward-only
-  states, resend permission and audit, usage scope); npm run build compiled. NOT RUN: a browser smoke of the new screens
-  (Phases 22-25).
-Known bugs or incomplete work: GATE G1 NOT RUN. MANUAL CHECK ON A REAL PHONE NOT DONE (Phases 16-25). NO WHATSAPP
-  BUSINESS ACCOUNT, TEMPLATE OR CREDENTIALS (mock only; nothing is sent with the default driver "off"). NO STORAGE
-  ACCOUNT. Hostinger cron limits unconfirmed. Existing institutes' non-owner roles do not get messages.resend
-  automatically (add-only sync; use npm run access).
-Database migration status: 0000 to 0037.
-Security/tenant-isolation checks: jobs and deliveries carry tenant with composite foreign keys; the handler reads the
-  payment only within the job's institute (a foreign job gives up as payment_missing); resend, delivery list and usage
-  are tenant- and branch-scoped; webhook matches only on the provider's globally unique message id.
-Next smallest task: 26A institute-level notification settings and the precedence resolver.
-Do not do yet: CarryON (Phase 29 onwards).
+Phase 29 summary (ADR-0036): /admin/carryon. One workspace per institute; channel settings (never public, review
+  always on), branding profile, AI budget in micro US dollars (starts at 0). carryon.read / carryon.manage (owner
+  only). Boundary allow list enforced in CI (npm run check:boundary). Text providers off/mock/grok behind one
+  interface; runAiText locks the budget, reserves the worst case, refuses over budget, records real cost; usage log
+  keeps counts and cost only.
+Phase 30 summary (ADR-0037): /admin/carryon/youtube. Google OAuth code + PKCE, offline, read-only scope; state sealed
+  in an encrypted single-use cookie bound to institute and person; exactly one channel. Tokens AES-256-GCM encrypted
+  (CARRYON_TOKEN_KEY, rotation via CARRYON_TOKEN_KEY_PREVIOUS) and bound to institute + channel row; never returned,
+  logged or sent to a browser. Refresh under a row lock; invalid_grant = needs reconnect; disconnect revokes at Google
+  and deletes the tokens (even when Google is unreachable, which the owner is told). YOUTUBE_DRIVER off/mock/google.
+Commands/tests run and results (this session, PostgreSQL 16 in docker): see the PR. phase29: 16 tests, phase30: 17
+  tests (state checks, refusals revoke, encrypted storage, refresh, key rotation, temporary vs permanent failure,
+  reconnect, disconnect revokes, other institutes, no token in clear).
+Known bugs or incomplete work: GATE G1 NOT RUN. MANUAL CHECK ON A REAL PHONE NOT DONE (Phases 16-30). NO WHATSAPP
+  BUSINESS ACCOUNT, NO EMAIL PROVIDER, NO xAI KEY, NO GOOGLE CLOUD PROJECT (all mock only). Each institute host needs
+  its redirect URI registered in Google. A usage row left "reserved" by a crashed server keeps counting its reservation.
+Database migration status: 0000 to 0044 (0042 CarryON workspaces, 0043 AI usage logs, 0044 YouTube channels).
+Security/tenant-isolation checks: every CarryON and YouTube row is keyed (tenant_id, ...) with composite foreign keys;
+  tokens are bound to their row by AES-GCM associated data; services take the institute only from the access context;
+  CarryON code cannot import ERP code or tables (CI).
+Next smallest task: merge #54 to #57, #60 and the Phase 30 PR in order; then the browser smoke and Gate G1.
+Do not do yet: Phase 31 onwards until asked. Real AI or YouTube credentials before Gate G1.
 ```
 
 ## Phase log
@@ -66,4 +63,9 @@ Do not do yet: CarryON (Phase 29 onwards).
 | 22    | Complete (merged)  | PR #53           | 2026-12-12 | Grade scales, exams, marks, states, separate approver, corrections (ADR-0029)       |
 | 23    | Complete (merged)  | PR #53           | 2026-12-12 | Private storage, homework and resources, parent view and downloads (ADR-0030)       |
 | 24    | Complete (merged)  | PR #53           | 2026-12-12 | Timetable with clash checks, syllabus units, lesson progress (ADR-0031)             |
-| 25    | Complete (PR open) | next PR          | 2026-12-12 | Jobs, WhatsApp receipts, consent gate, webhook, resend, usage (ADR-0032). Mock only |
+| 25    | Complete (PR open) | PR #54           | 2026-12-12 | Jobs, WhatsApp receipts, consent gate, webhook, resend, usage (ADR-0032). Mock only |
+| 26    | Complete (PR open) | PR #55           | 2026-12-12 | Resolver, settings, opt-outs, email channel, reminders (off), history (ADR-0033)    |
+| 27    | Complete (PR open) | PR #56           | 2026-12-12 | Tasks, temporary grants, approval engine with fee changes (ADR-0034)                |
+| 28    | Complete (PR open) | PR #57           | 2026-12-12 | Owner dashboard: students, attendance, fees = 18B reports, waiting work (ADR-0035)  |
+| 29    | Complete (PR open) | PR #60           | 2026-12-12 | CarryON workspace, settings, boundary in CI, providers, budget guard (ADR-0036)     |
+| 30    | Complete (PR open) | next PR          | 2026-12-12 | YouTube OAuth with PKCE, encrypted tokens, refresh, revoke on disconnect (0037)     |

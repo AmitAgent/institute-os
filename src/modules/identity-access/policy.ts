@@ -16,6 +16,17 @@ export type AccessContext = {
   branchScope: BranchScope;
   /** Correlation id for audit rows. Optional. */
   requestId?: string;
+  /**
+   * Temporary grants limited to one record (Phase 27A.2, ADR-0034). They are NOT in `permissions`, so no ordinary
+   * check sees them; only `canOnResource` does. Live grants only (expiry and revocation checked when loaded).
+   */
+  resourceGrants?: ReadonlyArray<ResourceGrant>;
+};
+
+export type ResourceGrant = {
+  permission: PermissionKey;
+  resourceType: string;
+  resourceId: string;
 };
 
 /**
@@ -83,6 +94,25 @@ export function can(
     default:
       return false;
   }
+}
+
+/**
+ * The permission everywhere (`can`), or a live temporary grant of it on exactly this record (Phase 27A.2). Only code
+ * that names the record calls this; a record grant never widens to the whole module.
+ */
+export function canOnResource(
+  context: AccessContext,
+  permission: PermissionKey,
+  resourceType: string,
+  resourceId: string,
+): boolean {
+  if (can(context, permission)) return true;
+  return (context.resourceGrants ?? []).some(
+    (g) =>
+      g.permission === permission &&
+      g.resourceType === resourceType &&
+      g.resourceId === resourceId,
+  );
 }
 
 export function assertCan(

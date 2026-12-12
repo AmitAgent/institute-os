@@ -16,6 +16,10 @@ import {
 } from "@/modules/finance";
 import { requirePermission } from "@/modules/identity-access/context";
 import { can } from "@/modules/identity-access/policy";
+import { activePolicy } from "@/modules/tasks-approvals/policies";
+import { listApprovals } from "@/modules/tasks-approvals/approvals";
+import { canOnResource } from "@/modules/identity-access/policy";
+import { proposeFeeChangeAction } from "../../../approvals/actions";
 import {
   archiveFeeStructureAction,
   restoreFeeStructureAction,
@@ -35,6 +39,24 @@ export default async function FeeStructurePage({
   if (!row) notFound();
   const archived = row.archivedAt !== null;
   const canConfigure = can(access, "fees.configure");
+  // Phase 27B: with an approval policy, changes are requested; proposers (or a grant on this fee) may ask too.
+  const policy = await activePolicy(
+    getDb(),
+    access.tenantId,
+    "fee_structure.update",
+  );
+  const canPropose =
+    policy !== null &&
+    !canConfigure &&
+    canOnResource(access, "fees.propose", "fee_structure", row.id);
+  const pendingRequest = policy
+    ? (
+        await listApprovals(getDb(), access, {
+          status: "pending",
+          resourceId: row.id,
+        })
+      ).length > 0
+    : false;
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
@@ -48,7 +70,17 @@ export default async function FeeStructurePage({
         <h1 className="text-2xl font-semibold">{row.name}</h1>
         <StatusBadge archived={archived} />
       </div>
-      {!canConfigure ? <Alert variant="info">{m.readOnlyNote}</Alert> : null}
+      {!canConfigure && !canPropose ? (
+        <Alert variant="info">{m.readOnlyNote}</Alert>
+      ) : null}
+      {pendingRequest ? (
+        <Alert variant="info">
+          {messages.approvals.pendingOnStructure}{" "}
+          <Link href="/admin/approvals" className="underline">
+            {messages.approvals.viewRequests}
+          </Link>
+        </Alert>
+      ) : null}
 
       <section
         aria-labelledby="details-heading"
@@ -75,7 +107,7 @@ export default async function FeeStructurePage({
         </dl>
       </section>
 
-      {canConfigure && !archived ? (
+      {(canConfigure || canPropose) && !archived ? (
         <section
           aria-labelledby="edit-heading"
           className="flex flex-col gap-3 border-t border-slate-300 pt-4"
@@ -85,7 +117,10 @@ export default async function FeeStructurePage({
           </h2>
           <p className="text-sm text-slate-700">{m.termsNote}</p>
           <FeeTermsForm
-            action={updateFeeStructureAction}
+            action={
+              canConfigure ? updateFeeStructureAction : proposeFeeChangeAction
+            }
+            needsApproval={policy !== null}
             structureId={row.id}
             scheduleKinds={scheduleKindOptions}
             current={{

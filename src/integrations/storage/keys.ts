@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 
 /** What a stored file is for; part of its key. */
-export const FILE_PURPOSES = ["homework", "resource"] as const;
+export const FILE_PURPOSES = ["homework", "resource", "task"] as const;
 export type FilePurpose = (typeof FILE_PURPOSES)[number];
 
 const uuid = z.uuid();

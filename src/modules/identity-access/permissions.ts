@@ -178,10 +178,40 @@ export const PERMISSIONS = {
     description:
       "Record payments received (cash, UPI, bank transfer) and allocate them to invoices. Cannot reverse them.",
   },
+  "fees.propose": {
+    module: "fees",
+    description:
+      "Propose a change to a fee structure for someone else to approve, when the institute requires approval for fee changes.",
+  },
   "fees.configure": {
     module: "fees",
     description:
       "Create, change and archive fee heads and fee structures (owner only until approvals exist).",
+  },
+  "approvals.decide": {
+    module: "approvals",
+    description:
+      "Approve or reject requests that the institute's approval policies send to approvers, in your branches. Never your own request unless the policy allows it.",
+  },
+  "approvals.manage": {
+    module: "approvals",
+    description:
+      "Choose which actions need approval and who approves them (owner only).",
+  },
+  "tasks.manage": {
+    module: "tasks",
+    description:
+      "Create tasks and assign them to staff in your branches, review completed work, reassign and cancel. Everyone sees and works on their own tasks without this.",
+  },
+  "messages.read": {
+    module: "messages",
+    description:
+      "See the message settings, opt-outs and the history of messages sent to guardians, with failures and retries.",
+  },
+  "messages.manage": {
+    module: "messages",
+    description:
+      "Choose which messages the institute sends on which channel, set quiet hours, approve fee reminders and record opt-outs (owner only).",
   },
   "messages.resend": {
     module: "messages",
@@ -192,6 +222,16 @@ export const PERMISSIONS = {
     module: "messages",
     description:
       "See how many messages were handed to the WhatsApp provider this month (paid messages).",
+  },
+  "carryon.read": {
+    module: "carryon",
+    description:
+      "See the AI CarryON workspace: channel settings, branding profile, AI budget and AI usage.",
+  },
+  "carryon.manage": {
+    module: "carryon",
+    description:
+      "Set up AI CarryON, change its settings, branding profile and AI budget, and connect or disconnect its YouTube channel (owner only).",
   },
   "branches.read": {
     module: "branches",
@@ -265,4 +305,9 @@ export const ADMIN_SECTION_PERMISSIONS: Readonly<
   homework: "homework.read",
   timetable: "timetable.read",
   fees: "fees.read",
+  messages: "messages.read",
+  // Everyone in the admin portal has their own tasks; managing others' needs tasks.manage (checked by the services).
+  tasks: "portal.admin.access",
+  approvals: "approvals.decide",
+  carryon: "carryon.read",
 };

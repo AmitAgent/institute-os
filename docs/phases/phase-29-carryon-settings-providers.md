@@ -1,7 +1,7 @@
 # Phase 29: AI CarryON settings and provider adapters
 
 **Branch:** `phase/29-carryon-settings-providers`  
-**Status:** [ ] Not started  [ ] In progress  [ ] Complete  
+**Status:** [ ] Not started  [ ] In progress  [x] Complete  
 **Depends on:** Phases 06 and 28 (ERP pilot stable, per README §38.5).  
 **Checkpoints:** 29A, 29B. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 
@@ -46,9 +46,9 @@ README §21, §22.3, §26.8, §28, §28.1, §32.8, §33, §38.3 Phase 29
 - Boundary check fails if the module imports ERP code.
 
 ## Acceptance criteria
-- [ ] Two test tenants have isolated channel settings and usage.
-- [ ] No auto-publishing exists.
-- [ ] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, mobile and desktop check, no secrets or real data, docs and STATUS updated, diff reviewed, pushed.
+- [x] Two test tenants have isolated channel settings and usage.
+- [x] No auto-publishing exists.
+- [ ] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, no secrets or real data, docs and STATUS updated, pushed: done. **Mobile and desktop browser check: not done.**
 
 ## Rollback and recovery
 Revert the phase branch. For a migration, write down the down-path before applying it and state any data-loss risk.
@@ -61,6 +61,7 @@ AI model usage costs money. Use the mock provider in tests.
 
 ## Questions and blockers
 - Whether CarryON can serve creators who are not institutes with an ERP. One platform AI key or one per tenant. Whether Grok is still the right first provider.
+- Built with the defaults (ADR-0036), not answered by Sir: workspace kind `institute` only; one platform key in the environment with a budget per institute; Grok adapter plus mock, prices from configuration. Started before Gate G1 at the user's request (2026-12-12).
 
 ## Handoff to the next phase
 Phase 30 connects a YouTube channel to this workspace.

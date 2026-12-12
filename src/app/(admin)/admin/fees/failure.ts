@@ -1,4 +1,7 @@
 import "server-only";
+import { messages } from "@/lib/messages";
+import { ApprovalError } from "@/modules/tasks-approvals/approvals";
+import { ApprovalRequiredError } from "@/modules/tasks-approvals/policies";
 import { ZodError } from "zod";
 import { safeErrorSummary } from "@/modules/admissions/safe-log";
 import { AccessDeniedError } from "@/modules/identity-access/policy";
@@ -40,6 +43,15 @@ export function feesFailureState(error: unknown, form?: FormData): FormState {
     return failureState(new ZodError(issues), form);
   }
   if (error instanceof AccessDeniedError) return failureState(error, form);
+  if (error instanceof ApprovalRequiredError)
+    return { status: "error", message: error.message, fieldErrors: {}, values };
+  if (error instanceof ApprovalError)
+    return {
+      status: "error",
+      message: messages.approvals.errors[error.reason],
+      fieldErrors: {},
+      values,
+    };
   const field =
     error instanceof DuplicateFeeHeadError
       ? "name"

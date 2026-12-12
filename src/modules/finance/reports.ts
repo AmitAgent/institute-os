@@ -112,6 +112,29 @@ function visible(context: AccessContext, column: AnyPgColumn): SQL {
   return branchVisibility(context, column) ?? sql`true`;
 }
 
+/**
+ * Optional narrowing by branch and program (Phase 28 dashboard). It only narrows: branch scope still applies. The
+ * report screens pass nothing, so the dashboard and the reports run the same query.
+ */
+export type ReportFilter = {
+  branchId?: string | null;
+  programId?: string | null;
+};
+
+/** Payments of fee accounts in the program: an uncorrelated subquery, safe inside a one-table select. */
+function paymentFilter(filter: ReportFilter): SQL {
+  const fa = schema.feeAccounts;
+  const bp = schema.branchPrograms;
+  return (
+    and(
+      filter.branchId ? eq(pay.branchId, filter.branchId) : undefined,
+      filter.programId
+        ? sql`${pay.feeAccountId} in (select ${fa.id} from ${fa} join ${bp} on ${bp.tenantId} = ${fa.tenantId} and ${bp.id} = ${fa.branchProgramId} where ${bp.programId} = ${filter.programId})`
+        : undefined,
+    ) ?? sql`true`
+  );
+}
+
 export type CollectionRow = { key: string; count: number; totalPaise: number };
 export type CollectionsReport = {
   range: DayRange;
@@ -127,6 +150,7 @@ async function collections(
   context: AccessContext,
   range: DayRange,
   keySql: SQL<string>,
+  filter: ReportFilter = {},
 ): Promise<{
   rows: CollectionRow[];
   reversed: { count: number; totalPaise: number };
@@ -135,6 +159,7 @@ async function collections(
     eq(pay.tenantId, context.tenantId),
     between(pay.receivedOn, range.from, range.to),
     visible(context, pay.branchId),
+    paymentFilter(filter),
   );
   const isReversed = reversedPaymentSql(pay.tenantId, pay.id);
   const rows = await db
@@ -202,6 +227,7 @@ export async function dailyCollections(
   db: Database,
   context: AccessContext,
   range: DayRange,
+  filter: ReportFilter = {},
 ): Promise<CollectionsReport> {
   assertCan(context, "fees.read");
   const { timeZone } = await institute(db, context);
@@ -210,6 +236,7 @@ export async function dailyCollections(
     context,
     range,
     sql<string>`${pay.receivedOn}::text`,
+    filter,
   );
   const byDay = new Map(rows.map((r) => [r.key, r]));
   const all: CollectionRow[] = [];
@@ -298,6 +325,7 @@ export type OutstandingReport = {
 export async function outstandingByBranchProgram(
   db: Database,
   context: AccessContext,
+  filter: ReportFilter = {},
 ): Promise<OutstandingReport> {
   assertCan(context, "fees.read");
   const { timeZone, today } = await institute(db, context);
@@ -332,6 +360,8 @@ export async function outstandingByBranchProgram(
         eq(inv.tenantId, context.tenantId),
         sql`not ${cancelledSql(inv.tenantId, inv.id)}`,
         visible(context, inv.branchId),
+        filter.branchId ? eq(inv.branchId, filter.branchId) : undefined,
+        filter.programId ? eq(bp.programId, filter.programId) : undefined,
       ),
     )
     .as("per_invoice");

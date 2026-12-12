@@ -77,7 +77,11 @@ describe("clean database rebuild", () => {
         "admission_documents",
         "admission_enquiries",
         "admission_number_counters",
+        "ai_budgets",
+        "ai_usage_logs",
         "app_meta",
+        "approval_policies",
+        "approval_requests",
         "attendance_corrections",
         "attendance_records",
         "attendance_sessions",
@@ -85,6 +89,9 @@ describe("clean database rebuild", () => {
         "branch_permissions",
         "branch_programs",
         "branches",
+        "carryon_branding_profiles",
+        "carryon_channel_settings",
+        "carryon_workspaces",
         "classrooms",
         "coaching_batch_slots",
         "coaching_batches",
@@ -115,11 +122,15 @@ describe("clean database rebuild", () => {
         "notice_audiences",
         "notices",
         "notification_deliveries",
+        "notification_event_channels",
         "notification_jobs",
+        "notification_opt_outs",
+        "notification_settings",
         "payment_allocation_reversals",
         "payment_allocations",
         "payment_reversals",
         "payments",
+        "permission_grants",
         "permissions",
         "programs",
         "rate_limit_counters",
@@ -141,6 +152,8 @@ describe("clean database rebuild", () => {
         "students",
         "subjects",
         "syllabus_units",
+        "task_attachments",
+        "tasks",
         "teacher_assignments",
         "tenant_branding",
         "tenant_memberships",
@@ -151,11 +164,13 @@ describe("clean database rebuild", () => {
         "user_role_assignments",
         "users",
         "verifications",
+        "youtube_channels",
+        "youtube_credentials",
       ]);
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(38);
+      expect(applied.rows[0].n).toBe(45);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );
@@ -534,6 +549,28 @@ describe("conventions", () => {
       "drizzle/down/0011_coaching_courses_batches.down.sql",
       "utf8",
     );
+    const down44 = readFileSync(
+      "drizzle/down/0044_youtube_channels.down.sql",
+      "utf8",
+    );
+    const down43 = readFileSync(
+      "drizzle/down/0043_ai_usage_logs.down.sql",
+      "utf8",
+    );
+    const down42 = readFileSync(
+      "drizzle/down/0042_carryon_workspaces.down.sql",
+      "utf8",
+    );
+    const down41 = readFileSync("drizzle/down/0041_approvals.down.sql", "utf8");
+    const down40 = readFileSync(
+      "drizzle/down/0040_permission_grants.down.sql",
+      "utf8",
+    );
+    const down39 = readFileSync("drizzle/down/0039_tasks.down.sql", "utf8");
+    const down38 = readFileSync(
+      "drizzle/down/0038_notification_settings.down.sql",
+      "utf8",
+    );
     const down37 = readFileSync(
       "drizzle/down/0037_deliveries.down.sql",
       "utf8",
@@ -664,6 +701,17 @@ describe("conventions", () => {
       "utf8",
     );
     await withTestDb(async (c) => {
+      await c.query(down44);
+      await c.query(down43);
+      await c.query(down42);
+      const carryonTables = await c.query(
+        "SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND (table_name LIKE 'carryon%' OR table_name = 'ai_budgets')",
+      );
+      expect(carryonTables.rows).toHaveLength(0);
+      await c.query(down41);
+      await c.query(down40);
+      await c.query(down39);
+      await c.query(down38);
       await c.query(down37);
       await c.query(down36);
       await c.query(down35);

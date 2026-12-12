@@ -1,12 +1,20 @@
 import "server-only";
+import { getEmail } from "@/integrations/email";
 import { getWhatsApp } from "@/integrations/whatsapp";
-import { receiptWhatsAppHandler } from "@/modules/notifications/receipt-job";
+import { receiptHandler } from "@/modules/notifications/receipt-job";
+import { reminderHandler } from "@/modules/notifications/reminders";
 import type { JobHandlers } from "./runner";
 
 /**
- * The handlers the cron route runs, by `event.channel` (Phase 25, ADR-0032). A job with no handler fails with
+ * Which handler runs each `event.channel` (Phases 25 and 26). A job with no handler here gives up as
  * `no_handler` rather than looping.
  */
 export function jobHandlers(): JobHandlers {
-  return { "receipt.whatsapp": receiptWhatsAppHandler(getWhatsApp()) };
+  const providers = { whatsapp: getWhatsApp(), email: getEmail() };
+  return {
+    "receipt.whatsapp": receiptHandler(providers),
+    "receipt.email": receiptHandler(providers),
+    "reminder.whatsapp": reminderHandler(providers),
+    "reminder.email": reminderHandler(providers),
+  };
 }

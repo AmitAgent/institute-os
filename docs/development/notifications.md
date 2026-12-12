@@ -1,6 +1,6 @@
-# Notifications: background jobs and WhatsApp receipts (Phase 25)
+# Notifications: jobs, WhatsApp and email, settings, opt-outs (Phases 25 and 26)
 
-Decision: `docs/decisions/0032-notification-jobs-whatsapp-receipts.md`.
+Decisions: `docs/decisions/0032-notification-jobs-whatsapp-receipts.md`, `docs/decisions/0033-notification-precedence.md`.
 Status: **Phase 25 done** on the mock provider. Nothing is sent to a real number until a WhatsApp Business account,
 an approved template and credentials exist.
 
@@ -22,6 +22,22 @@ an approved template and credentials exist.
 | `src/modules/notifications/deliveries.ts`       | Webhook parsing and forward-only updates, payment delivery list, resend, usage         |
 | `src/app/api/webhooks/whatsapp/route.ts`        | Provider webhook: `GET` verify handshake, `POST` signed status updates                 |
 | `src/components/finance/receipt-deliveries.tsx` | Delivery list and resend on the payment page                                           |
+
+## Phase 26 additions
+
+| Where                                    | What                                                                     |
+| ---------------------------------------- | ------------------------------------------------------------------------ |
+| `drizzle/0038_notification_settings.sql` | Institute settings, event and channel switches, opt-outs (guard trigger) |
+| `src/modules/notifications/resolver.ts`  | `resolveDelivery`: the only place that decides send, skip or defer       |
+| `src/modules/notifications/settings.ts`  | Settings, switches, opt-outs (record, withdraw, list)                    |
+| `src/modules/notifications/deliver.ts`   | The per-guardian delivery loop every handler shares                      |
+| `src/modules/notifications/reminders.ts` | Reminder approval, `queueDueReminders` (cron), reminder handler          |
+| `src/modules/notifications/history.ts`   | Delivery history and jobs that reached nobody                            |
+| `src/integrations/email/`                | Email provider interface: `off` (default), `mock`                        |
+| `src/app/(admin)/admin/messages/`        | Messages screen (settings, reminders, opt-outs) and `history/`           |
+
+`EMAIL_DRIVER="mock"` locally to see email receipts; turn email on for receipts on the Messages screen. Reminders need
+the owner's approval on that screen, a reminder switch on, and (WhatsApp) an active `reminder` template.
 
 ## Running it locally
 

@@ -42,11 +42,11 @@ No remaining phase is SMALL: even the lightest needs tables or queries, services
 | 23    | Homework and resources           | VERY LARGE | 23A.1, 23A.2, 23B.1, 23B.2 | DONE                              |
 | 24    | Timetable and syllabus           | LARGE      | 24A.1, 24A.2, 24B          | DONE                              |
 | 25    | WhatsApp receipt delivery        | VERY LARGE | 25A.1, 25A.2, 25B.1, 25B.2 | DONE                              |
-| 26    | Notification centre              | MEDIUM     | 26A, 26B                   | NOT STARTED                       |
-| 27    | Tasks and approvals              | LARGE      | 27A.1, 27A.2, 27B          | NOT STARTED                       |
-| 28    | Owner dashboard                  | MEDIUM     | 28A, 28B                   | NOT STARTED                       |
-| 29    | CarryON settings and providers   | MEDIUM     | 29A, 29B                   | NOT STARTED                       |
-| 30    | YouTube OAuth                    | MEDIUM     | 30A, 30B                   | NOT STARTED                       |
+| 26    | Notification centre              | MEDIUM     | 26A, 26B                   | DONE                              |
+| 27    | Tasks and approvals              | LARGE      | 27A.1, 27A.2, 27B          | DONE                              |
+| 28    | Owner dashboard                  | MEDIUM     | 28A, 28B                   | DONE                              |
+| 29    | CarryON settings and providers   | MEDIUM     | 29A, 29B                   | DONE (before G1, user's request)  |
+| 30    | YouTube OAuth                    | MEDIUM     | 30A, 30B                   | DONE (Google mocked)              |
 | 31    | Video metadata assistant         | MEDIUM     | 31A, 31B                   | NOT STARTED                       |
 | 32    | Media upload and status          | VERY LARGE | 32A.1, 32A.2, 32B.1, 32B.2 | NOT STARTED                       |
 | 33    | Thumbnail workflow               | MEDIUM     | 33A, 33B                   | NOT STARTED                       |
@@ -536,14 +536,14 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 26A: Preferences, templates and event types
 
-`Complexity: M` · `Fits one window: yes (halfway stop after the precedence resolver)` · `Status: NOT STARTED` · `Depends on: 25B.2, 21B`
+`Complexity: M` · `Fits one window: yes (halfway stop after the precedence resolver)` · `Status: DONE` · `Depends on: 25B.2, 21B`
 
 - **DB:** institute-level settings, opt-out records, event types (receipt, notice, absence, reminder). **BE:** precedence resolver (institute, then guardian; opt-out always wins; quiet hours defer in India time). **FE:** basic settings screens.
 - **Tests:** resolver matrix, deferral rather than drop. **Done when:** the resolver is the only place that decides whether to send.
 
 ### 26B: Email channel, delivery history, disabled reminders, Phase 26 close-out
 
-`Complexity: L` · `Fits one window: tight (halfway stop after the email channel)` · `Status: NOT STARTED` · `Depends on: 26A` · **Needs first:** email provider, reminder wording
+`Complexity: L` · `Fits one window: tight (halfway stop after the email channel)` · `Status: DONE` · `Depends on: 26A` · **Needs first:** email provider, reminder wording
 
 - **DB:** extensions to deliveries. **BE:** the existing `Mailer` only has `sendPasswordReset`; extend it without breaking the auth tests; provider adapter; reminders built behind an owner switch that is off. **FE:** delivery history with failures and retries.
 - **Tests:** auth mailer regression, history permission, reminders off by default. **Done when:** pull request for Phase 26.
@@ -552,14 +552,14 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 27A.1: Tasks
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 06, 14A`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE` · `Depends on: 06, 14A`
 
 - **DB:** `tasks` with the README fields. **BE:** create, assign, status, completion note; attachments through the 23A.1 storage. **FE:** task screens.
 - **Tests:** scope, status transitions. **Done when:** a task can be delegated and completed with a note.
 
 ### 27A.2: Temporary permission grants
 
-`Complexity: L` · `Fits one window: tight` · `Status: NOT STARTED` · `Depends on: 27A.1`
+`Complexity: L` · `Fits one window: tight` · `Status: DONE` · `Depends on: 27A.1`
 
 - **DB:** expiry and revoker fields on grants. **BE:** the permission helper checks expiry and revocation on every request; a grant covers only named permissions and resources; revocation applies on the next request. **FE:** minimal grant and revoke screen.
 - **Tests:** expiry boundary, revoke takes effect at once, permanent roles unaffected, the whole existing permission suite still passes.
@@ -567,7 +567,7 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 27B: Approval engine, fee-structure approval and Phase 27 close-out
 
-`Complexity: L` · `Fits one window: tight` · `Status: NOT STARTED` · `Depends on: 27A.2, 15A.2, 26B`
+`Complexity: L` · `Fits one window: tight` · `Status: DONE` · `Depends on: 27A.2, 15A.2, 26B`
 
 - **DB:** `approval_policies`, `approval_requests`. **BE:** engine with a requester-cannot-approve rule; first consumer: changing a fee structure (replaces the owner-only rule from 15A.1, which stays the fallback when no policy exists). **FE:** approvals inbox.
 - **Tests:** self-approval refused, fee change blocked until approved. **Done when:** pull request for Phase 27.
@@ -576,14 +576,14 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 28A: Dashboard shell with student and attendance metrics
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 20B, 21B`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE` · `Depends on: 20B, 21B`
 
 - **DB:** none (indexes only if measured). **BE:** `src/modules/reporting` queries with date range and a live or historical label; branch and program filter. **FE:** owner dashboard cards.
 - **Tests:** numbers match fixtures, branch-scoped users. **Done when:** every number traces to records.
 
 ### 28B: Finance metrics, approvals, drill-down and Phase 28 close-out
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 28A, 18B, 27B`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE` · `Depends on: 28A, 18B, 27B`
 
 - **DB:** none. **BE:** collection, outstanding, pending approvals. **FE:** cards and drill-down links to reports.
 - **Tests:** totals equal the 18B reports. **Done when:** pull request for Phase 28. **This ends M3.**
@@ -592,14 +592,14 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 29A: Workspace, settings and module boundary
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 06, 28B`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE` · `Depends on: 06, 28B`
 
 - **DB:** `carryon_workspaces` (kind left open), channel settings, branding profile, budget. **BE:** `src/modules/ai-carryon`; an ADR defining the boundary: it may use tenancy, identity-access, audit and database conventions, and may not import ERP domain modules or tables. **FE:** settings screens.
 - **Tests:** tenant isolation. **Done when:** the allowed imports are written down.
 
 ### 29B: Provider interface, budget guard, usage log, CI boundary and Phase 29 close-out
 
-`Complexity: L` · `Fits one window: tight (halfway stop after mock and budget guard)` · `Status: NOT STARTED` · `Depends on: 29A` · **Needs first:** provider choice (default: Grok adapter plus mock)
+`Complexity: L` · `Fits one window: tight (halfway stop after mock and budget guard)` · `Status: DONE` · `Depends on: 29A` · **Needs first:** provider choice (default: Grok adapter plus mock)
 
 - **DB:** `ai_usage_logs` (counts, model, cost; no private content). **BE:** text provider interface, mock, Grok adapter with the key only from the environment, hard budget check before every call, CI rule enforcing the boundary. **FE:** usage view.
 - **Tests:** over-budget call refused, boundary rule fails on a forbidden import. **Done when:** pull request for Phase 29.
@@ -608,14 +608,14 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 30A: ADR, connect flow and encrypted token storage
 
-`Complexity: L` · `Fits one window: tight` · `Status: NOT STARTED` · `Depends on: 29B` · **Needs first:** Google Cloud project and channel owner access
+`Complexity: L` · `Fits one window: tight` · `Status: DONE (Google mocked)` · `Depends on: 29B` · **Needs first:** Google Cloud project and channel owner access
 
 - **DB:** `youtube_channels`, `youtube_credentials` (encrypted). **BE:** ADR on scopes and testing mode; OAuth with state check bound to tenant and user; token encryption with a key from the environment and a rotation note; tokens never returned or logged. **FE:** connect button.
 - **Tests:** Google endpoints mocked, bad state refused, token never in any response. **Done when:** a channel connects in a test environment.
 
 ### 30B: Refresh, revoke, status screens and Phase 30 close-out
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 30A`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE (Google mocked)` · `Depends on: 30A`
 
 - **DB:** none. **BE:** refresh, revoke on disconnect. **FE:** status and disconnect screens. **Tests:** disconnect revokes, expired refresh handled. **Done when:** pull request for Phase 30.
 
