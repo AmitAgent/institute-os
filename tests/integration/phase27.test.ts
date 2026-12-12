@@ -18,20 +18,34 @@ import {
 } from "@/modules/identity-access/policy";
 import { createGuardian } from "@/modules/students/guardians";
 import { ensureRoleTemplates } from "@/modules/identity-access/role-sync";
-import { createBranch } from "@/modules/organisation";
+import {
+  createBranch,
+  createProgram,
+  offerProgramAtBranch,
+} from "@/modules/organisation";
+import {
+  createFeeHead,
+  createFeeStructure,
+  updateFeeStructure,
+} from "@/modules/finance/configuration";
 import {
   attachToTask,
+  cancelApproval,
   cancelTask,
+  changeFeeStructure,
   completeTask,
   createTask,
+  decideApproval,
   getTask,
   grantPermission,
+  listApprovals,
   listGrants,
   listTaskAttachments,
   listTasks,
   reassignTask,
   reviewTask,
   revokeGrant,
+  saveApprovalPolicy,
   startTask,
   taskFileLink,
   taskHistory,
@@ -563,5 +577,228 @@ describe("temporary permission grants (27A.2)", () => {
     );
     await cancelTask(handle.db, ctx.owner!, second.id);
     expect((await fresh()).permissions.has("fees.collect")).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------- 27B
+
+describe("approvals and fee-structure changes (27B)", () => {
+  const terms = (amount: string) => ({
+    name: "Monthly tuition",
+    amount,
+    scheduleKind: "recurring" as const,
+    intervalMonths: 1,
+    dueDay: 5,
+  });
+  const amountOf = async (id: string) =>
+    Number(
+      (
+        await sql<{ a: string }>(
+          "select amount_paise::text as a from fee_structures where id = $1",
+          [id],
+        )
+      )[0]!.a,
+    );
+
+  beforeAll(async () => {
+    const program = (
+      await createProgram(handle.db, ctx.owner!, {
+        code: "coaching",
+        name: "Coaching",
+        academicModel: "coaching",
+      })
+    ).id;
+    const pair = (
+      await offerProgramAtBranch(handle.db, ctx.owner!, {
+        branchId: ids.north!,
+        programId: program,
+      })
+    ).id;
+    for (const key of ["fs1", "fs2"])
+      ids[key] = (
+        await createFeeStructure(handle.db, ctx.owner!, {
+          feeHeadId: (
+            await createFeeHead(handle.db, ctx.owner!, {
+              name: `Tuition ${key}`,
+            })
+          ).id,
+          branchProgramId: pair,
+          ...terms("1000"),
+          name: `Tuition ${key}`,
+        })
+      ).id;
+    ctx.accountant = await contextOf(ids.accountant!, ids.alpha!);
+  });
+
+  it("without a policy the owner-only rule stands: the owner changes directly, a proposer cannot", async () => {
+    await updateFeeStructure(handle.db, ctx.owner!, ids.fs1!, {
+      ...terms("1100"),
+      name: "Tuition fs1",
+    });
+    expect(await amountOf(ids.fs1!)).toBe(110000);
+    await expect(
+      changeFeeStructure(handle.db, ctx.accountant!, ids.fs1!, {
+        ...terms("900"),
+        name: "Tuition fs1",
+      }),
+    ).rejects.toMatchObject({ name: "AccessDeniedError" });
+  });
+
+  it("with a policy a change is blocked until someone else approves it; the requester cannot approve", async () => {
+    await saveApprovalPolicy(handle.db, ctx.owner!, {
+      action: "fee_structure.update",
+      active: true,
+      allowSelfApproval: false,
+    });
+    await expect(
+      updateFeeStructure(handle.db, ctx.owner!, ids.fs1!, {
+        ...terms("1200"),
+        name: "Tuition fs1",
+      }),
+    ).rejects.toMatchObject({ name: "ApprovalRequiredError" });
+
+    const result = await changeFeeStructure(
+      handle.db,
+      ctx.accountant!,
+      ids.fs1!,
+      {
+        ...terms("1250"),
+        name: "Tuition fs1",
+        reason: "New session rates",
+      },
+    );
+    expect(result.status).toBe("pending");
+    expect(await amountOf(ids.fs1!)).toBe(110000);
+    await expect(
+      changeFeeStructure(handle.db, ctx.accountant!, ids.fs1!, {
+        ...terms("1300"),
+        name: "Tuition fs1",
+      }),
+    ).rejects.toMatchObject({ reason: "pending_exists" });
+    const requestId = (result as { requestId: string }).requestId;
+    await expect(
+      decideApproval(handle.db, ctx.accountant!, requestId, "approve"),
+    ).rejects.toMatchObject({ name: "AccessDeniedError" });
+
+    await decideApproval(
+      handle.db,
+      ctx.owner!,
+      requestId,
+      "approve",
+      "Agreed.",
+    );
+    expect(await amountOf(ids.fs1!)).toBe(125000);
+    const [updated] = await sql<{ v: Record<string, unknown> }>(
+      "select new_values as v from audit_logs where action = 'fee_structure.updated' and resource_id = $1 order by created_at desc limit 1",
+      [ids.fs1],
+    );
+    expect(updated!.v.approvalRequestId).toBe(requestId);
+    await expect(
+      decideApproval(handle.db, ctx.owner!, requestId, "reject"),
+    ).rejects.toMatchObject({ reason: "state" });
+    await expect(
+      sql("update approval_requests set decision_note = 'x' where id = $1", [
+        requestId,
+      ]),
+    ).rejects.toThrow(/approved approval request cannot change/);
+    expect(
+      (await listApprovals(handle.db, ctx.accountant!)).map((r) => r.id),
+    ).toContain(requestId);
+  });
+
+  it("self-approval is refused by the engine and by the database, unless the policy allows it", async () => {
+    const own = await changeFeeStructure(handle.db, ctx.owner!, ids.fs2!, {
+      ...terms("1500"),
+      name: "Tuition fs2",
+    });
+    expect(own.status).toBe("pending");
+    const ownId = (own as { requestId: string }).requestId;
+    await expect(
+      decideApproval(handle.db, ctx.owner!, ownId, "approve"),
+    ).rejects.toMatchObject({ reason: "self" });
+    await expect(
+      sql(
+        "update approval_requests set status = 'approved', decided_by_user_id = requested_by_user_id, decided_at = now() where id = $1",
+        [ownId],
+      ),
+    ).rejects.toMatchObject({ constraint: "approval_requests_not_self" });
+    expect(await amountOf(ids.fs2!)).toBe(100000);
+    await cancelApproval(handle.db, ctx.owner!, ownId);
+
+    await saveApprovalPolicy(handle.db, ctx.owner!, {
+      action: "fee_structure.update",
+      active: true,
+      allowSelfApproval: true,
+    });
+    const applied = await changeFeeStructure(handle.db, ctx.owner!, ids.fs2!, {
+      ...terms("1500"),
+      name: "Tuition fs2",
+    });
+    expect(applied.status).toBe("applied");
+    expect(await amountOf(ids.fs2!)).toBe(150000);
+    const [row] = await sql<{ self_approved: boolean; status: string }>(
+      "select self_approved, status from approval_requests where id = $1",
+      [(applied as { requestId: string }).requestId],
+    );
+    expect(row).toEqual({ self_approved: true, status: "approved" });
+    await saveApprovalPolicy(handle.db, ctx.owner!, {
+      action: "fee_structure.update",
+      active: true,
+      allowSelfApproval: false,
+    });
+  });
+
+  it("a rejection changes nothing; every step is audited", async () => {
+    const r = await changeFeeStructure(handle.db, ctx.accountant!, ids.fs2!, {
+      ...terms("2000"),
+      name: "Tuition fs2",
+    });
+    const id = (r as { requestId: string }).requestId;
+    await decideApproval(handle.db, ctx.owner!, id, "reject", "Too high.");
+    expect(await amountOf(ids.fs2!)).toBe(150000);
+    const actions = await sql<{ action: string }>(
+      "select action from audit_logs where resource_type = 'approval_request' and resource_id = $1 order by created_at",
+      [id],
+    );
+    expect(actions.map((a) => a.action)).toEqual([
+      "approval.requested",
+      "approval.rejected",
+    ]);
+  });
+
+  it("a temporary grant to propose covers only its structure; the policy is per institute", async () => {
+    await grantPermission(handle.db, ctx.owner!, {
+      membershipId: ctx.teacher!.membershipId,
+      permission: "fees.propose",
+      days: 1,
+      reason: "Draft the new rates",
+      resourceType: "fee_structure",
+      resourceId: ids.fs1!,
+      taskId: "",
+    });
+    const teacher = await contextOf(ids.teacher!, ids.alpha!);
+    expect(
+      (
+        await changeFeeStructure(handle.db, teacher, ids.fs1!, {
+          ...terms("1260"),
+          name: "Tuition fs1",
+        })
+      ).status,
+    ).toBe("pending");
+    await expect(
+      changeFeeStructure(handle.db, teacher, ids.fs2!, {
+        ...terms("1260"),
+        name: "Tuition fs2",
+      }),
+    ).rejects.toMatchObject({ name: "AccessDeniedError" });
+    // Another institute without a policy: its owner is not blocked, and sees none of these requests.
+    expect(await listApprovals(handle.db, ctx.betaOwner!)).toEqual([]);
+    await expect(
+      saveApprovalPolicy(handle.db, ctx.accountant!, {
+        action: "fee_structure.update",
+        active: false,
+        allowSelfApproval: false,
+      }),
+    ).rejects.toMatchObject({ name: "AccessDeniedError" });
   });
 });

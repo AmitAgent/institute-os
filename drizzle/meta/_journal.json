@@ -288,6 +288,13 @@
       "when": 1797069358243,
       "tag": "0040_permission_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797069707999,
+      "tag": "0041_approvals",
+      "breakpoints": true
     }
   ]
 }

@@ -43,7 +43,7 @@ No remaining phase is SMALL: even the lightest needs tables or queries, services
 | 24    | Timetable and syllabus           | LARGE      | 24A.1, 24A.2, 24B          | DONE                              |
 | 25    | WhatsApp receipt delivery        | VERY LARGE | 25A.1, 25A.2, 25B.1, 25B.2 | DONE                              |
 | 26    | Notification centre              | MEDIUM     | 26A, 26B                   | DONE                              |
-| 27    | Tasks and approvals              | LARGE      | 27A.1, 27A.2, 27B          | NOT STARTED                       |
+| 27    | Tasks and approvals              | LARGE      | 27A.1, 27A.2, 27B          | DONE                              |
 | 28    | Owner dashboard                  | MEDIUM     | 28A, 28B                   | NOT STARTED                       |
 | 29    | CarryON settings and providers   | MEDIUM     | 29A, 29B                   | NOT STARTED                       |
 | 30    | YouTube OAuth                    | MEDIUM     | 30A, 30B                   | NOT STARTED                       |
@@ -552,14 +552,14 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 27A.1: Tasks
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 06, 14A`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE` · `Depends on: 06, 14A`
 
 - **DB:** `tasks` with the README fields. **BE:** create, assign, status, completion note; attachments through the 23A.1 storage. **FE:** task screens.
 - **Tests:** scope, status transitions. **Done when:** a task can be delegated and completed with a note.
 
 ### 27A.2: Temporary permission grants
 
-`Complexity: L` · `Fits one window: tight` · `Status: NOT STARTED` · `Depends on: 27A.1`
+`Complexity: L` · `Fits one window: tight` · `Status: DONE` · `Depends on: 27A.1`
 
 - **DB:** expiry and revoker fields on grants. **BE:** the permission helper checks expiry and revocation on every request; a grant covers only named permissions and resources; revocation applies on the next request. **FE:** minimal grant and revoke screen.
 - **Tests:** expiry boundary, revoke takes effect at once, permanent roles unaffected, the whole existing permission suite still passes.
@@ -567,7 +567,7 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 27B: Approval engine, fee-structure approval and Phase 27 close-out
 
-`Complexity: L` · `Fits one window: tight` · `Status: NOT STARTED` · `Depends on: 27A.2, 15A.2, 26B`
+`Complexity: L` · `Fits one window: tight` · `Status: DONE` · `Depends on: 27A.2, 15A.2, 26B`
 
 - **DB:** `approval_policies`, `approval_requests`. **BE:** engine with a requester-cannot-approve rule; first consumer: changing a fee structure (replaces the owner-only rule from 15A.1, which stays the fallback when no policy exists). **FE:** approvals inbox.
 - **Tests:** self-approval refused, fee change blocked until approved. **Done when:** pull request for Phase 27.

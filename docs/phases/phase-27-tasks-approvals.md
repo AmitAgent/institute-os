@@ -1,7 +1,7 @@
 # Phase 27: Task delegation and approvals
 
 **Branch:** `phase/27-tasks-approvals`  
-**Status:** [ ] Not started  [ ] In progress  [ ] Complete  
+**Status:** [ ] Not started  [ ] In progress  [x] Complete  
 **Depends on:** Phases 06, 14 and 26.  
 **Checkpoints:** 27A.1, 27A.2, 27B. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 
@@ -45,9 +45,9 @@ README §5.4-5.6, §19.1-19.4, §33.1, §38.3 Phase 27
 - Audit entries for create, approve, reject and revoke.
 
 ## Acceptance criteria
-- [ ] Revoked or expired access is denied and sensitive actions are auditable.
-- [ ] Approval policy is configurable per tenant.
-- [ ] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, mobile and desktop check, no secrets or real data, docs and STATUS updated, diff reviewed, pushed.
+- [x] Revoked or expired access is denied and sensitive actions are auditable.
+- [x] Approval policy is configurable per tenant.
+- [ ] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, no secrets or real data, docs and STATUS updated, pushed: done. **Mobile and desktop browser check: not done.**
 
 ## Rollback and recovery
 Revert the phase branch. For a migration, write down the down-path before applying it and state any data-loss risk.
@@ -59,7 +59,7 @@ None.
 `feat: add tasks, approvals and temporary permissions` on `phase/27-tasks-approvals`
 
 ## Questions and blockers
-- Which actions require approval for the pilot (README §5.5 examples are only examples).
+- Which actions require approval for the pilot (README §5.5 examples are only examples). Built: fee structure changes, off by default; the owner turns it on under Approvals.
 
 ## Handoff to the next phase
 Phase 28 shows pending approvals on the owner dashboard.

@@ -3,37 +3,39 @@
 Update this file at the end of every working session.
 
 ```text
-Current phase: 26 - Notification centre: DONE (26A, 26B) on mock providers. Phase 25 DONE (PR #54 open).
-  Next: Phase 27.
-Current branch: phase/26-notification-centre, built on phase/25-whatsapp-receipt-delivery (#54). Its PR targets MAIN
-  directly (no stacked PRs); until #54 is merged it also contains it.
+Current phase: 27 - Tasks and approvals: DONE (27A.1, 27A.2, 27B). Phases 25 and 26 DONE (PRs #54, #55 open).
+  Next: Phase 28.
+Current branch: phase/27-tasks-approvals, built on phase/26-notification-centre (#55, which contains #54). Its PR
+  targets MAIN directly (no stacked PRs); until #54 and #55 are merged it also contains them.
 Roadmap: docs/implementation/EXECUTION_CHECKPOINTS.md has the checkpoint plan for ALL remaining phases and the session start and
   end procedure. Follow its "Ending a session" steps every time.
-Phase 26 summary (ADR-0033, docs/development/notifications.md): resolveDelivery is the only place that decides send /
-  skip / defer: opt-out first, reminder approval, institute event x channel switch, guardian link (verified, active,
-  consent, area), guardian channel and kind, then quiet hours (institute's AND guardian's; deferred, never dropped).
-  notification_settings, notification_event_channels, notification_opt_outs (never deleted, only withdrawn once).
-  Events receipt, notice, absence, reminder; channels whatsapp, email. Email behind src/integrations/email (off, mock),
-  separate from the auth Mailer; address = parent-portal sign-in email. Receipt jobs only for enabled channels. Fee
-  reminders built and OFF: need owner approval (audited) and a switch; cron queues one per overdue invoice, channel and
-  week; approval re-checked at send time. /admin/messages (settings, reminders, opt-outs), /admin/messages/history
-  (failures and retries, branch-scoped), opt-out on the guardian page. Keys messages.read (owner, principal,
-  accountant), messages.manage (owner). Migration 0038.
+Phase 27 summary (ADR-0034): tasks (README fields, private attachments, open -> in progress -> completed -> closed,
+  review by a manager, never by the assignee; frozen when closed or cancelled; history = audit log); tasks.manage
+  (owner, principal), everyone in the admin portal works on their own. permission_grants: the owner (roles.manage) lends
+  one permission to a staff member for at most 30 days, optionally on one record and for a task; loadAccessContext adds
+  live grants on every request (revocation and expiry apply on the next request); record grants only through
+  canOnResource; roles.manage, staff.manage and portal keys never lent; a task's grants end when it closes or is
+  cancelled. Approvals: approval_policies (per institute and action) and approval_requests (one pending per record,
+  frozen once decided, the database refuses self-decisions unless the policy allowed them). First consumer: fee
+  structure changes; no policy = the 15A.1 owner-only rule; with a policy, changes are requested (fees.configure or the
+  new fees.propose) and applied when someone with approvals.decide approves. Screens: /admin/tasks, /admin/tasks/access,
+  /admin/approvals (inbox and policy switch). Migrations 0039, 0040, 0041.
 Commands/tests run and results (this session, PostgreSQL 16 in docker): format:check clean; lint clean; typecheck
-  clean; npm test 663 passed (resolver matrix, email driver, handler registry, auth Mailer unchanged); npm run test:db
-  614 passed (phase25 file now also holds 26A and 26B: opt-out blocks every channel and is only withdrawn, institute
-  switch beats a guardian, institute quiet hours defer, email receipt to the portal email and no_email failure,
-  reminders off until approved and switched on and re-checked at send time, history scope; migrations 0038 down path
-  applies); drizzle-kit check fine; npm run build compiled. NOT RUN: browser smoke of the new screens (Phases 22-26).
-Known bugs or incomplete work: GATE G1 NOT RUN. MANUAL CHECK ON A REAL PHONE NOT DONE (Phases 16-26). NO WHATSAPP
-  BUSINESS ACCOUNT, NO EMAIL PROVIDER (mock only; both default off). Reminder wording needs the owner's sign-off. Absence
-  and notice messages have event types and switches but no sender yet. Resend covers WhatsApp only. Existing
-  institutes' non-owner roles do not get messages.* automatically (add-only sync; use npm run access).
-Database migration status: 0000 to 0038.
-Security/tenant-isolation checks: settings, switches and opt-outs carry tenant (opt-outs tied to the guardian by a
-  composite key); every reader and writer is permission-checked and tenant-scoped; history is branch-scoped; nothing
-  stores or logs an address or a message body.
-Next smallest task: 27A.1 tasks table, create, assign, status and completion note.
+  clean; npm test 671 passed (no existing permission test changed; nav test now lists Tasks); npm run test:db 628
+  passed (phase27: 14 tests: task scope and transitions, grant expiry boundary, revoke at once, record grant never
+  widens, non-grantable keys and owner only, task grants revoked on close and cancel, fee change blocked until
+  approved, self-approval refused by engine and database, rejection changes nothing, audit trail; migrations 0041 down
+  path applies); drizzle-kit check fine; npm run build compiled. NOT RUN: browser smoke of the new screens (Phases
+  22-27).
+Known bugs or incomplete work: GATE G1 NOT RUN. MANUAL CHECK ON A REAL PHONE NOT DONE (Phases 16-27). NO WHATSAPP
+  BUSINESS ACCOUNT, NO EMAIL PROVIDER (mock only). Fee approval is OFF by default; the owner needs someone else with
+  approvals.decide before turning it on (or allow self-approval). Record grants are honoured only by fee structure
+  changes so far. Existing institutes' roles do not get the new keys automatically (add-only sync; npm run access).
+Database migration status: 0000 to 0041.
+Security/tenant-isolation checks: tasks, grants and approval requests carry tenant with composite keys; every service
+  is permission-checked, tenant- and branch-scoped; grants and approval requests are never deleted; no grant can
+  change who has access; a requester cannot decide their own request.
+Next smallest task: 28A owner dashboard shell with student and attendance metrics.
 Do not do yet: CarryON (Phase 29 onwards).
 ```
 
@@ -67,4 +69,5 @@ Do not do yet: CarryON (Phase 29 onwards).
 | 23    | Complete (merged)  | PR #53           | 2026-12-12 | Private storage, homework and resources, parent view and downloads (ADR-0030)       |
 | 24    | Complete (merged)  | PR #53           | 2026-12-12 | Timetable with clash checks, syllabus units, lesson progress (ADR-0031)             |
 | 25    | Complete (PR open) | PR #54           | 2026-12-12 | Jobs, WhatsApp receipts, consent gate, webhook, resend, usage (ADR-0032). Mock only |
-| 26    | Complete (PR open) | next PR          | 2026-12-12 | Resolver, settings, opt-outs, email channel, reminders (off), history (ADR-0033)    |
+| 26    | Complete (PR open) | PR #55           | 2026-12-12 | Resolver, settings, opt-outs, email channel, reminders (off), history (ADR-0033)    |
+| 27    | Complete (PR open) | next PR          | 2026-12-12 | Tasks, temporary grants, approval engine with fee changes (ADR-0034)                |

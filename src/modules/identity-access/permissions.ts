@@ -178,10 +178,25 @@ export const PERMISSIONS = {
     description:
       "Record payments received (cash, UPI, bank transfer) and allocate them to invoices. Cannot reverse them.",
   },
+  "fees.propose": {
+    module: "fees",
+    description:
+      "Propose a change to a fee structure for someone else to approve, when the institute requires approval for fee changes.",
+  },
   "fees.configure": {
     module: "fees",
     description:
       "Create, change and archive fee heads and fee structures (owner only until approvals exist).",
+  },
+  "approvals.decide": {
+    module: "approvals",
+    description:
+      "Approve or reject requests that the institute's approval policies send to approvers, in your branches. Never your own request unless the policy allows it.",
+  },
+  "approvals.manage": {
+    module: "approvals",
+    description:
+      "Choose which actions need approval and who approves them (owner only).",
   },
   "tasks.manage": {
     module: "tasks",
@@ -283,4 +298,5 @@ export const ADMIN_SECTION_PERMISSIONS: Readonly<
   messages: "messages.read",
   // Everyone in the admin portal has their own tasks; managing others' needs tasks.manage (checked by the services).
   tasks: "portal.admin.access",
+  approvals: "approvals.decide",
 };

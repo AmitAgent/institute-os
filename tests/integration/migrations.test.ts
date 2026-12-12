@@ -78,6 +78,8 @@ describe("clean database rebuild", () => {
         "admission_enquiries",
         "admission_number_counters",
         "app_meta",
+        "approval_policies",
+        "approval_requests",
         "attendance_corrections",
         "attendance_records",
         "attendance_sessions",
@@ -161,7 +163,7 @@ describe("clean database rebuild", () => {
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(41);
+      expect(applied.rows[0].n).toBe(42);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );
@@ -540,6 +542,7 @@ describe("conventions", () => {
       "drizzle/down/0011_coaching_courses_batches.down.sql",
       "utf8",
     );
+    const down41 = readFileSync("drizzle/down/0041_approvals.down.sql", "utf8");
     const down40 = readFileSync(
       "drizzle/down/0040_permission_grants.down.sql",
       "utf8",
@@ -679,6 +682,7 @@ describe("conventions", () => {
       "utf8",
     );
     await withTestDb(async (c) => {
+      await c.query(down41);
       await c.query(down40);
       await c.query(down39);
       await c.query(down38);

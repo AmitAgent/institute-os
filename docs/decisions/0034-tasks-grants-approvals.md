@@ -40,3 +40,32 @@ every request (ADR-0005), which is the natural place for expiry and revocation.
 9. Only the owner (`roles.manage`) grants or revokes. Never grantable: `roles.manage`, `staff.manage` and the portal
    keys. The grantee must already be staff (admin portal through a role) and not the granter. A grant for a task must
    go to its assignee; closing or cancelling the task revokes its grants. Grant and revoke are audited.
+
+### Approvals (27B)
+
+10. `approval_policies`: per institute and action, on or off, the approver permission (default `approvals.decide`) and
+    whether an approver may approve their own request (default no). Only the owner (`approvals.manage`) changes them.
+    No policy, or a policy turned off: the action follows its ordinary permission.
+11. `approval_requests`: the action, the record, its branch, what is proposed and what it replaces, a reason, the
+    requester and the decision. One pending request per record (partial unique index). Never deleted; decided or
+    withdrawn once, then frozen; what was asked never changes (trigger). A CHECK refuses a decision by the requester
+    unless the row records that the policy allowed it.
+12. The engine re-reads the policy when deciding, checks the approver permission and the branch, refuses the
+    requester (`self`), and on approval applies the change in the same transaction as the decision, as the approver.
+    Requested, approved, rejected and withdrawn are audited; the applied change's audit row names the request.
+13. First consumer: changing a fee structure's terms (`fee_structure.update`). Without a policy the owner-only
+    `fees.configure` rule of 15A.1 stands unchanged. With one, `updateFeeStructure` refuses and every change is a
+    request, from `fees.configure` or the new `fees.propose` (accountant template; also grantable on one structure).
+    Approvers: `approvals.decide` (owner by default; give it to others through a role). If the requester may approve
+    and the policy allows self-approval, the request is approved at once and marked self-approved.
+14. Later sensitive actions join one by one: add the action to the CHECK, an applier, and route the action through the
+    engine.
+
+## Consequences
+
+- Temporary access never needs the owner's login, ends by itself and can be ended at once.
+- A record grant is only as useful as the code that names the record: today `canOnResource` is honoured by fee
+  structure changes. Other screens still need the module permission.
+- With fee approval on, the owner can no longer change a fee alone (unless self-approval is allowed): a second person
+  must hold `approvals.decide`. Turning the policy off restores the old rule at once.
+- Existing institutes' accountant roles do not get `fees.propose` automatically (add-only sync; use `npm run access`).
