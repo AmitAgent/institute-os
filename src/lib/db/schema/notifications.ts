@@ -1,15 +1,19 @@
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   check,
+  foreignKey,
   index,
   integer,
   pgTable,
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { createdAtColumn, idColumn, updatedAtColumn } from "../conventions";
+import { guardians } from "./students";
 import { tenantIdColumn } from "./tenancy";
 
 const timestamptz = (name: string) =>
@@ -101,3 +105,126 @@ export const notificationJobs = pgTable(
 );
 
 export type NotificationJobRow = typeof notificationJobs.$inferSelect;
+
+/**
+ * The provider's approved template for an event on a channel, per institute and language (Phase 25A.2, ADR-0032).
+ * The wording lives with the provider; this holds its name and whether to use it.
+ */
+export const messageTemplates = pgTable(
+  "message_templates",
+  {
+    id: idColumn(),
+    tenantId: tenantIdColumn(),
+    event: text("event").notNull(),
+    channel: text("channel").notNull(),
+    language: text("language").notNull().default("en"),
+    providerTemplate: text("provider_template").notNull(),
+    active: boolean("active").notNull().default(true),
+    createdAt: createdAtColumn(),
+    updatedAt: updatedAtColumn(),
+  },
+  (t) => [
+    unique("message_templates_event_key").on(
+      t.tenantId,
+      t.event,
+      t.channel,
+      t.language,
+    ),
+    check("message_templates_event_valid", sql`${t.event} IN ('receipt')`),
+    check("message_templates_channel_valid", sql`${t.channel} IN ('whatsapp')`),
+    check(
+      "message_templates_language_valid",
+      sql`${t.language} ~ '^[a-z]{2}(_[A-Z]{2})?$'`,
+    ),
+    check(
+      "message_templates_name_valid",
+      sql`${t.providerTemplate} ~ '^[a-z0-9_]+$' AND char_length(${t.providerTemplate}) <= 512`,
+    ),
+  ],
+);
+
+export const DELIVERY_STATUSES = [
+  "pending",
+  "queued",
+  "sent",
+  "delivered",
+  "read",
+  "failed",
+  "retry_scheduled",
+] as const;
+export type DeliveryStatus = (typeof DELIVERY_STATUSES)[number];
+
+/**
+ * One message to one guardian for one job (Phase 25A.2, ADR-0032). Its state only moves forward (database trigger).
+ * Never stores the phone number or the message text: the guardian id, the provider's message id and an error code.
+ */
+export const notificationDeliveries = pgTable(
+  "notification_deliveries",
+  {
+    id: idColumn(),
+    tenantId: tenantIdColumn(),
+    jobId: uuid("job_id").notNull(),
+    event: text("event").notNull(),
+    channel: text("channel").notNull(),
+    guardianId: uuid("guardian_id").notNull(),
+    resourceType: text("resource_type").notNull(),
+    resourceId: uuid("resource_id").notNull(),
+    status: text("status").$type<DeliveryStatus>().notNull().default("pending"),
+    providerMessageId: text("provider_message_id"),
+    errorCode: text("error_code"),
+    attempts: integer("attempts").notNull().default(0),
+    sentAt: timestamptz("sent_at"),
+    deliveredAt: timestamptz("delivered_at"),
+    readAt: timestamptz("read_at"),
+    failedAt: timestamptz("failed_at"),
+    createdAt: createdAtColumn(),
+    updatedAt: updatedAtColumn(),
+  },
+  (t) => [
+    unique("notification_deliveries_tenant_id_id_key").on(t.tenantId, t.id),
+    unique("notification_deliveries_job_guardian_key").on(
+      t.tenantId,
+      t.jobId,
+      t.guardianId,
+    ),
+    uniqueIndex("notification_deliveries_provider_id_key")
+      .on(t.providerMessageId)
+      .where(sql`${t.providerMessageId} IS NOT NULL`),
+    index("notification_deliveries_resource_idx").on(
+      t.tenantId,
+      t.resourceType,
+      t.resourceId,
+    ),
+    index("notification_deliveries_month_idx").on(t.tenantId, t.sentAt),
+    foreignKey({
+      name: "notification_deliveries_job_fk",
+      columns: [t.tenantId, t.jobId],
+      foreignColumns: [notificationJobs.tenantId, notificationJobs.id],
+    }),
+    foreignKey({
+      name: "notification_deliveries_guardian_fk",
+      columns: [t.tenantId, t.guardianId],
+      foreignColumns: [guardians.tenantId, guardians.id],
+    }),
+    check(
+      "notification_deliveries_status_valid",
+      sql`${t.status} IN ('pending', 'queued', 'sent', 'delivered', 'read', 'failed', 'retry_scheduled')`,
+    ),
+    check(
+      "notification_deliveries_error_valid",
+      sql`${t.errorCode} IS NULL OR ${t.errorCode} ~ '^[a-z0-9_]{1,60}$'`,
+    ),
+    check(
+      "notification_deliveries_provider_id_valid",
+      sql`${t.providerMessageId} IS NULL OR char_length(${t.providerMessageId}) BETWEEN 1 AND 200`,
+    ),
+    check(
+      "notification_deliveries_failed_valid",
+      sql`(${t.status} = 'failed') = (${t.failedAt} IS NOT NULL)`,
+    ),
+  ],
+);
+
+export type MessageTemplateRow = typeof messageTemplates.$inferSelect;
+export type NotificationDeliveryRow =
+  typeof notificationDeliveries.$inferSelect;

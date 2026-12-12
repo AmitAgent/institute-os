@@ -283,3 +283,116 @@ describe("job table and runner (25A.1)", () => {
     expect(seen.sort()).toEqual([ids.alpha, ids.beta].sort());
   });
 });
+
+// ---------------------------------------------------------------- 25A.2
+
+describe("templates and delivery states (25A.2)", () => {
+  let jobId: string;
+  let guardianId: string;
+  const delivery = async (status = "pending", forJob?: string) =>
+    (
+      await sql<{ id: string }>(
+        `insert into notification_deliveries (tenant_id, job_id, event, channel, guardian_id, resource_type, resource_id, status, failed_at)
+         values ($1, $2, 'receipt', 'whatsapp', $3, 'payment', $4, $5, case when $5 = 'failed' then now() end) returning id`,
+        [
+          ids.alpha,
+          forJob ?? (await job()).id,
+          guardianId,
+          randomUUID(),
+          status,
+        ],
+      )
+    )[0]!.id;
+  const move = (id: string, status: string, extra = "") =>
+    sql(
+      `update notification_deliveries set status = $2${status === "failed" ? ", failed_at = now()" : ""}${extra} where id = $1`,
+      [id, status],
+    );
+
+  beforeAll(async () => {
+    jobId = (await job()).id;
+    guardianId = (
+      await sql<{ id: string }>(
+        "insert into guardians (tenant_id, full_name, phone) values ($1, 'Phase25 Guardian', '98765 43210') returning id",
+        [ids.alpha],
+      )
+    )[0]!.id;
+  });
+
+  it("moves a delivery forward only, and keeps it", async () => {
+    const id = await delivery();
+    for (const status of ["queued", "sent", "sent", "delivered", "read"])
+      await move(id, status);
+    for (const back of ["delivered", "sent", "failed", "read"])
+      await expect(move(id, back), back).rejects.toMatchObject({
+        constraint: "notification_deliveries_transition_invalid",
+      });
+    const failed = await delivery();
+    await move(failed, "retry_scheduled");
+    await move(failed, "queued");
+    await move(failed, "failed");
+    await expect(move(failed, "queued")).rejects.toMatchObject({
+      constraint: "notification_deliveries_transition_invalid",
+    });
+    await expect(delivery("sent")).rejects.toMatchObject({
+      constraint: "notification_deliveries_transition_invalid",
+    });
+    await expect(
+      sql("delete from notification_deliveries where id = $1", [id]),
+    ).rejects.toMatchObject({
+      constraint: "notification_deliveries_never_deleted",
+    });
+  });
+
+  it("allows one delivery per job and guardian, and a provider id once", async () => {
+    await delivery("pending", jobId);
+    await expect(delivery("pending", jobId)).rejects.toMatchObject({
+      constraint: "notification_deliveries_job_guardian_key",
+    });
+    const other = (await job()).id;
+    const [a] = await sql<{ id: string }>(
+      `insert into notification_deliveries (tenant_id, job_id, event, channel, guardian_id, resource_type, resource_id)
+       values ($1, $2, 'receipt', 'whatsapp', $3, 'payment', $4) returning id`,
+      [ids.alpha, other, guardianId, randomUUID()],
+    );
+    await move(a!.id, "queued", ", provider_message_id = 'wamid.1'");
+    await expect(
+      move(a!.id, "sent", ", provider_message_id = 'wamid.2'"),
+    ).rejects.toMatchObject({
+      constraint: "notification_deliveries_identity_frozen",
+    });
+    // Another institute's guardian cannot be attached to this institute's job.
+    const [beta] = await sql<{ id: string }>(
+      "insert into guardians (tenant_id, full_name, phone) values ($1, 'Beta Guardian', '98765 43211') returning id",
+      [ids.beta],
+    );
+    await expect(
+      sql(
+        `insert into notification_deliveries (tenant_id, job_id, event, channel, guardian_id, resource_type, resource_id)
+         values ($1, $2, 'receipt', 'whatsapp', $3, 'payment', $4)`,
+        [ids.alpha, other, beta!.id, randomUUID()],
+      ),
+    ).rejects.toMatchObject({
+      constraint: "notification_deliveries_guardian_fk",
+    });
+  });
+
+  it("holds one checked template name per institute, event, channel and language", async () => {
+    await sql(
+      "insert into message_templates (tenant_id, event, channel, provider_template) values ($1, 'receipt', 'whatsapp', 'fee_receipt_v1')",
+      [ids.alpha],
+    );
+    await expect(
+      sql(
+        "insert into message_templates (tenant_id, event, channel, provider_template) values ($1, 'receipt', 'whatsapp', 'fee_receipt_v2')",
+        [ids.alpha],
+      ),
+    ).rejects.toMatchObject({ constraint: "message_templates_event_key" });
+    await expect(
+      sql(
+        "insert into message_templates (tenant_id, event, channel, provider_template) values ($1, 'receipt', 'whatsapp', 'Fee Receipt!')",
+        [ids.beta],
+      ),
+    ).rejects.toMatchObject({ constraint: "message_templates_name_valid" });
+  });
+});
