@@ -27,6 +27,7 @@ export const messages = {
     homework: "Homework",
     results: "Results",
     timetable: "Timetable",
+    messages: "Messages",
   },
   states: {
     loading: "Loading…",
@@ -1908,6 +1909,64 @@ export const messages = {
     usageDelivered: "Delivered or read",
     usageFailed: "Not sent",
     usageNote: "Counted from {month}, in the institute's time zone.",
+  },
+  messageCentre: {
+    title: "Messages",
+    intro:
+      "What the institute sends to guardians, on which channel and when. A guardian also has to turn a channel on for themselves, and an opt-out always wins.",
+    settingsHeading: "What the institute sends",
+    settingsIntro:
+      "Turn an event off here and no guardian gets it on that channel, whatever they chose. Turned on, each guardian still decides for themselves.",
+    events: {
+      receipt: "Payment receipts",
+      notice: "Notices",
+      absence: "Absence messages",
+      reminder: "Fee reminders",
+    },
+    channels: { whatsapp: "WhatsApp", email: "Email" },
+    absenceHint:
+      "Off until you choose: guardians are not told about absences unless the institute decides to.",
+    reminderHint:
+      "Also needs the owner's approval of the reminder wording before anything is sent.",
+    quietHeading: "Institute quiet hours",
+    quietHint:
+      "India time. No guardian is messaged inside them: messages wait until they end, never dropped. Guardians can add quiet hours of their own, not shorten these.",
+    quietStart: "Quiet from",
+    quietEnd: "Quiet until",
+    saveSettings: "Save message settings",
+    savingSettings: "Saving…",
+    settingsSaved: "Message settings saved.",
+    readOnly: "Only the owner can change these settings.",
+    optOutsHeading: "Opt-outs",
+    optOutsIntro:
+      "Guardians who asked not to get messages. Record one from the guardian's page. Withdrawn opt-outs stay in the list as history.",
+    noOptOuts: "No guardian has opted out.",
+    colGuardian: "Guardian",
+    colChannel: "From",
+    colRecorded: "Recorded",
+    colState: "State",
+    allChannels: "Every channel",
+    live: "In force",
+    withdrawnOn: "Withdrawn {date}",
+    withdraw: "Withdraw",
+    withdrawing: "Withdrawing…",
+    withdrawn:
+      "Opt-out withdrawn. Messages follow the guardian's own choices again.",
+    guardianHeading: "Messages",
+    guardianIntro:
+      "If this guardian asked not to be messaged, record it here. It applies on the next message, whatever any setting says.",
+    optOutChannel: "Stop messages on",
+    optOutReason: "Note (optional)",
+    optOutReasonHint:
+      "For example: asked at the front desk on 12 December. No phone numbers.",
+    recordOptOut: "Record opt-out",
+    recordingOptOut: "Recording…",
+    optOutRecorded: "Opt-out recorded.",
+    optOutErrors: {
+      not_found: "This guardian or opt-out was not found.",
+      already: "This guardian has already opted out of that.",
+      withdrawn: "This opt-out was already withdrawn.",
+    },
   },
   footer: { poweredBy: "Powered by Institute OS" },
 } as const;

@@ -120,6 +120,8 @@ Phase 07 added the four `branches.*` and `programs.*` rows (see ADR-0006). Phase
 | `fees.manage`           | ✓     |           | ✓          |                     |                    |         |        |         |
 | `fees.configure`        | ✓     |           |            |                     |                    |         |        |         |
 | `fees.collect`          | ✓     |           | ✓          |                     |                    |         |        |         |
+| `messages.read`         | ✓     | ✓         | ✓          |                     |                    |         |        |         |
+| `messages.manage`       | ✓     |           |            |                     |                    |         |        |         |
 | `messages.resend`       | ✓     | ✓         | ✓          |                     |                    |         |        |         |
 | `messages.usage`        | ✓     |           |            |                     |                    |         |        |         |
 | `staff.read`            | ✓     | ✓         |            |                     |                    |         |        |         |

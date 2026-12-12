@@ -1,0 +1,168 @@
+"use client";
+import {
+  ActionForm,
+  fieldError,
+  fieldValue,
+  type FormAction,
+} from "@/components/organisation/action-form";
+import { FormField } from "@/components/ui/form-field";
+import { messages } from "@/lib/messages";
+
+const m = messages.messageCentre;
+
+type Event = keyof typeof m.events;
+type Channel = keyof typeof m.channels;
+const EVENTS = Object.keys(m.events) as Event[];
+const CHANNELS = Object.keys(m.channels) as Channel[];
+
+/** The institute's switches and quiet hours (Phase 26A). One checkbox per event and channel. */
+export function NotificationSettingsForm({
+  action,
+  current,
+}: {
+  action: FormAction;
+  current: {
+    quietHoursStart: string;
+    quietHoursEnd: string;
+    switches: Record<Event, Record<Channel, boolean>>;
+  };
+}) {
+  return (
+    <ActionForm
+      action={action}
+      submitLabel={m.saveSettings}
+      pendingLabel={m.savingSettings}
+      className="flex max-w-2xl flex-col gap-6"
+    >
+      {(state) => (
+        <>
+          {EVENTS.map((event) => (
+            <fieldset key={event} className="flex flex-col gap-1">
+              <legend className="mb-1 font-semibold">{m.events[event]}</legend>
+              {event === "absence" ? (
+                <p className="text-sm text-slate-700">{m.absenceHint}</p>
+              ) : null}
+              {event === "reminder" ? (
+                <p className="text-sm text-slate-700">{m.reminderHint}</p>
+              ) : null}
+              <div className="flex flex-wrap gap-x-6">
+                {CHANNELS.map((channel) => (
+                  <label
+                    key={channel}
+                    className="flex min-h-11 items-center gap-3"
+                  >
+                    <input
+                      type="checkbox"
+                      name={`sw.${event}.${channel}`}
+                      defaultChecked={current.switches[event][channel]}
+                      className="h-5 w-5"
+                    />
+                    {m.channels[channel]}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          ))}
+          <fieldset className="flex flex-col gap-3">
+            <legend className="mb-1 font-semibold">{m.quietHeading}</legend>
+            <p className="text-sm text-slate-700">{m.quietHint}</p>
+            <div className="flex flex-wrap gap-4">
+              <FormField
+                label={m.quietStart}
+                name="quietHoursStart"
+                type="time"
+                required
+                defaultValue={fieldValue(
+                  state,
+                  "quietHoursStart",
+                  current.quietHoursStart,
+                )}
+                error={fieldError(state, "quietHoursStart")}
+              />
+              <FormField
+                label={m.quietEnd}
+                name="quietHoursEnd"
+                type="time"
+                required
+                defaultValue={fieldValue(
+                  state,
+                  "quietHoursEnd",
+                  current.quietHoursEnd,
+                )}
+                error={fieldError(state, "quietHoursEnd")}
+              />
+            </div>
+          </fieldset>
+        </>
+      )}
+    </ActionForm>
+  );
+}
+
+/** Record a guardian's opt-out, from the guardian page (Phase 26A). */
+export function OptOutForm({
+  action,
+  guardianId,
+}: {
+  action: FormAction;
+  guardianId: string;
+}) {
+  return (
+    <ActionForm
+      action={action}
+      submitLabel={m.recordOptOut}
+      pendingLabel={m.recordingOptOut}
+      variant="danger"
+      className="flex max-w-xl flex-col gap-4"
+    >
+      {(state) => (
+        <>
+          <input type="hidden" name="guardianId" value={guardianId} />
+          <label className="flex flex-col gap-1">
+            <span className="font-medium">{m.optOutChannel}</span>
+            <select
+              name="channel"
+              defaultValue={fieldValue(state, "channel", "all")}
+              className="min-h-11 rounded-md border border-slate-400 px-3"
+            >
+              <option value="all">{m.allChannels}</option>
+              {CHANNELS.map((c) => (
+                <option key={c} value={c}>
+                  {m.channels[c]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <FormField
+            label={m.optOutReason}
+            hint={m.optOutReasonHint}
+            name="reason"
+            maxLength={300}
+            defaultValue={fieldValue(state, "reason", "")}
+            error={fieldError(state, "reason")}
+          />
+        </>
+      )}
+    </ActionForm>
+  );
+}
+
+export function WithdrawOptOutForm({
+  action,
+  optOutId,
+}: {
+  action: FormAction;
+  optOutId: string;
+}) {
+  return (
+    <ActionForm
+      action={action}
+      submitLabel={m.withdraw}
+      pendingLabel={m.withdrawing}
+      variant="secondary"
+      className="flex flex-col gap-2"
+    >
+      {() => <input type="hidden" name="optOutId" value={optOutId} />}
+    </ActionForm>
+  );
+}

@@ -22,7 +22,13 @@ import type { AccessContext } from "@/modules/identity-access/policy";
 import { ensureRoleTemplates } from "@/modules/identity-access/role-sync";
 import {
   applyStatusUpdates,
+  checkRecipients,
   checkReceiptRecipients,
+  getNotificationSettings,
+  listOptOuts,
+  recordOptOut,
+  saveNotificationSettings,
+  withdrawOptOut,
   listPaymentDeliveries,
   messageUsage,
   receiptWhatsAppHandler,
@@ -604,6 +610,7 @@ describe("receipt hook and consent gate (25B.1)", () => {
       handle.db,
       ids.alpha!,
       ids.student!,
+      NOON_IST,
     );
     const reason = (g: string) =>
       checks.find((c) => c.guardianId === ids[g])!.reason;
@@ -940,5 +947,188 @@ describe("webhook states, resend and usage (25B.2)", () => {
         "Asia/Kolkata",
       ),
     ).rejects.toMatchObject({ name: "AccessDeniedError" });
+  });
+});
+
+// ---------------------------------------------------------------- 26A
+// Phase 26A reuses this file's institute, student, guardians and payment helpers.
+
+describe("notification centre: settings, opt-outs, resolver (26A)", () => {
+  const reasonFor = async (g: string, at = NOON_IST) =>
+    (
+      await checkReceiptRecipients(handle.db, ids.alpha!, ids.student!, at)
+    ).find((c) => c.guardianId === ids[g])!.reason;
+  const allOn = {
+    receipt: { whatsapp: true, email: true },
+    notice: { whatsapp: true, email: true },
+    absence: { whatsapp: false, email: false },
+    reminder: { whatsapp: false, email: false },
+  };
+
+  it("an opt-out blocks every channel at once, and withdrawing it restores the guardian's choices", async () => {
+    const { id } = await recordOptOut(handle.db, owner, {
+      guardianId: ids.gOk!,
+      channel: "all",
+      reason: "Asked at the desk",
+    });
+    expect(await reasonFor("gOk")).toBe("opted_out");
+    for (const channel of ["whatsapp", "email"] as const)
+      for (const event of ["receipt", "notice", "absence", "reminder"] as const)
+        expect(
+          (
+            await checkRecipients(handle.db, {
+              tenantId: ids.alpha!,
+              studentId: ids.student!,
+              event,
+              channel,
+              at: NOON_IST,
+            })
+          ).find((c) => c.guardianId === ids.gOk)!.reason,
+        ).toBe("opted_out");
+
+    mock.reset();
+    await pay("60");
+    await run();
+    expect(mock.sent).toHaveLength(0);
+
+    await expect(
+      recordOptOut(handle.db, owner, {
+        guardianId: ids.gOk!,
+        channel: "all",
+        reason: "",
+      }),
+    ).rejects.toMatchObject({ reason: "already" });
+
+    await withdrawOptOut(handle.db, owner, id);
+    expect(await reasonFor("gOk")).toBe("ok");
+    await expect(withdrawOptOut(handle.db, owner, id)).rejects.toMatchObject({
+      reason: "withdrawn",
+    });
+    const [audit] = await sql<{ n: number }>(
+      "select count(*)::int as n from audit_logs where action like 'notification_opt_out.%' and resource_id = $1",
+      [ids.gOk],
+    );
+    expect(audit!.n).toBe(2);
+  });
+
+  it("opt-outs are never deleted or rewritten, only withdrawn once", async () => {
+    const { id } = await recordOptOut(handle.db, owner, {
+      guardianId: ids.gNoFees!,
+      channel: "email",
+      reason: "",
+    });
+    await expect(
+      sql("delete from notification_opt_outs where id = $1", [id]),
+    ).rejects.toThrow(/never deleted/);
+    await expect(
+      sql("update notification_opt_outs set channel = 'all' where id = $1", [
+        id,
+      ]),
+    ).rejects.toThrow(/only be withdrawn/);
+    await withdrawOptOut(handle.db, owner, id);
+    await expect(
+      sql(
+        "update notification_opt_outs set withdrawn_at = null, withdrawn_by_user_id = null where id = $1",
+        [id],
+      ),
+    ).rejects.toThrow(/only be withdrawn/);
+  });
+
+  it("the institute's switch beats a guardian who opted in, and its quiet hours apply to everyone", async () => {
+    await saveNotificationSettings(handle.db, owner, {
+      quietHoursStart: "21:00",
+      quietHoursEnd: "07:00",
+      switches: { ...allOn, receipt: { whatsapp: false, email: true } },
+    });
+    expect(await reasonFor("gOk")).toBe("institute_off");
+    mock.reset();
+    const { jobId } = await pay("70");
+    await run();
+    expect(mock.sent).toHaveLength(0);
+    expect((await row(jobId!)).last_error_code).toBe("no_recipient");
+
+    // On again, with institute quiet hours longer than the guardian's (21:00-07:00): 08:00 is still quiet.
+    await saveNotificationSettings(handle.db, owner, {
+      quietHoursStart: "20:00",
+      quietHoursEnd: "09:00",
+      switches: allOn,
+    });
+    const eightIst = new Date("2026-12-10T02:30:00Z");
+    expect(await reasonFor("gOk", eightIst)).toBe("quiet_hours");
+    const { jobId: deferred } = await pay("80");
+    expect(await run(eightIst)).toMatchObject({ deferred: 1 });
+    const [next] = await sql<{ at: string }>(
+      "select next_run_at as at from notification_jobs where id = $1",
+      [deferred],
+    );
+    expect(new Date(next!.at).toISOString()).toBe("2026-12-10T03:30:00.000Z"); // 09:00 in India
+
+    const [audit] = await sql<{ v: { switches: string[] } }>(
+      "select new_values as v from audit_logs where action = 'notification_settings.saved' order by created_at desc limit 1",
+    );
+    expect(audit!.v.switches).toEqual(["receipt.whatsapp=on"]);
+    await saveNotificationSettings(handle.db, owner, {
+      quietHoursStart: "21:00",
+      quietHoursEnd: "07:00",
+      switches: allOn,
+    });
+  });
+
+  it("only messages.manage changes settings or opt-outs; readers see their own institute only", async () => {
+    const reader: AccessContext = {
+      ...owner,
+      permissions: new Set(["messages.read"]),
+    };
+    await expect(
+      saveNotificationSettings(handle.db, reader, {
+        quietHoursStart: "21:00",
+        quietHoursEnd: "07:00",
+        switches: allOn,
+      }),
+    ).rejects.toMatchObject({ name: "AccessDeniedError" });
+    await expect(
+      recordOptOut(handle.db, reader, {
+        guardianId: ids.gOk!,
+        channel: "all",
+        reason: "",
+      }),
+    ).rejects.toMatchObject({ name: "AccessDeniedError" });
+    expect((await listOptOuts(handle.db, reader)).length).toBeGreaterThan(0);
+    expect(
+      await listOptOuts(handle.db, { ...reader, tenantId: ids.beta! }),
+    ).toEqual([]);
+    // Another institute's guardian cannot be opted out from here.
+    await expect(
+      recordOptOut(
+        handle.db,
+        { ...owner, tenantId: ids.beta! },
+        { guardianId: ids.gOk!, channel: "all", reason: "" },
+      ),
+    ).rejects.toMatchObject({ reason: "not_found" });
+    expect(
+      (
+        await getNotificationSettings(handle.db, {
+          ...reader,
+          tenantId: ids.beta!,
+        })
+      ).saved,
+    ).toBe(false);
+  });
+
+  it("absence messages and fee reminders are off by default", async () => {
+    for (const event of ["absence", "reminder"] as const) {
+      const checks = await checkRecipients(handle.db, {
+        tenantId: ids.alpha!,
+        studentId: ids.student!,
+        event,
+        channel: "whatsapp",
+        at: NOON_IST,
+      });
+      expect(new Set(checks.map((c) => c.reason))).toEqual(
+        new Set([
+          event === "reminder" ? "reminders_not_approved" : "institute_off",
+        ]),
+      );
+    }
   });
 });

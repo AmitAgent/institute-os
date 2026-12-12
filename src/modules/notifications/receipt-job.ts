@@ -5,14 +5,14 @@ import { toWhatsAppNumber } from "@/integrations/whatsapp/phone";
 import type { ClaimedJob, JobHandler, JobOutcome } from "@/jobs/runner";
 import { formatDay } from "@/modules/finance/format";
 import { formatPaise, type Paise } from "@/modules/finance/money";
-import { checkReceiptRecipients } from "./consent";
-import { quietUntil } from "./quiet-hours";
+import { checkRecipients } from "./consent";
 
 /**
  * Sends a payment's receipt on WhatsApp (Phase 25B.1, ADR-0032). Runs in the job runner, never in the payment
  * request. It only ever writes the job and its deliveries: payments and receipts are read, never changed.
  *
- * Per guardian: the consent gate, then quiet hours (deferred, not dropped), then one delivery row and one send.
+ * Per guardian: the resolver's decision (skip, defer to the end of quiet hours, or send), then one delivery row and one
+ * send.
  * Already-handled guardians are skipped on a re-run, so a retry never sends twice to the same person.
  */
 const dl = schema.notificationDeliveries;
@@ -85,9 +85,17 @@ export function receiptWhatsAppHandler(
     if (!payment) return { kind: "give_up", code: "payment_missing" };
     if (payment.reversed) return { kind: "give_up", code: "payment_reversed" };
 
+    const at = now();
+    // The resolver decides (ADR-0033); this handler only acts on its decisions.
     const recipients = (
-      await checkReceiptRecipients(db, job.tenantId, payment.studentId)
-    ).filter((r) => r.allowed);
+      await checkRecipients(db, {
+        tenantId: job.tenantId,
+        studentId: payment.studentId,
+        event: "receipt",
+        channel: "whatsapp",
+        at,
+      })
+    ).filter((r) => r.decision.kind !== "skip");
     if (recipients.length === 0)
       return { kind: "give_up", code: "no_recipient" };
 
@@ -120,19 +128,13 @@ export function receiptWhatsAppHandler(
       .orderBy(mt.language)
       .limit(1);
 
-    const at = now();
     let deferUntil = null as Date | null;
     let retryCode = null as string | null;
     let gaveUp = false;
     for (const r of recipients) {
       if (handled.has(r.guardianId)) continue;
-      const quiet = quietUntil(
-        at,
-        payment.timeZone,
-        r.preferences.quietHoursStart,
-        r.preferences.quietHoursEnd,
-      );
-      if (quiet) {
+      if (r.decision.kind === "defer") {
+        const quiet = r.decision.until;
         deferUntil = deferUntil && deferUntil < quiet ? deferUntil : quiet;
         continue;
       }

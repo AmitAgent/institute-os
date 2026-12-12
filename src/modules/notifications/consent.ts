@@ -1,36 +1,36 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { schema } from "@/lib/db";
+import type {
+  NotificationChannel,
+  NotificationEvent,
+} from "@/lib/db/schema/notifications";
 import type { DbExecutor } from "@/modules/audit";
-import {
-  getGuardianNotificationPreferences,
-  type NotificationPreferences,
-} from "@/modules/communications/preferences";
+import { getGuardianNotificationPreferences } from "@/modules/communications/preferences";
+import { resolveDelivery, type Decision } from "./resolver";
+import { loadInstituteSettings, loadOptOuts } from "./settings";
 
 /**
- * The consent gate (Phase 25B.1, ADR-0032): which of a student's guardians may get a fee receipt on WhatsApp, and why
- * not for the others. ALL must hold: the link is verified and active, the institute recorded consent on the link
- * (`may_receive_messages`), the link allows `fees`, and the guardian's own preferences have WhatsApp and fee messages
- * on. Called before every send, never cached.
+ * The consent gate (Phase 25B.1, rebuilt on the resolver in 26A; ADR-0032, ADR-0033): loads the facts about each of a
+ * student's guardians and asks `resolveDelivery` what to do. Called before every send, never cached. It decides
+ * nothing itself.
  */
 export type RecipientCheck = {
   guardianId: string;
   phone: string;
-  preferences: NotificationPreferences;
-  allowed: boolean;
-  reason:
-    | "ok"
-    | "unverified"
-    | "revoked"
-    | "no_consent"
-    | "no_fee_access"
-    | "whatsapp_off"
-    | "fees_off";
+  decision: Decision;
+  /** "ok" to send now, "quiet_hours" to send later, otherwise why not. */
+  reason: string;
 };
 
-export async function checkReceiptRecipients(
+export async function checkRecipients(
   db: DbExecutor,
-  tenantId: string,
-  studentId: string,
+  input: {
+    tenantId: string;
+    studentId: string;
+    event: NotificationEvent;
+    channel: NotificationChannel;
+    at: Date;
+  },
 ): Promise<RecipientCheck[]> {
   const sg = schema.studentGuardians;
   const g = schema.guardians;
@@ -45,35 +45,68 @@ export async function checkReceiptRecipients(
     })
     .from(sg)
     .innerJoin(g, and(eq(g.tenantId, sg.tenantId), eq(g.id, sg.guardianId)))
-    .where(and(eq(sg.tenantId, tenantId), eq(sg.studentId, studentId)));
+    .where(
+      and(eq(sg.tenantId, input.tenantId), eq(sg.studentId, input.studentId)),
+    );
+  if (links.length === 0) return [];
+  const settings = await loadInstituteSettings(db, input.tenantId);
+  const tz = await db.execute<{ timezone: string }>(
+    sql`select timezone from tenant_settings where tenant_id = ${input.tenantId}`,
+  );
+  const timeZone = tz.rows[0]?.timezone ?? "Asia/Kolkata";
   const result: RecipientCheck[] = [];
   for (const link of links) {
-    const preferences = await getGuardianNotificationPreferences(
-      db,
-      tenantId,
-      link.guardianId,
-    );
-    const reason: RecipientCheck["reason"] =
-      link.verification !== "verified"
-        ? "unverified"
-        : link.access !== "active"
-          ? "revoked"
-          : !link.consent
-            ? "no_consent"
-            : !link.areas.includes("fees")
-              ? "no_fee_access"
-              : !preferences.whatsappOptIn
-                ? "whatsapp_off"
-                : !preferences.feesEnabled
-                  ? "fees_off"
-                  : "ok";
+    const decision = resolveDelivery({
+      event: input.event,
+      channel: input.channel,
+      at: input.at,
+      timeZone,
+      institute: {
+        channelEnabled: settings.switches[input.event][input.channel],
+        remindersApproved: settings.remindersApprovedAt !== null,
+        quietHoursStart: settings.quietHoursStart,
+        quietHoursEnd: settings.quietHoursEnd,
+      },
+      link: {
+        verified: link.verification === "verified",
+        active: link.access === "active",
+        consent: link.consent,
+        areas: link.areas,
+      },
+      guardian: await getGuardianNotificationPreferences(
+        db,
+        input.tenantId,
+        link.guardianId,
+      ),
+      optOuts: await loadOptOuts(db, input.tenantId, link.guardianId),
+    });
     result.push({
       guardianId: link.guardianId,
       phone: link.phone,
-      preferences,
-      allowed: reason === "ok",
-      reason,
+      decision,
+      reason:
+        decision.kind === "send"
+          ? "ok"
+          : decision.kind === "defer"
+            ? "quiet_hours"
+            : decision.reason,
     });
   }
   return result;
+}
+
+/** The receipt case (Phase 25B.1). */
+export function checkReceiptRecipients(
+  db: DbExecutor,
+  tenantId: string,
+  studentId: string,
+  at: Date = new Date(),
+): Promise<RecipientCheck[]> {
+  return checkRecipients(db, {
+    tenantId,
+    studentId,
+    event: "receipt",
+    channel: "whatsapp",
+    at,
+  });
 }

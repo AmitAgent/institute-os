@@ -267,6 +267,13 @@
       "when": 1797051698622,
       "tag": "0037_deliveries",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797067080973,
+      "tag": "0038_notification_settings",
+      "breakpoints": true
     }
   ]
 }
