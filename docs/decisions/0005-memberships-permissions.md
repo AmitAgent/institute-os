@@ -109,6 +109,9 @@ Phase 07 added the four `branches.*` and `programs.*` rows (see ADR-0006). Phase
 | `exams.publish`         | ✓     | ✓         |            |                     |                    |         |        |         |
 | `notices.read`          | ✓     | ✓         |            |                     | ✓                  |         |        |         |
 | `notices.manage`        | ✓     | ✓         |            |                     | ✓                  |         |        |         |
+| `homework.read`         | ✓     | ✓         |            |                     | ✓                  | ✓       |        |         |
+| `homework.manage`       | ✓     |           |            |                     |                    | ✓       |        |         |
+| `homework.review`       | ✓     | ✓         |            |                     | ✓                  |         |        |         |
 | `fees.read`             | ✓     | ✓         | ✓          |                     |                    |         |        |         |
 | `fees.manage`           | ✓     |           | ✓          |                     |                    |         |        |         |
 | `fees.configure`        | ✓     |           |            |                     |                    |         |        |         |

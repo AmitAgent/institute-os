@@ -33,6 +33,24 @@ import {
   storeFile,
   UploadRejectedError,
 } from "@/modules/files/files";
+import {
+  archiveLearningItem,
+  createLearningItem,
+  getStaffLearningItem,
+  guardianLearningFileLink,
+  LearningGroupUnavailableError,
+  LearningItemNotFoundError,
+  LearningItemStateError,
+  listLearningForGuardian,
+  listLearningGroupChoices,
+  listStaffLearningItems,
+  publishLearningItem,
+  staffLearningFileLink,
+} from "@/modules/learning";
+import { setEnrollmentGuardianVisibility } from "@/modules/students/enrollments";
+import { createGuardian } from "@/modules/students/guardians";
+import { linkGuardian } from "@/modules/students/links";
+import { verifyLink } from "@/modules/students/links";
 import { resolveAccess } from "@/modules/identity-access/access";
 import {
   assignRoleUnchecked,
@@ -409,5 +427,343 @@ describe("private stored files (23A.1)", () => {
     await expect(
       sql("delete from stored_files where id = $1", [ids.file]),
     ).rejects.toMatchObject({ constraint: "stored_files_frozen" });
+  });
+});
+
+// ---------------------------------------------------------------- 23A.2
+
+const kids = {} as Record<string, { enrollmentId: string; studentId: string }>;
+const parents = {} as Record<string, string>;
+const items = {} as Record<string, string>;
+let parentCount = 0;
+
+async function guardianOf(
+  studentId: string,
+  areas: ("homework" | "notices" | "attendance")[] = ["homework"],
+  verified = true,
+  context = owner,
+) {
+  const { id: guardianId } = await createGuardian(handle.db, context, {
+    fullName: `Phase23 Parent ${++parentCount}`,
+    phone: "90000 54321",
+  });
+  const { id: linkId } = await linkGuardian(handle.db, context, {
+    studentId,
+    guardianId,
+    details: {
+      relationshipType: "mother",
+      isPrimaryContact: false,
+      mayReceiveMessages: false,
+      permittedAccess: areas,
+    },
+  });
+  if (verified) await verifyLink(handle.db, context, linkId, "in_person");
+  return guardianId;
+}
+
+const visible = async (guardianId: string, tenantId = ids.alpha) =>
+  (await listLearningForGuardian(handle.db, tenantId, guardianId)).map(
+    (i) => i.id,
+  );
+
+describe("homework and resources with their audiences (23A.2)", () => {
+  beforeAll(async () => {
+    for (const [key, sectionId] of [
+      ["a", ids.sec5A],
+      ["b", ids.sec5B],
+      ["hidden", ids.sec5A],
+      ["south", ids.secSouth],
+    ] as const) {
+      const pair = key === "south" ? ids.pSouthSchool : ids.pNorthSchool;
+      kids[key] = await enrol(pair!);
+      await placeEnrollmentInSection(handle.db, owner, {
+        enrollmentId: kids[key]!.enrollmentId,
+        sectionId: sectionId!,
+      });
+    }
+    kids.evening = await enrol(ids.pNorthCoaching!);
+    await assignEnrollmentToBatch(handle.db, owner, {
+      enrollmentId: kids.evening.enrollmentId,
+      batchId: ids.evening!,
+    });
+    await setEnrollmentGuardianVisibility(
+      handle.db,
+      owner,
+      kids.hidden!.enrollmentId,
+      false,
+    );
+    parents.a = await guardianOf(kids.a!.studentId);
+    parents.b = await guardianOf(kids.b!.studentId);
+    parents.evening = await guardianOf(kids.evening.studentId);
+    parents.noHomework = await guardianOf(kids.a!.studentId, ["notices"]);
+    parents.unverified = await guardianOf(
+      kids.a!.studentId,
+      ["homework"],
+      false,
+    );
+    parents.hidden = await guardianOf(kids.hidden!.studentId);
+    parents.south = await guardianOf(kids.south!.studentId);
+  }, 120_000);
+
+  it("offers teachers only the groups they teach, reviewers their branches", async () => {
+    const keys = async (c: AccessContext) =>
+      (await listLearningGroupChoices(handle.db, c)).map((g) => g.key);
+    expect((await keys(teacherA)).sort()).toEqual(
+      [
+        `section:${ids.sec5A}`,
+        `section:${ids.sec5B}`,
+        `batch:${ids.evening}`,
+      ].sort(),
+    );
+    expect(await keys(teacherB)).toEqual([`section:${ids.sec5B}`]);
+    const coordinator = await keys(coordinatorNorth);
+    expect(coordinator).toContain(`section:${ids.sec5A}`);
+    expect(coordinator).not.toContain(`section:${ids.secSouth}`);
+    expect(await keys(accountant)).toEqual([]);
+  });
+
+  it("creates items only for permitted groups of one branch-program", async () => {
+    const homework = {
+      kind: "homework" as const,
+      title: "Fractions worksheet",
+      body: "Do exercise 3.2, questions 1 to 10.",
+      dueOn: "2026-12-20",
+      groups: [{ sectionId: ids.sec5A! }],
+    };
+    await expect(
+      createLearningItem(handle.db, storage, teacherB, homework),
+    ).rejects.toBeInstanceOf(LearningGroupUnavailableError);
+    await expect(
+      createLearningItem(handle.db, storage, teacherA, {
+        ...homework,
+        groups: [{ sectionId: ids.sec5A! }, { batchId: ids.evening! }],
+      }),
+    ).rejects.toBeInstanceOf(LearningGroupUnavailableError);
+    await expect(
+      createLearningItem(handle.db, storage, coordinatorNorth, {
+        ...homework,
+        groups: [{ sectionId: ids.secSouth! }],
+      }),
+    ).rejects.toBeInstanceOf(LearningGroupUnavailableError);
+    await expect(
+      createLearningItem(handle.db, storage, accountant, homework),
+    ).rejects.toBeInstanceOf(AccessDeniedError);
+    await expect(
+      createLearningItem(handle.db, storage, teacherA, {
+        ...homework,
+        kind: "resource",
+        dueOn: "",
+      }),
+    ).rejects.toBeInstanceOf(LearningItemStateError);
+    await expect(
+      createLearningItem(handle.db, storage, teacherA, {
+        ...homework,
+        groups: [],
+      }),
+    ).rejects.toBeInstanceOf(ZodError);
+    await expect(
+      createLearningItem(handle.db, storage, teacherA, {
+        ...homework,
+        subjectId: ids.physics,
+      }),
+    ).rejects.toThrow(/subject/);
+
+    items.hw = (
+      await createLearningItem(handle.db, storage, teacherA, {
+        ...homework,
+        subjectId: ids.maths,
+        groups: [{ sectionId: ids.sec5A! }, { sectionId: ids.sec5B! }],
+        publish: true,
+      })
+    ).id;
+    items.resource = (
+      await createLearningItem(
+        handle.db,
+        storage,
+        teacherA,
+        {
+          kind: "resource",
+          title: "Motion notes",
+          body: "",
+          groups: [{ batchId: ids.evening! }],
+          publish: true,
+        },
+        { name: "motion.pdf", bytes: pdfBytes },
+      )
+    ).id;
+    items.draft = (
+      await createLearningItem(handle.db, storage, teacherA, {
+        ...homework,
+        title: "Draft homework",
+      })
+    ).id;
+    items.south = (
+      await createLearningItem(handle.db, storage, principal, {
+        ...homework,
+        title: "South homework",
+        groups: [{ sectionId: ids.secSouth! }],
+        publish: true,
+      })
+    ).id;
+  });
+
+  it("shows guardians only published items of their children's groups through homework links", async () => {
+    expect(await visible(parents.a!)).toEqual([items.hw]);
+    expect(await visible(parents.b!)).toEqual([items.hw]);
+    expect(await visible(parents.evening!)).toEqual([items.resource]);
+    expect(await visible(parents.south!)).toEqual([items.south]);
+    for (const nobody of [
+      parents.noHomework,
+      parents.unverified,
+      parents.hidden,
+    ])
+      expect(await visible(nobody!)).toEqual([]);
+    expect(await visible(parents.a!, ids.beta)).toEqual([]);
+    const [shown] = await listLearningForGuardian(
+      handle.db,
+      ids.alpha,
+      parents.a!,
+    );
+    expect(shown).toMatchObject({
+      title: "Fractions worksheet",
+      subjectName: "Mathematics",
+      dueOn: "2026-12-20",
+      hasFile: false,
+    });
+    expect(shown!.children).toHaveLength(1);
+    // Publishing the draft makes it appear; archiving takes it away.
+    await publishLearningItem(handle.db, teacherA, items.draft!);
+    expect(await visible(parents.a!)).toContain(items.draft);
+    await archiveLearningItem(handle.db, coordinatorNorth, items.draft!);
+    expect(await visible(parents.a!)).not.toContain(items.draft);
+  });
+
+  it("gives file links only to guardians and staff who may see the item", async () => {
+    const scope = (guardianId: string) => ({
+      tenantId: ids.alpha!,
+      guardianId,
+      userId: owner.userId,
+    });
+    expect(
+      await guardianLearningFileLink(
+        handle.db,
+        storage,
+        scope(parents.evening!),
+        items.resource!,
+      ),
+    ).toMatch(/^\/api\/storage\/mock\?/);
+    for (const g of [parents.a, parents.noHomework, parents.unverified])
+      expect(
+        await guardianLearningFileLink(
+          handle.db,
+          storage,
+          scope(g!),
+          items.resource!,
+        ),
+      ).toBeNull();
+    expect(
+      await guardianLearningFileLink(
+        handle.db,
+        storage,
+        scope(parents.evening!),
+        "nope",
+      ),
+    ).toBeNull();
+    expect(
+      await staffLearningFileLink(
+        handle.db,
+        storage,
+        teacherA,
+        items.resource!,
+      ),
+    ).not.toBeNull();
+    expect(
+      await staffLearningFileLink(
+        handle.db,
+        storage,
+        teacherB,
+        items.resource!,
+      ),
+    ).toBeNull();
+    expect(
+      await staffLearningFileLink(
+        handle.db,
+        storage,
+        ownerBeta,
+        items.resource!,
+      ),
+    ).toBeNull();
+  });
+
+  it("lets staff read only their own, their groups' or (reviewers) their branches' items", async () => {
+    const ids_ = async (c: AccessContext) =>
+      (await listStaffLearningItems(handle.db, c)).map((i) => i.id);
+    expect(await ids_(teacherB)).toEqual([items.hw]);
+    expect((await ids_(coordinatorNorth)).sort()).toEqual(
+      [items.hw, items.resource].sort(),
+    );
+    expect(await ids_(principal)).toContain(items.south);
+    expect(await ids_(ownerBeta)).toEqual([]);
+    expect(
+      await getStaffLearningItem(handle.db, teacherB, items.resource!),
+    ).toBeNull();
+    expect(
+      (await getStaffLearningItem(handle.db, teacherB, items.hw!))?.canChange,
+    ).toBe(false);
+    await expect(
+      archiveLearningItem(handle.db, teacherB, items.hw!),
+    ).rejects.toBeInstanceOf(LearningItemNotFoundError);
+    await expect(
+      listStaffLearningItems(handle.db, accountant),
+    ).rejects.toBeInstanceOf(AccessDeniedError);
+  });
+
+  it("the database freezes published items and their audiences", async () => {
+    await expect(
+      sql("update learning_items set title = 'changed' where id = $1", [
+        items.hw,
+      ]),
+    ).rejects.toMatchObject({ constraint: "learning_items_published_frozen" });
+    await expect(
+      sql("delete from learning_items where id = $1", [items.hw]),
+    ).rejects.toMatchObject({ constraint: "learning_items_never_deleted" });
+    await expect(
+      sql(
+        "update learning_items set status = 'draft', published_by_user_id = null, published_at = null where id = $1",
+        [items.hw],
+      ),
+    ).rejects.toMatchObject({
+      constraint: "learning_items_transition_invalid",
+    });
+    await expect(
+      sql("delete from resource_assignments where item_id = $1", [items.hw]),
+    ).rejects.toMatchObject({ constraint: "resource_assignments_frozen" });
+    const [bare] = await sql<{ id: string }>(
+      `insert into learning_items (tenant_id, kind, branch_program_id, branch_id, title, body, created_by_user_id)
+       values ($1, 'homework', $2, $3, 'No audience', 'text', $4) returning id`,
+      [ids.alpha, ids.pNorthSchool, ids.north, owner.userId],
+    );
+    await expect(
+      sql(
+        "update learning_items set status = 'published', published_by_user_id = $2, published_at = now() where id = $1",
+        [bare!.id, owner.userId],
+      ),
+    ).rejects.toMatchObject({ constraint: "learning_items_needs_audience" });
+    await expect(
+      sql(
+        `insert into resource_assignments (tenant_id, item_id, branch_program_id, branch_id, batch_id)
+         values ($1, $2, $3, $4, $5)`,
+        [ids.alpha, bare!.id, ids.pNorthSchool, ids.north, ids.evening],
+      ),
+    ).rejects.toMatchObject({ constraint: "resource_assignments_batch_pair" });
+    const actions = await sql<{ action: string }>(
+      "select action from audit_logs where resource_id = $1 order by created_at",
+      [items.draft],
+    );
+    expect(actions.map((a) => a.action)).toEqual([
+      "learning_item.created",
+      "learning_item.published",
+      "learning_item.archived",
+    ]);
   });
 });

@@ -129,6 +129,21 @@ export const PERMISSIONS = {
     description:
       "Write notice drafts, choose their audience, publish and expire them. Branch-limited staff reach only their branches.",
   },
+  "homework.read": {
+    module: "homework",
+    description:
+      "Open homework and learning resources. Teachers see the items of the classes and batches they teach.",
+  },
+  "homework.manage": {
+    module: "homework",
+    description:
+      "Write homework and share resources (files up to 10 MB) for the classes and batches you teach, publish and archive them.",
+  },
+  "homework.review": {
+    module: "homework",
+    description:
+      "See every homework and resource item in your branches and archive any of them.",
+  },
   "fees.read": {
     module: "fees",
     description: "View fee structures, invoices and payments.",
@@ -217,5 +232,6 @@ export const ADMIN_SECTION_PERMISSIONS: Readonly<
   attendance: "attendance.read",
   exams: "exams.read",
   notices: "notices.read",
+  homework: "homework.read",
   fees: "fees.read",
 };

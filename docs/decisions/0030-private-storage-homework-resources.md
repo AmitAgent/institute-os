@@ -30,7 +30,32 @@ about children's classes, so nothing may ever be public.
 - **Uploads pass through the server** (server action, body limit raised to 11 MB) so the bytes can be checked before
   storage. Direct browser-to-bucket uploads would skip that check.
 
+### Homework and resources (23A.2, migration 0033)
+
+- **One table, `learning_items`, with `kind` = homework or resource.** The brief lists `homework` and
+  `learning_resources`; they differ only in that homework may have a due date and a resource must have a file
+  (`learning_items_shape`), so one table halves the code and the tests. `resource_assignments` holds the audience:
+  one section or one batch per row, all in the item's own branch-program (composite keys, plus a trigger for batches).
+- **States:** draft → published → archived (or draft → archived), never back; never deleted. Publishing needs at
+  least one assignment. A published item's content and audience are frozen (triggers); to change it, archive it and
+  publish a new one.
+- **Permissions:** `homework.read` opens the section; `homework.manage` (teacher) writes items for the classes and
+  batches the person TEACHES today (`canTeachGroup`, class or subject teacher); `homework.review` (principal,
+  coordinator) writes for and archives any item in their branches. Creator or reviewer publishes and archives. Staff
+  read their own items, their groups' items, and (reviewers) their branches'. Existing institutes get the keys only
+  on the owner role (add-only sync); add them to the others with `npm run access`.
+- **Guardians** see PUBLISHED items assigned to a section or batch of a child reached through a verified, active link
+  that allows **homework** (not notices), a visible active enrollment, a current placement or open batch assignment.
+  This reuses the notice resolver (`guardianAudienceFacts`, now with an access area and an optional child), once per
+  child so the portal can name the child.
+- **Downloads** (staff and guardians) check the same rules first, then issue a five-minute signed link (audited).
+- If storing the item fails after the file was put in storage, the object stays in the bucket unreferenced (a
+  clean-up job is not built).
+
 ## Not decided (recorded gaps)
+
+- A student portal: the brief's done-when names students, but no phase builds a student login. The service layer is
+  ready for one (it works from section and batch membership).
 
 - The storage account (until then: mock only, which loses files on restart).
 - Virus scanning.

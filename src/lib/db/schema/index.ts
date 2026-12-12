@@ -16,3 +16,4 @@ export * from "./attendance";
 export * from "./communications";
 export * from "./examinations";
 export * from "./files";
+export * from "./learning";
