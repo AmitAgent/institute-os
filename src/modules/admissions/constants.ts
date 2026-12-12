@@ -5,7 +5,7 @@
 export const MAX_NAME_LENGTH = 100;
 export const MAX_MESSAGE_LENGTH = 1000;
 export const MAX_PHONE_LENGTH = 20;
-export const MIN_PHONE_DIGITS = 7;
+export const MIN_PHONE_DIGITS = 10;
 export const MAX_PHONE_DIGITS = 15;
 
 /** Name of the hidden bot-trap field. A person never sees it; a script that fills every field does. */
