@@ -3,31 +3,36 @@
 Update this file at the end of every working session.
 
 ```text
-Current phase: 22 - Examinations and marks: DONE (22A.1, 22A.2, 22B.1, 22B.2). Next: Phase 23 (23A.1 storage).
-Current branch: phase/22-exams-marks. Its PR targets MAIN directly (no stacked PRs).
+Current phase: 23 - Homework and resources: DONE (23A.1, 23A.2, 23B.1, 23B.2). Phase 22 DONE (PR #51). Next: Phase 24.
+Current branch: phase/23-homework-resources, built on phase/22-exams-marks (#51). Its PR targets MAIN directly (no
+  stacked PRs); until #51 is merged it also contains Phase 22.
 Roadmap: docs/implementation/EXECUTION_CHECKPOINTS.md has the checkpoint plan for ALL remaining phases and the session start and
   end procedure. Follow its "Ending a session" steps every time.
-Phase 22 summary (ADR-0029): migration 0029 grade scales, examinations, papers; 0030 mark_sheets (one per paper per
-  section or batch, state on the sheet) and marks (absent stored apart from zero, never above the maximum); 0031
-  mark_corrections (never changed) and triggers: states move draft → submitted → in review → published one step at a
-  time, a submitted mark changes only by applying a matching correction row, even from raw SQL. Services: subject-teacher
-  scope for entry (canTeachGroup with the subject; class teacher is not enough), submit needs every student marked or
-  absent, approve (exams.approve) and publish (exams.publish) refused to anyone who entered, submitted or corrected
-  the sheet; corrections need exams.approve before publication and exams.publish after. Pure grading module (exact
-  hundredths, half-up). Screens: papers to mark and review queue on /admin/exams, entry/review/correct/history on
-  /admin/exams/sheets/{id}, staff result view /admin/exams/{id}/results. Fixed: paperHasMarks never saw marks
-  (bare column names in a one-table Drizzle select).
+Phase 23 summary (ADR-0030): src/integrations/storage: StorageAdapter with S3Storage (S3-compatible private bucket,
+  SigV4 presigned URLs written on node:crypto, checked against the AWS documentation example; no new dependency) and
+  MockStorage (in memory, HMAC-signed expiring links served by /api/storage/mock). STORAGE_DRIVER=mock|s3 plus S3_*;
+  staging/production refuse the mock. Upload type decided by bytes (PDF, PNG, JPEG, WebP, Office with extension),
+  10 MB cap, safe names, keys tenants/<tenant>/<purpose>/<yyyy>/<mm>/<uuid>.<ext>. Migration 0032 stored_files (never
+  changes); 0033 learning_items (kind homework|resource, draft → published → archived, published frozen, publish needs
+  an audience) and resource_assignments (section or batch of the item's branch-program). Keys homework.read,
+  homework.manage (teacher: only groups they teach), homework.review (principal, coordinator: their branches).
+  Guardians see published items via links allowing "homework" (notice resolver reused, per child). File downloads
+  check the rules, audit file.downloaded and redirect to a five-minute signed link. Screens /admin/homework (list,
+  new with upload, item with publish/archive/file), /parent/homework.
 Commands/tests run and results (this session, PostgreSQL 16 in docker): format:check clean; lint clean (0 warnings);
-  typecheck clean; npm test 589 passed; npm run test:db 559 passed (23 files; phase22: 17 tests: scope matrix,
-  absent vs zero, boundaries, raw-SQL refusals, state matrix, self-approval, correction history, results);
-  drizzle-kit check fine; npm run build compiled. NOT RUN: a browser smoke of the exam screens.
-Known bugs or incomplete work: GATE G1 NOT RUN. MANUAL CHECK ON A REAL PHONE NOT DONE (Phases 16-22). Demo grading
-  scale until the institute gives its own. No phase shows results to guardians or students. Existing institutes'
-  principal/coordinator/teacher roles do not get exams.* automatically (add-only sync; use npm run access).
-Database migration status: 0000 to 0031.
-Security/tenant-isolation checks: every exam, sheet and result read checks tenant, branch and role or teaching
-  scope; foreign ids give null/404; the database refuses edits to submitted marks and self-approval by the submitter.
-Next smallest task: 23A.1 private storage adapter.
+  typecheck clean; npm test 615 passed; npm run test:db 571 passed (24 files; phase23: 12 tests: storage prefix and
+  refusals, cross-tenant links, audience matrix, teacher scope, staff read rules, DB freezes, disguised file refused,
+  signed-in parent download); drizzle-kit check fine; npm run build compiled. NOT RUN: a browser smoke of the new
+  screens (Phases 22-23); no real bucket was used (mock only).
+Known bugs or incomplete work: GATE G1 NOT RUN. MANUAL CHECK ON A REAL PHONE NOT DONE (Phases 16-23). NO STORAGE
+  ACCOUNT: the mock loses files on restart. No virus scanning. No student portal (services ready). An object stored
+  for an item whose database write then fails stays unreferenced in the bucket. Existing institutes' roles do not get
+  exams.* / homework.* automatically (add-only sync; use npm run access).
+Database migration status: 0000 to 0033.
+Security/tenant-isolation checks: no public bucket path in code; keys carry the tenant prefix (checked in the database
+  and before signing); every download checks item visibility (staff scope or guardian link) first; foreign ids 404.
+Next smallest task: 24A.1 timetable model and conflict detection (src/modules/timetable/conflicts.ts already drafted
+  on the next branch).
 Do not do yet: approvals (Phase 27).
 ```
 
@@ -57,4 +62,5 @@ Do not do yet: approvals (Phase 27).
 | 19    | Complete (PR open) | PR #44 to #48    | 2026-12-11 | Guardian sign-in, child access layer, parent receipts (ADR-0024 to 0026)            |
 | 20    | Complete (PR open) | PR #49           | 2026-12-11 | Attendance sessions, marks, corrections, owner view (ADR-0027). Gate G1 not run     |
 | 21    | Complete (PR open) | PR #50           | 2026-12-11 | Notices, audiences, parent attendance, notification preferences (ADR-0028)          |
-| 22    | Complete (PR open) | next PR          | 2026-12-12 | Grade scales, exams, marks, states, separate approver, corrections (ADR-0029)       |
+| 22    | Complete (PR open) | PR #51           | 2026-12-12 | Grade scales, exams, marks, states, separate approver, corrections (ADR-0029)       |
+| 23    | Complete (PR open) | next PR          | 2026-12-12 | Private storage, homework and resources, parent view and downloads (ADR-0030)       |

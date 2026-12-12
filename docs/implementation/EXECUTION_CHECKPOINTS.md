@@ -39,7 +39,7 @@ No remaining phase is SMALL: even the lightest needs tables or queries, services
 | 20    | Attendance MVP                   | LARGE      | 20A.1, 20A.2, 20B          | DONE (Gate G1 not run)            |
 | 21    | Parent attendance and notices    | LARGE      | 21A.1, 21A.2, 21B          | DONE                              |
 | 22    | Examinations and marks           | VERY LARGE | 22A.1, 22A.2, 22B.1, 22B.2 | DONE                              |
-| 23    | Homework and resources           | VERY LARGE | 23A.1, 23A.2, 23B.1, 23B.2 | NOT STARTED                       |
+| 23    | Homework and resources           | VERY LARGE | 23A.1, 23A.2, 23B.1, 23B.2 | DONE                              |
 | 24    | Timetable and syllabus           | LARGE      | 24A.1, 24A.2, 24B          | NOT STARTED                       |
 | 25    | WhatsApp receipt delivery        | VERY LARGE | 25A.1, 25A.2, 25B.1, 25B.2 | NOT STARTED                       |
 | 26    | Notification centre              | MEDIUM     | 26A, 26B                   | NOT STARTED                       |
@@ -450,7 +450,7 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 23A.1: Private storage adapter
 
-`Complexity: L` · `Fits one window: tight (halfway stop after the interface and mock)` · `Status: NOT STARTED` · `Depends on: none (may be pulled forward)` · **Needs first:** storage account (default: mock only; Cloudflare R2 free tier, check current terms)
+`Complexity: L` · `Fits one window: tight (halfway stop after the interface and mock)` · `Status: DONE` · `Depends on: none (may be pulled forward)` · **Needs first:** storage account (default: mock only; Cloudflare R2 free tier, check current terms)
 
 - **DB:** a generic file-metadata table (key, type, size, uploader) reused by later phases.
 - **BE:** `src/integrations/storage` interface, S3-compatible adapter (one dependency, decided in an ADR) and an in-memory mock; tenant-prefixed keys; short-lived signed links only after a permission check; upload validation by content, size and safe name.
@@ -458,21 +458,21 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 23A.2: Homework and resource tables and audience services
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 23A.1, 14B.1, 21A.1`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE` · `Depends on: 23A.1, 14B.1, 21A.1`
 
 - **DB:** `homework`, `learning_resources`, `resource_assignments`. **BE:** create, publish, assign audience (reuse the 21A.1 resolver); teacher scope. **FE:** none.
 - **Tests:** audience matrix, scope, tenant isolation. **Done when:** a guardian-visible set of items can be computed.
 
 ### 23B.1: Teacher screens for homework and resources
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 23A.2`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE` · `Depends on: 23A.2`
 
 - **DB:** none. **BE:** actions with upload validation. **FE:** create homework, upload resource, choose audience, list.
 - **Tests:** action boundaries, rejected file types. **Done when:** a teacher can publish to a permitted audience.
 
 ### 23B.2: Parent view, signed download and Phase 23 close-out
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 23B.1, 19A.2`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE` · `Depends on: 23B.1, 19A.2`
 
 - **DB:** none. **BE:** download only after the guardian-link and audience check; audited. **FE:** portal homework and resources.
 - **Gap recorded:** a student portal is not in the roadmap although the brief's done-when names students. **Done when:** pull request for Phase 23.

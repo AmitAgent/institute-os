@@ -52,6 +52,13 @@ about children's classes, so nothing may ever be public.
 - If storing the item fails after the file was put in storage, the object stays in the bucket unreferenced (a
   clean-up job is not built).
 
+### Screens (23B.1, 23B.2)
+
+- Staff: `/admin/homework` (list), `/admin/homework/new` (type, title, text, due date, subject, classes or batches as
+  checkboxes, file, publish now), `/admin/homework/{id}` (publish, archive, open the file). Parents:
+  `/parent/homework`, each item naming the child it is for. File links go through `/admin/homework/{id}/file` and
+  `/parent/homework/{id}/file`, which check the rules and redirect (303) to the signed link; any other id is 404.
+
 ## Not decided (recorded gaps)
 
 - A student portal: the brief's done-when names students, but no phase builds a student login. The service layer is

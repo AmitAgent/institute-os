@@ -51,6 +51,8 @@ import { setEnrollmentGuardianVisibility } from "@/modules/students/enrollments"
 import { createGuardian } from "@/modules/students/guardians";
 import { linkGuardian } from "@/modules/students/links";
 import { verifyLink } from "@/modules/students/links";
+import { listMyLearning, myLearningFileLink } from "@/modules/parent-portal";
+import { createGuardianPortalAccess } from "@/modules/students/portal-access";
 import { resolveAccess } from "@/modules/identity-access/access";
 import {
   assignRoleUnchecked,
@@ -792,5 +794,65 @@ describe("teacher screens' services (23B.1)", () => {
       ),
     ).rejects.toBeInstanceOf(UploadRejectedError);
     expect(await count()).toBe(before);
+  });
+});
+
+let portalCount = 0;
+async function signInAs(guardianId: string) {
+  const email = `p23.parent.${++portalCount}@example.in`;
+  await createGuardianPortalAccess(
+    handle.db,
+    owner,
+    {
+      findOrCreateUser: async () => ({
+        id: await makeUser(email),
+        created: true,
+      }),
+      sendSetupLink: async () => {},
+    },
+    guardianId,
+    { email },
+  );
+  const [user] = await sql<{ id: string }>(
+    "select id from users where email = $1",
+    [email],
+  );
+  return contextOf(user!.id, ids.alpha);
+}
+
+describe("parent view and signed download (23B.2)", () => {
+  it("a signed-in parent sees their children's items and opens only those files", async () => {
+    const evening = await signInAs(parents.evening!);
+    const a = await signInAs(parents.a!);
+    expect((await listMyLearning(handle.db, evening)).map((i) => i.id)).toEqual(
+      [items.resource],
+    );
+    expect((await listMyLearning(handle.db, a)).map((i) => i.id)).toEqual([
+      items.hw,
+    ]);
+    const link = await myLearningFileLink(
+      handle.db,
+      storage,
+      evening,
+      items.resource!,
+    );
+    expect(link).not.toBeNull();
+    const opened = storage.open(
+      new URL(link!, "http://localhost").searchParams,
+    );
+    expect(opened?.name).toBe("motion.pdf");
+    expect(
+      await myLearningFileLink(handle.db, storage, a, items.resource!),
+    ).toBeNull();
+    // Staff (not guardians here) get nothing from the parent functions.
+    expect(await listMyLearning(handle.db, owner)).toEqual([]);
+    await expect(listMyLearning(handle.db, teacherA)).rejects.toBeInstanceOf(
+      AccessDeniedError,
+    );
+    const downloads = await sql<{ n: number }>(
+      "select count(*)::int as n from audit_logs where action = 'file.downloaded' and actor_user_id = $1",
+      [evening.userId],
+    );
+    expect(downloads[0]!.n).toBe(1);
   });
 });

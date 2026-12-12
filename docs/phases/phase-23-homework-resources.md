@@ -1,7 +1,7 @@
 # Phase 23: Homework and learning resources
 
 **Branch:** `phase/23-homework-resources`  
-**Status:** [ ] Not started  [ ] In progress  [ ] Complete  
+**Status:** [ ] Not started  [ ] In progress  [x] Complete (23A.1, 23A.2, 23B.1, 23B.2; ADR-0030)  
 **Depends on:** Phases 14, 19 and 22 (storage work needs no earlier phase).  
 **Checkpoints:** 23A.1, 23A.2, 23B.1, 23B.2. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 
@@ -46,8 +46,8 @@ README §17, §30, §31, §33.8, §38.3 Phase 23
 - Teacher can assign only to their own class or batch.
 
 ## Acceptance criteria
-- [ ] Assigned class or batch students and their guardians can view permitted items.
-- [ ] File uploads are private and validated.
+- [x] Assigned class or batch guardians can view permitted items (students: service layer only; no student portal exists).
+- [x] File uploads are private and validated.
 - [ ] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, mobile and desktop check, no secrets or real data, docs and STATUS updated, diff reviewed, pushed.
 
 ## Rollback and recovery
