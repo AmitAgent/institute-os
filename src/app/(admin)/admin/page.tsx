@@ -1,27 +1,102 @@
 import Link from "next/link";
-import { ExperienceHome } from "@/components/shared/placeholders";
+import { Alert } from "@/components/ui/alert";
+import {
+  DashboardFilterForm,
+  Metric,
+  MetricCard,
+} from "@/components/reporting/dashboard-parts";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
-import { requirePermission } from "@/modules/identity-access/context";
-import { can } from "@/modules/identity-access/policy";
-import { messageUsage } from "@/modules/notifications/deliveries";
-import { getOwnStaffProfileId } from "@/modules/staff";
 import { formatDay } from "@/modules/finance/format";
+import { requirePermission } from "@/modules/identity-access/context";
+import { AccessDeniedError, can } from "@/modules/identity-access/policy";
+import { messageUsage } from "@/modules/notifications/deliveries";
+import {
+  attendanceMetrics,
+  dashboardFilterOptions,
+  dashboardToday,
+  DashboardRangeError,
+  freshness,
+  parseDashboardFilter,
+  studentMetrics,
+  type DashboardFilter,
+} from "@/modules/reporting";
+import { getOwnStaffProfileId } from "@/modules/staff";
 import { requireTenant } from "@/modules/tenancy/current";
 
-const w = messages.whatsapp;
+export const dynamic = "force-dynamic";
 
-export default async function AdminHome() {
+const w = messages.whatsapp;
+const m = messages.dashboard;
+
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+const text = (v: string | string[] | undefined) =>
+  typeof v === "string" && v !== "" ? v : undefined;
+
+/**
+ * The admin home and owner dashboard (Phase 28). Cards appear only with the permission of the module behind them,
+ * so each person sees the numbers they could already see elsewhere, for their branches.
+ */
+export default async function AdminHome({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
   const access = await requirePermission("portal.admin.access");
   const db = getDb();
-  const ownProfileId = await getOwnStaffProfileId(db, access);
-  // Paid WhatsApp messages this month (Phase 25B.2): owner only (`messages.usage`).
-  const usage = can(access, "messages.usage")
-    ? await messageUsage(db, access, (await requireTenant()).settings.timezone)
-    : null;
+  const params = await searchParams;
+  const timeZone = (await requireTenant()).settings.timezone;
+  const today = await dashboardToday(db, access);
+
+  let problem: string | null = null;
+  let filter: DashboardFilter;
+  try {
+    filter = parseDashboardFilter(
+      access,
+      {
+        from: text(params.from),
+        to: text(params.to),
+        branch: text(params.branch),
+        program: text(params.program),
+      },
+      today,
+    );
+  } catch (error) {
+    if (error instanceof DashboardRangeError)
+      problem = m.rangeError.replace("{message}", error.message);
+    else if (error instanceof AccessDeniedError) problem = m.branchDenied;
+    else throw error;
+    filter = parseDashboardFilter(access, {}, today);
+  }
+
+  const showStudents = can(access, "students.read");
+  const showAttendance = can(access, "attendance.review");
+  const [ownProfileId, options, students, attendance, usage] =
+    await Promise.all([
+      getOwnStaffProfileId(db, access),
+      dashboardFilterOptions(db, access),
+      showStudents ? studentMetrics(db, access, filter) : null,
+      showAttendance ? attendanceMetrics(db, access, filter) : null,
+      // Paid WhatsApp messages this month (Phase 25B.2): owner only (`messages.usage`).
+      can(access, "messages.usage") ? messageUsage(db, access, timeZone) : null,
+    ]);
+  const live = freshness(filter, today) === "live";
+  const period = m.rangeLabel
+    .replace("{from}", formatDay(filter.from))
+    .replace("{to}", formatDay(filter.to));
+  const query = new URLSearchParams({
+    from: filter.from,
+    to: filter.to,
+    ...(filter.branchId ? { branch: filter.branchId } : {}),
+  }).toString();
+  const anything = students || attendance || usage;
+
   return (
     <div className="flex flex-col gap-6">
-      <ExperienceHome title={messages.experiences.admin} role="admin" />
+      <div>
+        <h1 className="text-2xl font-semibold">{m.title}</h1>
+        {anything ? <p className="mt-1 text-slate-700">{m.intro}</p> : null}
+      </div>
       {ownProfileId ? (
         <Link
           href={`/admin/staff/${ownProfileId}`}
@@ -30,27 +105,94 @@ export default async function AdminHome() {
           {messages.staff.myProfile}
         </Link>
       ) : null}
-      {usage ? (
-        <section
-          aria-labelledby="usage-heading"
-          className="flex max-w-xl flex-col gap-3 rounded-md border border-slate-300 p-4"
-        >
-          <h2 id="usage-heading" className="text-lg font-semibold">
-            {w.usageHeading}
-          </h2>
-          <dl className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-2">
-            <dt>{w.usageHanded}</dt>
-            <dd className="text-right font-mono">{usage.handedToProvider}</dd>
-            <dt>{w.usageDelivered}</dt>
-            <dd className="text-right font-mono">{usage.delivered}</dd>
-            <dt>{w.usageFailed}</dt>
-            <dd className="text-right font-mono">{usage.failed}</dd>
-          </dl>
-          <p className="text-sm text-slate-600">
-            {w.usageNote.replace("{month}", formatDay(usage.month))}
-          </p>
-        </section>
+      {problem ? <Alert variant="error">{problem}</Alert> : null}
+      {students || attendance ? (
+        <DashboardFilterForm
+          from={filter.from}
+          to={filter.to}
+          branchId={filter.branchId ?? ""}
+          programId={filter.programId ?? ""}
+          branches={options.branches}
+          programs={options.programs}
+        />
       ) : null}
+      {!anything ? <Alert variant="info">{m.nothingToShow}</Alert> : null}
+      <div className="grid gap-4 md:grid-cols-2">
+        {students ? (
+          <MetricCard
+            id="students"
+            heading={m.students.heading}
+            period={`${m.nowLabel} · ${period}`}
+            live={live}
+            link={{ href: "/admin/students", label: m.students.link }}
+          >
+            <Metric
+              label={m.students.active}
+              value={students.activeStudents}
+              note={m.nowLabel}
+            />
+            <Metric
+              label={m.students.activeEnrollments}
+              value={students.activeEnrollments}
+              note={m.nowLabel}
+            />
+            <Metric
+              label={m.students.newEnrollments}
+              value={students.newEnrollments}
+            />
+            <Metric label={m.students.left} value={students.leftEnrollments} />
+          </MetricCard>
+        ) : null}
+        {attendance ? (
+          <MetricCard
+            id="attendance"
+            heading={m.attendance.heading}
+            period={period}
+            live={live}
+            link={{
+              href: `/admin/attendance?${query}`,
+              label: m.attendance.link,
+            }}
+          >
+            <Metric label={m.attendance.sessions} value={attendance.sessions} />
+            <Metric
+              label={m.attendance.attended}
+              value={
+                attendance.attendedPercent === null
+                  ? m.attendance.noMarks
+                  : `${attendance.attendedPercent}%`
+              }
+            />
+            <Metric
+              label={m.attendance.present}
+              value={attendance.marks.present}
+            />
+            <Metric label={m.attendance.late} value={attendance.marks.late} />
+            <Metric
+              label={m.attendance.absent}
+              value={attendance.marks.absent}
+            />
+            <Metric label={m.attendance.leave} value={attendance.marks.leave} />
+            <Metric
+              label={m.attendance.drafts}
+              value={attendance.draftSessions}
+            />
+          </MetricCard>
+        ) : null}
+        {usage ? (
+          <MetricCard
+            id="usage"
+            heading={w.usageHeading}
+            period={w.usageNote.replace("{month}", formatDay(usage.month))}
+            live
+            link={null}
+          >
+            <Metric label={w.usageHanded} value={usage.handedToProvider} />
+            <Metric label={w.usageDelivered} value={usage.delivered} />
+            <Metric label={w.usageFailed} value={usage.failed} />
+          </MetricCard>
+        ) : null}
+      </div>
     </div>
   );
 }

@@ -576,7 +576,7 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 28A: Dashboard shell with student and attendance metrics
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 20B, 21B`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE` · `Depends on: 20B, 21B`
 
 - **DB:** none (indexes only if measured). **BE:** `src/modules/reporting` queries with date range and a live or historical label; branch and program filter. **FE:** owner dashboard cards.
 - **Tests:** numbers match fixtures, branch-scoped users. **Done when:** every number traces to records.
