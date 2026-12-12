@@ -53,6 +53,8 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
       "notices.manage",
       "homework.read",
       "homework.review",
+      "timetable.read",
+      "timetable.manage",
       "fees.read",
       "staff.read",
       "roles.read",
@@ -110,6 +112,8 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
       "notices.manage",
       "homework.read",
       "homework.review",
+      "timetable.read",
+      "timetable.manage",
     ],
   },
   {
@@ -127,6 +131,7 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
       "exams.enter",
       "homework.read",
       "homework.manage",
+      "timetable.read",
     ],
   },
   {

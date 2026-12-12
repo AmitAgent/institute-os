@@ -112,6 +112,8 @@ Phase 07 added the four `branches.*` and `programs.*` rows (see ADR-0006). Phase
 | `homework.read`         | ✓     | ✓         |            |                     | ✓                  | ✓       |        |         |
 | `homework.manage`       | ✓     |           |            |                     |                    | ✓       |        |         |
 | `homework.review`       | ✓     | ✓         |            |                     | ✓                  |         |        |         |
+| `timetable.read`        | ✓     | ✓         |            |                     | ✓                  | ✓       |        |         |
+| `timetable.manage`      | ✓     | ✓         |            |                     | ✓                  |         |        |         |
 | `fees.read`             | ✓     | ✓         | ✓          |                     |                    |         |        |         |
 | `fees.manage`           | ✓     |           | ✓          |                     |                    |         |        |         |
 | `fees.configure`        | ✓     |           |            |                     |                    |         |        |         |

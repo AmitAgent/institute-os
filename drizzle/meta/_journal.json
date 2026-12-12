@@ -239,6 +239,13 @@
       "when": 1797049343347,
       "tag": "0033_learning_items",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797050520526,
+      "tag": "0034_timetable",
+      "breakpoints": true
     }
   ]
 }

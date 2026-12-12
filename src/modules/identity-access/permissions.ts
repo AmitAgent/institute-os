@@ -144,6 +144,16 @@ export const PERMISSIONS = {
     description:
       "See every homework and resource item in your branches and archive any of them.",
   },
+  "timetable.read": {
+    module: "timetable",
+    description:
+      "View published timetables. Teachers see the classes and batches they teach and their own week.",
+  },
+  "timetable.manage": {
+    module: "timetable",
+    description:
+      "Plan classrooms, periods and weekly slots in your branches, and publish them once nothing clashes.",
+  },
   "fees.read": {
     module: "fees",
     description: "View fee structures, invoices and payments.",
@@ -233,5 +243,6 @@ export const ADMIN_SECTION_PERMISSIONS: Readonly<
   exams: "exams.read",
   notices: "notices.read",
   homework: "homework.read",
+  timetable: "timetable.read",
   fees: "fees.read",
 };
