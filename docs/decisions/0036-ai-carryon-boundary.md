@@ -46,9 +46,43 @@ every ERP table) and any relative import that leaves the folder. `scripts/carryo
 forbidden imports. Screens in `src/app/(admin)/admin/carryon` are glue and may use the shared form helpers, but call
 only CarryON services for data.
 
+### Providers, budget guard and usage log (29B)
+
+6. **Provider interface.** `src/integrations/ai-providers` defines `TextProvider` (`generate(request)` → text and token
+   counts, or an error code and whether a retry may help). Three implementations: `off` (default; nothing leaves the
+   server), `mock` (local and test only; refused in staging and production) and `grok` (xAI chat completions). Grok is
+   only the first choice (README §28.1); nothing outside `grok.ts` knows it. Under `APP_ENV=test` the provider is
+   always the mock.
+7. **One platform key, per-institute budgets.** The key lives only in the environment (`XAI_API_KEY`), never in the
+   database. Whether institutes bring their own key is open (Phase 29 blocker); the budget per workspace is what keeps
+   one institute's use from costing another's. Prices per million tokens are configuration (`XAI_*_USD_PER_MTOK`),
+   because providers change them; the deployment must keep them current.
+8. **Hard budget check before every call** (`runAiText`, the only way CarryON calls a model):
+   - the workspace must exist and be active;
+   - under `SELECT ... FOR UPDATE` on the workspace's `ai_budgets` row, this month's spend plus the call's **worst
+     case** (input at one token per two characters plus a margin, and the full output cap) must fit the limit;
+     otherwise a `blocked` row is written and the call is refused with `over_budget`;
+   - the worst case is **reserved** in `ai_usage_logs`, the lock is released, the provider is called, and the row is
+     finished with the real counts and cost.
+   - Spend = finished calls at real cost + unfinished calls at their reservation; blocked calls count nothing. The
+     month is the institute's calendar month (its time zone).
+   - A clear refusal from the provider costs nothing. A lost connection or crash keeps the reserved cost, because the
+     provider may have billed it. A row left `reserved` by a crashed server keeps counting its reservation
+     (conservative); there is no sweeper yet.
+   - Money is integer micro US dollars; cost is rounded up.
+   - The guarantee: concurrent calls never pass the limit by more than the gap between a reservation and the real
+     cost, which is always in the institute's favour (worst case ≥ real cost unless the provider ignores `max_tokens`).
+9. **Usage log content.** Purpose, provider, model, status, token counts, reserved and real cost, an error code,
+   who and when. Never the prompt, the answer or a provider's error text. Rows are never deleted; only a `reserved` row
+   may be finished, once (trigger).
+10. **Screens.** The CarryON page shows this month's spend, what is left, calls by result and the latest 25 calls. The
+    owner can send a one-word provider check (no institute data), costed like any other call.
+
 ## Consequences
 
 - No ERP data can reach a prompt through CarryON code: the module cannot name an ERP table.
 - Adding a dependency to CarryON means editing the allow list here and in the script, which shows up in review.
+- A provider can be swapped by adding one file under `src/integrations/ai-providers` and a driver value.
+- A budget lowered below this month's spend blocks every further call until the month ends; nothing is clawed back.
 - One workspace per institute is enough for the pilot; README §26.8's second workspace (CarryON's own channel) needs a
   new kind.

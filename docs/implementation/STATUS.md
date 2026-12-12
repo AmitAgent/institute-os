@@ -3,35 +3,33 @@
 Update this file at the end of every working session.
 
 ```text
-Current phase: 28 - Owner dashboard: DONE (28A, 28B). This ends M3. Phases 25-27 DONE (PRs #54, #55, #56 open).
-  Next: Phase 29 (CarryON), only after the pilot is stable.
-Current branch: phase/28-owner-dashboard, built on phase/27-tasks-approvals (#56, which contains #54 and #55). Its PR
-  targets MAIN directly (no stacked PRs); until those are merged it also contains them.
+Current phase: 29 - CarryON settings and providers: DONE (29A, 29B). Started before Gate G1 at the user's request
+  (2026-12-12: "complete till phase 30"). Phases 25-28 DONE (PRs #54 to #57 open).
+  Next: Phase 30 (YouTube OAuth).
+Current branch: phase/29-carryon-settings-providers, built on phase/28-owner-dashboard (#57, which contains #54 to
+  #56). Its PR targets MAIN directly (no stacked PRs); until those are merged it also contains them.
 Roadmap: docs/implementation/EXECUTION_CHECKPOINTS.md has the checkpoint plan for ALL remaining phases and the session start and
   end procedure. Follow its "Ending a session" steps every time.
-Phase 28 summary (ADR-0035): the admin home is the dashboard. src/modules/reporting computes every number from stored
-  rows per request (nothing stored or estimated). Cards: students (students.read: active now, enrolled and left in the
-  period), attendance (attendance.review: submitted sessions, marks per status, attended %, drafts), fees (fees.read:
-  collected and reversed in the period, outstanding and overdue today; these ARE the 18B report functions, now with an
-  optional branch/program filter), waiting work (approvals.decide: pending approvals; tasks.manage: open and overdue
-  tasks), WhatsApp usage (messages.usage). Filters: dates (default month to date, max 93 days), branch (outside scope
-  refused), program; GET form. Every card shows its period and Live or Historical. Drill-down links to attendance,
-  finance reports, approvals, tasks, students.
-Commands/tests run and results (this session, PostgreSQL 16 in docker): format:check clean; lint clean; typecheck
-  clean; npm test 671 passed; npm run test:db 637 passed (phase28: 9 tests: fixture numbers, branch-limited person,
-  branch outside scope refused, program filter, empty and past periods show zero, permissions per card, dashboard
-  totals equal dailyCollections and outstandingByBranchProgram overall and per branch, pending approvals and tasks
-  per scope); drizzle-kit check fine; npm run build compiled. NOT RUN: browser smoke of the new screens (Phases
-  22-28).
-Known bugs or incomplete work: GATE G1 NOT RUN. MANUAL CHECK ON A REAL PHONE NOT DONE (Phases 16-28). NO WHATSAPP
-  BUSINESS ACCOUNT, NO EMAIL PROVIDER (mock only). Fee approval is OFF by default. Record grants are honoured only by
-  fee structure changes. Dashboard queries are unmeasured on real data volumes (no indexes added). Existing
-  institutes' roles do not get new keys automatically (add-only sync; npm run access).
-Database migration status: 0000 to 0041 (Phase 28 adds none).
-Security/tenant-isolation checks: every metric checks its source module's permission and applies tenant and branch
-  scope inside the query; a branch filter can only narrow; nothing is cached across requests.
-Next smallest task: merge #54, #55, #56 and this PR in order; then run the browser smoke and Gate G1 before Phase 29.
-Do not do yet: CarryON (Phase 29 onwards) until the pilot is stable.
+Phase 29 summary (ADR-0036): /admin/carryon. One CarryON workspace per institute (kind "institute"; never deleted;
+  paused = no AI). Channel settings (content types, private or unlisted start, review always on: the database refuses
+  "public" and review off), branding profile (public facts only), AI budget in micro US dollars starting at 0.
+  carryon.read / carryon.manage (owner template only; changes need all branches). Boundary: CarryON code may import
+  only the allow list in ADR-0036; scripts/carryon-boundary.ts runs in CI (npm run check:boundary). Text providers:
+  off (default), mock (local/test only), grok (xAI; key, model and prices from the environment). runAiText is the
+  only way to call a model: locks the budget row, reserves the worst case, refuses and records "blocked" when it does
+  not fit, calls the provider outside the lock, records real tokens and cost. Usage log keeps counts and cost, never
+  prompts or answers; never deleted. Usage view and a one-word provider check on the CarryON page.
+Commands/tests run and results (this session, PostgreSQL 16 in docker): see the PR. phase29: 16 tests (isolation of
+  two institutes, owner-only changes, database guards, budget refusal, concurrency: 5 parallel calls with room for 2
+  give exactly 2, failures, paused and off, no prompt or answer stored, usage log guard).
+Known bugs or incomplete work: GATE G1 NOT RUN. MANUAL CHECK ON A REAL PHONE NOT DONE (Phases 16-29). NO WHATSAPP
+  BUSINESS ACCOUNT, NO EMAIL PROVIDER, NO xAI KEY (mock only). A usage row left "reserved" by a crashed server keeps
+  counting its reservation (no sweeper). Branding has no logo yet (thumbnail phase).
+Database migration status: 0000 to 0043 (Phase 29 adds 0042 CarryON workspaces, 0043 AI usage logs).
+Security/tenant-isolation checks: every CarryON row is keyed (tenant_id, workspace_id) with composite foreign keys;
+  services take the institute only from the access context; CarryON code cannot import ERP code or tables (CI).
+Next smallest task: Phase 30A (YouTube OAuth connect flow and encrypted token storage), mock Google first.
+Do not do yet: Phase 31 onwards. Real AI or YouTube credentials before Gate G1.
 ```
 
 ## Phase log
@@ -66,4 +64,5 @@ Do not do yet: CarryON (Phase 29 onwards) until the pilot is stable.
 | 25    | Complete (PR open) | PR #54           | 2026-12-12 | Jobs, WhatsApp receipts, consent gate, webhook, resend, usage (ADR-0032). Mock only |
 | 26    | Complete (PR open) | PR #55           | 2026-12-12 | Resolver, settings, opt-outs, email channel, reminders (off), history (ADR-0033)    |
 | 27    | Complete (PR open) | PR #56           | 2026-12-12 | Tasks, temporary grants, approval engine with fee changes (ADR-0034)                |
-| 28    | Complete (PR open) | next PR          | 2026-12-12 | Owner dashboard: students, attendance, fees = 18B reports, waiting work (ADR-0035)  |
+| 28    | Complete (PR open) | PR #57           | 2026-12-12 | Owner dashboard: students, attendance, fees = 18B reports, waiting work (ADR-0035)  |
+| 29    | Complete (PR open) | next PR          | 2026-12-12 | CarryON workspace, settings, boundary in CI, providers, budget guard (ADR-0036)     |

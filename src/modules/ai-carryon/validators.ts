@@ -139,3 +139,12 @@ export function formatMicroUsd(micro: number): string {
   const cents = Math.ceil(micro / 10_000);
   return `$${(cents / 100).toFixed(2)}`;
 }
+
+/** A stored time as "11 Dec 2026, 9:00 am" in the institute's time zone. */
+export function formatWhen(value: Date, timeZone: string): string {
+  return new Intl.DateTimeFormat("en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone,
+  }).format(value);
+}

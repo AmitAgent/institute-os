@@ -302,6 +302,13 @@
       "when": 1797092496423,
       "tag": "0042_carryon_workspaces",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1797092913573,
+      "tag": "0043_ai_usage_logs",
+      "breakpoints": true
     }
   ]
 }

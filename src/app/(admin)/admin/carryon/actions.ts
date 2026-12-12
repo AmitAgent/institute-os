@@ -3,7 +3,9 @@ import { revalidatePath } from "next/cache";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import {
+  checkTextProvider,
   createWorkspace,
+  formatMicroUsd,
   saveBrandingProfile,
   saveBudget,
   saveChannelSettings,
@@ -119,4 +121,19 @@ export async function saveBudgetAction(
   }
   revalidatePath("/admin/carryon");
   return successState(m.budgetSaved);
+}
+
+export async function checkProviderAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("carryon.manage");
+  let cost: number;
+  try {
+    ({ costMicroUsd: cost } = await checkTextProvider(getDb(), access));
+  } catch (error) {
+    return carryonFailure(error, form);
+  }
+  revalidatePath("/admin/carryon");
+  return successState(m.checkOk.replace("{cost}", formatMicroUsd(cost)));
 }

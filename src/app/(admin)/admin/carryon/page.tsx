@@ -2,23 +2,29 @@ import {
   BrandingForm,
   BudgetForm,
   ChannelSettingsForm,
+  CheckProviderForm,
   CreateWorkspaceForm,
   WorkspaceForm,
 } from "@/components/carryon/carryon-forms";
 import { Alert } from "@/components/ui/alert";
+import { Table } from "@/components/ui/table";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import {
   formatMicroUsd,
+  formatWhen,
   getBrandingProfile,
   getBudgetLimit,
   getChannelSettings,
+  getUsageSummary,
   getWorkspace,
+  textProviderKind,
 } from "@/modules/ai-carryon";
 import { requirePermission } from "@/modules/identity-access/context";
 import { can, hasAllBranches } from "@/modules/identity-access/policy";
 import { requireTenant } from "@/modules/tenancy/current";
 import {
+  checkProviderAction,
   createWorkspaceAction,
   saveBrandingAction,
   saveBudgetAction,
@@ -83,11 +89,14 @@ export default async function CarryonPage() {
       </div>
     );
 
-  const [channel, branding, limit] = await Promise.all([
+  const [channel, branding, limit, usage] = await Promise.all([
     getChannelSettings(db, access),
     getBrandingProfile(db, access),
     getBudgetLimit(db, access),
+    getUsageSummary(db, access),
   ]);
+  const timeZone = tenant.settings.timezone;
+  const providerKind = textProviderKind();
 
   return (
     <div className="flex max-w-4xl flex-col gap-8">
@@ -116,6 +125,71 @@ export default async function CarryonPage() {
             action={saveBudgetAction}
             currentUsd={(limit / 1_000_000).toFixed(2)}
           />
+        ) : null}
+      </Section>
+
+      <Section id="usage" title={m.usageHeading} intro={m.usageIntro}>
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-4">
+          <div>
+            <dt className="text-sm text-slate-700">{m.spent}</dt>
+            <dd className="text-xl font-semibold">
+              {formatMicroUsd(usage.spentMicroUsd)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-sm text-slate-700">{m.remaining}</dt>
+            <dd className="text-xl font-semibold">
+              {formatMicroUsd(usage.remainingMicroUsd)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-sm text-slate-700">{m.callsLabel}</dt>
+            <dd className="text-xl font-semibold">
+              {usage.calls.succeeded +
+                usage.calls.failed +
+                usage.calls.reserved}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-sm text-slate-700">
+              {m.usageStatuses.blocked}
+            </dt>
+            <dd className="text-xl font-semibold">{usage.calls.blocked}</dd>
+          </div>
+        </dl>
+        <Table
+          caption={m.usageHeading}
+          headers={[
+            m.colWhen,
+            m.colPurpose,
+            m.colModel,
+            m.colTokens,
+            m.colCost,
+            m.colStatus,
+          ]}
+          emptyTitle={m.noUsage}
+          rows={usage.recent.map((r) => [
+            formatWhen(r.createdAt, timeZone),
+            m.purposes[r.purpose] ?? r.purpose,
+            r.model,
+            r.inputTokens === null
+              ? "–"
+              : `${r.inputTokens} / ${r.outputTokens ?? 0}`,
+            formatMicroUsd(r.costMicroUsd),
+            r.errorCode && r.status !== "blocked"
+              ? `${m.usageStatuses[r.status]} (${r.errorCode})`
+              : m.usageStatuses[r.status],
+          ])}
+        />
+        <p className="text-sm">
+          {m.providerLabel}: {m.providers[providerKind]}
+        </p>
+        {canManage && providerKind !== "off" ? (
+          <div className="flex flex-col gap-2">
+            <h3 className="font-semibold">{m.checkHeading}</h3>
+            <p className="text-sm text-slate-700">{m.checkIntro}</p>
+            <CheckProviderForm action={checkProviderAction} />
+          </div>
         ) : null}
       </Section>
 

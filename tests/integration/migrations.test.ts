@@ -78,6 +78,7 @@ describe("clean database rebuild", () => {
         "admission_enquiries",
         "admission_number_counters",
         "ai_budgets",
+        "ai_usage_logs",
         "app_meta",
         "approval_policies",
         "approval_requests",
@@ -167,7 +168,7 @@ describe("clean database rebuild", () => {
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(43);
+      expect(applied.rows[0].n).toBe(44);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );
@@ -546,6 +547,10 @@ describe("conventions", () => {
       "drizzle/down/0011_coaching_courses_batches.down.sql",
       "utf8",
     );
+    const down43 = readFileSync(
+      "drizzle/down/0043_ai_usage_logs.down.sql",
+      "utf8",
+    );
     const down42 = readFileSync(
       "drizzle/down/0042_carryon_workspaces.down.sql",
       "utf8",
@@ -690,6 +695,7 @@ describe("conventions", () => {
       "utf8",
     );
     await withTestDb(async (c) => {
+      await c.query(down43);
       await c.query(down42);
       const carryonTables = await c.query(
         "SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND (table_name LIKE 'carryon%' OR table_name = 'ai_budgets')",

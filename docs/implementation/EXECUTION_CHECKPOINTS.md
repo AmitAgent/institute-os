@@ -45,7 +45,7 @@ No remaining phase is SMALL: even the lightest needs tables or queries, services
 | 26    | Notification centre              | MEDIUM     | 26A, 26B                   | DONE                              |
 | 27    | Tasks and approvals              | LARGE      | 27A.1, 27A.2, 27B          | DONE                              |
 | 28    | Owner dashboard                  | MEDIUM     | 28A, 28B                   | DONE                              |
-| 29    | CarryON settings and providers   | MEDIUM     | 29A, 29B                   | NOT STARTED                       |
+| 29    | CarryON settings and providers   | MEDIUM     | 29A, 29B                   | DONE (before G1, user's request)  |
 | 30    | YouTube OAuth                    | MEDIUM     | 30A, 30B                   | NOT STARTED                       |
 | 31    | Video metadata assistant         | MEDIUM     | 31A, 31B                   | NOT STARTED                       |
 | 32    | Media upload and status          | VERY LARGE | 32A.1, 32A.2, 32B.1, 32B.2 | NOT STARTED                       |
@@ -599,7 +599,7 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 29B: Provider interface, budget guard, usage log, CI boundary and Phase 29 close-out
 
-`Complexity: L` · `Fits one window: tight (halfway stop after mock and budget guard)` · `Status: NOT STARTED` · `Depends on: 29A` · **Needs first:** provider choice (default: Grok adapter plus mock)
+`Complexity: L` · `Fits one window: tight (halfway stop after mock and budget guard)` · `Status: DONE` · `Depends on: 29A` · **Needs first:** provider choice (default: Grok adapter plus mock)
 
 - **DB:** `ai_usage_logs` (counts, model, cost; no private content). **BE:** text provider interface, mock, Grok adapter with the key only from the environment, hard budget check before every call, CI rule enforcing the boundary. **FE:** usage view.
 - **Tests:** over-budget call refused, boundary rule fails on a forbidden import. **Done when:** pull request for Phase 29.

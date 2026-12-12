@@ -20,6 +20,12 @@ const booleanFlag = z
   .default("false")
   .transform((value) => value === "true");
 
+/** A price in US dollars such as "0.20" or "15". */
+const usdPrice = z
+  .string()
+  .regex(/^\d{1,4}(\.\d{1,6})?$/, "must be a price in US dollars, like 0.20")
+  .transform(Number);
+
 const serverEnvSchema = z
   .object({
     NODE_ENV: z
@@ -92,6 +98,21 @@ const serverEnvSchema = z
      * memory (local and test only). A real provider is chosen later (docs/development/notifications.md).
      */
     EMAIL_DRIVER: z.enum(["off", "mock"]).default("off"),
+    /**
+     * AI CarryON text model (Phase 29B, ADR-0036). `off` (default) makes no AI call; `mock` answers in memory (local and
+     * test only); `grok` uses xAI with the settings below. Paid service: every call is billed and counted against the
+     * institute's AI budget at the prices given here. Never commit a real key.
+     */
+    AI_TEXT_DRIVER: z.enum(["off", "mock", "grok"]).default("off"),
+    XAI_API_KEY: z.string().min(20, "looks too short").optional(),
+    XAI_MODEL: z
+      .string()
+      .regex(/^[A-Za-z0-9._-]{1,100}$/, "must be a model name")
+      .optional(),
+    XAI_BASE_URL: z.url().default("https://api.x.ai/v1"),
+    /** The provider's current price per million tokens in US dollars (check xAI's pricing page; it changes). */
+    XAI_INPUT_USD_PER_MTOK: usdPrice.optional(),
+    XAI_OUTPUT_USD_PER_MTOK: usdPrice.optional(),
   })
   .superRefine((value, ctx) => {
     if (value.APP_ENV === "production" || value.APP_ENV === "staging") {
@@ -159,6 +180,31 @@ const serverEnvSchema = z
         path: ["EMAIL_DRIVER"],
         message: "must be off when APP_ENV is staging or production",
       });
+    }
+    if (
+      value.AI_TEXT_DRIVER === "mock" &&
+      (value.APP_ENV === "production" || value.APP_ENV === "staging")
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["AI_TEXT_DRIVER"],
+        message: "must be off or grok when APP_ENV is staging or production",
+      });
+    }
+    if (value.AI_TEXT_DRIVER === "grok") {
+      for (const key of [
+        "XAI_API_KEY",
+        "XAI_MODEL",
+        "XAI_INPUT_USD_PER_MTOK",
+        "XAI_OUTPUT_USD_PER_MTOK",
+      ] as const) {
+        if (value[key] === undefined)
+          ctx.addIssue({
+            code: "custom",
+            path: [key],
+            message: "is required when AI_TEXT_DRIVER is grok",
+          });
+      }
     }
     if (value.WHATSAPP_DRIVER === "cloud") {
       for (const key of [

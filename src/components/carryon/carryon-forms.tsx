@@ -371,3 +371,15 @@ export function BudgetForm({
     </ActionForm>
   );
 }
+
+export function CheckProviderForm({ action }: { action: FormAction }) {
+  return (
+    <ActionForm
+      action={action}
+      submitLabel={m.check}
+      pendingLabel={m.checking}
+      variant="secondary"
+      className="flex max-w-sm flex-col gap-3"
+    />
+  );
+}

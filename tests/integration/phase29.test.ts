@@ -1,10 +1,21 @@
 import { execFileSync } from "node:child_process";
 import { Client } from "pg";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
 import { createDb, type DbHandle } from "@/lib/db";
 import {
+  MockTextProvider,
+  type TextProvider,
+  type TextRequest,
+  type TextResult,
+} from "@/integrations/ai-providers";
+import {
   CarryonError,
+  checkTextProvider,
   createWorkspace,
+  getUsageSummary,
+  runAiText,
   getBrandingProfile,
   getBudgetLimit,
   getChannelSettings,
@@ -296,6 +307,223 @@ describe("29A workspace, settings and isolation", () => {
         ids.wsBeta,
         ids.wsAlpha,
       ]),
+    ).rejects.toThrow(/workspace_fk/);
+  });
+});
+
+describe("29B budget guard, usage log and providers", () => {
+  // 1000 USD per million tokens = 1000 micro dollars per token, so the numbers are easy to follow.
+  const pricing = { inputUsdPerMTok: 1000, outputUsdPerMTok: 1000 };
+  // 20 characters: worst case = (ceil(20/2) + 32) + 100 = 142 tokens = 142,000 micro dollars.
+  const request: TextRequest = {
+    system: "0123456789",
+    prompt: "abcdefghij",
+    maxOutputTokens: 100,
+  };
+  const call = (
+    context: AccessContext,
+    provider: TextProvider,
+    req = request,
+  ) =>
+    runAiText(
+      handle.db,
+      context,
+      { purpose: "test_call", request: req },
+      provider,
+    );
+
+  it("refuses a call once the budget is spent, records it as blocked and never reaches the provider", async () => {
+    await saveBudget(handle.db, ctx.beta!, { monthlyLimitUsd: "0.30" });
+    const mock = new MockTextProvider(pricing);
+    // A 400-character answer is capped at 100 tokens: real cost (5 + 100) * 1000 = 105,000.
+    mock.answerNext("y".repeat(400));
+    mock.answerNext("y".repeat(400));
+    const first = await call(ctx.beta!, mock);
+    expect(first).toMatchObject({
+      costMicroUsd: 105_000,
+      inputTokens: 5,
+      outputTokens: 100,
+    });
+    await call(ctx.beta!, mock); // 105,000 + 142,000 fits 300,000
+    await expect(call(ctx.beta!, mock)).rejects.toMatchObject({
+      reason: "over_budget",
+    }); // 210,000 + 142,000 does not
+    expect(mock.calls).toHaveLength(2);
+
+    const usage = await getUsageSummary(handle.db, ctx.beta!);
+    expect(usage).toMatchObject({
+      limitMicroUsd: 300_000,
+      spentMicroUsd: 210_000,
+      remainingMicroUsd: 90_000,
+      calls: { succeeded: 2, blocked: 1, failed: 0, reserved: 0 },
+    });
+    expect(usage.recent[0]).toMatchObject({
+      status: "blocked",
+      costMicroUsd: 0,
+      errorCode: "over_budget",
+    });
+  });
+
+  it("keeps usage per institute", async () => {
+    const alpha = await getUsageSummary(handle.db, ctx.alpha!);
+    expect(alpha.spentMicroUsd).toBe(0);
+    expect(alpha.recent).toEqual([]);
+    const rows = await sql<{ tenant_id: string }>(
+      "select distinct tenant_id from ai_usage_logs",
+    );
+    expect(rows.map((r) => r.tenant_id)).toEqual([ids.beta]);
+  });
+
+  it("only this month counts", async () => {
+    await sql(
+      `insert into ai_usage_logs (tenant_id, workspace_id, purpose, provider, model, status, cost_micro_usd, created_at, completed_at)
+       values ($1, $2, 'test_call', 'mock', 'mock-text-1', 'succeeded', 999000000, now() - interval '45 days', now() - interval '45 days')`,
+      [ids.beta, ids.wsBeta],
+    );
+    expect((await getUsageSummary(handle.db, ctx.beta!)).spentMicroUsd).toBe(
+      210_000,
+    );
+  });
+
+  it("concurrent calls cannot overspend: the reservations queue on the budget lock", async () => {
+    await saveBudget(handle.db, ctx.alpha!, { monthlyLimitUsd: "0.30" });
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const slow: TextProvider = {
+      kind: "mock",
+      model: "slow-mock",
+      pricing,
+      async generate(): Promise<TextResult> {
+        await gate;
+        return {
+          ok: true,
+          text: "ok",
+          inputTokens: 5,
+          outputTokens: 1,
+          model: "slow-mock",
+        };
+      },
+    };
+    const calls = Array.from({ length: 5 }, () =>
+      call(ctx.alpha!, slow).then(
+        () => "ok",
+        (e: CarryonError) => e.reason,
+      ),
+    );
+    // Wait until every call has either reserved or been blocked, then let the provider answer.
+    for (let i = 0; i < 100; i += 1) {
+      const [{ n }] = await sql<{ n: number }>(
+        "select count(*)::int as n from ai_usage_logs where tenant_id = $1",
+        [ids.alpha],
+      );
+      if (n === 5) break;
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    release();
+    const outcomes = await Promise.all(calls);
+    expect(outcomes.filter((o) => o === "ok")).toHaveLength(2);
+    expect(outcomes.filter((o) => o === "over_budget")).toHaveLength(3);
+    expect((await getUsageSummary(handle.db, ctx.alpha!)).spentMicroUsd).toBe(
+      12_000,
+    );
+  });
+
+  it("a provider failure is a safe error; a clear refusal is free, a crash keeps the reservation", async () => {
+    await saveBudget(handle.db, ctx.alpha!, { monthlyLimitUsd: "100" });
+    const mock = new MockTextProvider(pricing);
+    mock.failNext("rejected_400", false);
+    await expect(call(ctx.alpha!, mock)).rejects.toMatchObject({
+      reason: "provider_failed",
+    });
+    mock.throwNext();
+    await expect(call(ctx.alpha!, mock)).rejects.toMatchObject({
+      reason: "provider_failed",
+    });
+    const rows = await sql<{
+      error_code: string;
+      cost_micro_usd: string;
+      status: string;
+    }>(
+      "select error_code, cost_micro_usd, status from ai_usage_logs where tenant_id = $1 and status = 'failed' order by created_at",
+      [ids.alpha],
+    );
+    expect(rows).toEqual([
+      { error_code: "rejected_400", cost_micro_usd: "0", status: "failed" },
+      {
+        error_code: "provider_crashed",
+        cost_micro_usd: "142000",
+        status: "failed",
+      },
+    ]);
+  });
+
+  it("a paused workspace and an off provider make no call", async () => {
+    const mock = new MockTextProvider(pricing);
+    await updateWorkspace(handle.db, ctx.alpha!, {
+      name: "Alpha AI",
+      status: "paused",
+    });
+    await expect(call(ctx.alpha!, mock)).rejects.toMatchObject({
+      reason: "workspace_paused",
+    });
+    await updateWorkspace(handle.db, ctx.alpha!, {
+      name: "Alpha AI",
+      status: "active",
+    });
+    const off = { ...mock, kind: "off" as const, generate: mock.generate };
+    await expect(call(ctx.alpha!, off)).rejects.toMatchObject({
+      reason: "provider_off",
+    });
+    expect(mock.calls).toHaveLength(0);
+  });
+
+  it("stores counts and cost, never the prompt or the answer", async () => {
+    const mock = new MockTextProvider(pricing);
+    mock.answerNext("ANSWER-TEXT-MARKER");
+    await call(ctx.alpha!, mock, {
+      ...request,
+      prompt: "PROMPT-TEXT-MARKER",
+    });
+    const dump = await sql<{ j: string }>(
+      "select row_to_json(l)::text as j from ai_usage_logs l union all select row_to_json(a)::text from audit_logs a",
+    );
+    const text = dump.map((d) => d.j).join("\n");
+    expect(text).not.toContain("PROMPT-TEXT-MARKER");
+    expect(text).not.toContain("ANSWER-TEXT-MARKER");
+  });
+
+  it("the provider check needs carryon.manage; usage needs carryon.read", async () => {
+    await expect(
+      checkTextProvider(handle.db, ctx.principal!, new MockTextProvider()),
+    ).rejects.toThrow(AccessDeniedError);
+    await expect(
+      checkTextProvider(handle.db, ctx.limited!, new MockTextProvider()),
+    ).rejects.toThrow(AccessDeniedError);
+    await expect(getUsageSummary(handle.db, ctx.principal!)).rejects.toThrow(
+      AccessDeniedError,
+    );
+    const ok = await checkTextProvider(
+      handle.db,
+      ctx.alpha!,
+      new MockTextProvider(),
+    );
+    expect(ok.text).toBe("MOCK: Reply with the single word OK.");
+  });
+
+  it("the usage log is never deleted and a finished call never changes", async () => {
+    await expect(sql("delete from ai_usage_logs")).rejects.toThrow(
+      /never deleted/,
+    );
+    await expect(
+      sql(
+        "update ai_usage_logs set cost_micro_usd = 0 where status = 'succeeded'",
+      ),
+    ).rejects.toThrow(/only a reserved AI call/);
+    await expect(
+      sql(
+        "insert into ai_usage_logs (tenant_id, workspace_id, purpose, provider, model, status) values ($1, $2, 'x', 'mock', 'm', 'reserved')",
+        [ids.alpha, ids.wsBeta],
+      ),
     ).rejects.toThrow(/workspace_fk/);
   });
 });

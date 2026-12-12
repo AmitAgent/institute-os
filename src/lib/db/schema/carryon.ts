@@ -4,8 +4,11 @@ import {
   boolean,
   check,
   foreignKey,
+  index,
+  integer,
   pgTable,
   text,
+  timestamp,
   unique,
   uuid,
 } from "drizzle-orm/pg-core";
@@ -221,6 +224,77 @@ export const aiBudgets = pgTable(
     check(
       "ai_budgets_limit_valid",
       sql`${t.monthlyLimitMicroUsd} BETWEEN 0 AND 1000000000`,
+    ),
+  ],
+);
+
+export const AI_USAGE_STATUSES = [
+  "reserved",
+  "succeeded",
+  "failed",
+  "blocked",
+] as const;
+export type AiUsageStatus = (typeof AI_USAGE_STATUSES)[number];
+
+/**
+ * One row per AI call or refused call (Phase 29B, ADR-0036). Counts, model and cost only: never the prompt or the
+ * answer. A call first RESERVES its worst-case cost (the budget guard), then becomes succeeded or failed with the real
+ * cost; a call refused by the budget is BLOCKED and costs nothing. Rows are never deleted, and only a reserved row may
+ * change, once.
+ */
+export const aiUsageLogs = pgTable(
+  "ai_usage_logs",
+  {
+    id: idColumn(),
+    tenantId: tenantIdColumn(),
+    workspaceId: uuid("workspace_id").notNull(),
+    purpose: text("purpose").notNull(),
+    provider: text("provider").notNull(),
+    model: text("model").notNull(),
+    status: text("status").$type<AiUsageStatus>().notNull(),
+    reservedMicroUsd: bigint("reserved_micro_usd", { mode: "number" })
+      .notNull()
+      .default(0),
+    inputTokens: integer("input_tokens"),
+    outputTokens: integer("output_tokens"),
+    costMicroUsd: bigint("cost_micro_usd", { mode: "number" })
+      .notNull()
+      .default(0),
+    errorCode: text("error_code"),
+    createdByUserId: uuid("created_by_user_id").references(() => users.id),
+    createdAt: createdAtColumn(),
+    completedAt: timestamp("completed_at", {
+      withTimezone: true,
+      mode: "date",
+      precision: 3,
+    }),
+  },
+  (t) => [
+    index("ai_usage_logs_month_idx").on(t.tenantId, t.workspaceId, t.createdAt),
+    foreignKey({
+      name: "ai_usage_logs_workspace_fk",
+      columns: [t.tenantId, t.workspaceId],
+      foreignColumns: [carryonWorkspaces.tenantId, carryonWorkspaces.id],
+    }),
+    check(
+      "ai_usage_logs_status_valid",
+      sql`${t.status} IN ('reserved', 'succeeded', 'failed', 'blocked')`,
+    ),
+    check(
+      "ai_usage_logs_labels_valid",
+      sql`${t.purpose} ~ '^[a-z][a-z_]{0,39}$' AND ${t.provider} ~ '^[a-z][a-z0-9_-]{0,29}$' AND char_length(${t.model}) BETWEEN 1 AND 100`,
+    ),
+    check(
+      "ai_usage_logs_amounts_valid",
+      sql`${t.reservedMicroUsd} >= 0 AND ${t.costMicroUsd} >= 0 AND (${t.inputTokens} IS NULL OR ${t.inputTokens} >= 0) AND (${t.outputTokens} IS NULL OR ${t.outputTokens} >= 0)`,
+    ),
+    check(
+      "ai_usage_logs_error_valid",
+      sql`${t.errorCode} IS NULL OR ${t.errorCode} ~ '^[a-z0-9_]{1,60}$'`,
+    ),
+    check(
+      "ai_usage_logs_completion_valid",
+      sql`(${t.status} = 'reserved') = (${t.completedAt} IS NULL) AND (${t.status} <> 'blocked' OR ${t.costMicroUsd} = 0)`,
     ),
   ],
 );
