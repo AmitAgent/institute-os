@@ -458,6 +458,7 @@ const run = (at = NOON_IST) =>
     "receipt.whatsapp": receiptWhatsAppHandler(mock, () => at),
   });
 
+let guardianCount = 0;
 async function guardian(
   studentId: string,
   opts: {
@@ -477,7 +478,7 @@ async function guardian(
     ...opts,
   };
   const { id: guardianId } = await createGuardian(handle.db, owner, {
-    fullName: "Phase25 Parent",
+    fullName: `Phase25 Parent ${++guardianCount}`,
     phone: o.phone,
   });
   const { id: linkId } = await linkGuardian(handle.db, owner, {
@@ -877,7 +878,7 @@ describe("webhook states, resend and usage (25B.2)", () => {
     expect(await snapshot(paymentId)).toEqual(before);
     const list = await listPaymentDeliveries(handle.db, owner, paymentId);
     expect(list.map((d) => [d.guardianName, d.status])).toContainEqual([
-      "Phase25 Parent",
+      expect.stringMatching(/^Phase25 Parent \d+$/),
       "failed",
     ]);
     expect(JSON.stringify(list)).not.toMatch(/98765/);
