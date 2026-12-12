@@ -8,6 +8,7 @@ import {
   numeric,
   pgTable,
   text,
+  timestamp,
   unique,
   uniqueIndex,
   uuid,
@@ -18,10 +19,19 @@ import {
   idColumn,
   updatedAtColumn,
 } from "../conventions";
-import { academicYears, schoolClasses, subjects } from "./academics";
+import {
+  academicYears,
+  schoolClasses,
+  schoolSections,
+  subjects,
+} from "./academics";
+import { studentEnrollments } from "./applications";
 import { coachingBatches, coachingCourses } from "./coaching";
 import { users } from "./identity";
 import { tenantIdColumn } from "./tenancy";
+
+const timestamptz = (name: string) =>
+  timestamp(name, { withTimezone: true, precision: 3 });
 
 /**
  * Examinations (Phase 22, ADR-0029). A grade scale turns a percentage into a grade: the band with the highest
@@ -262,7 +272,177 @@ export const examinationSubjects = pgTable(
   ],
 );
 
+export const MARK_SHEET_STATUSES = [
+  "draft",
+  "submitted",
+  "in_review",
+  "published",
+] as const;
+export type MarkSheetStatus = (typeof MARK_SHEET_STATUSES)[number];
+
+/**
+ * One paper's marks for one section (school) or the batch (coaching). The sheet carries the state (ADR-0029), so each
+ * section's subject teacher submits their own.
+ */
+export const markSheets = pgTable(
+  "mark_sheets",
+  {
+    id: idColumn(),
+    tenantId: tenantIdColumn(),
+    examinationSubjectId: uuid("examination_subject_id").notNull(),
+    branchProgramId: uuid("branch_program_id").notNull(),
+    branchId: uuid("branch_id").notNull(),
+    sectionId: uuid("section_id"),
+    batchId: uuid("batch_id"),
+    status: text("status").$type<MarkSheetStatus>().notNull().default("draft"),
+    submittedByUserId: uuid("submitted_by_user_id").references(() => users.id),
+    submittedAt: timestamptz("submitted_at"),
+    approvedByUserId: uuid("approved_by_user_id").references(() => users.id),
+    approvedAt: timestamptz("approved_at"),
+    publishedByUserId: uuid("published_by_user_id").references(() => users.id),
+    publishedAt: timestamptz("published_at"),
+    createdByUserId: uuid("created_by_user_id")
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAtColumn(),
+    updatedAt: updatedAtColumn(),
+  },
+  (t) => [
+    unique("mark_sheets_tenant_id_paper_pair_branch_key").on(
+      t.tenantId,
+      t.id,
+      t.examinationSubjectId,
+      t.branchProgramId,
+      t.branchId,
+    ),
+    uniqueIndex("mark_sheets_section_key")
+      .on(t.tenantId, t.examinationSubjectId, t.sectionId)
+      .where(sql`${t.sectionId} IS NOT NULL`),
+    uniqueIndex("mark_sheets_batch_key")
+      .on(t.tenantId, t.examinationSubjectId, t.batchId)
+      .where(sql`${t.batchId} IS NOT NULL`),
+    index("mark_sheets_tenant_status_idx").on(t.tenantId, t.status),
+    foreignKey({
+      name: "mark_sheets_paper_fk",
+      columns: [
+        t.tenantId,
+        t.examinationSubjectId,
+        t.branchProgramId,
+        t.branchId,
+      ],
+      foreignColumns: [
+        examinationSubjects.tenantId,
+        examinationSubjects.id,
+        examinationSubjects.branchProgramId,
+        examinationSubjects.branchId,
+      ],
+    }),
+    foreignKey({
+      name: "mark_sheets_section_fk",
+      columns: [t.tenantId, t.sectionId, t.branchProgramId, t.branchId],
+      foreignColumns: [
+        schoolSections.tenantId,
+        schoolSections.id,
+        schoolSections.branchProgramId,
+        schoolSections.branchId,
+      ],
+    }),
+    foreignKey({
+      name: "mark_sheets_batch_fk",
+      columns: [t.tenantId, t.batchId],
+      foreignColumns: [coachingBatches.tenantId, coachingBatches.id],
+    }),
+    check(
+      "mark_sheets_group_valid",
+      sql`(${t.sectionId} IS NULL) <> (${t.batchId} IS NULL)`,
+    ),
+    check(
+      "mark_sheets_status_valid",
+      sql`${t.status} IN (${list(MARK_SHEET_STATUSES)})`,
+    ),
+    check(
+      "mark_sheets_state_fields",
+      sql`((${t.status} = 'draft') = (${t.submittedByUserId} IS NULL AND ${t.submittedAt} IS NULL))
+        AND ((${t.status} IN ('in_review', 'published')) = (${t.approvedByUserId} IS NOT NULL AND ${t.approvedAt} IS NOT NULL))
+        AND ((${t.status} = 'published') = (${t.publishedByUserId} IS NOT NULL AND ${t.publishedAt} IS NOT NULL))`,
+    ),
+    check(
+      "mark_sheets_self_approval",
+      sql`${t.approvedByUserId} IS DISTINCT FROM ${t.submittedByUserId} OR ${t.approvedByUserId} IS NULL`,
+    ),
+    check(
+      "mark_sheets_self_publication",
+      sql`${t.publishedByUserId} IS DISTINCT FROM ${t.submittedByUserId} OR ${t.publishedByUserId} IS NULL`,
+    ),
+  ],
+);
+
+/** One student's marks on one paper. Absent is stored apart from zero: `absent` with no marks. */
+export const marks = pgTable(
+  "marks",
+  {
+    id: idColumn(),
+    tenantId: tenantIdColumn(),
+    markSheetId: uuid("mark_sheet_id").notNull(),
+    examinationSubjectId: uuid("examination_subject_id").notNull(),
+    enrollmentId: uuid("enrollment_id").notNull(),
+    branchProgramId: uuid("branch_program_id").notNull(),
+    branchId: uuid("branch_id").notNull(),
+    absent: boolean("absent").notNull().default(false),
+    marksObtained: numeric("marks_obtained", { precision: 6, scale: 2 }),
+    /** Set by each correction after submission (22B.1); the database refuses any other change then. */
+    correctionId: uuid("correction_id"),
+    enteredByUserId: uuid("entered_by_user_id")
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAtColumn(),
+    updatedAt: updatedAtColumn(),
+  },
+  (t) => [
+    unique("marks_paper_enrollment_key").on(
+      t.tenantId,
+      t.examinationSubjectId,
+      t.enrollmentId,
+    ),
+    unique("marks_tenant_id_id_key").on(t.tenantId, t.id),
+    index("marks_sheet_idx").on(t.tenantId, t.markSheetId),
+    foreignKey({
+      name: "marks_sheet_fk",
+      columns: [
+        t.tenantId,
+        t.markSheetId,
+        t.examinationSubjectId,
+        t.branchProgramId,
+        t.branchId,
+      ],
+      foreignColumns: [
+        markSheets.tenantId,
+        markSheets.id,
+        markSheets.examinationSubjectId,
+        markSheets.branchProgramId,
+        markSheets.branchId,
+      ],
+    }),
+    foreignKey({
+      name: "marks_enrollment_fk",
+      columns: [t.tenantId, t.enrollmentId, t.branchProgramId, t.branchId],
+      foreignColumns: [
+        studentEnrollments.tenantId,
+        studentEnrollments.id,
+        studentEnrollments.branchProgramId,
+        studentEnrollments.branchId,
+      ],
+    }),
+    check(
+      "marks_value_valid",
+      sql`(${t.absent} AND ${t.marksObtained} IS NULL) OR (NOT ${t.absent} AND ${t.marksObtained} IS NOT NULL AND ${t.marksObtained} >= 0)`,
+    ),
+  ],
+);
+
 export type GradeScaleRow = typeof gradeScales.$inferSelect;
 export type GradeScaleBandRow = typeof gradeScaleBands.$inferSelect;
 export type ExaminationRow = typeof examinations.$inferSelect;
 export type ExaminationSubjectRow = typeof examinationSubjects.$inferSelect;
+export type MarkSheetRow = typeof markSheets.$inferSelect;
+export type MarkRow = typeof marks.$inferSelect;

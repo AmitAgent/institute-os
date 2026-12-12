@@ -99,7 +99,11 @@ export type GradeScaleView = {
  * The demo scale offered when the institute has not given its own (ADR-0029). A CBSE-style nine-point layout with a
  * 33% pass; marked demo everywhere until the institute replaces it.
  */
-export const DEMO_GRADE_SCALE: Readonly<GradeScaleInput> = Object.freeze({
+export const DEMO_GRADE_SCALE: Readonly<{
+  name: string;
+  passPercent: string;
+  bands: GradeBand[];
+}> = Object.freeze({
   name: "Demo scale (replace with the institute's)",
   passPercent: "33",
   bands: [
@@ -359,9 +363,13 @@ export type ExaminationDetail = ExaminationSummary & {
   papers: PaperView[];
 };
 
-/** Whether a paper has any marks. The marks table arrives in 22A.2; until then nothing does. */
-export const paperHasMarks = (paperId: SQL | typeof paper.id) =>
-  sql<boolean>`(false and ${paperId} is not null)`;
+/**
+ * Whether marking has started on a paper (a mark sheet exists): its maximum and pass marks are then fixed. The outer
+ * columns are written out with the table name: in a select from one table Drizzle leaves them bare, and bare
+ * `tenant_id` and `id` inside the subquery would mean the mark sheet's own columns.
+ */
+export const paperHasMarks = () =>
+  sql<boolean>`exists (select 1 from ${schema.markSheets} ms where ms.tenant_id = "examination_subjects"."tenant_id" and ms.examination_subject_id = "examination_subjects"."id")`;
 
 /**
  * One examination with its papers, for oversight staff in its branch. Missing, another institute's or outside the
@@ -412,7 +420,7 @@ export async function getExamination(
       maxMarks: paper.maxMarks,
       passMarks: paper.passMarks,
       heldOn: paper.heldOn,
-      hasMarks: paperHasMarks(paper.id),
+      hasMarks: paperHasMarks(),
     })
     .from(paper)
     .innerJoin(
@@ -571,7 +579,7 @@ async function examHasMarks(
       and(
         eq(paper.tenantId, tenantId),
         eq(paper.examinationId, examinationId),
-        paperHasMarks(paper.id),
+        paperHasMarks(),
       ),
     )
     .limit(1);
@@ -743,7 +751,7 @@ async function lockPaper(
       maxMarks: paper.maxMarks,
       passMarks: paper.passMarks,
       heldOn: paper.heldOn,
-      hasMarks: paperHasMarks(paper.id),
+      hasMarks: paperHasMarks(),
     })
     .from(paper)
     .where(and(eq(paper.tenantId, context.tenantId), eq(paper.id, id.data)))

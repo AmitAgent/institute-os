@@ -1542,6 +1542,7 @@ export const messages = {
     noHistory: "No corrections.",
     historyEntry: "{student}: {from} → {to}, by {by} on {date}. {reason}",
     summary: "{entered} of {total} entered",
+    sheetEntered: "{entered} entered",
     resultsHeading: "Results",
     resultsIntro:
       "Every student's marks by subject. Totals count an absence as 0 out of the paper's maximum.",

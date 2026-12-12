@@ -10,7 +10,12 @@ import {
   bandsFromText,
   createExamination,
   createGradeScale,
+  markEntriesFromForm,
+  MarkSheetUnavailableError,
+  openMarkSheet,
+  parseSheetGroupKey,
   removePaper,
+  saveDraftMarks,
   updateExamination,
   updatePaper,
 } from "@/modules/examinations";
@@ -169,4 +174,41 @@ export async function removePaperAction(
     return examFailureState(error, form);
   }
   return done(m.paperRemoved);
+}
+
+// ---------------------------------------------------------------- marks (22A.2)
+
+export async function openSheetAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("exams.enter");
+  let id: string;
+  try {
+    const group = parseSheetGroupKey(text(form, "group"));
+    if (!group) throw new MarkSheetUnavailableError();
+    ({ id } = await openMarkSheet(
+      getDb(),
+      access,
+      text(form, "paperId"),
+      group,
+    ));
+  } catch (error) {
+    return examFailureState(error, form);
+  }
+  redirect(`/admin/exams/sheets/${id}`);
+}
+
+export async function saveMarksAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("exams.enter");
+  const sheetId = text(form, "sheetId");
+  try {
+    await saveDraftMarks(getDb(), access, sheetId, markEntriesFromForm(form));
+  } catch (error) {
+    return examFailureState(error, form);
+  }
+  return done(m.marksSaved);
 }

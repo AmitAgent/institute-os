@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ZodError } from "zod";
 import { createDb, type DbHandle } from "@/lib/db";
 import {
+  assignEnrollmentToBatch,
   createBatch,
   createCourse,
   linkSubjectToCourse,
@@ -31,7 +32,15 @@ import {
   ExaminationHasMarksError,
   ExaminationNotFoundError,
   ExamTargetUnavailableError,
+  MarkSheetStateError,
+  MarkSheetUnavailableError,
+  MarksOverMaximumError,
   PaperExistsError,
+  getMarkSheet,
+  listMyPapers,
+  listPaperSheets,
+  openMarkSheet,
+  saveDraftMarks,
   addDemoGradeScale,
   addPaper,
   archiveExamination,
@@ -641,5 +650,297 @@ describe("grade scales and examination setup (22A.1)", () => {
       "examination.archived",
     ]);
     expect(ExaminationHasMarksError).toBeDefined();
+  });
+});
+
+// ---------------------------------------------------------------- 22A.2
+
+const pupils = {} as Record<string, string>;
+const papers = {} as Record<string, string>;
+
+async function marksFixture() {
+  if (papers.maths) return;
+  for (const [key, sectionId] of [
+    ["a1", ids.sec5A],
+    ["a2", ids.sec5A],
+    ["a3", ids.sec5A],
+    ["b1", ids.sec5B],
+  ] as const) {
+    const { enrollmentId } = await enrol(ids.pNorthSchool);
+    await placeEnrollmentInSection(handle.db, owner, {
+      enrollmentId,
+      sectionId,
+    });
+    pupils[key] = enrollmentId;
+  }
+  for (const key of ["c1", "c2"]) {
+    const { enrollmentId } = await enrol(ids.pNorthCoaching);
+    await assignEnrollmentToBatch(handle.db, owner, {
+      enrollmentId,
+      batchId: ids.evening,
+    });
+    pupils[key] = enrollmentId;
+  }
+  ids.marksExam = await schoolExam();
+  papers.maths = (
+    await addPaper(handle.db, owner, ids.marksExam, {
+      subjectId: ids.maths,
+      maxMarks: "50",
+    })
+  ).id;
+  papers.science = (
+    await addPaper(handle.db, owner, ids.marksExam, {
+      subjectId: ids.science,
+      maxMarks: "100",
+      passMarks: "40",
+    })
+  ).id;
+  ids.test = (
+    await createExamination(handle.db, owner, {
+      kind: "coaching",
+      category: "weekly_test",
+      name: "Weekly physics",
+      batchId: ids.evening,
+      gradeScaleId: ids.scale,
+      startsOn: "",
+      endsOn: "",
+    })
+  ).id;
+  papers.physics = (
+    await addPaper(handle.db, owner, ids.test, {
+      subjectId: ids.physics,
+      maxMarks: "80",
+    })
+  ).id;
+}
+
+describe("marks entry and calculation (22A.2)", () => {
+  beforeAll(marksFixture, 120_000);
+
+  it("lists only the papers of the subjects a teacher is assigned", async () => {
+    const mine = await listMyPapers(handle.db, teacherA);
+    const keys = mine.map((p) => `${p.paperId}|${p.groupKey}`);
+    expect(keys).toContain(`${papers.maths}|section:${ids.sec5A}`);
+    expect(keys).toContain(`${papers.physics}|batch:${ids.evening}`);
+    // Not science (not assigned), not maths in 5B (only class teacher there).
+    expect(keys.some((k) => k.startsWith(papers.science!))).toBe(false);
+    expect(keys).not.toContain(`${papers.maths}|section:${ids.sec5B}`);
+    expect(
+      (await listMyPapers(handle.db, teacherB))
+        .filter((p) => p.paperId === papers.maths)
+        .map((p) => p.groupKey),
+    ).toEqual([`section:${ids.sec5B}`]);
+    expect(await listMyPapers(handle.db, accountant)).toEqual([]);
+  });
+
+  it("opens a sheet only for the subject teacher of that section or batch", async () => {
+    const opened = await openMarkSheet(handle.db, teacherA, papers.maths!, {
+      sectionId: ids.sec5A,
+    });
+    expect(opened.created).toBe(true);
+    expect(
+      await openMarkSheet(handle.db, teacherA, papers.maths!, {
+        sectionId: ids.sec5A,
+      }),
+    ).toEqual({ id: opened.id, created: false });
+    ids.sheetMaths5A = opened.id;
+    const refused = [
+      () =>
+        openMarkSheet(handle.db, teacherA, papers.science!, {
+          sectionId: ids.sec5A,
+        }),
+      () =>
+        openMarkSheet(handle.db, teacherA, papers.maths!, {
+          sectionId: ids.sec5B,
+        }), // class teacher is not enough
+      () =>
+        openMarkSheet(handle.db, teacherB, papers.maths!, {
+          sectionId: ids.sec5A,
+        }),
+      () =>
+        openMarkSheet(handle.db, owner, papers.maths!, {
+          sectionId: ids.sec5A,
+        }), // owner has no teaching assignment
+      () =>
+        openMarkSheet(handle.db, teacherA, papers.maths!, {
+          sectionId: ids.secSouth,
+        }), // not the examination's class
+      () =>
+        openMarkSheet(handle.db, teacherA, papers.maths!, {
+          batchId: ids.evening,
+        }),
+      () =>
+        openMarkSheet(handle.db, teacherA, "not-a-uuid", {
+          sectionId: ids.sec5A,
+        }),
+    ];
+    for (const attempt of refused)
+      await expect(attempt()).rejects.toBeInstanceOf(MarkSheetUnavailableError);
+    await expect(
+      openMarkSheet(handle.db, accountant, papers.maths!, {
+        sectionId: ids.sec5A,
+      }),
+    ).rejects.toBeInstanceOf(AccessDeniedError);
+    ids.sheetPhysics = (
+      await openMarkSheet(handle.db, teacherA, papers.physics!, {
+        batchId: ids.evening,
+      })
+    ).id;
+    ids.sheetMaths5B = (
+      await openMarkSheet(handle.db, teacherB, papers.maths!, {
+        sectionId: ids.sec5B,
+      })
+    ).id;
+  });
+
+  it("stores absent apart from zero and calculates percentage, grade and pass", async () => {
+    await saveDraftMarks(handle.db, teacherA, ids.sheetMaths5A!, [
+      { enrollmentId: pupils.a1!, absent: false, marks: "45.5" },
+      { enrollmentId: pupils.a2!, absent: true, marks: null },
+      { enrollmentId: pupils.a3!, absent: false, marks: "0" },
+    ]);
+    const rows = await sql<{
+      enrollment_id: string;
+      absent: boolean;
+      marks_obtained: string | null;
+    }>(
+      "select enrollment_id, absent, marks_obtained from marks where mark_sheet_id = $1",
+      [ids.sheetMaths5A],
+    );
+    const by = new Map(rows.map((r) => [r.enrollment_id, r]));
+    expect(by.get(pupils.a2!)).toMatchObject({
+      absent: true,
+      marks_obtained: null,
+    });
+    expect(by.get(pupils.a3!)).toMatchObject({
+      absent: false,
+      marks_obtained: "0.00",
+    });
+    const view = await getMarkSheet(handle.db, teacherA, ids.sheetMaths5A!);
+    expect(view?.canEnter).toBe(true);
+    expect(view?.entered).toBe(3);
+    const ev = new Map(view!.lines.map((l) => [l.enrollmentId, l.evaluation]));
+    // 45.5 / 50 = 91% → A1 (boundary); absent → AB; 0 → E, failed.
+    expect(ev.get(pupils.a1!)).toMatchObject({
+      percent: "91",
+      grade: "A1",
+      passed: true,
+    });
+    expect(ev.get(pupils.a2!)).toEqual({
+      state: "absent",
+      grade: "AB",
+      passed: false,
+    });
+    expect(ev.get(pupils.a3!)).toMatchObject({ grade: "E", passed: false });
+    // Clearing a box removes the draft mark.
+    await saveDraftMarks(handle.db, teacherA, ids.sheetMaths5A!, [
+      { enrollmentId: pupils.a3!, absent: false, marks: "" },
+    ]);
+    const again = await getMarkSheet(handle.db, teacherA, ids.sheetMaths5A!);
+    expect(again?.entered).toBe(2);
+  });
+
+  it("refuses marks over the maximum, students not on the sheet and other teachers", async () => {
+    await expect(
+      saveDraftMarks(handle.db, teacherA, ids.sheetMaths5A!, [
+        { enrollmentId: pupils.a1!, absent: false, marks: "50.5" },
+      ]),
+    ).rejects.toBeInstanceOf(MarksOverMaximumError);
+    await expect(
+      saveDraftMarks(handle.db, teacherA, ids.sheetMaths5A!, [
+        { enrollmentId: pupils.b1!, absent: false, marks: "10" },
+      ]),
+    ).rejects.toBeInstanceOf(MarkSheetUnavailableError);
+    await expect(
+      saveDraftMarks(handle.db, teacherA, ids.sheetMaths5A!, [
+        { enrollmentId: pupils.a1!, absent: true, marks: "10" },
+      ]),
+    ).rejects.toBeInstanceOf(ZodError);
+    await expect(
+      saveDraftMarks(handle.db, teacherB, ids.sheetMaths5A!, [
+        { enrollmentId: pupils.a1!, absent: false, marks: "10" },
+      ]),
+    ).rejects.toBeInstanceOf(MarkSheetUnavailableError);
+    await expect(
+      saveDraftMarks(handle.db, owner, ids.sheetMaths5A!, [
+        { enrollmentId: pupils.a1!, absent: false, marks: "10" },
+      ]),
+    ).rejects.toBeInstanceOf(MarkSheetUnavailableError);
+    // Coaching: physics marks for the batch.
+    await saveDraftMarks(handle.db, teacherA, ids.sheetPhysics!, [
+      { enrollmentId: pupils.c1!, absent: false, marks: "27" },
+    ]);
+    const physics = await getMarkSheet(handle.db, teacherA, ids.sheetPhysics!);
+    expect(
+      physics?.lines.find((l) => l.enrollmentId === pupils.c1)?.evaluation,
+    ).toMatchObject({ percent: "33.75", grade: "D", passed: true });
+    expect(MarkSheetStateError).toBeDefined();
+  });
+
+  it("lets overseers in the branch read a sheet, nobody else", async () => {
+    expect(
+      (await getMarkSheet(handle.db, principal, ids.sheetMaths5A!))?.canEnter,
+    ).toBe(false);
+    expect(
+      await getMarkSheet(handle.db, coordinatorNorth, ids.sheetMaths5A!),
+    ).not.toBeNull();
+    expect(
+      await getMarkSheet(handle.db, teacherB, ids.sheetMaths5A!),
+    ).toBeNull();
+    expect(
+      await getMarkSheet(handle.db, accountant, ids.sheetMaths5A!),
+    ).toBeNull();
+    expect(
+      await getMarkSheet(handle.db, ownerBeta, ids.sheetMaths5A!),
+    ).toBeNull();
+    expect(await getMarkSheet(handle.db, owner, "nope")).toBeNull();
+    const sheets = await listPaperSheets(handle.db, owner, [papers.maths!]);
+    expect(
+      sheets
+        .get(papers.maths!)
+        ?.map((s) => s.id)
+        .sort(),
+    ).toEqual([ids.sheetMaths5A!, ids.sheetMaths5B!].sort());
+  });
+
+  it("fixes the paper once marking starts, and the database refuses bad marks", async () => {
+    await expect(
+      updatePaper(handle.db, owner, papers.maths!, {
+        maxMarks: "60",
+        passMarks: "",
+        heldOn: "",
+      }),
+    ).rejects.toBeInstanceOf(ExaminationHasMarksError);
+    await expect(
+      removePaper(handle.db, owner, papers.maths!),
+    ).rejects.toBeInstanceOf(ExaminationHasMarksError);
+    const [mark] = await sql<{ id: string }>(
+      "select id from marks where mark_sheet_id = $1 and enrollment_id = $2",
+      [ids.sheetMaths5A, pupils.a1],
+    );
+    await expect(
+      sql("update marks set marks_obtained = 51 where id = $1", [mark!.id]),
+    ).rejects.toMatchObject({ constraint: "marks_over_maximum" });
+    await expect(
+      sql("update marks set absent = true where id = $1", [mark!.id]),
+    ).rejects.toMatchObject({ constraint: "marks_value_valid" });
+    await expect(
+      sql("delete from mark_sheets where id = $1", [ids.sheetMaths5A]),
+    ).rejects.toMatchObject({ constraint: "mark_sheets_never_deleted" });
+    await expect(
+      sql("update mark_sheets set section_id = $2 where id = $1", [
+        ids.sheetMaths5A,
+        ids.sec5B,
+      ]),
+    ).rejects.toBeTruthy();
+    const audit = await sql<{ action: string }>(
+      "select action from audit_logs where resource_id = $1 order by created_at",
+      [ids.sheetMaths5A],
+    );
+    expect(audit.map((a) => a.action)).toEqual([
+      "mark_sheet.opened",
+      "marks.saved",
+      "marks.saved",
+    ]);
   });
 });

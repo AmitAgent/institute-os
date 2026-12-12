@@ -1,7 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ButtonForm, ExamForm, PaperForm } from "@/components/exams/exam-forms";
-import { Badge, DemoBadge } from "@/components/exams/exam-parts";
+import {
+  Badge,
+  DemoBadge,
+  SheetStatusBadge,
+} from "@/components/exams/exam-parts";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
@@ -10,6 +14,7 @@ import {
   examCategoryChoices,
   getExamination,
   listGradeScales,
+  listPaperSheets,
   listPaperSubjectOptions,
   plainNumber,
 } from "@/modules/examinations";
@@ -44,6 +49,11 @@ export default async function ExamPage({
     throw error;
   }
   const manage = can(access, "exams.manage") && !exam.archived;
+  const sheets = await listPaperSheets(
+    db,
+    access,
+    exam.papers.map((p) => p.id),
+  );
   const [scales, subjects] = manage
     ? await Promise.all([
         listGradeScales(db, access),
@@ -95,6 +105,29 @@ export default async function ExamPage({
                   {m.outOf.replace("{max}", plainNumber(paper.maxMarks))}
                 </span>
               </p>
+              {(sheets.get(paper.id) ?? []).length === 0 ? (
+                <p className="text-sm text-slate-700">{m.noSheets}</p>
+              ) : (
+                <ul className="flex flex-col gap-1">
+                  {(sheets.get(paper.id) ?? []).map((s) => (
+                    <li key={s.id}>
+                      <Link
+                        href={`/admin/exams/sheets/${s.id}`}
+                        className="flex min-h-11 flex-wrap items-center gap-2 underline"
+                      >
+                        <span>{s.groupLabel}</span>
+                        <SheetStatusBadge status={s.status} />
+                        <span className="text-sm text-slate-700 no-underline">
+                          {m.sheetEntered.replace(
+                            "{entered}",
+                            String(s.entered),
+                          )}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
               {manage ? (
                 <>
                   <PaperForm

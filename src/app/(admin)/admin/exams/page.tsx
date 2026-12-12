@@ -4,14 +4,24 @@ import {
   Badge,
   DemoBadge,
   GradeScaleCard,
+  SheetStatusBadge,
 } from "@/components/exams/exam-parts";
 import { EmptyState } from "@/components/ui/states";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
-import { listExaminations, listGradeScales } from "@/modules/examinations";
+import {
+  listExaminations,
+  listGradeScales,
+  listMyPapers,
+  plainNumber,
+} from "@/modules/examinations";
 import { requirePermission } from "@/modules/identity-access/context";
 import { can } from "@/modules/identity-access/policy";
-import { addDemoScaleAction, createScaleAction } from "./actions";
+import {
+  addDemoScaleAction,
+  createScaleAction,
+  openSheetAction,
+} from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -22,10 +32,12 @@ export default async function ExamsPage() {
   const access = await requirePermission("exams.read");
   const db = getDb();
   const manage = can(access, "exams.manage");
-  const [exams, scales] = await Promise.all([
+  const [exams, scales, myPapers] = await Promise.all([
     listExaminations(db, access),
     listGradeScales(db, access),
+    listMyPapers(db, access),
   ]);
+  const enters = can(access, "exams.enter");
   const oversees =
     exams.length > 0 ||
     manage ||
@@ -47,6 +59,57 @@ export default async function ExamsPage() {
           </Link>
         ) : null}
       </div>
+
+      {enters ? (
+        <section
+          aria-labelledby="my-papers-heading"
+          className="flex flex-col gap-3"
+        >
+          <h2 id="my-papers-heading" className="text-xl font-semibold">
+            {m.myPapersHeading}
+          </h2>
+          <p className="text-slate-700">{m.myPapersIntro}</p>
+          {myPapers.length === 0 ? (
+            <EmptyState title={m.noMyPapers} body="" />
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {myPapers.map((p) => (
+                <li
+                  key={`${p.paperId}|${p.groupKey}`}
+                  className="flex flex-col gap-2 rounded-md border border-slate-300 p-3"
+                >
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className="text-wrap-name font-medium">
+                      {p.examName} · {p.subjectName}
+                    </span>
+                    {p.status ? <SheetStatusBadge status={p.status} /> : null}
+                  </span>
+                  <span className="text-sm text-slate-700">
+                    {p.groupLabel} ·{" "}
+                    {m.outOf.replace("{max}", plainNumber(p.maxMarks))}
+                  </span>
+                  {p.sheetId ? (
+                    <Link
+                      href={`/admin/exams/sheets/${p.sheetId}`}
+                      className="inline-flex min-h-11 items-center self-start underline"
+                    >
+                      {p.status === "draft" ? m.openSheet : m.viewSheet}
+                    </Link>
+                  ) : (
+                    <ButtonForm
+                      action={openSheetAction}
+                      hidden={{ paperId: p.paperId, group: p.groupKey }}
+                      label={m.openSheet}
+                      pendingLabel={m.savingMarks}
+                      variant="primary"
+                    />
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ) : null}
 
       {oversees ? (
         <section
