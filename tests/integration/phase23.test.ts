@@ -767,3 +767,30 @@ describe("homework and resources with their audiences (23A.2)", () => {
     ]);
   });
 });
+
+describe("teacher screens' services (23B.1)", () => {
+  it("refuses a disguised file and creates nothing", async () => {
+    const count = async () =>
+      (
+        await sql<{ n: number }>(
+          "select count(*)::int as n from learning_items where tenant_id = $1",
+          [ids.alpha],
+        )
+      )[0]!.n;
+    const before = await count();
+    await expect(
+      createLearningItem(
+        handle.db,
+        storage,
+        teacherA,
+        {
+          kind: "resource",
+          title: "Not really a PDF",
+          groups: [{ batchId: ids.evening! }],
+        },
+        { name: "notes.pdf", bytes: new TextEncoder().encode("<script>") },
+      ),
+    ).rejects.toBeInstanceOf(UploadRejectedError);
+    expect(await count()).toBe(before);
+  });
+});

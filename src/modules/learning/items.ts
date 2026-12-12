@@ -618,3 +618,41 @@ export async function staffLearningFileLink(
 }
 
 export { groupLabels };
+
+/** Open subjects in the given branch-programs, for the item form. */
+export async function listLearningSubjectChoices(
+  db: Database,
+  context: AccessContext,
+  branchProgramIds: string[],
+): Promise<{ value: string; label: string; branchProgramId: string }[]> {
+  assertCan(context, "homework.read");
+  if (branchProgramIds.length === 0) return [];
+  const prog = schema.programs;
+  const bp = schema.branchPrograms;
+  const br = schema.branches;
+  return db
+    .select({
+      value: subj.id,
+      label: sql<string>`${subj.name} || ' (' || ${prog.name} || ', ' || ${br.name} || ')'`,
+      branchProgramId: subj.branchProgramId,
+    })
+    .from(subj)
+    .innerJoin(
+      bp,
+      and(eq(bp.tenantId, subj.tenantId), eq(bp.id, subj.branchProgramId)),
+    )
+    .innerJoin(
+      prog,
+      and(eq(prog.tenantId, bp.tenantId), eq(prog.id, bp.programId)),
+    )
+    .innerJoin(br, and(eq(br.tenantId, bp.tenantId), eq(br.id, bp.branchId)))
+    .where(
+      and(
+        eq(subj.tenantId, context.tenantId),
+        inArray(subj.branchProgramId, branchProgramIds),
+        isNull(subj.archivedAt),
+      ),
+    )
+    .orderBy(asc(subj.sortOrder), asc(subj.name))
+    .limit(300);
+}
