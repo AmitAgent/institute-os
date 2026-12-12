@@ -26,3 +26,17 @@ every request (ADR-0005), which is the natural place for expiry and revocation.
 4. A task never grants access by itself. Access for a task is a temporary grant (below), named on the grant.
 5. Activity history is the audit log (resource `task`): created, started, file attached, completed, accepted,
    reopened, reassigned, cancelled.
+
+### Temporary permission grants (27A.2)
+
+6. `permission_grants`: one permission, one staff membership, a start and an expiry (at most 30 days after the start,
+   enforced by a CHECK), a reason, optionally one record (type and id) and a task. Never deleted; revoking sets
+   `revoked_at` once (trigger).
+7. `loadAccessContext` reads live grants (started, not expired, not revoked) on every request, so revocation and expiry
+   apply on the next request. Permanent roles are read exactly as before; no existing permission check changed.
+8. A grant without a record joins `permissions` (within the person's branch scope, as roles do). A grant on one record
+   goes to `resourceGrants` only, honoured solely by `canOnResource(context, key, type, id)`: it never widens to the
+   module.
+9. Only the owner (`roles.manage`) grants or revokes. Never grantable: `roles.manage`, `staff.manage` and the portal
+   keys. The grantee must already be staff (admin portal through a role) and not the granter. A grant for a task must
+   go to its assignee; closing or cancelling the task revokes its grants. Grant and revoke are audited.

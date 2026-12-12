@@ -12,6 +12,7 @@ import type { StorageAdapter } from "@/integrations/storage/types";
 import { writeAuditLog, type DbExecutor } from "@/modules/audit";
 import { auditBase } from "@/modules/academics-school/shared";
 import { signedFileLink, storeFile } from "@/modules/files/files";
+import { revokeGrantsForTask } from "./grants";
 import {
   AccessDeniedError,
   assertCan,
@@ -394,6 +395,7 @@ export async function completeTask(
       })
       .where(and(eq(t.tenantId, context.tenantId), eq(t.id, task.id)));
     await audit(tx, context, "completed", task.id, { status });
+    if (status === "closed") await revokeGrantsForTask(tx, context, task.id);
     return { status };
   });
 }
@@ -449,6 +451,7 @@ export async function reviewTask(
         previousNote: decision === "reopen" ? task.completionNote : undefined,
       },
     );
+    if (decision === "accept") await revokeGrantsForTask(tx, context, task.id);
   });
 }
 
@@ -469,6 +472,7 @@ export async function cancelTask(
       .set({ status: "cancelled", closedAt: now, updatedAt: now })
       .where(and(eq(t.tenantId, context.tenantId), eq(t.id, task.id)));
     await audit(tx, context, "cancelled", task.id);
+    await revokeGrantsForTask(tx, context, task.id);
   });
 }
 

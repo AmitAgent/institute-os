@@ -11,7 +11,12 @@ import {
   grantMembershipUnchecked,
   setBranchScopeUnchecked,
 } from "@/modules/identity-access/membership-store";
-import type { AccessContext } from "@/modules/identity-access/policy";
+import {
+  can,
+  canOnResource,
+  type AccessContext,
+} from "@/modules/identity-access/policy";
+import { createGuardian } from "@/modules/students/guardians";
 import { ensureRoleTemplates } from "@/modules/identity-access/role-sync";
 import { createBranch } from "@/modules/organisation";
 import {
@@ -20,10 +25,13 @@ import {
   completeTask,
   createTask,
   getTask,
+  grantPermission,
+  listGrants,
   listTaskAttachments,
   listTasks,
   reassignTask,
   reviewTask,
+  revokeGrant,
   startTask,
   taskFileLink,
   taskHistory,
@@ -369,5 +377,191 @@ describe("tasks (27A.1)", () => {
     ).toBe(ctx.principal!.membershipId);
     expect(await getTask(handle.db, ctx.teacher!, id)).toBeNull();
     await cancelTask(handle.db, ctx.owner!, id);
+  });
+});
+
+// ---------------------------------------------------------------- 27A.2
+
+describe("temporary permission grants (27A.2)", () => {
+  const grant = (over: Record<string, unknown> = {}) => ({
+    membershipId: ctx.teacher!.membershipId,
+    permission: "fees.read",
+    days: 1,
+    reason: "Cover the front desk on Saturday",
+    resourceType: "" as const,
+    resourceId: "",
+    taskId: "",
+    ...over,
+  });
+  const fresh = () => contextOf(ids.teacher!, ids.alpha!);
+
+  it("a grant applies on the next request, revoking takes effect at once, and permanent roles are untouched", async () => {
+    const before = [...(await fresh()).permissions].sort();
+    expect(before).not.toContain("fees.read");
+    const { id } = await grantPermission(handle.db, ctx.owner!, grant());
+    expect((await fresh()).permissions.has("fees.read")).toBe(true);
+    await revokeGrant(handle.db, ctx.owner!, id);
+    expect([...(await fresh()).permissions].sort()).toEqual(before);
+    await expect(revokeGrant(handle.db, ctx.owner!, id)).rejects.toMatchObject({
+      reason: "revoked",
+    });
+    const audits = await sql<{ action: string }>(
+      "select action from audit_logs where resource_id = $1 order by created_at",
+      [id],
+    );
+    expect(audits.map((a) => a.action)).toEqual([
+      "permission_grant.created",
+      "permission_grant.revoked",
+    ]);
+  });
+
+  it("expiry boundary: a grant one second past its end is gone; one a minute before it is live", async () => {
+    const day = 86_400_000;
+    await grantPermission(
+      handle.db,
+      ctx.owner!,
+      grant({ permission: "attendance.review" }),
+      new Date(Date.now() - day - 1000),
+    );
+    expect((await fresh()).permissions.has("attendance.review")).toBe(false);
+    await grantPermission(
+      handle.db,
+      ctx.owner!,
+      grant({ permission: "exams.approve" }),
+      new Date(Date.now() - day + 60_000),
+    );
+    expect((await fresh()).permissions.has("exams.approve")).toBe(true);
+    // A grant that has not started yet does nothing.
+    await grantPermission(
+      handle.db,
+      ctx.owner!,
+      grant({ permission: "notices.manage" }),
+      new Date(Date.now() + 3_600_000),
+    );
+    expect((await fresh()).permissions.has("notices.manage")).toBe(false);
+  });
+
+  it("a grant on one record never widens to the module", async () => {
+    const { id: g1 } = await createGuardian(handle.db, ctx.owner!, {
+      fullName: "Grant Target",
+      phone: "98765 11111",
+    });
+    const { id: g2 } = await createGuardian(handle.db, ctx.owner!, {
+      fullName: "Other Guardian",
+      phone: "98765 22222",
+    });
+    await grantPermission(
+      handle.db,
+      ctx.owner!,
+      grant({
+        permission: "guardians.manage",
+        resourceType: "guardian",
+        resourceId: g1,
+      }),
+    );
+    const teacher = await fresh();
+    expect(teacher.permissions.has("guardians.manage")).toBe(false);
+    expect(can(teacher, "guardians.manage")).toBe(false);
+    expect(canOnResource(teacher, "guardians.manage", "guardian", g1)).toBe(
+      true,
+    );
+    expect(canOnResource(teacher, "guardians.manage", "guardian", g2)).toBe(
+      false,
+    );
+    expect(canOnResource(teacher, "guardians.read", "guardian", g1)).toBe(
+      false,
+    );
+    // A record of another institute cannot be named.
+    await expect(
+      grantPermission(
+        handle.db,
+        ctx.betaOwner!,
+        grant({
+          membershipId: ctx.betaOwner!.membershipId,
+          resourceType: "guardian",
+          resourceId: g1,
+        }),
+      ),
+    ).rejects.toMatchObject({ reason: "grantee" });
+  });
+
+  it("refuses what must never be lent, and anyone but the owner", async () => {
+    for (const permission of [
+      "roles.manage",
+      "staff.manage",
+      "portal.admin.access",
+    ])
+      await expect(
+        grantPermission(handle.db, ctx.owner!, grant({ permission })),
+      ).rejects.toMatchObject({ reason: "permission" });
+    await expect(
+      grantPermission(
+        handle.db,
+        ctx.owner!,
+        grant({ membershipId: ctx.parent!.membershipId }),
+      ),
+    ).rejects.toMatchObject({ reason: "grantee" });
+    await expect(
+      grantPermission(
+        handle.db,
+        ctx.owner!,
+        grant({ membershipId: ctx.owner!.membershipId }),
+      ),
+    ).rejects.toMatchObject({ reason: "grantee" });
+    await expect(
+      grantPermission(handle.db, ctx.owner!, grant({ days: 31 })),
+    ).rejects.toMatchObject({ name: "ZodError" });
+    await expect(
+      grantPermission(handle.db, ctx.principal!, grant()),
+    ).rejects.toMatchObject({ name: "AccessDeniedError" });
+    // The database holds the 30-day limit and the revoke-once rule on its own.
+    const [row] = await sql<{ id: string }>(
+      "select id from permission_grants limit 1",
+    );
+    await expect(
+      sql("delete from permission_grants where id = $1", [row!.id]),
+    ).rejects.toThrow(/never deleted/);
+    await expect(
+      sql(
+        "update permission_grants set expires_at = expires_at + interval '60 days' where id = $1",
+        [row!.id],
+      ),
+    ).rejects.toThrow();
+  });
+
+  it("a grant made for a task ends when the task closes or is cancelled", async () => {
+    const { id: taskId } = await createTask(
+      handle.db,
+      ctx.owner!,
+      task({ requiresReview: false }),
+    );
+    await grantPermission(
+      handle.db,
+      ctx.owner!,
+      grant({ permission: "fees.collect", taskId }),
+    );
+    expect((await fresh()).permissions.has("fees.collect")).toBe(true);
+    // A task grant must go to the task's assignee.
+    await expect(
+      grantPermission(
+        handle.db,
+        ctx.owner!,
+        grant({ membershipId: ctx.principal!.membershipId, taskId }),
+      ),
+    ).rejects.toMatchObject({ reason: "task" });
+    await completeTask(handle.db, await fresh(), taskId, "Collected the fees.");
+    expect((await fresh()).permissions.has("fees.collect")).toBe(false);
+    const listed = await listGrants(handle.db, ctx.owner!, { taskId });
+    expect(listed).toHaveLength(1);
+    expect(listed[0]!.live).toBe(false);
+
+    const second = await createTask(handle.db, ctx.owner!, task());
+    await grantPermission(
+      handle.db,
+      ctx.owner!,
+      grant({ permission: "fees.collect", taskId: second.id }),
+    );
+    await cancelTask(handle.db, ctx.owner!, second.id);
+    expect((await fresh()).permissions.has("fees.collect")).toBe(false);
   });
 });

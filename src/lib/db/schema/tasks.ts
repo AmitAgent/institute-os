@@ -12,7 +12,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { createdAtColumn, idColumn, updatedAtColumn } from "../conventions";
-import { tenantMemberships } from "./access";
+import { permissions, tenantMemberships } from "./access";
 import { storedFiles } from "./files";
 import { users } from "./identity";
 import { branches } from "./organisation";
@@ -154,3 +154,71 @@ export const taskAttachments = pgTable(
 );
 
 export type TaskRow = typeof tasks.$inferSelect;
+
+/** Longest a temporary grant may run (README §19.4: "only for the required duration"). */
+export const MAX_GRANT_DAYS = 30;
+export const GRANT_RESOURCE_TYPES = TASK_RESOURCE_TYPES;
+
+/**
+ * A temporary permission grant (Phase 27A.2, ADR-0034): one permission for one staff membership until it expires,
+ * optionally only on one record, optionally for a task. Read on every request with expiry and revocation checked, so
+ * revoking applies on the next request. Never deleted: revoking sets `revoked_at` once (trigger).
+ */
+export const permissionGrants = pgTable(
+  "permission_grants",
+  {
+    id: idColumn(),
+    tenantId: tenantIdColumn(),
+    membershipId: uuid("membership_id").notNull(),
+    permissionId: uuid("permission_id")
+      .notNull()
+      .references(() => permissions.id),
+    resourceType: text("resource_type").$type<TaskResourceType>(),
+    resourceId: uuid("resource_id"),
+    taskId: uuid("task_id"),
+    reason: text("reason").notNull(),
+    startsAt: timestamptz("starts_at").notNull().defaultNow(),
+    expiresAt: timestamptz("expires_at").notNull(),
+    grantedByUserId: uuid("granted_by_user_id")
+      .notNull()
+      .references(() => users.id),
+    revokedAt: timestamptz("revoked_at"),
+    revokedByUserId: uuid("revoked_by_user_id").references(() => users.id),
+    createdAt: createdAtColumn(),
+  },
+  (t) => [
+    unique("permission_grants_tenant_id_id_key").on(t.tenantId, t.id),
+    index("permission_grants_live_idx")
+      .on(t.tenantId, t.membershipId, t.expiresAt)
+      .where(sql`${t.revokedAt} IS NULL`),
+    index("permission_grants_task_idx").on(t.tenantId, t.taskId),
+    foreignKey({
+      name: "permission_grants_membership_fk",
+      columns: [t.tenantId, t.membershipId],
+      foreignColumns: [tenantMemberships.tenantId, tenantMemberships.id],
+    }),
+    foreignKey({
+      name: "permission_grants_task_fk",
+      columns: [t.tenantId, t.taskId],
+      foreignColumns: [tasks.tenantId, tasks.id],
+    }),
+    check(
+      "permission_grants_resource_valid",
+      sql`(${t.resourceType} IS NULL) = (${t.resourceId} IS NULL) AND (${t.resourceType} IS NULL OR ${t.resourceType} IN ('student', 'guardian', 'payment', 'fee_invoice', 'fee_structure'))`,
+    ),
+    check(
+      "permission_grants_reason_valid",
+      sql`char_length(btrim(${t.reason})) BETWEEN 1 AND 300`,
+    ),
+    check(
+      "permission_grants_window_valid",
+      sql`${t.expiresAt} > ${t.startsAt} AND ${t.expiresAt} <= ${t.startsAt} + interval '30 days'`,
+    ),
+    check(
+      "permission_grants_revoked_valid",
+      sql`(${t.revokedAt} IS NULL) = (${t.revokedByUserId} IS NULL)`,
+    ),
+  ],
+);
+
+export type PermissionGrantRow = typeof permissionGrants.$inferSelect;

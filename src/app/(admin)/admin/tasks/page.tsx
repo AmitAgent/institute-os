@@ -66,6 +66,14 @@ export default async function TasksPage() {
       <div>
         <h1 className="text-2xl font-semibold">{m.title}</h1>
         <p className="mt-1 text-slate-700">{m.intro}</p>
+        {can(access, "roles.manage") ? (
+          <Link
+            href="/admin/tasks/access"
+            className="mt-2 inline-flex min-h-11 items-center underline"
+          >
+            {messages.grants.link}
+          </Link>
+        ) : null}
       </div>
       <section className="flex flex-col gap-3">
         <h2 className="text-xl font-semibold">{m.mine}</h2>
