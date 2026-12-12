@@ -21,8 +21,12 @@ import { bootstrapOwnerUnchecked } from "@/modules/identity-access/membership-st
 import type { AccessContext } from "@/modules/identity-access/policy";
 import { ensureRoleTemplates } from "@/modules/identity-access/role-sync";
 import {
+  applyStatusUpdates,
   checkReceiptRecipients,
+  listPaymentDeliveries,
+  messageUsage,
   receiptWhatsAppHandler,
+  resendReceipt,
 } from "@/modules/notifications";
 import {
   createBranch,
@@ -779,5 +783,162 @@ describe("receipt hook and consent gate (25B.1)", () => {
       last_error_code: "payment_missing",
     });
     expect(mock.sent).toHaveLength(0);
+  });
+});
+
+// ---------------------------------------------------------------- 25B.2
+
+describe("webhook states, resend and usage (25B.2)", () => {
+  /** Sends one receipt through the mock and returns the guardian's delivery and its provider id. */
+  async function sentReceipt(amount: string) {
+    mock.reset();
+    const { paymentId, jobId } = await pay(amount);
+    await run();
+    const [d] = await sql<{ id: string; provider_message_id: string }>(
+      "select id, provider_message_id from notification_deliveries where job_id = $1 and guardian_id = $2",
+      [jobId, ids.gOk],
+    );
+    return { paymentId, jobId: jobId!, delivery: d! };
+  }
+  const state = async (id: string) =>
+    (
+      await sql<{ status: string; error_code: string | null }>(
+        "select status, error_code from notification_deliveries where id = $1",
+        [id],
+      )
+    )[0]!;
+  const at = (s: number) => new Date(Date.UTC(2026, 11, 10, 7, 0, s));
+
+  it("moves forward only: late or repeated updates are ignored, unknown ids touch nothing", async () => {
+    const { delivery } = await sentReceipt("110");
+    const pid = delivery.provider_message_id;
+    expect(
+      await applyStatusUpdates(handle.db, [
+        { providerMessageId: pid, status: "read", at: at(3) },
+        { providerMessageId: pid, status: "sent", at: at(1) },
+        { providerMessageId: pid, status: "delivered", at: at(2) },
+      ]),
+    ).toEqual({ applied: 3, ignored: 0 });
+    expect(await state(delivery.id)).toMatchObject({ status: "read" });
+    // Replays and backward moves after read do nothing.
+    expect(
+      await applyStatusUpdates(handle.db, [
+        { providerMessageId: pid, status: "delivered", at: at(4) },
+        { providerMessageId: pid, status: "failed", at: at(5) },
+        { providerMessageId: "wamid.unknown", status: "read", at: at(6) },
+      ]),
+    ).toEqual({ applied: 0, ignored: 3 });
+    expect(await state(delivery.id)).toMatchObject({
+      status: "read",
+      error_code: null,
+    });
+    // The database refuses a backward move even if code tried one.
+    await expect(
+      sql("update notification_deliveries set status = 'sent' where id = $1", [
+        delivery.id,
+      ]),
+    ).rejects.toThrow(/cannot go from read to sent/);
+  });
+
+  it("a provider failure after hand-off is recorded on the delivery only", async () => {
+    const { paymentId, delivery } = await sentReceipt("120");
+    const before = await snapshot(paymentId);
+    await applyStatusUpdates(handle.db, [
+      {
+        providerMessageId: delivery.provider_message_id,
+        status: "failed",
+        at: at(1),
+        errorCode: "provider_131026",
+      },
+    ]);
+    expect(await state(delivery.id)).toEqual({
+      status: "failed",
+      error_code: "provider_131026",
+    });
+    expect(await snapshot(paymentId)).toEqual(before);
+    const list = await listPaymentDeliveries(handle.db, owner, paymentId);
+    expect(list.map((d) => [d.guardianName, d.status])).toContainEqual([
+      "Phase25 Parent",
+      "failed",
+    ]);
+    expect(JSON.stringify(list)).not.toMatch(/98765/);
+  });
+
+  it("resend needs messages.resend, queues a fresh audited job, and refuses while one waits", async () => {
+    const { paymentId, delivery } = await sentReceipt("130");
+    const noResend: AccessContext = {
+      ...owner,
+      permissions: new Set(
+        [...owner.permissions].filter((p) => p !== "messages.resend"),
+      ),
+    };
+    await expect(
+      resendReceipt(handle.db, noResend, paymentId),
+    ).rejects.toMatchObject({ name: "AccessDeniedError" });
+
+    mock.reset();
+    const { jobId } = await resendReceipt(handle.db, owner, paymentId);
+    await expect(
+      resendReceipt(handle.db, owner, paymentId),
+    ).rejects.toMatchObject({ reason: "already_queued" });
+    const [audit] = await sql<{ n: number }>(
+      "select count(*)::int as n from audit_logs where action = 'receipt.resend_queued' and resource_id = $1",
+      [paymentId],
+    );
+    expect(audit!.n).toBe(1);
+    await run();
+    expect(mock.sent).toHaveLength(1);
+    const list = await listPaymentDeliveries(handle.db, owner, paymentId);
+    expect(list.filter((d) => d.resend)).toHaveLength(2); // gOk sent, gBadPhone failed
+    expect((await row(jobId)).status).toBe("succeeded");
+    expect(await state(delivery.id)).toMatchObject({ status: "queued" });
+
+    await expect(
+      resendReceipt(handle.db, owner, randomUUID()),
+    ).rejects.toMatchObject({ reason: "not_found" });
+    await expect(
+      resendReceipt(handle.db, { ...owner, tenantId: ids.beta! }, paymentId),
+    ).rejects.toMatchObject({ reason: "not_found" });
+    expect(
+      await listPaymentDeliveries(
+        handle.db,
+        { ...owner, tenantId: ids.beta! },
+        paymentId,
+      ),
+    ).toEqual([]);
+  });
+
+  it("counts this month's messages for the owner only", async () => {
+    const usage = await messageUsage(handle.db, owner, "Asia/Kolkata");
+    const [expected] = await sql<{ n: number }>(
+      "select count(*)::int as n from notification_deliveries where tenant_id = $1 and sent_at >= date_trunc('month', now() at time zone 'Asia/Kolkata') at time zone 'Asia/Kolkata'",
+      [ids.alpha],
+    );
+    expect(usage.handedToProvider).toBe(expected!.n);
+    expect(usage.handedToProvider).toBeGreaterThan(0);
+    expect(usage.month).toMatch(/^\d{4}-\d{2}-01$/);
+    const nextYear = await messageUsage(
+      handle.db,
+      owner,
+      "Asia/Kolkata",
+      new Date(Date.now() + 400 * 86_400_000),
+    );
+    expect(nextYear.handedToProvider).toBe(0);
+    expect(
+      (
+        await messageUsage(
+          handle.db,
+          { ...owner, tenantId: ids.beta! },
+          "Asia/Kolkata",
+        )
+      ).handedToProvider,
+    ).toBe(0);
+    await expect(
+      messageUsage(
+        handle.db,
+        { ...owner, permissions: new Set(["fees.read"]) },
+        "Asia/Kolkata",
+      ),
+    ).rejects.toMatchObject({ name: "AccessDeniedError" });
   });
 });

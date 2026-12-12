@@ -16,6 +16,10 @@ import {
   reversePayment,
   reversePaymentAllocation,
 } from "@/modules/finance";
+import {
+  ResendRefusedError,
+  resendReceipt,
+} from "@/modules/notifications/deliveries";
 import { feesFailureState } from "./failure";
 
 /**
@@ -136,4 +140,26 @@ export async function reverseAllocationAction(
   return successState(
     status === "reversed" ? m.allocationReversedDone : m.alreadyReversed,
   );
+}
+
+/** Queues the receipt's WhatsApp message again (Phase 25B.2): `messages.resend`; the service checks the branch again. */
+export async function resendReceiptAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("messages.resend");
+  try {
+    await resendReceipt(getDb(), access, formText(form, "paymentId") ?? "");
+  } catch (error) {
+    if (error instanceof ResendRefusedError)
+      return {
+        status: "error",
+        message: messages.whatsapp.resendRefused[error.reason],
+        fieldErrors: {},
+        values: {},
+      };
+    return feesFailureState(error, form);
+  }
+  revalidatePath("/admin", "layout");
+  return successState(messages.whatsapp.resent);
 }
