@@ -1,0 +1,285 @@
+import { randomUUID } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { Client } from "pg";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { createDb, type DbHandle } from "@/lib/db";
+import {
+  claimJobs,
+  enqueueJob,
+  finishJob,
+  runJobs,
+  type ClaimedJob,
+  type JobHandlers,
+} from "@/jobs/runner";
+
+/**
+ * Phase 25 acceptance tests on a real, throwaway PostgreSQL database: jobs and runner (25A.1), provider, templates
+ * and deliveries (25A.2), receipt hook and consent gate (25B.1), webhook, resend and usage (25B.2).
+ */
+const adminUrl = process.env.DATABASE_URL;
+if (!adminUrl)
+  throw new Error("DATABASE_URL is required for integration tests");
+const testDbName = `institute_os_p25_${process.pid}_${Date.now()}`;
+const testUrl = (() => {
+  const url = new URL(adminUrl);
+  url.pathname = `/${testDbName}`;
+  return url.toString();
+})();
+const testEnv = {
+  ...process.env,
+  DATABASE_URL: testUrl,
+  APP_ENV: "test",
+  NODE_ENV: "test",
+} as NodeJS.ProcessEnv;
+
+let handle: DbHandle;
+const ids = {} as Record<string, string>;
+
+async function sql<T = Record<string, unknown>>(
+  text: string,
+  params: unknown[] = [],
+) {
+  const { rows } = await handle.pool.query(text, params);
+  return rows as T[];
+}
+async function makeTenant(slug: string): Promise<string> {
+  const [row] = await sql<{ id: string }>(
+    "insert into tenants (slug, name) values ($1, $2) returning id",
+    [slug, `Institute ${slug}`],
+  );
+  await sql("insert into tenant_settings (tenant_id) values ($1)", [row!.id]);
+  return row!.id;
+}
+
+beforeAll(async () => {
+  const admin = new Client({ connectionString: adminUrl });
+  await admin.connect();
+  await admin.query(`CREATE DATABASE "${testDbName}"`);
+  await admin.end();
+  execFileSync("npx", ["tsx", "scripts/migrate.ts"], {
+    env: testEnv,
+    stdio: "ignore",
+  });
+  handle = createDb(testUrl, { max: 8 });
+  ids.alpha = await makeTenant("alpha");
+  ids.beta = await makeTenant("beta");
+}, 180_000);
+
+afterAll(async () => {
+  await handle?.pool.end();
+  const admin = new Client({ connectionString: adminUrl });
+  await admin.connect();
+  await admin.query(`DROP DATABASE IF EXISTS "${testDbName}" WITH (FORCE)`);
+  await admin.end();
+});
+
+// ---------------------------------------------------------------- 25A.1
+
+const job = (tenantId = ids.alpha!, key = randomUUID()) =>
+  enqueueJob(handle.db, {
+    tenantId,
+    event: "receipt",
+    channel: "whatsapp",
+    resourceType: "payment",
+    resourceId: randomUUID(),
+    idempotencyKey: key,
+  });
+const row = async (id: string) =>
+  (
+    await sql<{
+      status: string;
+      attempts: number;
+      last_error_code: string | null;
+      due_in: number;
+    }>(
+      "select status, attempts, last_error_code, round(extract(epoch from next_run_at - now()) / 60)::int as due_in from notification_jobs where id = $1",
+      [id],
+    )
+  )[0]!;
+const handlers = (h: JobHandlers[keyof JobHandlers]): JobHandlers => ({
+  "receipt.whatsapp": h,
+});
+
+describe("job table and runner (25A.1)", () => {
+  // Each test starts with no runnable jobs left over from the last one.
+  beforeEach(async () => {
+    await sql(
+      "update notification_jobs set status = 'cancelled', locked_at = null, locked_by = null, finished_at = now() where status in ('queued', 'running')",
+    );
+  });
+
+  it("creates one job per institute, event, channel and key", async () => {
+    const key = randomUUID();
+    const a = await job(ids.alpha, key);
+    const again = await job(ids.alpha, key);
+    const other = await job(ids.beta, key);
+    expect(a.created).toBe(true);
+    expect(again).toEqual({ id: a.id, created: false });
+    expect(other.created).toBe(true);
+    expect(other.id).not.toBe(a.id);
+  });
+
+  it("never lets two runners claim one job", async () => {
+    const made = await Promise.all(Array.from({ length: 12 }, () => job()));
+    const [one, two, three] = await Promise.all([
+      claimJobs(handle.db, "w1", 12),
+      claimJobs(handle.db, "w2", 12),
+      claimJobs(handle.db, "w3", 12),
+    ]);
+    const all = [...one!, ...two!, ...three!].map((j) => j.id);
+    expect(new Set(all).size).toBe(all.length);
+    expect(all.sort()).toEqual(made.map((m) => m.id).sort());
+  });
+
+  it("retries with backoff and fails after the last attempt", async () => {
+    const { id } = await job();
+    await sql("update notification_jobs set max_attempts = 2 where id = $1", [
+      id,
+    ]);
+    let summary = await runJobs(
+      handle.db,
+      handlers(async () => ({ kind: "retry", code: "provider_down" })),
+    );
+    expect(summary).toMatchObject({ claimed: 1, retried: 1 });
+    expect(await row(id)).toMatchObject({
+      status: "queued",
+      attempts: 1,
+      last_error_code: "provider_down",
+      due_in: 1,
+    });
+    // Not due yet: nothing runs.
+    expect(
+      (
+        await runJobs(
+          handle.db,
+          handlers(async () => ({ kind: "done" })),
+        )
+      ).claimed,
+    ).toBe(0);
+    await sql(
+      "update notification_jobs set next_run_at = now() where id = $1",
+      [id],
+    );
+    summary = await runJobs(
+      handle.db,
+      handlers(async () => ({ kind: "retry", code: "provider_down" })),
+    );
+    expect(summary).toMatchObject({ claimed: 1, failed: 1 });
+    expect(await row(id)).toMatchObject({ status: "failed", attempts: 2 });
+    await expect(
+      sql("update notification_jobs set status = 'queued' where id = $1", [id]),
+    ).rejects.toMatchObject({
+      constraint: "notification_jobs_finished_frozen",
+    });
+    await expect(
+      sql("delete from notification_jobs where id = $1", [id]),
+    ).rejects.toMatchObject({
+      constraint: "notification_jobs_never_deleted",
+    });
+  });
+
+  it("survives a crashed runner and still runs once", async () => {
+    const { id } = await job();
+    const [taken] = await claimJobs(handle.db, "crashed", 5);
+    expect(taken!.id).toBe(id);
+    // Within the lease nobody else takes it.
+    expect(await claimJobs(handle.db, "other", 5)).toEqual([]);
+    await sql(
+      "update notification_jobs set locked_at = now() - interval '11 minutes' where id = $1",
+      [id],
+    );
+    let runs = 0;
+    const summary = await runJobs(
+      handle.db,
+      handlers(async () => {
+        runs += 1;
+        return { kind: "done" };
+      }),
+    );
+    expect(summary.succeeded).toBe(1);
+    expect(runs).toBe(1);
+    expect(await row(id)).toMatchObject({ status: "succeeded", attempts: 2 });
+    // The crashed runner coming back cannot overwrite the result.
+    expect(
+      await finishJob(handle.db, taken as ClaimedJob, "crashed", {
+        kind: "retry",
+        code: "late",
+      }),
+    ).toBe(false);
+    expect((await row(id)).status).toBe("succeeded");
+  });
+
+  it("defers without spending an attempt, and handles throwing or missing handlers", async () => {
+    const deferred = await job();
+    const until = new Date(Date.now() + 60 * 60 * 1000);
+    await runJobs(
+      handle.db,
+      handlers(async () => ({ kind: "defer", until })),
+    );
+    expect(await row(deferred.id)).toMatchObject({
+      status: "queued",
+      attempts: 0,
+      due_in: 60,
+    });
+    await sql(
+      "update notification_jobs set status = 'cancelled', finished_at = now() where id = $1",
+      [deferred.id],
+    );
+
+    const thrown = await job();
+    await runJobs(
+      handle.db,
+      handlers(async () => {
+        throw new Error("+91 98765 43210 must never be logged");
+      }),
+    );
+    expect(await row(thrown.id)).toMatchObject({
+      status: "queued",
+      attempts: 1,
+      last_error_code: "handler_error",
+    });
+    await sql(
+      "update notification_jobs set status = 'cancelled', finished_at = now() where id = $1",
+      [thrown.id],
+    );
+
+    const orphan = await job();
+    await runJobs(handle.db, {});
+    expect(await row(orphan.id)).toMatchObject({
+      status: "failed",
+      last_error_code: "no_handler",
+    });
+  });
+
+  it("stays within its time budget and hands back the rest", async () => {
+    await Promise.all([job(), job(), job()]);
+    let t = 0;
+    const summary = await runJobs(
+      handle.db,
+      handlers(async () => {
+        t += 15_000;
+        return { kind: "done" };
+      }),
+      { budgetMs: 20_000, clock: () => t },
+    );
+    expect(summary).toMatchObject({ claimed: 3, succeeded: 2, released: 1 });
+    const queued = await sql<{ attempts: number }>(
+      "select attempts from notification_jobs where status = 'queued'",
+    );
+    expect(queued).toEqual([{ attempts: 0 }]);
+  });
+
+  it("gives each handler its own job's institute", async () => {
+    await job(ids.alpha);
+    await job(ids.beta);
+    const seen: string[] = [];
+    await runJobs(
+      handle.db,
+      handlers(async (_db, j) => {
+        seen.push(j.tenantId);
+        return { kind: "done" };
+      }),
+    );
+    expect(seen.sort()).toEqual([ids.alpha, ids.beta].sort());
+  });
+});

@@ -61,6 +61,14 @@ const serverEnvSchema = z
     S3_BUCKET: z.string().min(3).optional(),
     S3_ACCESS_KEY_ID: z.string().min(1).optional(),
     S3_SECRET_ACCESS_KEY: z.string().min(1).optional(),
+    /**
+     * Shared secret for POST /api/cron/jobs (Phase 25A.1, ADR-0032): the host's cron sends it as a bearer token. At
+     * least 32 characters. Unset: the route answers 404 and no background job runs.
+     */
+    CRON_SECRET: z
+      .string()
+      .min(32, "must be at least 32 characters (openssl rand -base64 32)")
+      .optional(),
   })
   .superRefine((value, ctx) => {
     if (value.APP_ENV === "production" || value.APP_ENV === "staging") {

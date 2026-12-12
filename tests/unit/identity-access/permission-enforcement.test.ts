@@ -18,6 +18,8 @@ const posix = (p: string) => p.split("\\").join("/");
 const ROUTE_ALLOW_LIST: Record<string, string> = {
   "src/app/api/auth/[...all]/route.ts":
     "Better Auth endpoints: sign-in, sign-out and password reset. They are public by design and rate limited.",
+  "src/app/api/cron/jobs/route.ts":
+    "The host's cron runs background jobs (ADR-0032). No session: it proves itself with CRON_SECRET (constant-time bearer check) and answers only counts; 404 when no secret is set.",
   "src/app/api/storage/mock/route.ts":
     "Development storage mock (ADR-0030). Like a real presigned bucket URL, access is proven by the HMAC-signed, five-minute link that only permission-checked services issue. Answers 404 when real storage is configured.",
 };

@@ -1,0 +1,33 @@
+import { getDb } from "@/lib/db";
+import { getEnv } from "@/lib/env";
+import { bearerMatches } from "@/jobs/auth";
+import { jobHandlers } from "@/jobs/handlers";
+import { runJobs } from "@/jobs/runner";
+
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+
+const noStore = { "Cache-Control": "no-store" };
+
+/**
+ * Runs one bounded batch of background jobs (Phase 25A.1, ADR-0032). Called by the host's cron with
+ * `Authorization: Bearer <CRON_SECRET>`; anything else is 404 (no secret configured) or 401. Answers only counts.
+ */
+export async function POST(request: Request) {
+  const secret = getEnv().CRON_SECRET;
+  if (!secret)
+    return Response.json(
+      { error: "not_found" },
+      { status: 404, headers: noStore },
+    );
+  if (!bearerMatches(request.headers.get("authorization"), secret))
+    return Response.json(
+      { error: "unauthorized" },
+      { status: 401, headers: noStore },
+    );
+  const summary = await runJobs(getDb(), jobHandlers(), {
+    limit: 25,
+    budgetMs: 20_000,
+  });
+  return Response.json(summary, { headers: noStore });
+}
