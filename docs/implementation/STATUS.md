@@ -3,38 +3,40 @@
 Update this file at the end of every working session.
 
 ```text
-Current phase: 24 - Timetable and syllabus: DONE (24A.1, 24A.2, 24B). Phase 23 DONE (PR #52), Phase 22 DONE (PR #51).
-  Next: Phase 25.
-Current branch: phase/24-timetable-syllabus, built on phase/23-homework-resources (#52) and phase/22-exams-marks (#51).
-  Its PR targets MAIN directly (no stacked PRs); until #51 and #52 are merged it also contains them.
+Current phase: 27 - Tasks and approvals: DONE (27A.1, 27A.2, 27B). Phases 25 and 26 DONE (PRs #54, #55 open).
+  Next: Phase 28.
+Current branch: phase/27-tasks-approvals, built on phase/26-notification-centre (#55, which contains #54). Its PR
+  targets MAIN directly (no stacked PRs); until #54 and #55 are merged it also contains them.
 Roadmap: docs/implementation/EXECUTION_CHECKPOINTS.md has the checkpoint plan for ALL remaining phases and the session start and
   end procedure. Follow its "Ending a session" steps every time.
-Phase 24 summary (ADR-0031): one weekly slot model, timetable_slots (section XOR batch, weekday, times, optional
-  subject, teacher, room, period; draft -> published -> retired). coaching_batch_slots (13A) unchanged; "copy the
-  batch's schedule" reads it into drafts. Periods (timetable_sessions) and classrooms are per-branch data, so pilot
-  period lengths need no code. Clash = same weekday, strictly overlapping times (touching is fine), and the same teacher
-  (any branch), room or group: a pure function for messages, and a trigger (per-institute advisory lock, no
-  btree_gist) that refuses publishing a clash. Publishing a group is refused while any clash exists; the message names
-  each one. A slot's teacher must hold the class (and subject) assignment. Migration 0034 timetable, 0035
-  syllabus_units + lesson_progress (one row per unit and group, never deleted, audited). Keys timetable.read,
-  timetable.manage (principal, coordinator), syllabus.manage (principal, coordinator), syllabus.progress (teacher:
-  only as the group's subject teacher for that subject). Screens /admin/timetable, /admin/timetable/{group},
-  /admin/timetable/{group}/progress, /admin/timetable/syllabus.
-Commands/tests run and results (this session, PostgreSQL 16 in docker): format:check clean; lint clean (0 warnings);
-  typecheck clean; npm test 629 passed; npm run test:db 585 passed (25 files; phase24: 14 tests: cross-branch teacher
-  double booking, touching and identical times, room and group clashes, DB publish guard, frozen published slots,
-  read scope, batch copy, editor choices, named clash message, unit and progress scope matrix, never-deleted progress;
-  migrations: down files 0035..0000 apply); drizzle-kit check fine; npm run build compiled. NOT RUN: a browser smoke of
-  the new screens (Phases 22-24).
-Known bugs or incomplete work: GATE G1 NOT RUN. MANUAL CHECK ON A REAL PHONE NOT DONE (Phases 16-24). NO STORAGE
-  ACCOUNT (mock only). No virus scanning. No student portal. Holidays, substitutions and teacher availability are out of
-  Phase 24. Existing institutes' roles do not get exams.* / homework.* / timetable.* / syllabus.* automatically (add-only
-  sync; use npm run access).
-Database migration status: 0000 to 0035.
-Security/tenant-isolation checks: every slot, room, period, unit and progress row carries tenant and is tied to its
-  branch and branch-program by composite foreign keys or a trigger; foreign groups and ids return null or 404.
-Next smallest task: 25A.1 notification_jobs and the bounded runner (ADR draft ready).
-Do not do yet: approvals (Phase 27).
+Phase 27 summary (ADR-0034): tasks (README fields, private attachments, open -> in progress -> completed -> closed,
+  review by a manager, never by the assignee; frozen when closed or cancelled; history = audit log); tasks.manage
+  (owner, principal), everyone in the admin portal works on their own. permission_grants: the owner (roles.manage) lends
+  one permission to a staff member for at most 30 days, optionally on one record and for a task; loadAccessContext adds
+  live grants on every request (revocation and expiry apply on the next request); record grants only through
+  canOnResource; roles.manage, staff.manage and portal keys never lent; a task's grants end when it closes or is
+  cancelled. Approvals: approval_policies (per institute and action) and approval_requests (one pending per record,
+  frozen once decided, the database refuses self-decisions unless the policy allowed them). First consumer: fee
+  structure changes; no policy = the 15A.1 owner-only rule; with a policy, changes are requested (fees.configure or the
+  new fees.propose) and applied when someone with approvals.decide approves. Screens: /admin/tasks, /admin/tasks/access,
+  /admin/approvals (inbox and policy switch). Migrations 0039, 0040, 0041.
+Commands/tests run and results (this session, PostgreSQL 16 in docker): format:check clean; lint clean; typecheck
+  clean; npm test 671 passed (no existing permission test changed; nav test now lists Tasks); npm run test:db 628
+  passed (phase27: 14 tests: task scope and transitions, grant expiry boundary, revoke at once, record grant never
+  widens, non-grantable keys and owner only, task grants revoked on close and cancel, fee change blocked until
+  approved, self-approval refused by engine and database, rejection changes nothing, audit trail; migrations 0041 down
+  path applies); drizzle-kit check fine; npm run build compiled. NOT RUN: browser smoke of the new screens (Phases
+  22-27).
+Known bugs or incomplete work: GATE G1 NOT RUN. MANUAL CHECK ON A REAL PHONE NOT DONE (Phases 16-27). NO WHATSAPP
+  BUSINESS ACCOUNT, NO EMAIL PROVIDER (mock only). Fee approval is OFF by default; the owner needs someone else with
+  approvals.decide before turning it on (or allow self-approval). Record grants are honoured only by fee structure
+  changes so far. Existing institutes' roles do not get the new keys automatically (add-only sync; npm run access).
+Database migration status: 0000 to 0041.
+Security/tenant-isolation checks: tasks, grants and approval requests carry tenant with composite keys; every service
+  is permission-checked, tenant- and branch-scoped; grants and approval requests are never deleted; no grant can
+  change who has access; a requester cannot decide their own request.
+Next smallest task: 28A owner dashboard shell with student and attendance metrics.
+Do not do yet: CarryON (Phase 29 onwards).
 ```
 
 ## Phase log
@@ -63,6 +65,9 @@ Do not do yet: approvals (Phase 27).
 | 19    | Complete (PR open) | PR #44 to #48    | 2026-12-11 | Guardian sign-in, child access layer, parent receipts (ADR-0024 to 0026)            |
 | 20    | Complete (PR open) | PR #49           | 2026-12-11 | Attendance sessions, marks, corrections, owner view (ADR-0027). Gate G1 not run     |
 | 21    | Complete (PR open) | PR #50           | 2026-12-11 | Notices, audiences, parent attendance, notification preferences (ADR-0028)          |
-| 22    | Complete (PR open) | PR #51           | 2026-12-12 | Grade scales, exams, marks, states, separate approver, corrections (ADR-0029)       |
-| 23    | Complete (PR open) | PR #52           | 2026-12-12 | Private storage, homework and resources, parent view and downloads (ADR-0030)       |
-| 24    | Complete (PR open) | next PR          | 2026-12-12 | Timetable with clash checks, syllabus units, lesson progress (ADR-0031)             |
+| 22    | Complete (merged)  | PR #53           | 2026-12-12 | Grade scales, exams, marks, states, separate approver, corrections (ADR-0029)       |
+| 23    | Complete (merged)  | PR #53           | 2026-12-12 | Private storage, homework and resources, parent view and downloads (ADR-0030)       |
+| 24    | Complete (merged)  | PR #53           | 2026-12-12 | Timetable with clash checks, syllabus units, lesson progress (ADR-0031)             |
+| 25    | Complete (PR open) | PR #54           | 2026-12-12 | Jobs, WhatsApp receipts, consent gate, webhook, resend, usage (ADR-0032). Mock only |
+| 26    | Complete (PR open) | PR #55           | 2026-12-12 | Resolver, settings, opt-outs, email channel, reminders (off), history (ADR-0033)    |
+| 27    | Complete (PR open) | next PR          | 2026-12-12 | Tasks, temporary grants, approval engine with fee changes (ADR-0034)                |

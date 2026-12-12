@@ -17,9 +17,9 @@ import {
   renameFeeHead,
   restoreFeeHead,
   restoreFeeStructure,
-  updateFeeStructure,
   type FeeStructureTermsInput,
 } from "@/modules/finance";
+import { changeFeeStructure } from "@/modules/tasks-approvals/approvals";
 import { feesFailureState } from "./failure";
 
 /**
@@ -127,18 +127,22 @@ export async function updateFeeStructureAction(
   form: FormData,
 ): Promise<FormState> {
   const access = await requirePermission("fees.configure");
+  let pending = false;
   try {
-    await updateFeeStructure(
+    // Follows the institute's approval policy (Phase 27B): applied at once without one, otherwise sent for approval.
+    const result = await changeFeeStructure(
       getDb(),
       access,
       formText(form, "structureId") ?? "",
-      termsFromForm(form),
+      { ...termsFromForm(form), reason: formText(form, "reason") ?? "" },
     );
+    pending = result.status === "pending";
   } catch (error) {
     return feesFailureState(error, form);
   }
   revalidatePath("/admin/fees", "layout");
-  return successState(m.structureSaved);
+  revalidatePath("/admin/approvals");
+  return successState(pending ? messages.approvals.sent : m.structureSaved);
 }
 
 export async function archiveFeeStructureAction(

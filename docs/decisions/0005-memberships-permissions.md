@@ -119,7 +119,15 @@ Phase 07 added the four `branches.*` and `programs.*` rows (see ADR-0006). Phase
 | `fees.read`             | ✓     | ✓         | ✓          |                     |                    |         |        |         |
 | `fees.manage`           | ✓     |           | ✓          |                     |                    |         |        |         |
 | `fees.configure`        | ✓     |           |            |                     |                    |         |        |         |
+| `fees.propose`          | ✓     |           | ✓          |                     |                    |         |        |         |
+| `approvals.decide`      | ✓     |           |            |                     |                    |         |        |         |
+| `approvals.manage`      | ✓     |           |            |                     |                    |         |        |         |
 | `fees.collect`          | ✓     |           | ✓          |                     |                    |         |        |         |
+| `tasks.manage`          | ✓     | ✓         |            |                     |                    |         |        |         |
+| `messages.read`         | ✓     | ✓         | ✓          |                     |                    |         |        |         |
+| `messages.manage`       | ✓     |           |            |                     |                    |         |        |         |
+| `messages.resend`       | ✓     | ✓         | ✓          |                     |                    |         |        |         |
+| `messages.usage`        | ✓     |           |            |                     |                    |         |        |         |
 | `staff.read`            | ✓     | ✓         |            |                     |                    |         |        |         |
 | `staff.manage`          | ✓     |           |            |                     |                    |         |        |         |
 | `roles.read`            | ✓     | ✓         |            |                     |                    |         |        |         |

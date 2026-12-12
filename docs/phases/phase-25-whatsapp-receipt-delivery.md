@@ -1,7 +1,7 @@
 # Phase 25: WhatsApp receipt delivery
 
 **Branch:** `phase/25-whatsapp-receipt-delivery`  
-**Status:** [ ] Not started  [ ] In progress  [ ] Complete  
+**Status:** [ ] Not started  [ ] In progress  [x] Complete (on the mock provider)  
 **Depends on:** Phases 18, 19 and 21.  
 **Checkpoints:** 25A.1, 25A.2, 25B.1, 25B.2. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 
@@ -48,9 +48,9 @@ README §11.1-11.6, §32.6-32.7, §35, §39.4, §38.3 Phase 25
 - Cross-tenant job isolation.
 
 ## Acceptance criteria
-- [ ] A WhatsApp failure does not reverse a confirmed payment and staff can resend securely.
-- [ ] Delivery status is stored and visible.
-- [ ] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, mobile and desktop check, no secrets or real data, docs and STATUS updated, diff reviewed, pushed.
+- [x] A WhatsApp failure does not reverse a confirmed payment and staff can resend securely.
+- [x] Delivery status is stored and visible.
+- [ ] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, no secrets or real data, docs and STATUS updated, diff reviewed, pushed: done. **Mobile and desktop check in a browser: not done.**
 
 ## Rollback and recovery
 Revert the phase branch. For a migration, write down the down-path before applying it and state any data-loss risk.
