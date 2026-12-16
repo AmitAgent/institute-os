@@ -89,8 +89,24 @@ describe("clean database rebuild", () => {
         "branch_permissions",
         "branch_programs",
         "branches",
+        "carryon_autopilot_runs",
+        "carryon_autopilot_settings",
+        "carryon_autopilot_stages",
         "carryon_branding_profiles",
         "carryon_channel_settings",
+        "carryon_chat_messages",
+        "carryon_chat_sessions",
+        "carryon_content_projects",
+        "carryon_learning_drafts",
+        "carryon_live_broadcasts",
+        "carryon_metadata_drafts",
+        "carryon_recordings",
+        "carryon_render_jobs",
+        "carryon_reply_drafts",
+        "carryon_short_candidates",
+        "carryon_thumbnails",
+        "carryon_transcripts",
+        "carryon_uploads",
         "carryon_workspaces",
         "classrooms",
         "coaching_batch_slots",
@@ -170,7 +186,7 @@ describe("clean database rebuild", () => {
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(45);
+      expect(applied.rows[0].n).toBe(53);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );
@@ -700,7 +716,21 @@ describe("conventions", () => {
       "drizzle/down/0000_baseline_conventions.down.sql",
       "utf8",
     );
+    // CarryON phases 31 onwards, newest first.
+    const newerDowns = [
+      "0045_carryon_content",
+      "0046_carryon_uploads",
+      "0047_carryon_thumbnails",
+      "0048_carryon_live_broadcasts",
+      "0049_carryon_live_chat",
+      "0050_carryon_learning",
+      "0051_carryon_shorts",
+      "0052_carryon_autopilot",
+    ]
+      .reverse()
+      .map((name) => readFileSync(`drizzle/down/${name}.down.sql`, "utf8"));
     await withTestDb(async (c) => {
+      for (const down of newerDowns) await c.query(down);
       await c.query(down44);
       await c.query(down43);
       await c.query(down42);

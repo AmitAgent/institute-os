@@ -1,7 +1,7 @@
 # Phase 35: Live chat draft assistant
 
 **Branch:** `phase/35-live-chat-draft-assistant`  
-**Status:** [ ] Not started  [ ] In progress  [ ] Complete  
+**Status:** [ ] Not started  [ ] In progress  [x] Complete (2026-12-16, YouTube and AI mocked; ADR-0042)  
 **Depends on:** Phases 29, 30 and 34.  
 **Checkpoints:** 35A.1, 35A.2, 35B. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 

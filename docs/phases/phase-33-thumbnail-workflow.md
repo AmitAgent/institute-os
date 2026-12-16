@@ -1,7 +1,7 @@
 # Phase 33: Thumbnail workflow
 
 **Branch:** `phase/33-thumbnail-workflow`  
-**Status:** [ ] Not started  [ ] In progress  [ ] Complete  
+**Status:** [ ] Not started  [ ] In progress  [x] Complete (2026-12-16, ADR-0040; YouTube mocked; mobile and desktop check outstanding)  
 **Depends on:** Phases 23, 31 and 32.  
 **Checkpoints:** 33A, 33B. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 
@@ -43,8 +43,8 @@ README §27.1-27.5, §38.3 Phase 33
 - Cross-tenant file access denied.
 
 ## Acceptance criteria
-- [ ] Selected thumbnail version and approval state are recorded.
-- [ ] The text model is never assumed to create the image.
+- [x] Selected thumbnail version and approval state are recorded.
+- [x] The text model is never assumed to create the image.
 - [ ] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, mobile and desktop check, no secrets or real data, docs and STATUS updated, diff reviewed, pushed.
 
 ## Rollback and recovery

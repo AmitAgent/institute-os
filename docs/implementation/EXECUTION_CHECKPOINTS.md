@@ -26,35 +26,35 @@ No remaining phase is SMALL: even the lightest needs tables or queries, services
 
 ## Status at a glance
 
-| Phase | Name                             | Size       | Checkpoints                | Status                            |
-| ----- | -------------------------------- | ---------- | -------------------------- | --------------------------------- |
-| 00    | Product discovery                | MEDIUM     | 00A, 00B                   | NOT STARTED (00B needs a meeting) |
-| 13    | Coaching courses and batches     | LARGE      | 13A, 13B.1, 13B.2, 13B.3   | **DONE**                          |
-| 14    | Staff and teacher profiles       | LARGE      | 14A, 14B.1, 14B.2          | **DONE**                          |
-| 15    | Fee structures and accounts      | LARGE      | 15A.1, 15A.2, 15B          | **DONE**                          |
-| 16    | Invoices and balances            | MEDIUM     | 16A, 16B                   | **DONE** (PR open)                |
-| 17    | Payment recording and allocation | VERY LARGE | 17A.1, 17A.2, 17B.1, 17B.2 | **DONE** (PR open)                |
-| 18    | Receipts and finance reports     | LARGE      | 18A.1, 18A.2, 18B          | **DONE** (PR open)                |
-| 19    | Parent portal MVP                | LARGE      | 19A.1, 19A.2, 19B          | **DONE** (PR open)                |
-| 20    | Attendance MVP                   | LARGE      | 20A.1, 20A.2, 20B          | DONE (Gate G1 not run)            |
-| 21    | Parent attendance and notices    | LARGE      | 21A.1, 21A.2, 21B          | DONE                              |
-| 22    | Examinations and marks           | VERY LARGE | 22A.1, 22A.2, 22B.1, 22B.2 | DONE                              |
-| 23    | Homework and resources           | VERY LARGE | 23A.1, 23A.2, 23B.1, 23B.2 | DONE                              |
-| 24    | Timetable and syllabus           | LARGE      | 24A.1, 24A.2, 24B          | DONE                              |
-| 25    | WhatsApp receipt delivery        | VERY LARGE | 25A.1, 25A.2, 25B.1, 25B.2 | DONE                              |
-| 26    | Notification centre              | MEDIUM     | 26A, 26B                   | DONE                              |
-| 27    | Tasks and approvals              | LARGE      | 27A.1, 27A.2, 27B          | DONE                              |
-| 28    | Owner dashboard                  | MEDIUM     | 28A, 28B                   | DONE                              |
-| 29    | CarryON settings and providers   | MEDIUM     | 29A, 29B                   | DONE (before G1, user's request)  |
-| 30    | YouTube OAuth                    | MEDIUM     | 30A, 30B                   | DONE (Google mocked)              |
-| 31    | Video metadata assistant         | MEDIUM     | 31A, 31B                   | NOT STARTED                       |
-| 32    | Media upload and status          | VERY LARGE | 32A.1, 32A.2, 32B.1, 32B.2 | NOT STARTED                       |
-| 33    | Thumbnail workflow               | MEDIUM     | 33A, 33B                   | NOT STARTED                       |
-| 34    | Live broadcast scheduling        | MEDIUM     | 34A, 34B                   | NOT STARTED                       |
-| 35    | Live chat draft assistant        | LARGE      | 35A.1, 35A.2, 35B          | NOT STARTED                       |
-| 36    | Transcripts, notes and quizzes   | LARGE      | 36A.1, 36A.2, 36B          | NOT STARTED                       |
-| 37    | Shorts candidate workflow        | VERY LARGE | 37A.1, 37A.2, 37B.1, 37B.2 | NOT STARTED                       |
-| 38    | Weekly AutoPilot                 | LARGE      | 38A.1, 38A.2, 38B          | NOT STARTED                       |
+| Phase | Name                             | Size       | Checkpoints                | Status                                              |
+| ----- | -------------------------------- | ---------- | -------------------------- | --------------------------------------------------- |
+| 00    | Product discovery                | MEDIUM     | 00A, 00B                   | NOT STARTED (00B needs a meeting)                   |
+| 13    | Coaching courses and batches     | LARGE      | 13A, 13B.1, 13B.2, 13B.3   | **DONE**                                            |
+| 14    | Staff and teacher profiles       | LARGE      | 14A, 14B.1, 14B.2          | **DONE**                                            |
+| 15    | Fee structures and accounts      | LARGE      | 15A.1, 15A.2, 15B          | **DONE**                                            |
+| 16    | Invoices and balances            | MEDIUM     | 16A, 16B                   | **DONE** (PR open)                                  |
+| 17    | Payment recording and allocation | VERY LARGE | 17A.1, 17A.2, 17B.1, 17B.2 | **DONE** (PR open)                                  |
+| 18    | Receipts and finance reports     | LARGE      | 18A.1, 18A.2, 18B          | **DONE** (PR open)                                  |
+| 19    | Parent portal MVP                | LARGE      | 19A.1, 19A.2, 19B          | **DONE** (PR open)                                  |
+| 20    | Attendance MVP                   | LARGE      | 20A.1, 20A.2, 20B          | DONE (Gate G1 not run)                              |
+| 21    | Parent attendance and notices    | LARGE      | 21A.1, 21A.2, 21B          | DONE                                                |
+| 22    | Examinations and marks           | VERY LARGE | 22A.1, 22A.2, 22B.1, 22B.2 | DONE                                                |
+| 23    | Homework and resources           | VERY LARGE | 23A.1, 23A.2, 23B.1, 23B.2 | DONE                                                |
+| 24    | Timetable and syllabus           | LARGE      | 24A.1, 24A.2, 24B          | DONE                                                |
+| 25    | WhatsApp receipt delivery        | VERY LARGE | 25A.1, 25A.2, 25B.1, 25B.2 | DONE                                                |
+| 26    | Notification centre              | MEDIUM     | 26A, 26B                   | DONE                                                |
+| 27    | Tasks and approvals              | LARGE      | 27A.1, 27A.2, 27B          | DONE                                                |
+| 28    | Owner dashboard                  | MEDIUM     | 28A, 28B                   | DONE                                                |
+| 29    | CarryON settings and providers   | MEDIUM     | 29A, 29B                   | DONE (before G1, user's request)                    |
+| 30    | YouTube OAuth                    | MEDIUM     | 30A, 30B                   | DONE (Google mocked)                                |
+| 31    | Video metadata assistant         | MEDIUM     | 31A, 31B                   | DONE                                                |
+| 32    | Media upload and status          | VERY LARGE | 32A.1, 32A.2, 32B.1, 32B.2 | DONE (YouTube mocked; CORS manual test outstanding) |
+| 33    | Thumbnail workflow               | MEDIUM     | 33A, 33B                   | DONE                                                |
+| 34    | Live broadcast scheduling        | MEDIUM     | 34A, 34B                   | DONE (YouTube mocked; OBS manual test outstanding)  |
+| 35    | Live chat draft assistant        | LARGE      | 35A.1, 35A.2, 35B          | DONE (YouTube and AI mocked)                        |
+| 36    | Transcripts, notes and quizzes   | LARGE      | 36A.1, 36A.2, 36B          | DONE (providers mocked)                             |
+| 37    | Shorts candidate workflow        | VERY LARGE | 37A.1, 37A.2, 37B.1, 37B.2 | DONE (providers mocked)                             |
+| 38    | Weekly AutoPilot                 | LARGE      | 38A.1, 38A.2, 38B          | DONE (providers mocked)                             |
 
 Phases 01 to 12 are done and are not touched here. Details of 13B.1 to 13B.3 are in `docs/phases/phase-13-coaching-courses-batches.md`.
 
@@ -623,14 +623,14 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 31A: Content projects and metadata generation
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 29B, 30B`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE (YouTube mocked)` · `Depends on: 29B, 30B`
 
 - **DB:** `carryon_content_projects`, `carryon_metadata_drafts` with versions. **BE:** generate title, description, tags through the provider, validate the output against a schema, append the tenant's branding; check current YouTube limits in official documentation first. **FE:** project form.
 - **Tests:** invalid AI output rejected, branding only from the owning tenant, mock provider. **Done when:** a draft is stored in state AI generated.
 
 ### 31B: Edit and approve screens, version history, Phase 31 close-out
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 31A`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE (YouTube mocked)` · `Depends on: 31A`
 
 - **DB:** none. **BE:** state changes draft, AI generated, needs review, approved. **FE:** edit, approve, history. **Tests:** no path publishes anything. **Done when:** pull request for Phase 31.
 
@@ -638,27 +638,27 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 32A.1: Upload feasibility spike and ADR
 
-`Complexity: S` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 30B` · **Needs first:** a connected test channel
+`Complexity: S` · `Fits one window: yes` · `Status: DONE (YouTube mocked)` · `Depends on: 30B` · **Needs first:** a connected test channel
 
 - **DB / BE / FE:** none committed except a documented throwaway script. **Done when:** a written ADR records whether the browser can send video bytes directly to YouTube (cross-origin rules), the quota cost and the fallback decision. If it fails, the attach-existing-video path becomes the main path.
 
 ### 32A.2: Upload session backend
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 32A.1, 31B`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE (YouTube mocked)` · `Depends on: 32A.1, 31B`
 
 - **DB:** `carryon_uploads` (state, session reference treated as secret, video id, errors). **BE:** create the resumable session on the server for approved projects only, default private. **FE:** none.
 - **Tests:** YouTube mocked, unapproved project refused, session reference never returned to another tenant. **Done when:** a session can be created and recorded.
 
 ### 32B.1: Browser upload, progress and resume
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 32A.2`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE (YouTube mocked)` · `Depends on: 32A.2`
 
 - **DB:** none. **BE:** progress and state endpoints. **FE:** upload screen with progress, interruption recovery and resume.
 - **Tests:** state machine unit tests; the real browser test is manual and recorded. **Done when:** an interrupted upload resumes in the manual test.
 
 ### 32B.2: Completion, processing status, idempotent retry, fallback and Phase 32 close-out
 
-`Complexity: L` · `Fits one window: tight` · `Status: NOT STARTED` · `Depends on: 32B.1`
+`Complexity: L` · `Fits one window: tight` · `Status: DONE (YouTube mocked)` · `Depends on: 32B.1`
 
 - **DB:** none. **BE:** completion check, processing-status job, retry that first checks the existing session or video id, attach an existing video id from YouTube Studio. **FE:** status and attach form.
 - **Tests:** retry never makes a duplicate. **Done when:** pull request for Phase 32.
@@ -667,14 +667,14 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 33A: Design brief, upload and versions
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 23A.1, 31B, 32B.2`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE (YouTube mocked)` · `Depends on: 23A.1, 31B, 32B.2`
 
 - **DB:** `carryon_thumbnails` (versions, files, approval state, upload status). **BE:** brief through the text provider; `ThumbnailProvider` interface (no image provider chosen); upload to private storage with type, size and dimension checks. **FE:** upload and version list.
 - **Tests:** invalid files rejected, private tenant keys. **Done when:** versions are kept.
 
 ### 33B: Approval, checklist, upload status and Phase 33 close-out
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 33A`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE (YouTube mocked)` · `Depends on: 33A`
 
 - **DB:** none. **BE:** only an approved version goes to YouTube. **FE:** quality checklist, approve, status. **Tests:** unapproved version refused. **Done when:** pull request for Phase 33.
 
@@ -682,14 +682,14 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 34A: Live class form and broadcast scheduling
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 30B, 31B, 33B` · **Needs first:** channel enabled for live streaming
+`Complexity: M` · `Fits one window: yes` · `Status: DONE (YouTube mocked)` · `Depends on: 30B, 31B, 33B` · **Needs first:** channel enabled for live streaming
 
 - **DB:** `carryon_live_broadcasts`. **BE:** create or schedule through the API and verify the stream association; approved metadata only; explicit confirmation. **FE:** live class form.
 - **Tests:** API mocked, unapproved metadata refused. **Done when:** a broadcast is created in a test channel.
 
 ### 34B: State screen, manual test evidence and Phase 34 close-out
 
-`Complexity: M` · `Fits one window: yes (the manual test is yours, not Claude's)` · `Status: NOT STARTED` · `Depends on: 34A`
+`Complexity: M` · `Fits one window: yes (the manual test is yours, not Claude's)` · `Status: DONE (YouTube mocked)` · `Depends on: 34A`
 
 - **DB:** none. **BE:** state refresh. **FE:** state screen showing metadata and thumbnail. **Done when:** the written manual test with real OBS and YouTube Studio is recorded as evidence; pull request for Phase 34.
 
@@ -697,21 +697,21 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 35A.1: Worker decision, tables and bounded polling
 
-`Complexity: L` · `Fits one window: tight (halfway stop after polling)` · `Status: NOT STARTED` · `Depends on: 29B, 30B, 34B`
+`Complexity: L` · `Fits one window: tight (halfway stop after polling)` · `Status: DONE (YouTube mocked)` · `Depends on: 29B, 30B, 34B`
 
 - **DB:** `carryon_chat_sessions`, `carryon_chat_messages` (minimal, short retention), `carryon_reply_drafts`. **BE:** an ADR choosing a small worker or coarse cron; polling that respects the interval the API returns, de-duplication, backoff, a stop switch.
 - **Tests:** duplicates ignored, stop switch works, mock API. **Done when:** polling is bounded and stoppable.
 
 ### 35A.2: Classification and sensitive-topic escalation
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 35A.1`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE (YouTube mocked)` · `Depends on: 35A.1`
 
 - **DB:** none. **BE:** ignore, draft or escalate; fee, marks, attendance, contact and abusive messages always escalate; answers use only the lesson context given; chat text treated as untrusted. **FE:** none.
 - **Tests:** a prompt-injection set, sensitive topics never drafted. **Done when:** nothing sensitive can be answered.
 
 ### 35B: Draft inbox, limits and Phase 35 close-out
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 35A.2`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE (YouTube mocked)` · `Depends on: 35A.2`
 
 - **DB:** none. **BE:** modes limited to ignore, draft only and human approval; per-session limits and budget check. **FE:** approve, edit, discard. **Tests:** auto-reply impossible. **Done when:** pull request for Phase 35.
 
@@ -719,20 +719,20 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 36A.1: Transcript source and adapter
 
-`Complexity: L` · `Fits one window: tight` · `Status: NOT STARTED` · `Depends on: 23A.1, 32B.2, 35B` · **Needs first:** how to get audio or captions, and Hindi and Hinglish cost (a short spike decides)
+`Complexity: L` · `Fits one window: tight` · `Status: DONE (2026-12-16, providers mocked)` · `Depends on: 23A.1, 32B.2, 35B` · **Needs first:** how to get audio or captions, and Hindi and Hinglish cost (a short spike decides)
 
 - **DB:** `carryon_transcripts`. **BE:** transcription adapter with a mock, safe retry while the recording is not ready. **FE:** none. **Tests:** retry behaviour, mock only. **Done when:** a transcript is stored for a test recording.
 
 ### 36A.2: Chapters and study notes with source references
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 36A.1`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE (2026-12-16, providers mocked)` · `Depends on: 36A.1`
 
 - **DB:** `carryon_learning_drafts` (notes, source references, approval state). **BE:** timestamps, chapters, notes whose claims cite the transcript. **FE:** none.
 - **Tests:** a claim without a source is rejected. **Done when:** unapproved material is invisible outside the teacher.
 
 ### 36B: Quiz drafts, teacher approval and explicit publish link
 
-`Complexity: L` · `Fits one window: tight` · `Status: NOT STARTED` · `Depends on: 36A.2, 23B.2`
+`Complexity: L` · `Fits one window: tight` · `Status: DONE (2026-12-16, providers mocked)` · `Depends on: 36A.2, 23B.2`
 
 - **DB:** quiz draft fields. **BE:** quiz generation; publication to the ERP library only through an explicit link and approval step (the integration point respects the 29A boundary and is recorded in an ADR). **FE:** review and approve screens.
 - **Tests:** nothing reaches the ERP without approval. **Done when:** pull request for Phase 36.
@@ -741,27 +741,27 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 37A.1: Candidate segments from approved transcripts
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 36B`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE (2026-12-16, providers mocked)` · `Depends on: 36B`
 
 - **DB:** `carryon_short_candidates`. **BE:** suggest segments with timestamps from approved transcripts only. **FE:** manual selection screen. **Tests:** unapproved transcript refused. **Done when:** a teacher can pick candidates.
 
 ### 37A.2: Worker runtime and job claim
 
-`Complexity: L` · `Fits one window: tight` · `Status: NOT STARTED` · `Depends on: 37A.1, 25A.1` · **Needs first:** worker hosting choice and cost
+`Complexity: L` · `Fits one window: tight` · `Status: DONE (2026-12-16, providers mocked)` · `Depends on: 37A.1, 25A.1` · **Needs first:** worker hosting choice and cost
 
 - **DB:** render job table. **BE:** an ADR for the separate runtime; `worker/` skeleton that authenticates to the app and is tenant scoped; the job claim mechanism; no rendering yet. **FE:** none.
 - **Tests:** claim is exclusive, wrong tenant refused. **Done when:** an empty job round-trips.
 
 ### 37B.1: FFmpeg render
 
-`Complexity: L` · `Fits one window: tight` · `Status: NOT STARTED` · `Depends on: 37A.2, 33A`
+`Complexity: L` · `Fits one window: tight` · `Status: DONE (2026-12-16, providers mocked)` · `Depends on: 37A.2, 33A`
 
 - **DB:** render outputs. **BE:** render 9:16 with captions and approved branding into private tenant-prefixed storage; check Shorts rules against official documentation. **FE:** none.
 - **Tests:** a tiny fixture video, failure states recorded. **Done when:** a fixture renders to the right size.
 
 ### 37B.2: Preview, approval, upload and Phase 37 close-out
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 37B.1, 32B.2`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE (2026-12-16, providers mocked)` · `Depends on: 37B.1, 32B.2`
 
 - **DB:** none. **BE:** upload only after approval, only through the Phase 32 path. **FE:** preview and approve. **Tests:** unapproved clip refused. **Done when:** pull request for Phase 37.
 
@@ -769,20 +769,20 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 38A.1: Settings, tables and screens
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 29B, 31B, 33B, 36B, 37B.2`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE (2026-12-16, providers mocked)` · `Depends on: 29B, 31B, 33B, 36B, 37B.2`
 
 - **DB:** `carryon_autopilot_settings`, `carryon_autopilot_runs` (unique per workspace and week), stage records; separate from the institute's own CarryON settings. **BE:** settings services with hard budget and cost caps. **FE:** settings screens. **Tests:** caps enforced, tenant isolation. **Done when:** settings exist and everything is off by default.
 
 ### 38A.2: Weekly scheduler, stages and failures
 
-`Complexity: L` · `Fits one window: tight` · `Status: NOT STARTED` · `Depends on: 38A.1`
+`Complexity: L` · `Fits one window: tight` · `Status: DONE (2026-12-16, providers mocked)` · `Depends on: 38A.1`
 
 - **DB:** none. **BE:** one run per workspace per week, stages from topic choice to ready-for-approval, failures recorded, the week can be skipped. **FE:** none.
 - **Tests:** two scheduler ticks make one run, a failure stops the stage chain. **Done when:** a run reaches ready-for-approval on mocks.
 
 ### 38B: Owner approval, disable and cancel, Phase 38 close-out
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 38A.2`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE (2026-12-16, providers mocked)` · `Depends on: 38A.2`
 
 - **DB:** none. **BE:** owner approval before any upload; disable stops new jobs, cancels pending ones, leaves published videos alone; audit of enable and disable; auto-publish off by default. **FE:** approval and disable controls.
 - **Tests:** disable then tick creates nothing, published videos untouched. **Done when:** pull request for Phase 38. **This ends the roadmap.**

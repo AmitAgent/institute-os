@@ -1,0 +1,25 @@
+import { getDb } from "@/lib/db";
+import { claimRenderJob } from "@/modules/ai-carryon";
+import { absolute, noStore, workerRefusal } from "../auth";
+
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+
+/**
+ * POST: the render worker takes one job (ADR-0044). 200 with the job, its lease and two signed links (read the
+ * recording, write the clip), or 204 when there is nothing to do.
+ */
+export async function POST(request: Request) {
+  const refused = workerRefusal(request);
+  if (refused) return refused;
+  const claim = await claimRenderJob(getDb());
+  if (!claim) return new Response(null, { status: 204, headers: noStore });
+  return Response.json(
+    {
+      ...claim,
+      sourceUrl: absolute(claim.sourceUrl, request),
+      outputUrl: absolute(claim.outputUrl, request),
+    },
+    { headers: noStore },
+  );
+}

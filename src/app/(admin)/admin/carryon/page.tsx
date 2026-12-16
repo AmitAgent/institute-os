@@ -106,12 +106,27 @@ export default async function CarryonPage() {
         <p className="mt-1 text-slate-700">{m.intro}</p>
       </div>
       {canManage ? null : <Alert variant="info">{m.readOnly}</Alert>}
-      <Link
-        href="/admin/carryon/youtube"
-        className="inline-flex min-h-11 items-center underline"
-      >
-        {m.youtube.link}
-      </Link>
+      <nav aria-label={m.sectionsNav}>
+        <ul className="flex flex-wrap gap-x-6">
+          {(
+            [
+              ["/admin/carryon/content", m.content.link],
+              ["/admin/carryon/live", m.liveClasses.link],
+              ["/admin/carryon/autopilot", m.autopilot.link],
+              ["/admin/carryon/youtube", m.youtube.link],
+            ] as const
+          ).map(([href, label]) => (
+            <li key={href}>
+              <Link
+                href={href}
+                className="inline-flex min-h-11 items-center underline"
+              >
+                {label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
 
       <Section id="workspace" title={m.workspaceHeading}>
         {canManage ? (

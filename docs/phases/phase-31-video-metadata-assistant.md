@@ -1,7 +1,7 @@
 # Phase 31: Video metadata assistant
 
 **Branch:** `phase/31-video-metadata-assistant`  
-**Status:** [ ] Not started  [ ] In progress  [ ] Complete  
+**Status:** [ ] Not started  [ ] In progress  [x] Complete (2026-12-16, ADR-0038; mobile and desktop check outstanding)  
 **Depends on:** Phases 29 and 30.  
 **Checkpoints:** 31A, 31B. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 
@@ -44,7 +44,7 @@ README §22.1-22.4, §27.2, §28, §38.3 Phase 31
 - No code path from approval to publishing.
 
 ## Acceptance criteria
-- [ ] Generated metadata is editable and no video is published automatically.
+- [x] Generated metadata is editable and no video is published automatically.
 - [ ] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, mobile and desktop check, no secrets or real data, docs and STATUS updated, diff reviewed, pushed.
 
 ## Rollback and recovery

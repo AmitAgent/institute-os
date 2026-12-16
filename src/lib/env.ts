@@ -85,6 +85,14 @@ const serverEnvSchema = z
       .min(32, "must be at least 32 characters (openssl rand -base64 32)")
       .optional(),
     /**
+     * Shared secret of the Shorts render worker (Phase 37, ADR-0044): it calls /api/worker/* with it as a bearer token.
+     * At least 32 characters and different from CRON_SECRET. Unset: the worker routes answer 404.
+     */
+    WORKER_TOKEN: z
+      .string()
+      .min(32, "must be at least 32 characters (openssl rand -base64 32)")
+      .optional(),
+    /**
      * WhatsApp receipts (Phase 25, ADR-0032). `off` (default) sends nothing; `mock` keeps messages in memory (local and
      * test only); `cloud` uses the WhatsApp Cloud API with the settings below. Never commit real values.
      */

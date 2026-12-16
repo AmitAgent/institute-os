@@ -6,6 +6,12 @@ import { offTextProvider, type TextProvider } from "./types";
 
 export { MockTextProvider } from "./mock";
 export {
+  noThumbnailProvider,
+  type ThumbnailProvider,
+  type ThumbnailRequest,
+  type ThumbnailResult,
+} from "./thumbnail";
+export {
   costMicroUsd,
   worstCaseMicroUsd,
   type TextPricing,

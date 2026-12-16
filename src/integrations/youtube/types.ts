@@ -47,6 +47,15 @@ export const YOUTUBE_SCOPES = [
   "https://www.googleapis.com/auth/youtube.readonly",
 ] as const;
 
+/**
+ * Asked for (incremental consent) when the owner connects "with publishing" (Phase 32, ADR-0039): upload videos and
+ * set thumbnails (youtube.upload), schedule live classes and read and post live chat (youtube.force-ssl).
+ */
+export const YOUTUBE_PUBLISH_SCOPES = [
+  "https://www.googleapis.com/auth/youtube.upload",
+  "https://www.googleapis.com/auth/youtube.force-ssl",
+] as const;
+
 const off: Failure = { ok: false, code: "youtube_off", retryable: false };
 
 /** Used when YOUTUBE_DRIVER is off: nothing leaves the server. */

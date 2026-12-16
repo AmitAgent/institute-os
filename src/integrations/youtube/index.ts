@@ -1,11 +1,30 @@
 import "server-only";
 import { getEnv } from "@/lib/env";
+import { offYouTubeApi, type YouTubeApi } from "./api";
 import { GoogleYouTubeClient } from "./google";
+import { GoogleYouTubeApi } from "./google-api";
+import { MockYouTubeApi } from "./mock-api";
 import { MockYouTubeClient } from "./mock";
 import { parseKey, type KeyRing } from "./token-crypto";
 import { offYouTubeClient, type YouTubeOAuthClient } from "./types";
 
 export { MockYouTubeClient } from "./mock";
+export { MockYouTubeApi, MOCK_UPLOAD_PATH } from "./mock-api";
+export { GoogleYouTubeApi } from "./google-api";
+export {
+  parseVideoId,
+  type BroadcastInfo,
+  type BroadcastInput,
+  type CaptionTrack,
+  type ChatMessage,
+  type ChatPage,
+  type LiveStream,
+  type UploadMetadata,
+  type UploadStatus,
+  type VideoInfo,
+  type VideoPrivacy,
+  type YouTubeApi,
+} from "./api";
 export {
   decryptToken,
   encryptToken,
@@ -14,6 +33,7 @@ export {
   type KeyRing,
 } from "./token-crypto";
 export {
+  YOUTUBE_PUBLISH_SCOPES,
   YOUTUBE_SCOPES,
   type ChannelList,
   type RevokeResult,
@@ -23,6 +43,7 @@ export {
 
 const holder = globalThis as unknown as {
   __youtube?: YouTubeOAuthClient;
+  __youtubeApi?: YouTubeApi;
   __tokenKeys?: KeyRing;
 };
 
@@ -67,4 +88,25 @@ export function setYouTubeForTests(
 ) {
   holder.__youtube = client;
   holder.__tokenKeys = keys;
+}
+
+/**
+ * The configured YouTube Data API (ADR-0039). Under APP_ENV=test it is ALWAYS the mock. Kept on globalThis so the
+ * development mock's upload sessions survive reloads and are shared with the mock upload route.
+ */
+export function getYouTubeApi(): YouTubeApi {
+  if (holder.__youtubeApi) return holder.__youtubeApi;
+  const env = getEnv();
+  holder.__youtubeApi =
+    env.APP_ENV === "test" || env.YOUTUBE_DRIVER === "mock"
+      ? new MockYouTubeApi()
+      : env.YOUTUBE_DRIVER === "google"
+        ? new GoogleYouTubeApi()
+        : offYouTubeApi;
+  return holder.__youtubeApi;
+}
+
+/** Tests only: put a particular API in place (or clear it). */
+export function setYouTubeApiForTests(api: YouTubeApi | undefined) {
+  holder.__youtubeApi = api;
 }

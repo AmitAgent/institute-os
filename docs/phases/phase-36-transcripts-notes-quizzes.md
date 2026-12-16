@@ -1,7 +1,7 @@
 # Phase 36: Transcripts, notes and quiz generation
 
 **Branch:** `phase/36-transcripts-notes-quizzes`  
-**Status:** [ ] Not started  [ ] In progress  [ ] Complete  
+**Status:** [ ] Not started  [ ] In progress  [x] Complete (2026-12-16, YouTube and AI mocked; ADR-0043)  
 **Depends on:** Phases 23, 32 and 35.  
 **Checkpoints:** 36A.1, 36A.2, 36B. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 

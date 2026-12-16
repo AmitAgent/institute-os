@@ -22,6 +22,11 @@ export class MockStorage implements StorageAdapter {
     this.files.set(key, { bytes: new Uint8Array(bytes), contentType });
   }
 
+  async get(key: string) {
+    const file = this.files.get(key);
+    return file ? new Uint8Array(file.bytes) : null;
+  }
+
   async delete(key: string) {
     this.files.delete(key);
   }
@@ -67,5 +72,45 @@ export class MockStorage implements StorageAdapter {
 
   has(key: string) {
     return this.files.has(key);
+  }
+
+  async size(key: string) {
+    return this.files.get(key)?.bytes.length ?? null;
+  }
+
+  async signedUploadUrl(
+    key: string,
+    options: { expiresIn: number; contentType: string },
+  ) {
+    const expires = Math.floor(this.now().getTime() / 1000) + options.expiresIn;
+    const query = new URLSearchParams({
+      key,
+      expires: String(expires),
+      type: options.contentType,
+      sig: this.sign(`put:${key}`, expires, "", options.contentType),
+    });
+    return `/api/storage/mock-upload?${query.toString()}`;
+  }
+
+  /** Stores a PUT to a signed mock upload link; false when the link is forged or expired. */
+  receive(params: URLSearchParams, bytes: Uint8Array): boolean {
+    const key = params.get("key") ?? "";
+    const expires = Number(params.get("expires"));
+    const type = params.get("type") ?? "";
+    const sig = params.get("sig") ?? "";
+    if (
+      !Number.isInteger(expires) ||
+      expires < Math.floor(this.now().getTime() / 1000)
+    )
+      return false;
+    const expected = Buffer.from(
+      this.sign(`put:${key}`, expires, "", type),
+      "hex",
+    );
+    const given = Buffer.from(sig, "hex");
+    if (given.length !== expected.length || !timingSafeEqual(given, expected))
+      return false;
+    this.files.set(key, { bytes: new Uint8Array(bytes), contentType: type });
+    return true;
   }
 }

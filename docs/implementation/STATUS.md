@@ -3,35 +3,40 @@
 Update this file at the end of every working session.
 
 ```text
-Current phase: 30 - YouTube OAuth: DONE against mocked Google (30A, 30B). Phases 29-30 were started before Gate G1 at
-  the user's request (2026-12-12: "complete till phase 30"). Phases 25-29 DONE (PRs #54 to #57 and #60 open).
-  Next: Gate G1 and the pilot. Phase 31 only when asked.
-Current branch: phase/30-youtube-oauth, built on phase/29-carryon-settings-providers (#60, which contains #54 to #57).
-  Its PR targets MAIN directly (no stacked PRs); until those are merged it also contains them.
-Roadmap: docs/implementation/EXECUTION_CHECKPOINTS.md has the checkpoint plan for ALL remaining phases and the session start and
-  end procedure. Follow its "Ending a session" steps every time.
-Phase 29 summary (ADR-0036): /admin/carryon. One workspace per institute; channel settings (never public, review
-  always on), branding profile, AI budget in micro US dollars (starts at 0). carryon.read / carryon.manage (owner
-  only). Boundary allow list enforced in CI (npm run check:boundary). Text providers off/mock/grok behind one
-  interface; runAiText locks the budget, reserves the worst case, refuses over budget, records real cost; usage log
-  keeps counts and cost only.
-Phase 30 summary (ADR-0037): /admin/carryon/youtube. Google OAuth code + PKCE, offline, read-only scope; state sealed
-  in an encrypted single-use cookie bound to institute and person; exactly one channel. Tokens AES-256-GCM encrypted
-  (CARRYON_TOKEN_KEY, rotation via CARRYON_TOKEN_KEY_PREVIOUS) and bound to institute + channel row; never returned,
-  logged or sent to a browser. Refresh under a row lock; invalid_grant = needs reconnect; disconnect revokes at Google
-  and deletes the tokens (even when Google is unreachable, which the owner is told). YOUTUBE_DRIVER off/mock/google.
-Commands/tests run and results (this session, PostgreSQL 16 in docker): see the PR. phase29: 16 tests, phase30: 17
-  tests (state checks, refusals revoke, encrypted storage, refresh, key rotation, temporary vs permanent failure,
-  reconnect, disconnect revokes, other institutes, no token in clear).
-Known bugs or incomplete work: GATE G1 NOT RUN. MANUAL CHECK ON A REAL PHONE NOT DONE (Phases 16-30). NO WHATSAPP
-  BUSINESS ACCOUNT, NO EMAIL PROVIDER, NO xAI KEY, NO GOOGLE CLOUD PROJECT (all mock only). Each institute host needs
-  its redirect URI registered in Google. A usage row left "reserved" by a crashed server keeps counting its reservation.
-Database migration status: 0000 to 0044 (0042 CarryON workspaces, 0043 AI usage logs, 0044 YouTube channels).
-Security/tenant-isolation checks: every CarryON and YouTube row is keyed (tenant_id, ...) with composite foreign keys;
-  tokens are bound to their row by AES-GCM associated data; services take the institute only from the access context;
-  CarryON code cannot import ERP code or tables (CI).
-Next smallest task: merge #54 to #57, #60 and the Phase 30 PR in order; then the browser smoke and Gate G1.
-Do not do yet: Phase 31 onwards until asked. Real AI or YouTube credentials before Gate G1.
+Current phase: 38 - Weekly AutoPilot: DONE against mocked YouTube and AI. Phases 31-38 built 2026-12-16 at the user's
+  request ("complete till phase 35", then "complete fully"), one branch and one PR (#63) against main. This ends the
+  README roadmap.
+Current branch: phase/31-35-carryon-publishing (from main after Phase 30, #61).
+Roadmap: docs/implementation/EXECUTION_CHECKPOINTS.md has the checkpoint plan and the session start and end procedure.
+Phase 31 (ADR-0038): content projects, AI metadata with versions, edits, review, approval; branding block appended.
+Phase 32 (ADR-0039): direct resumable upload browser -> YouTube, pause and resume, attach existing, processing status.
+Phase 33 (ADR-0040): AI thumbnail briefs, uploaded PNG/JPEG checks, checklist approval, send. No image provider yet.
+Phase 34 (ADR-0041): live classes from approved metadata: broadcast, bind to the OBS stream setting, state, cancel.
+Phase 35 (ADR-0042): live chat polling, fixed-rule escalation, AI drafts, human approval only, 7-day deletion.
+Phase 36 (ADR-0043): transcripts from YouTube captions (retried while processing) or an uploaded VTT/SRT, approved by
+  a person; AI chapters, notes and quiz built only from approved transcript lines (unsourced claims dropped);
+  approved drafts go to the Learning library as an unpublished PDF resource.
+Phase 37 (ADR-0044): Shorts candidates from the approved transcript (AI or by hand), recording to private storage by
+  signed PUT, render jobs claimed by a separate worker (worker/, WORKER_TOKEN, lease) that crops to 1080x1920 with
+  ffmpeg and burns in captions when libass exists; app checks the clip; preview, approval, then upload (source
+  rendered) with approved Short metadata.
+Phase 38 (ADR-0045): AutoPilot off by default; settings with week and month AI caps (hard stops before sending),
+  pause dates, private/unlisted only, human approval only; one run per workspace and ISO week; stages topic -> script
+  -> project -> metadata -> thumbnail brief -> ready for approval, each recorded; retries, skip week; disable cancels
+  pending runs and leaves approved/uploaded work alone; Phase 32 refuses AutoPilot projects until the week is approved.
+Commands/tests run and results: see PR #63 (format, lint, typecheck, unit, build, full integration suite).
+Known bugs or incomplete work: GATE G1 NOT RUN. MANUAL CHECK ON A REAL PHONE AND DESKTOP NOT DONE (Phases 16-38). NO
+  GOOGLE CLOUD PROJECT, NO xAI KEY (everything mock only). Direct upload CORS to Google unconfirmed (ADR-0039); R2
+  bucket CORS for the recording PUT not set (ADR-0044); OBS test not run; no worker host chosen and no libass build
+  tried; no image, voice or video provider; AutoPilot sends no notification yet.
+Database migration status: 0000 to 0052 (0050 transcripts and learning drafts, 0051 Shorts, 0052 AutoPilot). Down
+  files in drizzle/down.
+Security/tenant-isolation checks: every new row keyed (tenant_id, ...) with composite foreign keys; services take the
+  institute from the access context; CarryON boundary allow list updated (carryon-learning, -shorts, -autopilot,
+  identity-access/access); worker routes need WORKER_TOKEN and a per-claim lease; storage keys are tenant-prefixed and
+  chosen by the app; nothing reaches YouTube without a person's approval.
+Next smallest task: review and merge PR #63; then Gate G1, a real Google project, a worker host and the manual tests.
+Do not do yet: real AI or YouTube credentials before Gate G1. Auto-publishing (needs a new ADR).
 ```
 
 ## Phase log
@@ -68,4 +73,12 @@ Do not do yet: Phase 31 onwards until asked. Real AI or YouTube credentials befo
 | 27    | Complete (PR open) | PR #56           | 2026-12-12 | Tasks, temporary grants, approval engine with fee changes (ADR-0034)                |
 | 28    | Complete (PR open) | PR #57           | 2026-12-12 | Owner dashboard: students, attendance, fees = 18B reports, waiting work (ADR-0035)  |
 | 29    | Complete (PR open) | PR #60           | 2026-12-12 | CarryON workspace, settings, boundary in CI, providers, budget guard (ADR-0036)     |
-| 30    | Complete (PR open) | next PR          | 2026-12-12 | YouTube OAuth with PKCE, encrypted tokens, refresh, revoke on disconnect (0037)     |
+| 30    | Complete (merged)  | PR #61           | 2026-12-12 | YouTube OAuth with PKCE, encrypted tokens, refresh, revoke on disconnect (0037)     |
+| 31    | Complete (PR open) | PR #63           | 2026-12-16 | Content projects, AI metadata, versions, review and approval (ADR-0038)             |
+| 32    | Complete (PR open) | PR #63           | 2026-12-16 | Direct resumable upload, processing status (ADR-0039). CORS manual test outstanding |
+| 33    | Complete (PR open) | PR #63           | 2026-12-16 | Thumbnail briefs, checks, checklist approval, send (ADR-0040)                       |
+| 34    | Complete (PR open) | PR #63           | 2026-12-16 | Live scheduling, stream binding, state (ADR-0041). OBS manual test outstanding      |
+| 35    | Complete (PR open) | PR #63           | 2026-12-16 | Live chat classification, drafts, approval inbox, stop switch (ADR-0042)            |
+| 36    | Complete (PR open) | PR #63           | 2026-12-16 | Transcripts, chapters, notes, quizzes, library link (ADR-0043)                      |
+| 37    | Complete (PR open) | PR #63           | 2026-12-16 | Shorts candidates, render worker, preview, approval (ADR-0044). Worker host needed  |
+| 38    | Complete (PR open) | PR #63           | 2026-12-16 | Weekly AutoPilot, off by default, caps, approval-first (ADR-0045)                   |
