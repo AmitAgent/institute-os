@@ -54,6 +54,12 @@ export interface YouTubeApi {
   uploadStatus(sessionUri: string, sizeBytes: number): Promise<UploadStatus>;
   /** videos.list for up to 50 ids (status, snippet). Unknown ids are simply missing. */
   getVideos(accessToken: string, ids: string[]): Promise<VideoList>;
+  /** thumbnails.set: the image bytes (JPEG or PNG) for a video or live broadcast (Phase 33). */
+  setThumbnail(
+    accessToken: string,
+    videoId: string,
+    image: { bytes: Uint8Array; contentType: string },
+  ): Promise<{ ok: true } | Failure>;
 }
 
 const off: Failure = { ok: false, code: "youtube_off", retryable: false };
@@ -67,6 +73,9 @@ export const offYouTubeApi: YouTubeApi = {
     return off;
   },
   async getVideos() {
+    return off;
+  },
+  async setThumbnail() {
     return off;
   },
 };

@@ -39,7 +39,20 @@ export type CarryonFailure =
   | "upload_not_active"
   | "video_not_found"
   | "video_not_on_channel"
-  | "video_in_use";
+  | "video_in_use"
+  // Thumbnails (Phase 33)
+  | "brief_too_long"
+  | "brief_missing"
+  | "thumbnail_empty"
+  | "thumbnail_too_large"
+  | "thumbnail_type"
+  | "thumbnail_too_small"
+  | "thumbnail_shape"
+  | "no_image_provider"
+  | "thumbnail_not_found"
+  | "checklist_incomplete"
+  | "thumbnail_not_approved"
+  | "no_video_yet";
 
 export class CarryonError extends Error {
   constructor(readonly reason: CarryonFailure) {

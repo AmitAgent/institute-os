@@ -38,6 +38,7 @@ export const ALLOWED: Record<(typeof CARRYON_ROOTS)[number], string[]> = {
     "@/integrations/ai-providers/",
     "@/integrations/youtube",
     "@/integrations/youtube/",
+    "@/integrations/storage",
   ],
   "src/integrations/ai-providers": [...SHARED],
   "src/integrations/youtube": [...SHARED],

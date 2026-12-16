@@ -31,6 +31,11 @@ export class MockYouTubeApi implements YouTubeApi {
   readonly sessions = new Map<string, Session>();
   readonly videos = new Map<string, VideoInfo>();
   readonly calls: Record<string, number> = {};
+  /** videoId → sha-less record of the last thumbnail set. */
+  readonly thumbnails = new Map<
+    string,
+    { size: number; contentType: string }
+  >();
   private planned: Record<string, Failure[]> = {};
 
   failNext(method: string, code: string, retryable = false) {
@@ -152,5 +157,29 @@ export class MockYouTubeApi implements YouTubeApi {
         return v ? [{ ...v }] : [];
       }),
     };
+  }
+
+  async setThumbnail(
+    accessToken: string,
+    videoId: string,
+    image: { bytes: Uint8Array; contentType: string },
+  ): Promise<{ ok: true } | Failure> {
+    const planned = this.plan("setThumbnail");
+    if (planned) return planned;
+    if (!this.tokenOk(accessToken))
+      return { ok: false, code: "unauthorised", retryable: false };
+    if (!this.videos.has(videoId) && !this.hasBroadcast(videoId))
+      return { ok: false, code: "not_found", retryable: false };
+    this.thumbnails.set(videoId, {
+      size: image.bytes.byteLength,
+      contentType: image.contentType,
+    });
+    return { ok: true };
+  }
+
+  /** Live broadcasts are videos too; Phase 34 keeps them. */
+  protected hasBroadcast(id: string): boolean {
+    void id;
+    return false;
   }
 }

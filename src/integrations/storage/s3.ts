@@ -54,6 +54,16 @@ export class S3Storage implements StorageAdapter {
       throw new Error(`storage upload failed with status ${response.status}`);
   }
 
+  async get(key: string) {
+    const response = await this.fetcher(this.sign("GET", key, 60), {
+      method: "GET",
+    });
+    if (response.status === 404) return null;
+    if (!response.ok)
+      throw new Error(`storage read failed with status ${response.status}`);
+    return new Uint8Array(await response.arrayBuffer());
+  }
+
   async delete(key: string) {
     const response = await this.fetcher(this.sign("DELETE", key, 60), {
       method: "DELETE",

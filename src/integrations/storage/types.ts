@@ -12,6 +12,8 @@ export interface StorageAdapter {
     options: { expiresIn: number; downloadName: string; contentType: string },
   ): Promise<string>;
   delete(key: string): Promise<void>;
+  /** The stored bytes, or null when there is no such file. Server side only (Phase 33: thumbnails sent to YouTube). */
+  get(key: string): Promise<Uint8Array | null>;
 }
 
 /** Signed links last this long: enough to start a download on a slow phone, not enough to be passed around. */

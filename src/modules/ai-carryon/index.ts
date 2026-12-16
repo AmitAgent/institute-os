@@ -6,3 +6,5 @@ export * from "./youtube";
 export * from "./content-rules";
 export * from "./content";
 export * from "./publishing";
+export * from "./thumbnail-rules";
+export * from "./thumbnails";

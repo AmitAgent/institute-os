@@ -163,4 +163,26 @@ export class GoogleYouTubeApi implements YouTubeApi {
       ),
     };
   }
+
+  async setThumbnail(
+    accessToken: string,
+    videoId: string,
+    image: { bytes: Uint8Array; contentType: string },
+  ): Promise<{ ok: true } | Failure> {
+    if (!/^[A-Za-z0-9_-]{11}$/.test(videoId))
+      return { ok: false, code: "not_found", retryable: false };
+    const response = await this.call(
+      `https://www.googleapis.com/upload/youtube/v3/thumbnails/set?uploadType=media&videoId=${videoId}`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": image.contentType,
+        },
+        body: new Uint8Array(image.bytes),
+      },
+    );
+    if (!(response instanceof Response)) return response;
+    return response.ok ? { ok: true } : failureOf(response.status);
+  }
 }

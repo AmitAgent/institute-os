@@ -125,3 +125,107 @@ export const carryonUploads = pgTable(
     ),
   ],
 );
+
+export const CARRYON_THUMBNAIL_STATES = [
+  "draft",
+  "approved",
+  "replaced",
+  "rejected",
+] as const;
+export type CarryonThumbnailState = (typeof CARRYON_THUMBNAIL_STATES)[number];
+export const CARRYON_THUMBNAIL_SENT = ["not_sent", "sent", "failed"] as const;
+export type CarryonThumbnailSent = (typeof CARRYON_THUMBNAIL_SENT)[number];
+
+/**
+ * Thumbnail versions of a content project (Phase 33, ADR-0040, README §27.5). The image is in private storage under
+ * the institute's prefix; this row keeps where, what it is (type, size, dimensions, checksum), the design brief it was
+ * made from, who made it and how (`provider`: manual or template today; an image provider later), the approval with
+ * its checklist, and whether it was sent to YouTube. At most one approved version per project. Never deleted.
+ */
+export const carryonThumbnails = pgTable(
+  "carryon_thumbnails",
+  {
+    id: idColumn(),
+    tenantId: tenantIdColumn(),
+    projectId: uuid("project_id").notNull(),
+    version: integer("version").notNull(),
+    provider: text("provider").notNull().default("manual"),
+    brief: text("brief"),
+    storageKey: text("storage_key").notNull(),
+    contentType: text("content_type").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    sha256: text("sha256").notNull(),
+    width: integer("width").notNull(),
+    height: integer("height").notNull(),
+    state: text("state")
+      .$type<CarryonThumbnailState>()
+      .notNull()
+      .default("draft"),
+    checklist: text("checklist")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    approvedByUserId: uuid("approved_by_user_id").references(() => users.id),
+    approvedAt: timestamptz("approved_at"),
+    youtubeStatus: text("youtube_status")
+      .$type<CarryonThumbnailSent>()
+      .notNull()
+      .default("not_sent"),
+    youtubeTargetId: text("youtube_target_id"),
+    youtubeErrorCode: text("youtube_error_code"),
+    sentAt: timestamptz("sent_at"),
+    createdByUserId: uuid("created_by_user_id")
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAtColumn(),
+    updatedAt: updatedAtColumn(),
+  },
+  (t) => [
+    unique("carryon_thumbnails_tenant_id_id_key").on(t.tenantId, t.id),
+    unique("carryon_thumbnails_version_key").on(
+      t.tenantId,
+      t.projectId,
+      t.version,
+    ),
+    unique("carryon_thumbnails_storage_key_key").on(t.storageKey),
+    uniqueIndex("carryon_thumbnails_one_approved_idx")
+      .on(t.tenantId, t.projectId)
+      .where(sql`${t.state} = 'approved'`),
+    foreignKey({
+      name: "carryon_thumbnails_project_fk",
+      columns: [t.tenantId, t.projectId],
+      foreignColumns: [
+        carryonContentProjects.tenantId,
+        carryonContentProjects.id,
+      ],
+    }),
+    check(
+      "carryon_thumbnails_key_in_tenant",
+      sql`${t.storageKey} LIKE 'tenants/' || ${t.tenantId}::text || '/thumbnail/%' AND ${t.storageKey} !~ '\\.\\.'`,
+    ),
+    check(
+      "carryon_thumbnails_file_valid",
+      sql`${t.version} >= 1
+        AND ${t.contentType} IN ('image/png', 'image/jpeg')
+        AND ${t.sizeBytes} BETWEEN 1 AND 5242880
+        AND ${t.sha256} ~ '^[0-9a-f]{64}$'
+        AND ${t.width} BETWEEN 1 AND 8000 AND ${t.height} BETWEEN 1 AND 8000
+        AND ${t.provider} ~ '^[a-z][a-z0-9_-]{0,29}$'
+        AND (${t.brief} IS NULL OR char_length(${t.brief}) BETWEEN 1 AND 2000)`,
+    ),
+    check(
+      "carryon_thumbnails_state_valid",
+      sql`${t.state} IN ('draft', 'approved', 'replaced', 'rejected')
+        AND (${t.state} IN ('approved', 'replaced')) = (${t.approvedAt} IS NOT NULL AND ${t.approvedByUserId} IS NOT NULL)
+        AND (${t.state} NOT IN ('approved', 'replaced') OR cardinality(${t.checklist}) = 8)`,
+    ),
+    check(
+      "carryon_thumbnails_sent_valid",
+      sql`${t.youtubeStatus} IN ('not_sent', 'sent', 'failed')
+        AND (${t.youtubeStatus} = 'not_sent' OR ${t.state} IN ('approved', 'replaced'))
+        AND (${t.youtubeStatus} <> 'sent' OR (${t.sentAt} IS NOT NULL AND ${t.youtubeTargetId} IS NOT NULL))
+        AND (${t.youtubeTargetId} IS NULL OR ${t.youtubeTargetId} ~ '^[A-Za-z0-9_-]{11}$')
+        AND (${t.youtubeErrorCode} IS NULL OR ${t.youtubeErrorCode} ~ '^[a-z0-9_]{1,60}$')`,
+    ),
+  ],
+);

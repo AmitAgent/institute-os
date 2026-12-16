@@ -296,3 +296,121 @@ export function AttachVideoForm({
     </ActionForm>
   );
 }
+
+export function BriefForm({
+  action,
+  projectId,
+  current,
+}: {
+  action: FormAction;
+  projectId: string;
+  current: string | null;
+}) {
+  const t = messages.carryon.thumbnails;
+  return (
+    <ActionForm
+      action={action}
+      submitLabel={t.saveBrief}
+      pendingLabel={t.savingBrief}
+      variant="secondary"
+      className="flex max-w-2xl flex-col gap-3"
+    >
+      {(state) => (
+        <>
+          <input type="hidden" name="projectId" value={projectId} />
+          <TextArea
+            state={state}
+            label={t.brief}
+            name="brief"
+            saved={current ?? ""}
+            maxLength={2000}
+            rows={6}
+          />
+        </>
+      )}
+    </ActionForm>
+  );
+}
+
+export function ThumbnailUploadForm({
+  action,
+  projectId,
+}: {
+  action: FormAction;
+  projectId: string;
+}) {
+  const t = messages.carryon.thumbnails;
+  return (
+    <ActionForm
+      action={action}
+      submitLabel={t.upload}
+      pendingLabel={t.uploading}
+      className="flex max-w-xl flex-col gap-3"
+    >
+      {(state) => (
+        <>
+          <input type="hidden" name="projectId" value={projectId} />
+          <p className="text-sm text-slate-700">{t.uploadHint}</p>
+          <label className="flex flex-col gap-1">
+            <span className="text-sm font-medium text-slate-900">{t.file}</span>
+            <input
+              type="file"
+              name="file"
+              required
+              accept="image/png,image/jpeg"
+              className="min-h-11"
+            />
+          </label>
+          <Select
+            label={t.made}
+            name="provider"
+            defaultValue={fieldValue(state, "provider", "manual")}
+            options={[
+              { value: "manual", label: t.provider.manual },
+              { value: "template", label: t.provider.template },
+            ]}
+          />
+        </>
+      )}
+    </ActionForm>
+  );
+}
+
+export function ApproveThumbnailForm({
+  action,
+  projectId,
+  thumbnailId,
+}: {
+  action: FormAction;
+  projectId: string;
+  thumbnailId: string;
+}) {
+  const t = messages.carryon.thumbnails;
+  return (
+    <ActionForm
+      action={action}
+      submitLabel={t.approve}
+      pendingLabel={t.approving}
+      className="flex max-w-xl flex-col gap-2"
+    >
+      <input type="hidden" name="projectId" value={projectId} />
+      <input type="hidden" name="thumbnailId" value={thumbnailId} />
+      <fieldset className="flex flex-col gap-1">
+        <legend className="text-sm font-medium text-slate-900">
+          {t.checklistHeading}
+        </legend>
+        {Object.entries(t.checklist).map(([key, label]) => (
+          <label key={key} className="flex min-h-11 items-center gap-2">
+            <input
+              type="checkbox"
+              name="checklist"
+              value={key}
+              className="h-5 w-5"
+            />
+            {label}
+          </label>
+        ))}
+      </fieldset>
+    </ActionForm>
+  );
+}

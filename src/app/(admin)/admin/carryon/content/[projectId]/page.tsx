@@ -23,6 +23,7 @@ import {
   submitForReviewAction,
   updateProjectAction,
 } from "../actions";
+import { ThumbnailSection } from "./thumbnail-section";
 import { UploadSection } from "./upload-section";
 
 export const dynamic = "force-dynamic";
@@ -232,6 +233,13 @@ export default async function ContentProjectPage({
           timeZone={timeZone}
         />
       ) : null}
+
+      <ThumbnailSection
+        access={access}
+        project={project}
+        canManage={canManage}
+        timeZone={timeZone}
+      />
 
       {project.versions.length > 1 ? (
         <Section id="history" title={m.historyHeading}>

@@ -22,6 +22,11 @@ export class MockStorage implements StorageAdapter {
     this.files.set(key, { bytes: new Uint8Array(bytes), contentType });
   }
 
+  async get(key: string) {
+    const file = this.files.get(key);
+    return file ? new Uint8Array(file.bytes) : null;
+  }
+
   async delete(key: string) {
     this.files.delete(key);
   }

@@ -2402,6 +2402,23 @@ export const messages = {
       video_not_on_channel:
         "That video is on a different channel from the one connected here.",
       video_in_use: "That video is already attached to another project.",
+      brief_too_long: "Keep the brief under 2000 characters.",
+      brief_missing: "Write a thumbnail brief first.",
+      thumbnail_empty: "Choose an image file.",
+      thumbnail_too_large: "Thumbnails can be at most 5 MB.",
+      thumbnail_type: "Thumbnails must be JPG or PNG images.",
+      thumbnail_too_small:
+        "The image is too small: at least 640 pixels wide (640 high for Shorts). 1280 × 720 is a good size.",
+      thumbnail_shape:
+        "The image must be 16:9 (like 1280 × 720), or 9:16 for a Short (like 720 × 1280).",
+      no_image_provider:
+        "No image maker is set up. Make the thumbnail from the brief (by hand or from a template) and upload it.",
+      thumbnail_not_found: "That thumbnail was not found.",
+      checklist_incomplete: "Tick every check before approving.",
+      thumbnail_not_approved:
+        "Only the approved thumbnail can be sent to YouTube.",
+      no_video_yet:
+        "There is no video on YouTube for this project yet. Upload or attach the video first.",
     },
     sectionsNav: "CarryON sections",
     content: {
@@ -2540,6 +2557,66 @@ export const messages = {
       publishAccess:
         "Uploading needs publishing access on the connected channel. Add it on the YouTube channel page.",
       watch: "Open on YouTube",
+    },
+    thumbnails: {
+      heading: "Thumbnail",
+      intro:
+        "The AI writes a design brief in words. Make the image from it (by hand or from a template), upload it, check it and approve it. Only the approved version is sent to YouTube.",
+      briefHeading: "Design brief",
+      noBrief: "No brief yet.",
+      generateBrief: "Write a brief with AI",
+      generatingBrief: "Writing…",
+      briefGenerated: "Brief written. Edit it if needed.",
+      brief: "Brief",
+      saveBrief: "Save brief",
+      savingBrief: "Saving…",
+      briefSaved: "Brief saved.",
+      uploadHeading: "Upload a thumbnail",
+      uploadHint:
+        "JPG or PNG, at most 5 MB. 16:9 and at least 640 pixels wide (1280 × 720 is good); for a Short 9:16.",
+      file: "Image file",
+      made: "Made",
+      provider: { manual: "By hand", template: "From a template" },
+      upload: "Upload thumbnail",
+      uploading: "Uploading…",
+      uploaded: "Thumbnail version {version} saved.",
+      versionsHeading: "Versions",
+      none: "No thumbnails yet.",
+      versionLine: "Version {version} · {width} × {height} · {state}",
+      states: {
+        draft: "Not checked yet",
+        approved: "Approved",
+        replaced: "Replaced by a newer approval",
+        rejected: "Rejected",
+      },
+      sent: {
+        not_sent: "Not sent to YouTube",
+        sent: "On YouTube",
+        failed: "Sending failed",
+      },
+      preview: "Thumbnail version {version}",
+      checklistHeading: "Check before approving",
+      checklist: {
+        class_subject: "Correct class and subject",
+        chapter_topic: "Correct chapter and topic, nothing out of date",
+        spelling: "Correct language and spelling",
+        formulas: "Formulas and symbols are right",
+        photo_logo: "Teacher photo not distorted; correct logo",
+        readable: "Text is readable and not crowded",
+        no_misleading: "No misleading claims",
+        rights: "We have the right to use every image in it",
+      },
+      approve: "Approve this version",
+      approving: "Approving…",
+      approved: "Thumbnail approved.",
+      reject: "Reject",
+      rejecting: "Rejecting…",
+      rejected: "Thumbnail rejected.",
+      send: "Send to YouTube",
+      sending: "Sending…",
+      sentOk: "Thumbnail set on YouTube.",
+      shortsNote:
+        "YouTube sets a Short's cover in its app; CarryON keeps the approved image for you to use there.",
     },
     youtube: {
       title: "YouTube channel",

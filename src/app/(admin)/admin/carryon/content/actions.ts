@@ -5,7 +5,13 @@ import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import {
   approveMetadata,
+  approveThumbnail,
   attachExistingVideo,
+  generateThumbnailBrief,
+  rejectThumbnail,
+  saveThumbnailBrief,
+  sendThumbnailToYouTube,
+  uploadThumbnail,
   checkProcessingNow,
   createProject,
   generateMetadata,
@@ -191,4 +197,120 @@ export async function checkProcessingAction(
   }
   revalidatePath(`${base}/${id}`);
   return successState(messages.carryon.upload.checked);
+}
+
+const t = messages.carryon.thumbnails;
+
+export async function generateBriefAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("carryon.manage");
+  const id = projectIdOf(form);
+  try {
+    await generateThumbnailBrief(getDb(), access, id);
+  } catch (error) {
+    return carryonFailure(error, form);
+  }
+  revalidatePath(`${base}/${id}`);
+  return successState(t.briefGenerated);
+}
+
+export async function saveBriefAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("carryon.manage");
+  const id = projectIdOf(form);
+  try {
+    await saveThumbnailBrief(
+      getDb(),
+      access,
+      id,
+      String(form.get("brief") ?? ""),
+    );
+  } catch (error) {
+    return carryonFailure(error, form);
+  }
+  revalidatePath(`${base}/${id}`);
+  return successState(t.briefSaved);
+}
+
+export async function uploadThumbnailAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("carryon.manage");
+  const id = projectIdOf(form);
+  const file = form.get("file");
+  let version: number;
+  try {
+    const bytes =
+      file instanceof File
+        ? new Uint8Array(await file.arrayBuffer())
+        : new Uint8Array();
+    ({ version } = await uploadThumbnail(getDb(), access, id, {
+      bytes,
+      provider:
+        formText(form, "provider") === "template" ? "template" : "manual",
+    }));
+  } catch (error) {
+    return carryonFailure(error, form);
+  }
+  revalidatePath(`${base}/${id}`);
+  return successState(t.uploaded.replace("{version}", String(version)));
+}
+
+export async function approveThumbnailAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("carryon.manage");
+  const id = projectIdOf(form);
+  try {
+    await approveThumbnail(
+      getDb(),
+      access,
+      formText(form, "thumbnailId") ?? "",
+      form.getAll("checklist").map(String),
+    );
+  } catch (error) {
+    return carryonFailure(error, form);
+  }
+  revalidatePath(`${base}/${id}`);
+  return successState(t.approved);
+}
+
+export async function rejectThumbnailAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("carryon.manage");
+  const id = projectIdOf(form);
+  try {
+    await rejectThumbnail(getDb(), access, formText(form, "thumbnailId") ?? "");
+  } catch (error) {
+    return carryonFailure(error, form);
+  }
+  revalidatePath(`${base}/${id}`);
+  return successState(t.rejected);
+}
+
+export async function sendThumbnailAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("carryon.manage");
+  const id = projectIdOf(form);
+  try {
+    await sendThumbnailToYouTube(
+      getDb(),
+      access,
+      formText(form, "thumbnailId") ?? "",
+    );
+  } catch (error) {
+    return carryonFailure(error, form);
+  }
+  revalidatePath(`${base}/${id}`);
+  return successState(t.sentOk);
 }
