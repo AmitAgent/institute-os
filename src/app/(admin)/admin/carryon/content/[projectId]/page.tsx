@@ -25,6 +25,7 @@ import {
 } from "../actions";
 import { LearningSection } from "./learning-section";
 import { LiveSection } from "./live-section";
+import { ShortsSection } from "./shorts-section";
 import { ThumbnailSection } from "./thumbnail-section";
 import { UploadSection } from "./upload-section";
 
@@ -256,6 +257,14 @@ export default async function ContentProjectPage({
         canManage={canManage}
         timeZone={timeZone}
       />
+
+      {project.contentType !== "short" ? (
+        <ShortsSection
+          access={access}
+          project={project}
+          canManage={canManage}
+        />
+      ) : null}
 
       {project.versions.length > 1 ? (
         <Section id="history" title={m.historyHeading}>

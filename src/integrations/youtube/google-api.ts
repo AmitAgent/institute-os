@@ -125,6 +125,36 @@ export class GoogleYouTubeApi implements YouTubeApi {
     return failureOf(response.status);
   }
 
+  async uploadBytes(
+    sessionUri: string,
+    bytes: Uint8Array,
+  ): Promise<UploadStatus> {
+    const response = await this.call(sessionUri, {
+      method: "PUT",
+      headers: {
+        "Content-Length": String(bytes.length),
+        "Content-Range": `bytes 0-${bytes.length - 1}/${bytes.length}`,
+      },
+      body: new Uint8Array(bytes),
+      redirect: "manual",
+    });
+    if (!(response instanceof Response)) return response;
+    if (response.status === 200 || response.status === 201) {
+      const json = (await response.json().catch(() => null)) as {
+        id?: unknown;
+      } | null;
+      return typeof json?.id === "string" && /^[A-Za-z0-9_-]{11}$/.test(json.id)
+        ? { ok: true, state: "complete", videoId: json.id }
+        : { ok: false, code: "bad_response", retryable: true };
+    }
+    // Not all of it arrived: the caller asks for the status and tries again later.
+    if (response.status === 308)
+      return this.uploadStatus(sessionUri, bytes.length);
+    if (response.status === 404 || response.status === 410)
+      return { ok: true, state: "expired" };
+    return failureOf(response.status);
+  }
+
   async getVideos(accessToken: string, ids: string[]): Promise<VideoList> {
     const wanted = ids.filter((id) => /^[A-Za-z0-9_-]{11}$/.test(id));
     if (wanted.length === 0) return { ok: true, videos: [] };

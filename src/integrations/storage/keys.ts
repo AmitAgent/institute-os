@@ -7,6 +7,8 @@ export const FILE_PURPOSES = [
   "resource",
   "task",
   "thumbnail",
+  "recording",
+  "short",
 ] as const;
 export type FilePurpose = (typeof FILE_PURPOSES)[number];
 

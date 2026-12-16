@@ -82,7 +82,16 @@ export type CarryonFailure =
   | "captions_unreadable"
   | "learning_not_found"
   | "learning_not_approved"
-  | "learning_linked";
+  | "learning_linked"
+  // Shorts (Phase 37)
+  | "bad_clip"
+  | "candidate_not_found"
+  | "recording_invalid"
+  | "recording_exists"
+  | "recording_not_found"
+  | "recording_missing"
+  | "render_not_found"
+  | "render_not_approved";
 
 export class CarryonError extends Error {
   constructor(readonly reason: CarryonFailure) {

@@ -29,7 +29,7 @@ export class S3Storage implements StorageAdapter {
   }
 
   private sign(
-    method: "GET" | "PUT" | "DELETE",
+    method: "GET" | "PUT" | "DELETE" | "HEAD",
     key: string,
     expiresIn: number,
     query?: Record<string, string>,
@@ -80,5 +80,24 @@ export class S3Storage implements StorageAdapter {
       "response-content-disposition": `attachment; filename="${options.downloadName.replace(/"/g, "")}"`,
       "response-content-type": options.contentType,
     });
+  }
+
+  async signedUploadUrl(
+    key: string,
+    options: { expiresIn: number; contentType: string },
+  ) {
+    void options.contentType; // S3 presigned PUT: the uploader sends its own content type header.
+    return this.sign("PUT", key, options.expiresIn);
+  }
+
+  async size(key: string) {
+    const response = await this.fetcher(this.sign("HEAD", key, 60), {
+      method: "HEAD",
+    });
+    if (response.status === 404) return null;
+    if (!response.ok)
+      throw new Error(`storage check failed with status ${response.status}`);
+    const length = Number(response.headers.get("content-length"));
+    return Number.isFinite(length) ? length : null;
   }
 }

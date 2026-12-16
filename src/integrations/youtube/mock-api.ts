@@ -141,6 +141,25 @@ export class MockYouTubeApi implements YouTubeApi {
     });
   }
 
+  async uploadBytes(
+    sessionUri: string,
+    bytes: Uint8Array,
+  ): Promise<UploadStatus> {
+    const planned = this.plan("uploadBytes");
+    if (planned) return planned;
+    const result = this.receive(sessionUri, {
+      start: 0,
+      end: bytes.length - 1,
+      total: bytes.length,
+    });
+    if (result.status === 201)
+      return { ok: true, state: "complete", videoId: result.videoId };
+    if (result.status === 308)
+      return { ok: true, state: "incomplete", received: result.received };
+    if (result.status === 404) return { ok: true, state: "expired" };
+    return { ok: false, code: "rejected_400", retryable: false };
+  }
+
   async uploadStatus(sessionUri: string): Promise<UploadStatus> {
     const planned = this.plan("uploadStatus");
     if (planned) return planned;

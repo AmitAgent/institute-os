@@ -158,6 +158,11 @@ export interface YouTubeApi {
     liveChatId: string,
     text: string,
   ): Promise<{ ok: true; messageId: string } | Failure>;
+  /**
+   * Sends a whole file to a resumable session from the server (Phase 37: rendered Shorts, which are small and already
+   * in private storage). Large lecture videos never take this path (ADR-0039).
+   */
+  uploadBytes(sessionUri: string, bytes: Uint8Array): Promise<UploadStatus>;
   /** captions.list (50 units): the video's caption tracks. A video YouTube does not show us fails `not_found`. */
   listCaptions(
     accessToken: string,
@@ -208,6 +213,9 @@ export const offYouTubeApi: YouTubeApi = {
     return off;
   },
   async insertChatMessage() {
+    return off;
+  },
+  async uploadBytes() {
     return off;
   },
   async listCaptions() {

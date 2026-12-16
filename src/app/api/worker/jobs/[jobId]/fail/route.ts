@@ -1,0 +1,36 @@
+import { z } from "zod";
+import { getDb } from "@/lib/db";
+import { failRenderJob } from "@/modules/ai-carryon";
+import { noStore, workerRefusal } from "../../../auth";
+
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+
+const body = z.object({
+  lease: z.string().min(20).max(200),
+  code: z.string().max(60),
+});
+
+/** POST: the worker could not render. The job is tried again or, after the last attempt, failed. */
+export async function POST(
+  request: Request,
+  { params }: { params: Promise<{ jobId: string }> },
+) {
+  const refused = workerRefusal(request);
+  if (refused) return refused;
+  const parsed = body.safeParse(await request.json().catch(() => null));
+  if (!parsed.success)
+    return Response.json(
+      { error: "bad_request" },
+      { status: 400, headers: noStore },
+    );
+  const known = await failRenderJob(
+    getDb(),
+    (await params).jobId,
+    parsed.data.lease,
+    parsed.data.code,
+  );
+  return known
+    ? Response.json({ result: "recorded" }, { headers: noStore })
+    : Response.json({ error: "not_found" }, { status: 404, headers: noStore });
+}

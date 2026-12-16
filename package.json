@@ -22,7 +22,8 @@
     "db:check": "drizzle-kit check",
     "create-owner": "tsx scripts/create-owner.ts",
     "access": "tsx scripts/manage-access.ts",
-    "check:boundary": "tsx scripts/carryon-boundary.ts"
+    "check:boundary": "tsx scripts/carryon-boundary.ts",
+    "worker:render": "tsx worker/main.ts"
   },
   "dependencies": {
     "better-auth": "1.7.29",

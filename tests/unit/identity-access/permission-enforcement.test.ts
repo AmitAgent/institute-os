@@ -26,6 +26,14 @@ const ROUTE_ALLOW_LIST: Record<string, string> = {
     "The host's cron runs CarryON background work (ADR-0039, ADR-0042). Same rule as the jobs cron: CRON_SECRET bearer check in constant time, counts only, 404 without a secret.",
   "src/app/api/carryon/mock-upload/[sessionId]/route.ts":
     "Development stand-in for YouTube's resumable upload address (ADR-0039). Like the real address, the random session id is the credential and it is only issued to a permission-checked owner; 404 unless YOUTUBE_DRIVER=mock (refused in production).",
+  "src/app/api/worker/claim/route.ts":
+    "The Shorts render worker takes a job (ADR-0044). No session: WORKER_TOKEN bearer check in constant time; the job, its lease and two short-lived storage links are chosen by the app; 404 without a token.",
+  "src/app/api/worker/jobs/[jobId]/complete/route.ts":
+    "The render worker reports a finished clip (ADR-0044). WORKER_TOKEN bearer and the per-claim lease (hashed, constant-time) must both match; the app re-checks the stored file before accepting it.",
+  "src/app/api/worker/jobs/[jobId]/fail/route.ts":
+    "The render worker reports a failure (ADR-0044). WORKER_TOKEN bearer and the per-claim lease must both match.",
+  "src/app/api/storage/mock-upload/route.ts":
+    "Development storage's signed upload link (ADR-0044). Like a presigned bucket URL, the HMAC-signed, expiring link is the credential, issued only after a permission check; 404 unless storage is the in-memory mock.",
   "src/app/api/storage/mock/route.ts":
     "Development storage mock (ADR-0030). Like a real presigned bucket URL, access is proven by the HMAC-signed, five-minute link that only permission-checked services issue. Answers 404 when real storage is configured.",
 };

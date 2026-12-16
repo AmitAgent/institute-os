@@ -97,7 +97,10 @@ describe("clean database rebuild", () => {
         "carryon_learning_drafts",
         "carryon_live_broadcasts",
         "carryon_metadata_drafts",
+        "carryon_recordings",
+        "carryon_render_jobs",
         "carryon_reply_drafts",
+        "carryon_short_candidates",
         "carryon_thumbnails",
         "carryon_transcripts",
         "carryon_uploads",
@@ -180,7 +183,7 @@ describe("clean database rebuild", () => {
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(51);
+      expect(applied.rows[0].n).toBe(52);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );
@@ -718,6 +721,7 @@ describe("conventions", () => {
       "0048_carryon_live_broadcasts",
       "0049_carryon_live_chat",
       "0050_carryon_learning",
+      "0051_carryon_shorts",
     ]
       .reverse()
       .map((name) => readFileSync(`drizzle/down/${name}.down.sql`, "utf8"));

@@ -25,7 +25,12 @@ import { tenantIdColumn } from "./tenancy";
 const timestamptz = (name: string) =>
   timestamp(name, { withTimezone: true, mode: "date", precision: 3 });
 
-export const CARRYON_UPLOAD_SOURCES = ["direct", "attached"] as const;
+/** direct: browser to YouTube (Phase 32); attached: already on YouTube; rendered: an approved Short (Phase 37). */
+export const CARRYON_UPLOAD_SOURCES = [
+  "direct",
+  "attached",
+  "rendered",
+] as const;
 export type CarryonUploadSource = (typeof CARRYON_UPLOAD_SOURCES)[number];
 /**
  * uploading: a session exists and bytes are going from the browser to YouTube. processing: YouTube has the whole file.
@@ -99,14 +104,14 @@ export const carryonUploads = pgTable(
     }),
     check(
       "carryon_uploads_enums_valid",
-      sql`${t.source} IN ('direct', 'attached')
+      sql`${t.source} IN ('direct', 'attached', 'rendered')
         AND ${t.state} IN ('uploading', 'processing', 'ready', 'failed', 'cancelled')
         AND ${t.privacy} IN ('private', 'unlisted')`,
     ),
     check(
       "carryon_uploads_session_valid",
       sql`(${t.sessionEncrypted} IS NULL OR (${t.state} = 'uploading' AND ${t.sessionEncrypted} ~ '^v1[.][0-9a-f]{8}[.]'))
-        AND (${t.source} = 'direct' OR (${t.sessionEncrypted} IS NULL AND ${t.state} <> 'uploading'))`,
+        AND (${t.source} IN ('direct', 'rendered') OR (${t.sessionEncrypted} IS NULL AND ${t.state} <> 'uploading'))`,
     ),
     check(
       "carryon_uploads_file_valid",

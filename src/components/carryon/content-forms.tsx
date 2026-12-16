@@ -765,3 +765,56 @@ export function LibraryLinkForm({
     </ActionForm>
   );
 }
+
+export function AddShortForm({
+  action,
+  projectId,
+}: {
+  action: FormAction;
+  projectId: string;
+}) {
+  const s = messages.carryon.shortClips;
+  return (
+    <ActionForm
+      action={action}
+      submitLabel={s.add}
+      pendingLabel={s.adding}
+      variant="secondary"
+      className="flex max-w-xl flex-col gap-2"
+    >
+      {(state) => (
+        <>
+          <input type="hidden" name="projectId" value={projectId} />
+          <p className="text-sm text-slate-700">{s.addHint}</p>
+          <div className="grid grid-cols-2 gap-2">
+            <FormField
+              label={s.fromLine}
+              name="start"
+              type="number"
+              inputMode="numeric"
+              min={0}
+              required
+              defaultValue={fieldValue(state, "start", "")}
+            />
+            <FormField
+              label={s.toLine}
+              name="end"
+              type="number"
+              inputMode="numeric"
+              min={0}
+              required
+              defaultValue={fieldValue(state, "end", "")}
+            />
+          </div>
+          <FormField
+            label={s.title}
+            name="title"
+            required
+            maxLength={100}
+            defaultValue={fieldValue(state, "title", "")}
+          />
+        </>
+      )}
+    </ActionForm>
+  );
+}

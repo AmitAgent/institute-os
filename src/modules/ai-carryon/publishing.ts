@@ -268,6 +268,112 @@ export async function startUpload(
   });
 }
 
+/**
+ * Uploads a small file the app already holds (Phase 37: an approved, rendered Short) as the video of a project with
+ * approved metadata, through the same upload record as 32A: recorded first (one active upload per project), then a
+ * resumable session with the approved metadata, then the bytes from the server. Never used for lecture videos.
+ */
+export async function uploadServerFile(
+  db: Database,
+  context: AccessContext,
+  projectId: string,
+  file: { bytes: Uint8Array; fileName: string; contentType: string },
+  deps: PublishDeps = defaultPublishDeps(),
+): Promise<{ uploadId: string; youtubeVideoId: string | null }> {
+  assertCanAcrossAllBranches(context, "carryon.manage");
+  const keys = requireKeys(deps);
+  const meta = uploadFileSchema.parse({
+    fileName: file.fileName,
+    sizeBytes: file.bytes.length,
+    contentType: file.contentType,
+  });
+  const approved = await approvedForUpload(db, context.tenantId, projectId);
+  const privacy = await startingPrivacy(db, context.tenantId);
+  const token = await publishingToken(db, context, deps);
+  const uploadId = await db
+    .transaction(async (tx) => {
+      const [row] = await tx
+        .insert(carryonUploads)
+        .values({
+          tenantId: context.tenantId,
+          projectId: approved.projectId,
+          metadataVersion: approved.version,
+          source: "rendered",
+          state: "uploading",
+          privacy,
+          ...meta,
+          createdByUserId: context.userId,
+        })
+        .returning({ id: carryonUploads.id });
+      await writeAuditLog(tx, {
+        ...auditBase(context),
+        action: "carryon.upload_started",
+        resourceType: "carryon_upload",
+        resourceId: row!.id,
+        newValues: {
+          projectId: approved.projectId,
+          version: approved.version,
+          privacy,
+          source: "rendered",
+        },
+      });
+      return row!.id;
+    })
+    .catch((error: unknown) => {
+      if (violates(error, "carryon_uploads_one_active_idx"))
+        throw new CarryonError("upload_exists");
+      throw error;
+    });
+  const session = await openSession(db, context, uploadId, keys, deps, {
+    accessToken: token.accessToken,
+    metadata: {
+      title: approved.title,
+      description: approved.description,
+      tags: approved.tags,
+      privacy,
+    },
+    sizeBytes: meta.sizeBytes,
+    contentType: meta.contentType,
+    origin: "https://localhost",
+  });
+  const sent = await deps.api.uploadBytes(session.sessionUri, file.bytes);
+  if (sent.ok && sent.state === "complete") {
+    await db.transaction(async (tx) => {
+      await tx
+        .update(carryonUploads)
+        .set({
+          state: "processing",
+          youtubeVideoId: sent.videoId,
+          youtubeStatus: "uploaded",
+          sessionEncrypted: null,
+          bytesReceived: meta.sizeBytes,
+          completedAt: new Date(),
+          lastCheckedAt: new Date(),
+          errorCode: null,
+        })
+        .where(whereUpload(context.tenantId, uploadId));
+      await writeAuditLog(tx, {
+        ...auditBase(context),
+        action: "carryon.upload_completed",
+        resourceType: "carryon_upload",
+        resourceId: uploadId,
+        newValues: { youtubeVideoId: sent.videoId },
+      });
+    });
+    return { uploadId, youtubeVideoId: sent.videoId };
+  }
+  // Partly sent or refused: the upload stays "uploading" with its session; "Check" on the project resumes it or the
+  // owner cancels it. Nothing is lost: the clip is still in storage.
+  await db
+    .update(carryonUploads)
+    .set({
+      errorCode: sent.ok ? "incomplete" : safeCode(sent.code),
+      lastCheckedAt: new Date(),
+    })
+    .where(whereUpload(context.tenantId, uploadId));
+  return { uploadId, youtubeVideoId: null };
+}
+
 async function openSession(
   db: Database,
   actor: Actor,

@@ -2465,6 +2465,19 @@ export const messages = {
       learning_not_found: "That draft was not found.",
       learning_not_approved: "Approve the draft first.",
       learning_linked: "This draft is already in the learning library.",
+      bad_clip:
+        "Choose transcript lines that make a clip of 5 seconds to 3 minutes, with a title of at most 100 characters.",
+      candidate_not_found: "That Shorts suggestion was not found.",
+      recording_invalid:
+        "Choose an MP4, MOV, WebM or MKV recording of at most 4 GB.",
+      recording_exists:
+        "A recording is already uploaded or uploading for this project. Set it aside first to upload another.",
+      recording_not_found: "That recording was not found.",
+      recording_missing:
+        "Upload the lecture recording first (or wait until its upload has finished).",
+      render_not_found: "That clip was not found.",
+      render_not_approved:
+        "Watch the preview and approve the clip first. Nothing is uploaded before that.",
     },
     sectionsNav: "CarryON sections",
     content: {
@@ -2589,6 +2602,7 @@ export const messages = {
       sources: {
         direct: "Uploaded from here",
         attached: "Attached from YouTube Studio",
+        rendered: "Rendered Short",
       },
       checkNow: "Check YouTube now",
       checking: "Checking…",
@@ -2913,6 +2927,80 @@ export const messages = {
       sent: "Added to the learning library as an unpublished resource.",
       inLibrary: "In the learning library",
       openLibrary: "Open in the learning library",
+    },
+    shortClips: {
+      heading: "Shorts from this lecture",
+      intro:
+        "Pick moments from the approved transcript, render them as vertical clips on the render worker, watch the preview and approve. Each picked moment becomes its own Short project whose title and description you approve as usual. Nothing goes to YouTube before both approvals.",
+      needsTranscript:
+        "Approve the transcript above first. Shorts are picked only from an approved transcript.",
+      suggest: "Suggest moments with AI",
+      suggesting: "Reading the transcript…",
+      suggested: "{created} suggestion(s) added.{dropped}",
+      droppedNote: " {count} unusable suggestion(s) were left out.",
+      addHeading: "Or mark a moment yourself",
+      addHint:
+        "Use the line numbers shown in the transcript above. A Short is 5 seconds to 3 minutes.",
+      fromLine: "From line",
+      toLine: "To line",
+      title: "Title",
+      add: "Add moment",
+      adding: "Adding…",
+      added: "Moment added.",
+      recordingHeading: "Lecture recording for rendering",
+      recordingHint:
+        "The render worker cuts clips from this file. It goes to private storage, never to YouTube from here. MP4, MOV, WebM or MKV, up to 4 GB.",
+      recordingStates: {
+        uploading: "Uploading or unfinished",
+        ready: "Ready",
+        failed: "Set aside",
+      },
+      chooseRecording: "Choose the recording",
+      uploadRecording: "Upload recording",
+      uploadingRecording: "Uploading… {percent}%",
+      recordingDone: "Recording uploaded.",
+      recordingFailed:
+        "The upload did not finish. Choose the file and try again.",
+      discardRecording: "Set aside",
+      states: {
+        suggested: "Suggested",
+        selected: "Picked",
+        dismissed: "Dismissed",
+      },
+      renderStates: {
+        queued: "Waiting for the render worker",
+        claimed: "Rendering",
+        succeeded: "Ready to preview",
+        failed: "Failed",
+        cancelled: "Cancelled",
+      },
+      select: "Pick this moment",
+      selecting: "Saving…",
+      selected: "Picked. A Short project was made for it.",
+      dismiss: "Dismiss",
+      dismissing: "Saving…",
+      dismissed: "Dismissed.",
+      openShort: "Open the Short's details",
+      render: "Render clip",
+      rendering: "Queuing…",
+      renderQueued: "Queued for the render worker.",
+      cancelRender: "Cancel render",
+      previewNote: "Preview (link valid 5 minutes; reload for a new one).",
+      noBurnIn:
+        "Captions and channel name are NOT burned in (the worker's ffmpeg has no libass).",
+      approveClip: "Approve this clip",
+      rejectClip: "Reject",
+      reviewing: "Saving…",
+      reviewed: "Saved.",
+      upload: "Upload to YouTube",
+      uploading: "Uploading…",
+      uploaded: "Sent to YouTube. It appears on the Short's project page.",
+      uploadedWait:
+        "Sent; YouTube has not confirmed all of it yet. Check the Short's project page.",
+      uploadedLabel: "Uploaded",
+      clipLine: "{from} to {to} · {state}",
+      workerOff:
+        "Rendering needs the separate render worker (ADR-0044). Until it runs, renders wait in the queue.",
     },
     youtube: {
       title: "YouTube channel",

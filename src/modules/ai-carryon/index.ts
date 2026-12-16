@@ -14,3 +14,5 @@ export * from "./chat-rules";
 export * from "./chat";
 export * from "./learning-rules";
 export * from "./learning";
+export * from "./shorts-rules";
+export * from "./shorts";

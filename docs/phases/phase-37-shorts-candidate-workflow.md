@@ -1,7 +1,7 @@
 # Phase 37: Shorts candidate workflow
 
 **Branch:** `phase/37-shorts-candidate-workflow`  
-**Status:** [ ] Not started  [ ] In progress  [ ] Complete  
+**Status:** [ ] Not started  [x] In progress  [ ] Complete (2026-12-16: built and tested with YouTube and storage mocked and a local ffmpeg render, ADR-0044; acceptance needs a worker host)  
 **Depends on:** Phases 32, 33 and 36.  
 **Checkpoints:** 37A.1, 37A.2, 37B.1, 37B.2. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 
