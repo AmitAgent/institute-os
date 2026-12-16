@@ -56,6 +56,26 @@ export type BroadcastInput = {
   privacy: VideoPrivacy;
 };
 
+/** One chat message as read from YouTube (text messages only; the channel's own messages are left out). */
+export type ChatMessage = {
+  id: string;
+  authorName: string;
+  text: string;
+  publishedAt: Date;
+};
+
+export type ChatPage =
+  | {
+      ok: true;
+      messages: ChatMessage[];
+      nextPageToken: string | null;
+      /** How long YouTube asks us to wait before the next call. */
+      pollingIntervalMillis: number;
+      /** YouTube says the chat is over (the broadcast ended). */
+      ended: boolean;
+    }
+  | Failure;
+
 export interface YouTubeApi {
   readonly kind: "off" | "mock" | "google";
   /**
@@ -112,6 +132,21 @@ export interface YouTubeApi {
     accessToken: string,
     broadcastId: string,
   ): Promise<{ ok: true } | Failure>;
+  /**
+   * liveChatMessages.list (Phase 35): one page after `pageToken`. A chat that ended or does not exist fails with code
+   * `chat_ended`.
+   */
+  listChatMessages(
+    accessToken: string,
+    liveChatId: string,
+    pageToken: string | null,
+  ): Promise<ChatPage>;
+  /** liveChatMessages.insert: posts a text message as the channel. Only ever after a person approved it. */
+  insertChatMessage(
+    accessToken: string,
+    liveChatId: string,
+    text: string,
+  ): Promise<{ ok: true; messageId: string } | Failure>;
 }
 
 const off: Failure = { ok: false, code: "youtube_off", retryable: false };
@@ -146,6 +181,12 @@ export const offYouTubeApi: YouTubeApi = {
     return off;
   },
   async deleteBroadcast() {
+    return off;
+  },
+  async listChatMessages() {
+    return off;
+  },
+  async insertChatMessage() {
     return off;
   },
 };

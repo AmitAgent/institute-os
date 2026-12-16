@@ -15,6 +15,8 @@ export {
   parseVideoId,
   type BroadcastInfo,
   type BroadcastInput,
+  type ChatMessage,
+  type ChatPage,
   type LiveStream,
   type UploadMetadata,
   type UploadStatus,

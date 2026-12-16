@@ -61,7 +61,20 @@ export type CarryonFailure =
   | "broadcast_exists"
   | "live_not_enabled"
   | "broadcast_not_found"
-  | "broadcast_started";
+  | "broadcast_started"
+  // Live chat (Phase 35)
+  | "bad_chat_mode"
+  | "lesson_context_invalid"
+  | "chat_limit_invalid"
+  | "chat_not_available"
+  | "chat_running"
+  | "chat_session_not_found"
+  | "chat_stopped"
+  | "draft_not_found"
+  | "draft_decided"
+  | "approval_mode_off"
+  | "reply_refused"
+  | "chat_message_not_found";
 
 export class CarryonError extends Error {
   constructor(readonly reason: CarryonFailure) {

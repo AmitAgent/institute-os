@@ -1,5 +1,7 @@
 import type { Failure } from "./types";
 import type {
+  ChatMessage,
+  ChatPage,
   BroadcastInfo,
   BroadcastInput,
   LiveStream,
@@ -340,5 +342,122 @@ export class GoogleYouTubeApi implements YouTubeApi {
       { method: "DELETE" },
     );
     return r.ok ? { ok: true as const } : r;
+  }
+
+  /** Live chat errors carry a reason that matters: an ended chat is not a failure to retry. */
+  private async chatFailure(response: Response): Promise<Failure> {
+    const json = (await response.json().catch(() => null)) as {
+      error?: { errors?: { reason?: unknown }[] };
+    } | null;
+    const reason = json?.error?.errors?.[0]?.reason;
+    if (
+      reason === "liveChatEnded" ||
+      reason === "liveChatDisabled" ||
+      reason === "liveChatNotFound" ||
+      response.status === 404
+    )
+      return { ok: false, code: "chat_ended", retryable: false };
+    if (reason === "rateLimitExceeded")
+      return { ok: false, code: "rate_limited", retryable: true };
+    return failureOf(response.status);
+  }
+
+  async listChatMessages(
+    accessToken: string,
+    liveChatId: string,
+    pageToken: string | null,
+  ): Promise<ChatPage> {
+    const url = new URL(`${API}/liveChat/messages`);
+    url.searchParams.set("liveChatId", liveChatId);
+    url.searchParams.set("part", "snippet,authorDetails");
+    url.searchParams.set("maxResults", "200");
+    if (pageToken) url.searchParams.set("pageToken", pageToken);
+    const response = await this.call(url.toString(), {
+      method: "GET",
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (!(response instanceof Response)) return response;
+    if (!response.ok) return this.chatFailure(response);
+    const json = (await response.json().catch(() => null)) as {
+      nextPageToken?: unknown;
+      pollingIntervalMillis?: unknown;
+      offlineAt?: unknown;
+      items?: {
+        id?: unknown;
+        snippet?: {
+          type?: unknown;
+          publishedAt?: unknown;
+          displayMessage?: unknown;
+          textMessageDetails?: { messageText?: unknown };
+        };
+        authorDetails?: { displayName?: unknown; isChatOwner?: unknown };
+      }[];
+    } | null;
+    if (!json) return { ok: false, code: "bad_response", retryable: true };
+    const messages: ChatMessage[] = (json.items ?? []).flatMap((item) => {
+      const text =
+        item.snippet?.textMessageDetails?.messageText ??
+        item.snippet?.displayMessage;
+      if (
+        typeof item.id !== "string" ||
+        item.snippet?.type !== "textMessageEvent" ||
+        typeof text !== "string" ||
+        item.authorDetails?.isChatOwner === true
+      )
+        return [];
+      const published = new Date(String(item.snippet?.publishedAt ?? ""));
+      return [
+        {
+          id: item.id.slice(0, 200),
+          authorName:
+            typeof item.authorDetails?.displayName === "string"
+              ? item.authorDetails.displayName.slice(0, 100)
+              : "",
+          text: text.slice(0, 800),
+          publishedAt: Number.isNaN(published.getTime())
+            ? new Date()
+            : published,
+        },
+      ];
+    });
+    const interval = Number(json.pollingIntervalMillis);
+    return {
+      ok: true,
+      messages,
+      nextPageToken:
+        typeof json.nextPageToken === "string" ? json.nextPageToken : null,
+      pollingIntervalMillis:
+        Number.isFinite(interval) && interval > 0 ? interval : 10_000,
+      ended: typeof json.offlineAt === "string",
+    };
+  }
+
+  async insertChatMessage(
+    accessToken: string,
+    liveChatId: string,
+    text: string,
+  ) {
+    const response = await this.call(`${API}/liveChat/messages?part=snippet`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        snippet: {
+          liveChatId,
+          type: "textMessageEvent",
+          textMessageDetails: { messageText: text },
+        },
+      }),
+    });
+    if (!(response instanceof Response)) return response;
+    if (!response.ok) return this.chatFailure(response);
+    const json = (await response.json().catch(() => null)) as {
+      id?: unknown;
+    } | null;
+    return typeof json?.id === "string"
+      ? { ok: true as const, messageId: json.id.slice(0, 200) }
+      : { ok: false as const, code: "bad_response", retryable: false };
   }
 }

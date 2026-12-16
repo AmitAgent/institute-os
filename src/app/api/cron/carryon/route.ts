@@ -2,6 +2,7 @@ import { getDb } from "@/lib/db";
 import { getEnv } from "@/lib/env";
 import { bearerMatches } from "@/jobs/auth";
 import {
+  pollChatSessions,
   refreshProcessingUploads,
   refreshUpcomingBroadcasts,
 } from "@/modules/ai-carryon";
@@ -42,5 +43,6 @@ export async function POST(request: Request) {
   const broadcasts = await settle(() =>
     refreshUpcomingBroadcasts(db, { limit: 10 }),
   );
-  return Response.json({ uploads, broadcasts }, { headers: noStore });
+  const chat = await settle(() => pollChatSessions(db, { limit: 5 }));
+  return Response.json({ uploads, broadcasts, chat }, { headers: noStore });
 }

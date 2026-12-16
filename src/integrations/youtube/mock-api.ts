@@ -1,6 +1,8 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import type { Failure } from "./types";
 import type {
+  ChatMessage,
+  ChatPage,
   BroadcastInfo,
   BroadcastInput,
   LiveStream,
@@ -279,5 +281,76 @@ export class MockYouTubeApi implements YouTubeApi {
     if (!this.broadcasts.delete(broadcastId))
       return { ok: false as const, code: "not_found", retryable: false };
     return { ok: true as const };
+  }
+
+  // ------------------------------------------------------------ live chat (Phase 35)
+
+  readonly chats = new Map<
+    string,
+    { messages: ChatMessage[]; ended: boolean }
+  >();
+  readonly posted: { liveChatId: string; text: string }[] = [];
+  pollingIntervalMillis = 5000;
+
+  /** Tests: a viewer writes in the chat. Returns the message id. */
+  say(
+    liveChatId: string,
+    authorName: string,
+    text: string,
+    id?: string,
+  ): string {
+    const chat = this.chats.get(liveChatId) ?? { messages: [], ended: false };
+    this.chats.set(liveChatId, chat);
+    const messageId = id ?? `msg-${randomUUID()}`;
+    chat.messages.push({
+      id: messageId,
+      authorName,
+      text,
+      publishedAt: new Date(),
+    });
+    return messageId;
+  }
+  endChat(liveChatId: string) {
+    const chat = this.chats.get(liveChatId) ?? { messages: [], ended: false };
+    chat.ended = true;
+    this.chats.set(liveChatId, chat);
+  }
+
+  async listChatMessages(
+    accessToken: string,
+    liveChatId: string,
+    pageToken: string | null,
+  ): Promise<ChatPage> {
+    const planned = this.plan("listChatMessages");
+    if (planned) return planned;
+    if (!this.tokenOk(accessToken))
+      return { ok: false, code: "unauthorised", retryable: false };
+    const chat = this.chats.get(liveChatId) ?? { messages: [], ended: false };
+    this.chats.set(liveChatId, chat);
+    if (chat.ended && pageToken === `p${chat.messages.length}`)
+      return { ok: false, code: "chat_ended", retryable: false };
+    const from = pageToken ? Number(pageToken.slice(1)) : 0;
+    return {
+      ok: true,
+      messages: chat.messages.slice(from).map((m) => ({ ...m })),
+      nextPageToken: `p${chat.messages.length}`,
+      pollingIntervalMillis: this.pollingIntervalMillis,
+      ended: false,
+    };
+  }
+
+  async insertChatMessage(
+    accessToken: string,
+    liveChatId: string,
+    text: string,
+  ) {
+    const planned = this.plan("insertChatMessage");
+    if (planned) return planned;
+    if (!this.tokenOk(accessToken))
+      return { ok: false as const, code: "unauthorised", retryable: false };
+    if (this.chats.get(liveChatId)?.ended)
+      return { ok: false as const, code: "chat_ended", retryable: false };
+    this.posted.push({ liveChatId, text });
+    return { ok: true as const, messageId: `posted-${this.posted.length}` };
   }
 }

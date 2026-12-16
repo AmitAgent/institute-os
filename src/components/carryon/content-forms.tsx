@@ -575,3 +575,127 @@ export function CancelLiveForm({
     </ActionForm>
   );
 }
+
+const chatModes = (["ignore", "draft_only", "human_approval"] as const).map(
+  (value) => ({ value, label: messages.carryon.chat.modes[value] }),
+);
+
+export function StartChatForm({
+  action,
+  projectId,
+  broadcastId,
+  suggestion,
+}: {
+  action: FormAction;
+  projectId: string;
+  broadcastId: string;
+  suggestion: string;
+}) {
+  const c = messages.carryon.chat;
+  return (
+    <ActionForm
+      action={action}
+      submitLabel={c.start}
+      pendingLabel={c.starting}
+      className="flex max-w-xl flex-col gap-3"
+    >
+      {(state) => (
+        <>
+          <input type="hidden" name="projectId" value={projectId} />
+          <input type="hidden" name="broadcastId" value={broadcastId} />
+          <Select
+            label={c.mode}
+            name="mode"
+            defaultValue={fieldValue(state, "mode", "human_approval")}
+            options={chatModes}
+          />
+          <TextArea
+            state={state}
+            label={c.lessonContext}
+            hint={c.lessonContextHint}
+            name="lessonContext"
+            saved={suggestion}
+            rows={6}
+            maxLength={4000}
+          />
+          <FormField
+            label={c.maxDrafts}
+            name="maxDrafts"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={200}
+            defaultValue={fieldValue(state, "maxDrafts", "40")}
+            error={fieldError(state, "maxDrafts")}
+          />
+        </>
+      )}
+    </ActionForm>
+  );
+}
+
+export function ChatModeForm({
+  action,
+  sessionId,
+  current,
+}: {
+  action: FormAction;
+  sessionId: string;
+  current: string;
+}) {
+  const c = messages.carryon.chat;
+  return (
+    <ActionForm
+      action={action}
+      submitLabel={c.changeMode}
+      pendingLabel={c.changingMode}
+      variant="secondary"
+      className="flex max-w-xl flex-col gap-2"
+    >
+      <input type="hidden" name="sessionId" value={sessionId} />
+      <Select
+        label={c.mode}
+        name="mode"
+        defaultValue={current}
+        options={chatModes}
+      />
+    </ActionForm>
+  );
+}
+
+export function ApproveReplyForm({
+  action,
+  sessionId,
+  draftId,
+  text,
+}: {
+  action: FormAction;
+  sessionId: string;
+  draftId: string;
+  text: string;
+}) {
+  const c = messages.carryon.chat;
+  return (
+    <ActionForm
+      action={action}
+      submitLabel={c.approve}
+      pendingLabel={c.approving}
+      className="flex flex-col gap-2"
+    >
+      {(state) => (
+        <>
+          <input type="hidden" name="sessionId" value={sessionId} />
+          <input type="hidden" name="draftId" value={draftId} />
+          <TextArea
+            state={state}
+            label={c.edit}
+            name="text"
+            saved={text}
+            rows={3}
+            maxLength={200}
+          />
+        </>
+      )}
+    </ActionForm>
+  );
+}

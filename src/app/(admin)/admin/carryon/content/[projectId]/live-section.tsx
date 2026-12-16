@@ -4,7 +4,9 @@ import {
   RebindLiveForm,
   RescheduleLiveForm,
   ScheduleLiveForm,
+  StartChatForm,
 } from "@/components/carryon/content-forms";
+import Link from "next/link";
 import { Alert } from "@/components/ui/alert";
 import { Table } from "@/components/ui/table";
 import { getDb } from "@/lib/db";
@@ -14,6 +16,7 @@ import {
   formatWhen,
   getYouTubeStatus,
   hasPublishScopes,
+  listChatSessions,
   listLiveBroadcasts,
   listLiveStreams,
   listThumbnails,
@@ -27,6 +30,7 @@ import {
   rescheduleLiveAction,
   scheduleLiveAction,
 } from "../actions";
+import { startChatAction } from "./chat/actions";
 
 const l = messages.carryon.liveClasses;
 
@@ -64,6 +68,9 @@ export async function LiveSection({
       streams = null;
     }
   }
+  const sessions = active ? await listChatSessions(db, access, active.id) : [];
+  const runningChat = sessions.find((s) => s.state === "running") ?? null;
+  const c = messages.carryon.chat;
   const approvedTitle =
     project.versions.find((v) => v.version === project.approvedVersion)
       ?.title ?? null;
@@ -200,6 +207,45 @@ export async function LiveSection({
               />
             </div>
           ) : null}
+        </div>
+      ) : null}
+
+      {active ? (
+        <div className="flex flex-col gap-3">
+          <h3 className="text-lg font-semibold">{c.startHeading}</h3>
+          <p className="text-sm text-slate-700">{c.intro}</p>
+          {runningChat ? (
+            <Link
+              href={`/admin/carryon/content/${project.id}/chat/${runningChat.id}`}
+              className="inline-flex min-h-11 items-center font-medium underline"
+            >
+              {c.link} ({c.modeShort[runningChat.mode]})
+            </Link>
+          ) : !active.hasLiveChat ? (
+            <Alert variant="info">{c.notYet}</Alert>
+          ) : canManage && publishOk ? (
+            <StartChatForm
+              action={startChatAction}
+              projectId={project.id}
+              broadcastId={active.id}
+              suggestion={[project.topic, project.chapter, project.notes]
+                .filter(Boolean)
+                .join("\n")
+                .slice(0, 4000)}
+            />
+          ) : null}
+          {sessions
+            .filter((s) => s.state !== "running")
+            .slice(0, 5)
+            .map((s) => (
+              <Link
+                key={s.id}
+                href={`/admin/carryon/content/${project.id}/chat/${s.id}`}
+                className="inline-flex min-h-11 items-center underline"
+              >
+                {c.states[s.state]} · {formatWhen(s.createdAt, timeZone)}
+              </Link>
+            ))}
         </div>
       ) : null}
 
