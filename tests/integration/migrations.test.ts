@@ -89,6 +89,9 @@ describe("clean database rebuild", () => {
         "branch_permissions",
         "branch_programs",
         "branches",
+        "carryon_autopilot_runs",
+        "carryon_autopilot_settings",
+        "carryon_autopilot_stages",
         "carryon_branding_profiles",
         "carryon_channel_settings",
         "carryon_chat_messages",
@@ -183,7 +186,7 @@ describe("clean database rebuild", () => {
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(52);
+      expect(applied.rows[0].n).toBe(53);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );
@@ -722,6 +725,7 @@ describe("conventions", () => {
       "0049_carryon_live_chat",
       "0050_carryon_learning",
       "0051_carryon_shorts",
+      "0052_carryon_autopilot",
     ]
       .reverse()
       .map((name) => readFileSync(`drizzle/down/${name}.down.sql`, "utf8"));

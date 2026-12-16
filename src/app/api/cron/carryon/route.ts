@@ -2,6 +2,7 @@ import { getDb } from "@/lib/db";
 import { getEnv } from "@/lib/env";
 import { bearerMatches } from "@/jobs/auth";
 import {
+  autopilotTick,
   pollChatSessions,
   refreshWaitingTranscripts,
   refreshProcessingUploads,
@@ -48,8 +49,9 @@ export async function POST(request: Request) {
   const transcripts = await settle(() =>
     refreshWaitingTranscripts(db, { limit: 5 }),
   );
+  const autopilot = await settle(() => autopilotTick(db));
   return Response.json(
-    { uploads, broadcasts, chat, transcripts },
+    { uploads, broadcasts, chat, transcripts, autopilot },
     { headers: noStore },
   );
 }

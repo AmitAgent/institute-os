@@ -2339,6 +2339,8 @@ export const messages = {
       learning_quiz: "Quiz",
       short_candidates: "Shorts suggestions",
       autopilot: "AutoPilot",
+      autopilot_topic: "AutoPilot topic",
+      autopilot_script: "AutoPilot script",
     } as Record<string, string>,
     checkHeading: "Check the AI provider",
     checkIntro:
@@ -2478,6 +2480,15 @@ export const messages = {
       render_not_found: "That clip was not found.",
       render_not_approved:
         "Watch the preview and approve the clip first. Nothing is uploaded before that.",
+      autopilot_not_configured:
+        "Save the AutoPilot settings first, with at least one topic category and a cap per run above zero.",
+      autopilot_disabled:
+        "AutoPilot is switched off. Switch it on to try again.",
+      autopilot_run_not_found: "That AutoPilot week was not found.",
+      autopilot_not_approved:
+        "This is an AutoPilot video: approve its week on the AutoPilot page before uploading.",
+      owner_lost_access:
+        "The person who switched AutoPilot on can no longer manage CarryON. Switch it off and on again as an owner.",
     },
     sectionsNav: "CarryON sections",
     content: {
@@ -2927,6 +2938,125 @@ export const messages = {
       sent: "Added to the learning library as an unpublished resource.",
       inLibrary: "In the learning library",
       openLibrary: "Open in the learning library",
+    },
+    autopilot: {
+      link: "Weekly AutoPilot",
+      title: "Weekly AutoPilot",
+      intro:
+        "Optional. Once a week, AI CarryON picks a topic from your categories, writes a script, and prepares a content project with title, description and thumbnail brief. It never uploads or publishes: you check the script, approve the details and the week, record the video, and upload it yourself. Off until you switch it on; you can switch it off at any time.",
+      statusOn: "AutoPilot is ON.",
+      statusOff: "AutoPilot is OFF.",
+      settingsHeading: "Settings",
+      weekday: "Video ready by (day)",
+      weekdays: [
+        "",
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+        "Sunday",
+      ],
+      time: "Time ({zone})",
+      format: "Format",
+      formats: {
+        short: "Short",
+        long_form: "Long-form video",
+        ai_selected: "Let AI choose per topic",
+      },
+      language: "Language",
+      categories: "Topic categories",
+      categoryNames: {
+        science: "Science facts",
+        maths: "Mathematics concepts and tricks",
+        general_knowledge: "General knowledge",
+        technology: "Technology and AI explainers",
+        reasoning: "Logical reasoning",
+        exam_preparation: "Exam preparation",
+        study_tips: "Student learning tips",
+        curriculum: "Curriculum topics",
+      } as Record<string, string>,
+      audience: "Audience and class range",
+      audienceHint:
+        "For example: Class 9 and 10, CBSE. Leave empty for school and competitive-exam students.",
+      visibility: "Visibility when you upload",
+      visibilities: { private: "Private", unlisted: "Unlisted" },
+      runBudget: "AI cap per week (US dollars)",
+      monthBudget: "AI cap per month (US dollars)",
+      budgetHint:
+        "Hard stops: an AI step that could go over either cap is not sent, and the week stops. The CarryON monthly budget applies on top.",
+      productionCap: "Production cost cap (US dollars)",
+      productionHint:
+        "For paid voice or video production. None is connected yet, so nothing is spent here.",
+      pauseFrom: "Pause from",
+      pauseUntil: "Pause until",
+      pauseHint:
+        "Holidays: no new week starts between these dates. Leave both empty for no pause.",
+      approvalNote:
+        "Approval: always by you. Automatic publishing is not available.",
+      save: "Save settings",
+      saving: "Saving…",
+      saved: "Settings saved.",
+      enable: "Switch AutoPilot on",
+      enabling: "Switching on…",
+      enabled:
+        "AutoPilot is on. The next week starts at the next background run.",
+      confirmEnable:
+        "I understand AutoPilot will use AI each week within these caps, and nothing is uploaded without my approval.",
+      disable: "Switch AutoPilot off",
+      disabling: "Switching off…",
+      disabled:
+        "AutoPilot is off. {count} week(s) in preparation or waiting were cancelled; approved and uploaded videos are unchanged.",
+      spent: "Spent by AutoPilot this month: {spent} of {cap}.",
+      runsHeading: "Weeks",
+      noRuns: "No weeks yet.",
+      states: {
+        running: "Being prepared",
+        ready_for_approval: "Waiting for your approval",
+        approved: "Approved",
+        failed: "Stopped",
+        skipped: "Skipped",
+        cancelled: "Cancelled",
+      },
+      stages: {
+        topic: "Topic",
+        script: "Script",
+        project: "Project",
+        metadata: "Details",
+        thumbnail: "Thumbnail brief",
+        done: "Done",
+      },
+      outcomes: { succeeded: "done", failed: "failed" },
+      failureCodes: {
+        run_budget_cap: "the next AI step could go over the weekly cap",
+        month_budget_cap: "the next AI step could go over the monthly cap",
+        over_budget: "the CarryON monthly budget is used up",
+        provider_failed: "the AI provider did not answer",
+        ai_output_invalid:
+          "the AI answer was not usable (or only repeated old topics)",
+        owner_lost_access:
+          "the person who switched AutoPilot on can no longer manage CarryON",
+        workspace_paused: "CarryON is paused",
+        provider_off: "no AI provider is set up",
+      } as Record<string, string>,
+      weekLine: "{week} · ready by {when} · {state}",
+      costLine: "AI cost: {cost}",
+      showScript: "Script (check every line marked [CHECK])",
+      openProject:
+        "Open the project (approve its details, then upload the video there)",
+      approveHint:
+        "First approve the details on the project page. Then approve the week here; only then can the video be uploaded.",
+      approve: "Approve this week",
+      approving: "Approving…",
+      approved: "Week approved. Upload the video from the project page.",
+      skip: "Skip this week",
+      skipping: "Skipping…",
+      skipped: "Week skipped.",
+      retry: "Try again",
+      retrying: "Queuing…",
+      retried: "Queued; the next background run continues it.",
+      stagesHeading: "Steps",
     },
     shortClips: {
       heading: "Shorts from this lecture",

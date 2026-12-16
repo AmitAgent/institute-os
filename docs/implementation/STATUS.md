@@ -3,34 +3,40 @@
 Update this file at the end of every working session.
 
 ```text
-Current phase: 35 - Live chat draft assistant: DONE against mocked YouTube and AI. Phases 31-35 built 2026-12-16 at the
-  user's request ("complete till phase 35"), one branch and one PR against main.
+Current phase: 38 - Weekly AutoPilot: DONE against mocked YouTube and AI. Phases 31-38 built 2026-12-16 at the user's
+  request ("complete till phase 35", then "complete fully"), one branch and one PR (#63) against main. This ends the
+  README roadmap.
 Current branch: phase/31-35-carryon-publishing (from main after Phase 30, #61).
-Roadmap: docs/implementation/EXECUTION_CHECKPOINTS.md has the checkpoint plan for ALL remaining phases and the session start and
-  end procedure. Follow its "Ending a session" steps every time.
-Phase 31 (ADR-0038): content projects (long form, Short, live), AI metadata with versions, edits, review, approval;
-  branding block appended; nothing published without approved metadata.
-Phase 32 (ADR-0039): direct resumable upload browser -> YouTube (server never holds the file; session URI encrypted),
-  pause and resume, attach an existing video, processing status by cron. "Add publishing access" scope upgrade.
-Phase 33 (ADR-0040): AI thumbnail briefs, uploaded PNG/JPEG checked for size and shape, checklist approval, send to
-  YouTube. No image generation provider yet (interface only).
-Phase 34 (ADR-0041): live classes from approved metadata with confirmation: broadcast, bind to the OBS stream setting,
-  verified association, YouTube state, reschedule, cancel, thumbnail. Never reads a stream key or controls the stream.
-Phase 35 (ADR-0042): chat polled on the one-minute cron within YouTube's interval, de-duplicated, back-off, stop switch;
-  fixed-rule classification escalates fees, marks, attendance, personal, contact, abuse and prompt injection without
-  AI; drafts use only the teacher's lesson context; modes ignore, draft only, human approval (no auto-reply anywhere);
-  draft limit and budget; inbox approve, edit, discard; chat deleted after 7 days.
-Commands/tests run and results: see the PR (format, lint, typecheck, unit, build, full integration suite).
-Known bugs or incomplete work: GATE G1 NOT RUN. MANUAL CHECK ON A REAL PHONE AND DESKTOP NOT DONE (Phases 16-35). NO
-  GOOGLE CLOUD PROJECT, NO xAI KEY (everything mock only). Direct upload CORS from a browser to Google is unconfirmed
-  (ADR-0039 manual test). The OBS test (docs/manual-tests/phase-34-live-broadcast.md) is not run. No image provider.
-Database migration status: 0000 to 0049 (0045 content projects, 0046 uploads, 0047 thumbnails, 0048 live broadcasts,
-  0049 live chat). Down files in drizzle/down.
+Roadmap: docs/implementation/EXECUTION_CHECKPOINTS.md has the checkpoint plan and the session start and end procedure.
+Phase 31 (ADR-0038): content projects, AI metadata with versions, edits, review, approval; branding block appended.
+Phase 32 (ADR-0039): direct resumable upload browser -> YouTube, pause and resume, attach existing, processing status.
+Phase 33 (ADR-0040): AI thumbnail briefs, uploaded PNG/JPEG checks, checklist approval, send. No image provider yet.
+Phase 34 (ADR-0041): live classes from approved metadata: broadcast, bind to the OBS stream setting, state, cancel.
+Phase 35 (ADR-0042): live chat polling, fixed-rule escalation, AI drafts, human approval only, 7-day deletion.
+Phase 36 (ADR-0043): transcripts from YouTube captions (retried while processing) or an uploaded VTT/SRT, approved by
+  a person; AI chapters, notes and quiz built only from approved transcript lines (unsourced claims dropped);
+  approved drafts go to the Learning library as an unpublished PDF resource.
+Phase 37 (ADR-0044): Shorts candidates from the approved transcript (AI or by hand), recording to private storage by
+  signed PUT, render jobs claimed by a separate worker (worker/, WORKER_TOKEN, lease) that crops to 1080x1920 with
+  ffmpeg and burns in captions when libass exists; app checks the clip; preview, approval, then upload (source
+  rendered) with approved Short metadata.
+Phase 38 (ADR-0045): AutoPilot off by default; settings with week and month AI caps (hard stops before sending),
+  pause dates, private/unlisted only, human approval only; one run per workspace and ISO week; stages topic -> script
+  -> project -> metadata -> thumbnail brief -> ready for approval, each recorded; retries, skip week; disable cancels
+  pending runs and leaves approved/uploaded work alone; Phase 32 refuses AutoPilot projects until the week is approved.
+Commands/tests run and results: see PR #63 (format, lint, typecheck, unit, build, full integration suite).
+Known bugs or incomplete work: GATE G1 NOT RUN. MANUAL CHECK ON A REAL PHONE AND DESKTOP NOT DONE (Phases 16-38). NO
+  GOOGLE CLOUD PROJECT, NO xAI KEY (everything mock only). Direct upload CORS to Google unconfirmed (ADR-0039); R2
+  bucket CORS for the recording PUT not set (ADR-0044); OBS test not run; no worker host chosen and no libass build
+  tried; no image, voice or video provider; AutoPilot sends no notification yet.
+Database migration status: 0000 to 0052 (0050 transcripts and learning drafts, 0051 Shorts, 0052 AutoPilot). Down
+  files in drizzle/down.
 Security/tenant-isolation checks: every new row keyed (tenant_id, ...) with composite foreign keys; services take the
-  institute from the access context; CarryON boundary allows only CarryON tables; chat text never reaches AI when it
-  touches sensitive topics; nothing is posted to YouTube chat without a person.
-Next smallest task: review and merge the Phases 31-35 PR; then Gate G1, a real Google project and the manual tests.
-Do not do yet: Phase 36 onwards until asked. Real AI or YouTube credentials before Gate G1.
+  institute from the access context; CarryON boundary allow list updated (carryon-learning, -shorts, -autopilot,
+  identity-access/access); worker routes need WORKER_TOKEN and a per-claim lease; storage keys are tenant-prefixed and
+  chosen by the app; nothing reaches YouTube without a person's approval.
+Next smallest task: review and merge PR #63; then Gate G1, a real Google project, a worker host and the manual tests.
+Do not do yet: real AI or YouTube credentials before Gate G1. Auto-publishing (needs a new ADR).
 ```
 
 ## Phase log
@@ -68,8 +74,11 @@ Do not do yet: Phase 36 onwards until asked. Real AI or YouTube credentials befo
 | 28    | Complete (PR open) | PR #57           | 2026-12-12 | Owner dashboard: students, attendance, fees = 18B reports, waiting work (ADR-0035)  |
 | 29    | Complete (PR open) | PR #60           | 2026-12-12 | CarryON workspace, settings, boundary in CI, providers, budget guard (ADR-0036)     |
 | 30    | Complete (merged)  | PR #61           | 2026-12-12 | YouTube OAuth with PKCE, encrypted tokens, refresh, revoke on disconnect (0037)     |
-| 31    | Complete (PR open) | next PR          | 2026-12-16 | Content projects, AI metadata, versions, review and approval (ADR-0038)             |
-| 32    | Complete (PR open) | next PR          | 2026-12-16 | Direct resumable upload, processing status (ADR-0039). CORS manual test outstanding |
-| 33    | Complete (PR open) | next PR          | 2026-12-16 | Thumbnail briefs, checks, checklist approval, send (ADR-0040)                       |
-| 34    | Complete (PR open) | next PR          | 2026-12-16 | Live scheduling, stream binding, state (ADR-0041). OBS manual test outstanding      |
-| 35    | Complete (PR open) | next PR          | 2026-12-16 | Live chat classification, drafts, approval inbox, stop switch (ADR-0042)            |
+| 31    | Complete (PR open) | PR #63           | 2026-12-16 | Content projects, AI metadata, versions, review and approval (ADR-0038)             |
+| 32    | Complete (PR open) | PR #63           | 2026-12-16 | Direct resumable upload, processing status (ADR-0039). CORS manual test outstanding |
+| 33    | Complete (PR open) | PR #63           | 2026-12-16 | Thumbnail briefs, checks, checklist approval, send (ADR-0040)                       |
+| 34    | Complete (PR open) | PR #63           | 2026-12-16 | Live scheduling, stream binding, state (ADR-0041). OBS manual test outstanding      |
+| 35    | Complete (PR open) | PR #63           | 2026-12-16 | Live chat classification, drafts, approval inbox, stop switch (ADR-0042)            |
+| 36    | Complete (PR open) | PR #63           | 2026-12-16 | Transcripts, chapters, notes, quizzes, library link (ADR-0043)                      |
+| 37    | Complete (PR open) | PR #63           | 2026-12-16 | Shorts candidates, render worker, preview, approval (ADR-0044). Worker host needed  |
+| 38    | Complete (PR open) | PR #63           | 2026-12-16 | Weekly AutoPilot, off by default, caps, approval-first (ADR-0045)                   |

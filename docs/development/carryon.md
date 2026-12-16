@@ -52,7 +52,7 @@ back with "Mock Channel" connected. Check and Disconnect work against the mock t
 (OAuth client, redirect URI per institute host, testing mode's 7-day refresh tokens). Getting an access token for later
 phases: `getYouTubeAccessToken(db, actor)`; never return it to a browser or log it.
 
-## Publishing (Phases 31-35)
+## Publishing and production (Phases 31-38)
 
 | Phase | What                                                                    | ADR  |
 | ----- | ----------------------------------------------------------------------- | ---- |
@@ -61,6 +61,9 @@ phases: `getYouTubeAccessToken(db, actor)`; never return it to a browser or log 
 | 33    | Thumbnail briefs, uploaded thumbnails, checklist approval, send         | 0040 |
 | 34    | Live classes: schedule, bind to the OBS stream setting, state, cancel   | 0041 |
 | 35    | Live chat: classify, escalate, AI drafts, approve and post, stop switch | 0042 |
+| 36    | Transcripts (captions or upload), chapters, notes, quizzes, library     | 0043 |
+| 37    | Shorts candidates, render worker, preview, approval, upload             | 0044 |
+| 38    | Weekly AutoPilot: opt-in, capped, approval-first                        | 0045 |
 
 Locally with `YOUTUBE_DRIVER="mock"` everything works against an in-memory YouTube; the mock upload endpoint
 `/api/carryon/mock-upload/...` stands in for Google's. Publishing needs "Add publishing access" on the channel page
@@ -69,6 +72,16 @@ Locally with `YOUTUBE_DRIVER="mock"` everything works against an in-memory YouTu
 ```bash
 curl -X POST -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/carryon
 ```
+
+The Shorts render worker runs apart from the app (`worker/`, ADR-0044). Locally, with `WORKER_TOKEN` set in
+`.env.local` and the app running:
+
+```bash
+WORKER_ONCE=1 APP_URL=http://localhost:3000 WORKER_TOKEN=... npm run worker:render
+```
+
+Homebrew's ffmpeg has no libass, so local clips have no burned-in captions; `worker/Dockerfile` (Debian ffmpeg) does.
+AutoPilot (ADR-0045) moves forward on the same cron call as everything else.
 
 Manual checks that only a person can do: the CORS test of direct upload (ADR-0039) and the OBS test
 (`docs/manual-tests/phase-34-live-broadcast.md`).

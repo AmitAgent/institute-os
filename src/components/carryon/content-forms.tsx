@@ -818,3 +818,198 @@ export function AddShortForm({
     </ActionForm>
   );
 }
+
+export type AutopilotFormValues = {
+  weekday: number;
+  publishTime: string;
+  format: string;
+  language: string;
+  topicCategories: string[];
+  audience: string;
+  visibility: string;
+  runBudget: string;
+  monthBudget: string;
+  productionCap: string;
+  pauseFrom: string;
+  pauseUntil: string;
+};
+
+export function AutopilotSettingsForm({
+  action,
+  values,
+  zone,
+  categories,
+}: {
+  action: FormAction;
+  values: AutopilotFormValues;
+  zone: string;
+  categories: readonly string[];
+}) {
+  const a = messages.carryon.autopilot;
+  return (
+    <ActionForm
+      action={action}
+      submitLabel={a.save}
+      pendingLabel={a.saving}
+      className="flex max-w-xl flex-col gap-3"
+    >
+      {(state) => (
+        <>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Select
+              label={a.weekday}
+              name="weekday"
+              defaultValue={fieldValue(
+                state,
+                "weekday",
+                String(values.weekday),
+              )}
+              options={[1, 2, 3, 4, 5, 6, 7].map((d) => ({
+                value: String(d),
+                label: a.weekdays[d]!,
+              }))}
+              error={fieldError(state, "weekday")}
+            />
+            <FormField
+              label={a.time.replace("{zone}", zone)}
+              name="publishTime"
+              type="time"
+              required
+              defaultValue={fieldValue(
+                state,
+                "publishTime",
+                values.publishTime,
+              )}
+              error={fieldError(state, "publishTime")}
+            />
+            <Select
+              label={a.format}
+              name="format"
+              defaultValue={fieldValue(state, "format", values.format)}
+              options={Object.entries(a.formats).map(([value, label]) => ({
+                value,
+                label,
+              }))}
+            />
+            <Select
+              label={a.language}
+              name="language"
+              defaultValue={fieldValue(state, "language", values.language)}
+              options={Object.entries(langs).map(([value, label]) => ({
+                value,
+                label,
+              }))}
+            />
+          </div>
+          <fieldset className="flex flex-col gap-1">
+            <legend className="text-sm font-medium text-slate-900">
+              {a.categories}
+            </legend>
+            {categories.map((c) => (
+              <label key={c} className="flex min-h-11 items-center gap-2">
+                <input
+                  type="checkbox"
+                  name="topicCategories"
+                  value={c}
+                  defaultChecked={values.topicCategories.includes(c)}
+                  className="h-5 w-5"
+                />
+                <span>{a.categoryNames[c] ?? c}</span>
+              </label>
+            ))}
+            {fieldError(state, "topicCategories") ? (
+              <span className="text-sm text-red-800">
+                {fieldError(state, "topicCategories")}
+              </span>
+            ) : null}
+          </fieldset>
+          <FormField
+            label={a.audience}
+            name="audience"
+            maxLength={300}
+            defaultValue={fieldValue(state, "audience", values.audience)}
+            error={fieldError(state, "audience")}
+          />
+          <p className="text-sm text-slate-700">{a.audienceHint}</p>
+          <Select
+            label={a.visibility}
+            name="visibility"
+            defaultValue={fieldValue(state, "visibility", values.visibility)}
+            options={Object.entries(a.visibilities).map(([value, label]) => ({
+              value,
+              label,
+            }))}
+          />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <FormField
+              label={a.runBudget}
+              name="runBudgetUsd"
+              inputMode="decimal"
+              required
+              defaultValue={fieldValue(state, "runBudgetUsd", values.runBudget)}
+              error={fieldError(state, "runBudgetUsd")}
+            />
+            <FormField
+              label={a.monthBudget}
+              name="monthBudgetUsd"
+              inputMode="decimal"
+              required
+              defaultValue={fieldValue(
+                state,
+                "monthBudgetUsd",
+                values.monthBudget,
+              )}
+              error={fieldError(state, "monthBudgetUsd")}
+            />
+          </div>
+          <p className="text-sm text-slate-700">{a.budgetHint}</p>
+          <FormField
+            label={a.productionCap}
+            name="productionCapUsd"
+            inputMode="decimal"
+            required
+            defaultValue={fieldValue(
+              state,
+              "productionCapUsd",
+              values.productionCap,
+            )}
+            error={fieldError(state, "productionCapUsd")}
+          />
+          <p className="text-sm text-slate-700">{a.productionHint}</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <FormField
+              label={a.pauseFrom}
+              name="pauseFrom"
+              type="date"
+              defaultValue={fieldValue(state, "pauseFrom", values.pauseFrom)}
+              error={fieldError(state, "pauseFrom")}
+            />
+            <FormField
+              label={a.pauseUntil}
+              name="pauseUntil"
+              type="date"
+              defaultValue={fieldValue(state, "pauseUntil", values.pauseUntil)}
+              error={fieldError(state, "pauseUntil")}
+            />
+          </div>
+          <p className="text-sm text-slate-700">{a.pauseHint}</p>
+          <p className="text-sm font-medium">{a.approvalNote}</p>
+        </>
+      )}
+    </ActionForm>
+  );
+}
+
+export function EnableAutopilotForm({ action }: { action: FormAction }) {
+  const a = messages.carryon.autopilot;
+  return (
+    <ActionForm
+      action={action}
+      submitLabel={a.enable}
+      pendingLabel={a.enabling}
+      className="flex max-w-xl flex-col gap-3"
+    >
+      {() => <Confirm label={a.confirmEnable} />}
+    </ActionForm>
+  );
+}

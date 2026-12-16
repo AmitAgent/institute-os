@@ -31,6 +31,8 @@ export const ALLOWED: Record<(typeof CARRYON_ROOTS)[number], string[]> = {
     "@/lib/db/schema/carryon-chat",
     "@/lib/db/schema/carryon-learning",
     "@/lib/db/schema/carryon-shorts",
+    "@/lib/db/schema/carryon-autopilot",
+    "@/modules/identity-access/access",
     "@/lib/db/schema/youtube",
     "@/lib/db/schema/tenancy",
     "@/lib/db/schema/identity",

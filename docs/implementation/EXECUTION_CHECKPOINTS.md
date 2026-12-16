@@ -52,9 +52,9 @@ No remaining phase is SMALL: even the lightest needs tables or queries, services
 | 33    | Thumbnail workflow               | MEDIUM     | 33A, 33B                   | DONE                                                |
 | 34    | Live broadcast scheduling        | MEDIUM     | 34A, 34B                   | DONE (YouTube mocked; OBS manual test outstanding)  |
 | 35    | Live chat draft assistant        | LARGE      | 35A.1, 35A.2, 35B          | DONE (YouTube and AI mocked)                        |
-| 36    | Transcripts, notes and quizzes   | LARGE      | 36A.1, 36A.2, 36B          | NOT STARTED                                         |
-| 37    | Shorts candidate workflow        | VERY LARGE | 37A.1, 37A.2, 37B.1, 37B.2 | NOT STARTED                                         |
-| 38    | Weekly AutoPilot                 | LARGE      | 38A.1, 38A.2, 38B          | NOT STARTED                                         |
+| 36    | Transcripts, notes and quizzes   | LARGE      | 36A.1, 36A.2, 36B          | DONE (providers mocked)                             |
+| 37    | Shorts candidate workflow        | VERY LARGE | 37A.1, 37A.2, 37B.1, 37B.2 | DONE (providers mocked)                             |
+| 38    | Weekly AutoPilot                 | LARGE      | 38A.1, 38A.2, 38B          | DONE (providers mocked)                             |
 
 Phases 01 to 12 are done and are not touched here. Details of 13B.1 to 13B.3 are in `docs/phases/phase-13-coaching-courses-batches.md`.
 
@@ -719,20 +719,20 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 36A.1: Transcript source and adapter
 
-`Complexity: L` · `Fits one window: tight` · `Status: NOT STARTED` · `Depends on: 23A.1, 32B.2, 35B` · **Needs first:** how to get audio or captions, and Hindi and Hinglish cost (a short spike decides)
+`Complexity: L` · `Fits one window: tight` · `Status: DONE (2026-12-16, providers mocked)` · `Depends on: 23A.1, 32B.2, 35B` · **Needs first:** how to get audio or captions, and Hindi and Hinglish cost (a short spike decides)
 
 - **DB:** `carryon_transcripts`. **BE:** transcription adapter with a mock, safe retry while the recording is not ready. **FE:** none. **Tests:** retry behaviour, mock only. **Done when:** a transcript is stored for a test recording.
 
 ### 36A.2: Chapters and study notes with source references
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 36A.1`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE (2026-12-16, providers mocked)` · `Depends on: 36A.1`
 
 - **DB:** `carryon_learning_drafts` (notes, source references, approval state). **BE:** timestamps, chapters, notes whose claims cite the transcript. **FE:** none.
 - **Tests:** a claim without a source is rejected. **Done when:** unapproved material is invisible outside the teacher.
 
 ### 36B: Quiz drafts, teacher approval and explicit publish link
 
-`Complexity: L` · `Fits one window: tight` · `Status: NOT STARTED` · `Depends on: 36A.2, 23B.2`
+`Complexity: L` · `Fits one window: tight` · `Status: DONE (2026-12-16, providers mocked)` · `Depends on: 36A.2, 23B.2`
 
 - **DB:** quiz draft fields. **BE:** quiz generation; publication to the ERP library only through an explicit link and approval step (the integration point respects the 29A boundary and is recorded in an ADR). **FE:** review and approve screens.
 - **Tests:** nothing reaches the ERP without approval. **Done when:** pull request for Phase 36.
@@ -741,27 +741,27 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 37A.1: Candidate segments from approved transcripts
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 36B`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE (2026-12-16, providers mocked)` · `Depends on: 36B`
 
 - **DB:** `carryon_short_candidates`. **BE:** suggest segments with timestamps from approved transcripts only. **FE:** manual selection screen. **Tests:** unapproved transcript refused. **Done when:** a teacher can pick candidates.
 
 ### 37A.2: Worker runtime and job claim
 
-`Complexity: L` · `Fits one window: tight` · `Status: NOT STARTED` · `Depends on: 37A.1, 25A.1` · **Needs first:** worker hosting choice and cost
+`Complexity: L` · `Fits one window: tight` · `Status: DONE (2026-12-16, providers mocked)` · `Depends on: 37A.1, 25A.1` · **Needs first:** worker hosting choice and cost
 
 - **DB:** render job table. **BE:** an ADR for the separate runtime; `worker/` skeleton that authenticates to the app and is tenant scoped; the job claim mechanism; no rendering yet. **FE:** none.
 - **Tests:** claim is exclusive, wrong tenant refused. **Done when:** an empty job round-trips.
 
 ### 37B.1: FFmpeg render
 
-`Complexity: L` · `Fits one window: tight` · `Status: NOT STARTED` · `Depends on: 37A.2, 33A`
+`Complexity: L` · `Fits one window: tight` · `Status: DONE (2026-12-16, providers mocked)` · `Depends on: 37A.2, 33A`
 
 - **DB:** render outputs. **BE:** render 9:16 with captions and approved branding into private tenant-prefixed storage; check Shorts rules against official documentation. **FE:** none.
 - **Tests:** a tiny fixture video, failure states recorded. **Done when:** a fixture renders to the right size.
 
 ### 37B.2: Preview, approval, upload and Phase 37 close-out
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 37B.1, 32B.2`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE (2026-12-16, providers mocked)` · `Depends on: 37B.1, 32B.2`
 
 - **DB:** none. **BE:** upload only after approval, only through the Phase 32 path. **FE:** preview and approve. **Tests:** unapproved clip refused. **Done when:** pull request for Phase 37.
 
@@ -769,20 +769,20 @@ database tests and build were run and recorded, tenant isolation and permission 
 
 ### 38A.1: Settings, tables and screens
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 29B, 31B, 33B, 36B, 37B.2`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE (2026-12-16, providers mocked)` · `Depends on: 29B, 31B, 33B, 36B, 37B.2`
 
 - **DB:** `carryon_autopilot_settings`, `carryon_autopilot_runs` (unique per workspace and week), stage records; separate from the institute's own CarryON settings. **BE:** settings services with hard budget and cost caps. **FE:** settings screens. **Tests:** caps enforced, tenant isolation. **Done when:** settings exist and everything is off by default.
 
 ### 38A.2: Weekly scheduler, stages and failures
 
-`Complexity: L` · `Fits one window: tight` · `Status: NOT STARTED` · `Depends on: 38A.1`
+`Complexity: L` · `Fits one window: tight` · `Status: DONE (2026-12-16, providers mocked)` · `Depends on: 38A.1`
 
 - **DB:** none. **BE:** one run per workspace per week, stages from topic choice to ready-for-approval, failures recorded, the week can be skipped. **FE:** none.
 - **Tests:** two scheduler ticks make one run, a failure stops the stage chain. **Done when:** a run reaches ready-for-approval on mocks.
 
 ### 38B: Owner approval, disable and cancel, Phase 38 close-out
 
-`Complexity: M` · `Fits one window: yes` · `Status: NOT STARTED` · `Depends on: 38A.2`
+`Complexity: M` · `Fits one window: yes` · `Status: DONE (2026-12-16, providers mocked)` · `Depends on: 38A.2`
 
 - **DB:** none. **BE:** owner approval before any upload; disable stops new jobs, cancels pending ones, leaves published videos alone; audit of enable and disable; auto-publish off by default. **FE:** approval and disable controls.
 - **Tests:** disable then tick creates nothing, published videos untouched. **Done when:** pull request for Phase 38. **This ends the roadmap.**

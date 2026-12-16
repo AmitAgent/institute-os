@@ -91,7 +91,13 @@ export type CarryonFailure =
   | "recording_not_found"
   | "recording_missing"
   | "render_not_found"
-  | "render_not_approved";
+  | "render_not_approved"
+  // Weekly AutoPilot (Phase 38)
+  | "autopilot_not_configured"
+  | "autopilot_disabled"
+  | "autopilot_run_not_found"
+  | "autopilot_not_approved"
+  | "owner_lost_access";
 
 export class CarryonError extends Error {
   constructor(readonly reason: CarryonFailure) {

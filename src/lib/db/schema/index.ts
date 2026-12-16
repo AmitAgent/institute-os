@@ -28,3 +28,4 @@ export * from "./carryon-publishing";
 export * from "./carryon-chat";
 export * from "./carryon-learning";
 export * from "./carryon-shorts";
+export * from "./carryon-autopilot";

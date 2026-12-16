@@ -1,7 +1,7 @@
 # Phase 38: Weekly AutoPilot (opt-in, approval-first)
 
 **Branch:** `phase/38-weekly-autopilot`  
-**Status:** [ ] Not started  [ ] In progress  [ ] Complete  
+**Status:** [ ] Not started  [ ] In progress  [x] Complete (2026-12-16, AI and YouTube mocked; ADR-0045)  
 **Depends on:** Phases 29, 31, 33, 36 and 37.  
 **Checkpoints:** 38A.1, 38A.2, 38B. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 
@@ -47,8 +47,8 @@ README §26.1-26.8, §28, §35, §38.3 Phase 38, §39.6
 - Published videos are not altered by disabling.
 
 ## Acceptance criteria
-- [ ] Disabling AutoPilot prevents future jobs and does not alter already published videos.
-- [ ] AutoPilot is off by default.
+- [x] Disabling AutoPilot prevents future jobs and does not alter already published videos (tests/integration/phase38.test.ts).
+- [x] AutoPilot is off by default (default false, database check on enabled rows).
 - [ ] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, mobile and desktop check, no secrets or real data, docs and STATUS updated, diff reviewed, pushed.
 
 ## Rollback and recovery

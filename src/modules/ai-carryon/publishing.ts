@@ -29,6 +29,10 @@ import { CarryonError } from "./errors";
 import { auditBase } from "./shared";
 import { loadChannelSettings, loadWorkspace } from "./workspace";
 import {
+  assertAutopilotUploadAllowed,
+  autopilotVisibility,
+} from "./autopilot-gate";
+import {
   getYouTubeAccessToken,
   hasPublishScopes,
   type YouTubeDeps,
@@ -179,12 +183,22 @@ async function approvedForUpload(
 ) {
   const approved = await loadApprovedMetadata(db, tenantId, projectId);
   if (!approved) throw new CarryonError("not_approved");
+  await assertAutopilotUploadAllowed(db, tenantId, projectId);
   if (approved.contentType === "live")
     throw new CarryonError("wrong_content_type");
   return approved;
 }
 
-async function startingPrivacy(db: Database | Tx, tenantId: string) {
+async function startingPrivacy(
+  db: Database | Tx,
+  tenantId: string,
+  projectId?: string,
+) {
+  // An AutoPilot video starts with the visibility its settings ask for (never public).
+  const autopilot = projectId
+    ? await autopilotVisibility(db, tenantId, projectId)
+    : null;
+  if (autopilot) return autopilot;
   const workspace = await loadWorkspace(db, tenantId);
   if (!workspace) throw new CarryonError("no_workspace");
   return (await loadChannelSettings(db, tenantId, workspace.id))
@@ -216,7 +230,7 @@ export async function startUpload(
   const file = uploadFileSchema.parse(input);
   const origin = new URL(input.origin).origin;
   const approved = await approvedForUpload(db, context.tenantId, projectId);
-  const privacy = await startingPrivacy(db, context.tenantId);
+  const privacy = await startingPrivacy(db, context.tenantId, projectId);
   const token = await publishingToken(db, context, deps);
 
   const uploadId = await db
@@ -288,7 +302,7 @@ export async function uploadServerFile(
     contentType: file.contentType,
   });
   const approved = await approvedForUpload(db, context.tenantId, projectId);
-  const privacy = await startingPrivacy(db, context.tenantId);
+  const privacy = await startingPrivacy(db, context.tenantId, projectId);
   const token = await publishingToken(db, context, deps);
   const uploadId = await db
     .transaction(async (tx) => {
@@ -663,7 +677,7 @@ export async function attachExistingVideo(
   const videoId = parseVideoId(input.video);
   if (!videoId) throw new CarryonError("video_not_found");
   const approved = await approvedForUpload(db, context.tenantId, projectId);
-  const privacy = await startingPrivacy(db, context.tenantId);
+  const privacy = await startingPrivacy(db, context.tenantId, projectId);
   const token = await publishingToken(db, context, deps);
   const found = await deps.api.getVideos(token.accessToken, [videoId]);
   if (!found.ok) throw new CarryonError("youtube_unavailable");

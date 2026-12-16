@@ -16,3 +16,5 @@ export * from "./learning-rules";
 export * from "./learning";
 export * from "./shorts-rules";
 export * from "./shorts";
+export * from "./autopilot-rules";
+export * from "./autopilot";

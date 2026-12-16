@@ -112,6 +112,7 @@ export default async function CarryonPage() {
             [
               ["/admin/carryon/content", m.content.link],
               ["/admin/carryon/live", m.liveClasses.link],
+              ["/admin/carryon/autopilot", m.autopilot.link],
               ["/admin/carryon/youtube", m.youtube.link],
             ] as const
           ).map(([href, label]) => (
