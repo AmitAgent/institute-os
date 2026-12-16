@@ -1,5 +1,8 @@
 import type { Failure } from "./types";
 import type {
+  BroadcastInfo,
+  BroadcastInput,
+  LiveStream,
   UploadMetadata,
   UploadStatus,
   VideoList,
@@ -184,5 +187,158 @@ export class GoogleYouTubeApi implements YouTubeApi {
     );
     if (!(response instanceof Response)) return response;
     return response.ok ? { ok: true } : failureOf(response.status);
+  }
+
+  private async json<T>(
+    url: string,
+    accessToken: string,
+    init: { method: string; body?: unknown } = { method: "GET" },
+  ): Promise<{ ok: true; data: T } | Failure> {
+    const response = await this.call(url, {
+      method: init.method,
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        ...(init.body ? { "Content-Type": "application/json" } : {}),
+      },
+      body: init.body ? JSON.stringify(init.body) : undefined,
+    });
+    if (!(response instanceof Response)) return response;
+    if (!response.ok) return failureOf(response.status);
+    if (response.status === 204) return { ok: true, data: {} as T };
+    const data = (await response.json().catch(() => null)) as T | null;
+    return data
+      ? { ok: true, data }
+      : { ok: false, code: "bad_response", retryable: true };
+  }
+
+  async listStreams(accessToken: string) {
+    const r = await this.json<{
+      items?: {
+        id?: unknown;
+        snippet?: { title?: unknown };
+        status?: { streamStatus?: unknown };
+      }[];
+    }>(
+      `${API}/liveStreams?part=snippet,status&mine=true&maxResults=25`,
+      accessToken,
+    );
+    if (!r.ok) return r;
+    const streams: LiveStream[] = (r.data.items ?? []).flatMap((s) =>
+      typeof s.id === "string"
+        ? [
+            {
+              id: s.id,
+              title:
+                typeof s.snippet?.title === "string"
+                  ? s.snippet.title.slice(0, 200)
+                  : s.id,
+              status:
+                typeof s.status?.streamStatus === "string"
+                  ? s.status.streamStatus
+                  : "",
+            },
+          ]
+        : [],
+    );
+    return { ok: true as const, streams };
+  }
+
+  private broadcastBody(input: BroadcastInput, id?: string) {
+    return {
+      ...(id ? { id } : {}),
+      snippet: {
+        title: input.title,
+        description: input.description,
+        scheduledStartTime: input.scheduledStartTime.toISOString(),
+      },
+      status: { privacyStatus: input.privacy, selfDeclaredMadeForKids: false },
+      // The teacher starts and stops streaming in OBS; YouTube follows the stream (ADR-0041).
+      contentDetails: {
+        enableAutoStart: true,
+        enableAutoStop: true,
+        monitorStream: { enableMonitorStream: false },
+      },
+    };
+  }
+
+  async insertBroadcast(accessToken: string, input: BroadcastInput) {
+    const r = await this.json<{ id?: unknown }>(
+      `${API}/liveBroadcasts?part=snippet,status,contentDetails`,
+      accessToken,
+      { method: "POST", body: this.broadcastBody(input) },
+    );
+    if (!r.ok) return r;
+    return typeof r.data.id === "string" &&
+      /^[A-Za-z0-9_-]{11}$/.test(r.data.id)
+      ? { ok: true as const, broadcastId: r.data.id }
+      : { ok: false as const, code: "bad_response", retryable: false };
+  }
+
+  async bindBroadcast(
+    accessToken: string,
+    broadcastId: string,
+    streamId: string,
+  ) {
+    const r = await this.json(
+      `${API}/liveBroadcasts/bind?part=id,contentDetails&id=${encodeURIComponent(broadcastId)}&streamId=${encodeURIComponent(streamId)}`,
+      accessToken,
+      { method: "POST" },
+    );
+    return r.ok ? { ok: true as const } : r;
+  }
+
+  async getBroadcast(accessToken: string, broadcastId: string) {
+    const r = await this.json<{
+      items?: {
+        id?: unknown;
+        snippet?: {
+          title?: unknown;
+          scheduledStartTime?: unknown;
+          liveChatId?: unknown;
+        };
+        status?: { lifeCycleStatus?: unknown; privacyStatus?: unknown };
+        contentDetails?: { boundStreamId?: unknown };
+      }[];
+    }>(
+      `${API}/liveBroadcasts?part=snippet,status,contentDetails&id=${encodeURIComponent(broadcastId)}`,
+      accessToken,
+    );
+    if (!r.ok) return r;
+    const item = (r.data.items ?? []).find((i) => i.id === broadcastId);
+    const text = (v: unknown) => (typeof v === "string" && v ? v : null);
+    const broadcast: BroadcastInfo | null = item
+      ? {
+          id: broadcastId,
+          title: (text(item.snippet?.title) ?? "").slice(0, 200),
+          lifeCycleStatus: text(item.status?.lifeCycleStatus) ?? "",
+          privacy: text(item.status?.privacyStatus) ?? "",
+          scheduledStartTime: text(item.snippet?.scheduledStartTime),
+          boundStreamId: text(item.contentDetails?.boundStreamId),
+          liveChatId: text(item.snippet?.liveChatId),
+        }
+      : null;
+    return { ok: true as const, broadcast };
+  }
+
+  async updateBroadcast(
+    accessToken: string,
+    broadcastId: string,
+    input: BroadcastInput,
+  ) {
+    const r = await this.json(
+      `${API}/liveBroadcasts?part=snippet,status,contentDetails`,
+      accessToken,
+      { method: "PUT", body: this.broadcastBody(input, broadcastId) },
+    );
+    return r.ok ? { ok: true as const } : r;
+  }
+
+  async deleteBroadcast(accessToken: string, broadcastId: string) {
+    const r = await this.json(
+      `${API}/liveBroadcasts?id=${encodeURIComponent(broadcastId)}`,
+      accessToken,
+      { method: "DELETE" },
+    );
+    return r.ok ? { ok: true as const } : r;
   }
 }

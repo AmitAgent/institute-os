@@ -52,7 +52,16 @@ export type CarryonFailure =
   | "thumbnail_not_found"
   | "checklist_incomplete"
   | "thumbnail_not_approved"
-  | "no_video_yet";
+  | "no_video_yet"
+  // Live classes (Phase 34)
+  | "confirmation_required"
+  | "stream_not_found"
+  | "bad_schedule"
+  | "live_disabled"
+  | "broadcast_exists"
+  | "live_not_enabled"
+  | "broadcast_not_found"
+  | "broadcast_started";
 
 export class CarryonError extends Error {
   constructor(readonly reason: CarryonFailure) {

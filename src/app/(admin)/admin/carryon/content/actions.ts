@@ -7,6 +7,12 @@ import {
   approveMetadata,
   approveThumbnail,
   attachExistingVideo,
+  cancelLiveClass,
+  rebindLiveClass,
+  refreshLiveBroadcastNow,
+  rescheduleLiveClass,
+  scheduleLiveClass,
+  zonedInputToDate,
   generateThumbnailBrief,
   rejectThumbnail,
   saveThumbnailBrief,
@@ -27,6 +33,7 @@ import {
   type FormState,
 } from "@/modules/organisation/form-state";
 import { formText } from "@/modules/students/form-data";
+import { requireTenant } from "@/modules/tenancy/current";
 import { carryonFailure } from "../action-state";
 
 /**
@@ -313,4 +320,113 @@ export async function sendThumbnailAction(
   }
   revalidatePath(`${base}/${id}`);
   return successState(t.sentOk);
+}
+
+const l = messages.carryon.liveClasses;
+const confirmed = (form: FormData) => form.get("confirm") === "yes";
+const broadcastIdOf = (form: FormData) => formText(form, "broadcastId") ?? "";
+
+/** The typed date and time, read in the institute's time zone. */
+async function whenOf(form: FormData): Promise<Date | FormState> {
+  const zone = (await requireTenant()).settings.timezone;
+  const when = zonedInputToDate(formText(form, "when") ?? "", zone);
+  if (!when)
+    return {
+      status: "error",
+      message: messages.carryon.errors.bad_schedule,
+      fieldErrors: { when: messages.carryon.errors.bad_schedule },
+      values: { when: formText(form, "when") ?? "" },
+    };
+  return when;
+}
+
+export async function scheduleLiveAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("carryon.manage");
+  const id = projectIdOf(form);
+  const when = await whenOf(form);
+  if (!(when instanceof Date)) return when;
+  try {
+    await scheduleLiveClass(getDb(), access, id, {
+      scheduledStartAt: when,
+      streamId: formText(form, "streamId") ?? "",
+      confirm: confirmed(form),
+    });
+  } catch (error) {
+    return carryonFailure(error, form);
+  }
+  revalidatePath(`${base}/${id}`);
+  return successState(l.scheduled);
+}
+
+export async function rescheduleLiveAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("carryon.manage");
+  const id = projectIdOf(form);
+  const when = await whenOf(form);
+  if (!(when instanceof Date)) return when;
+  try {
+    await rescheduleLiveClass(getDb(), access, broadcastIdOf(form), {
+      scheduledStartAt: when,
+      confirm: confirmed(form),
+    });
+  } catch (error) {
+    return carryonFailure(error, form);
+  }
+  revalidatePath(`${base}/${id}`);
+  return successState(l.rescheduled);
+}
+
+export async function rebindLiveAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("carryon.manage");
+  const id = projectIdOf(form);
+  let result: "bound" | "missing";
+  try {
+    result = await rebindLiveClass(getDb(), access, broadcastIdOf(form), {
+      streamId: formText(form, "streamId") ?? "",
+    });
+  } catch (error) {
+    return carryonFailure(error, form);
+  }
+  revalidatePath(`${base}/${id}`);
+  return successState(l.rebound.replace("{result}", l.association[result]));
+}
+
+export async function cancelLiveAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("carryon.manage");
+  const id = projectIdOf(form);
+  try {
+    await cancelLiveClass(getDb(), access, broadcastIdOf(form), {
+      confirm: confirmed(form),
+    });
+  } catch (error) {
+    return carryonFailure(error, form);
+  }
+  revalidatePath(`${base}/${id}`);
+  return successState(l.cancelled);
+}
+
+export async function refreshLiveAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("carryon.manage");
+  const id = projectIdOf(form);
+  try {
+    await refreshLiveBroadcastNow(getDb(), access, broadcastIdOf(form));
+  } catch (error) {
+    return carryonFailure(error, form);
+  }
+  revalidatePath(`${base}/${id}`);
+  return successState(l.refreshed);
 }

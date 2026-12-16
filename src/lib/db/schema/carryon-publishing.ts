@@ -229,3 +229,88 @@ export const carryonThumbnails = pgTable(
     ),
   ],
 );
+
+export const CARRYON_BROADCAST_STATES = [
+  "creating",
+  "scheduled",
+  "failed",
+  "cancelled",
+] as const;
+export type CarryonBroadcastState = (typeof CARRYON_BROADCAST_STATES)[number];
+export const CARRYON_STREAM_ASSOCIATIONS = ["bound", "missing"] as const;
+export type CarryonStreamAssociation =
+  (typeof CARRYON_STREAM_ASSOCIATIONS)[number];
+
+/**
+ * A live class scheduled on YouTube (Phase 34, ADR-0041, README §23). Made from a live project's APPROVED metadata after
+ * an explicit confirmation. `association` records whether YouTube reports the broadcast bound to the chosen stream
+ * configuration (the one OBS uses); `life_cycle_status` mirrors YouTube's. CarryON never starts or stops a stream.
+ * No stream key is stored. At most one scheduled (or being created) broadcast per project. Never deleted.
+ */
+export const carryonLiveBroadcasts = pgTable(
+  "carryon_live_broadcasts",
+  {
+    id: idColumn(),
+    tenantId: tenantIdColumn(),
+    projectId: uuid("project_id").notNull(),
+    metadataVersion: integer("metadata_version").notNull(),
+    state: text("state")
+      .$type<CarryonBroadcastState>()
+      .notNull()
+      .default("creating"),
+    scheduledStartAt: timestamptz("scheduled_start_at").notNull(),
+    privacy: text("privacy").notNull(),
+    youtubeBroadcastId: text("youtube_broadcast_id"),
+    streamId: text("stream_id").notNull(),
+    streamTitle: text("stream_title"),
+    association: text("association").$type<CarryonStreamAssociation>(),
+    lifeCycleStatus: text("life_cycle_status"),
+    liveChatId: text("live_chat_id"),
+    errorCode: text("error_code"),
+    lastSyncedAt: timestamptz("last_synced_at"),
+    confirmedByUserId: uuid("confirmed_by_user_id")
+      .notNull()
+      .references(() => users.id),
+    cancelledByUserId: uuid("cancelled_by_user_id").references(() => users.id),
+    cancelledAt: timestamptz("cancelled_at"),
+    createdAt: createdAtColumn(),
+    updatedAt: updatedAtColumn(),
+  },
+  (t) => [
+    unique("carryon_live_broadcasts_tenant_id_id_key").on(t.tenantId, t.id),
+    uniqueIndex("carryon_live_broadcasts_one_active_idx")
+      .on(t.tenantId, t.projectId)
+      .where(sql`${t.state} IN ('creating', 'scheduled')`),
+    uniqueIndex("carryon_live_broadcasts_youtube_idx")
+      .on(t.youtubeBroadcastId)
+      .where(sql`${t.youtubeBroadcastId} IS NOT NULL`),
+    index("carryon_live_broadcasts_sync_idx")
+      .on(t.state, t.scheduledStartAt)
+      .where(sql`${t.state} = 'scheduled'`),
+    foreignKey({
+      name: "carryon_live_broadcasts_project_fk",
+      columns: [t.tenantId, t.projectId],
+      foreignColumns: [
+        carryonContentProjects.tenantId,
+        carryonContentProjects.id,
+      ],
+    }),
+    check(
+      "carryon_live_broadcasts_values_valid",
+      sql`${t.state} IN ('creating', 'scheduled', 'failed', 'cancelled')
+        AND ${t.privacy} IN ('private', 'unlisted')
+        AND (${t.association} IS NULL OR ${t.association} IN ('bound', 'missing'))
+        AND (${t.youtubeBroadcastId} IS NULL OR ${t.youtubeBroadcastId} ~ '^[A-Za-z0-9_-]{11}$')
+        AND ${t.streamId} ~ '^[A-Za-z0-9_-]{1,100}$'
+        AND (${t.streamTitle} IS NULL OR char_length(${t.streamTitle}) BETWEEN 1 AND 200)
+        AND (${t.lifeCycleStatus} IS NULL OR ${t.lifeCycleStatus} ~ '^[a-zA-Z_]{1,40}$')
+        AND (${t.liveChatId} IS NULL OR char_length(${t.liveChatId}) BETWEEN 1 AND 200)
+        AND (${t.errorCode} IS NULL OR ${t.errorCode} ~ '^[a-z0-9_]{1,60}$')`,
+    ),
+    check(
+      "carryon_live_broadcasts_state_valid",
+      sql`(${t.state} <> 'scheduled' OR (${t.youtubeBroadcastId} IS NOT NULL AND ${t.association} IS NOT NULL))
+        AND (${t.state} = 'cancelled') = (${t.cancelledAt} IS NOT NULL)`,
+    ),
+  ],
+);

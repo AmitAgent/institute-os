@@ -29,6 +29,7 @@ import {
 } from "@/modules/identity-access/policy";
 import { runAiText } from "./ai";
 import { lockProject } from "./content";
+import { liveThumbnailTarget } from "./live";
 import { CarryonError, type CarryonFailure } from "./errors";
 import {
   defaultPublishDeps,
@@ -463,6 +464,8 @@ export type ThumbnailTarget = (
 ) => Promise<string | null>;
 
 const videoTarget: ThumbnailTarget = async (tx, tenantId, project) => {
+  if (project.contentType === "live")
+    return liveThumbnailTarget(tx, tenantId, project.id);
   const [upload] = await tx
     .select({ videoId: carryonUploads.youtubeVideoId })
     .from(carryonUploads)

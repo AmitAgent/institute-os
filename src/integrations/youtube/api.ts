@@ -35,6 +35,27 @@ export type VideoInfo = {
 
 export type VideoList = { ok: true; videos: VideoInfo[] } | Failure;
 
+/** A stream configuration (encoder settings) on the channel. Its stream key is never read or kept. */
+export type LiveStream = { id: string; title: string; status: string };
+
+export type BroadcastInfo = {
+  id: string;
+  title: string;
+  /** YouTube's status.lifeCycleStatus: created, ready, testing, live, complete, revoked, ... */
+  lifeCycleStatus: string;
+  privacy: string;
+  scheduledStartTime: string | null;
+  boundStreamId: string | null;
+  liveChatId: string | null;
+};
+
+export type BroadcastInput = {
+  title: string;
+  description: string;
+  scheduledStartTime: Date;
+  privacy: VideoPrivacy;
+};
+
 export interface YouTubeApi {
   readonly kind: "off" | "mock" | "google";
   /**
@@ -60,6 +81,37 @@ export interface YouTubeApi {
     videoId: string,
     image: { bytes: Uint8Array; contentType: string },
   ): Promise<{ ok: true } | Failure>;
+  /** liveStreams.list (mine): the channel's stream configurations (Phase 34). */
+  listStreams(
+    accessToken: string,
+  ): Promise<{ ok: true; streams: LiveStream[] } | Failure>;
+  /** liveBroadcasts.insert: a scheduled broadcast with this metadata. Never starts anything. */
+  insertBroadcast(
+    accessToken: string,
+    input: BroadcastInput,
+  ): Promise<{ ok: true; broadcastId: string } | Failure>;
+  /** liveBroadcasts.bind: ties the broadcast to a stream configuration. */
+  bindBroadcast(
+    accessToken: string,
+    broadcastId: string,
+    streamId: string,
+  ): Promise<{ ok: true } | Failure>;
+  /** liveBroadcasts.list by id; `broadcast` is null when YouTube no longer has it. */
+  getBroadcast(
+    accessToken: string,
+    broadcastId: string,
+  ): Promise<{ ok: true; broadcast: BroadcastInfo | null } | Failure>;
+  /** liveBroadcasts.update: new time or metadata, before it goes live. */
+  updateBroadcast(
+    accessToken: string,
+    broadcastId: string,
+    input: BroadcastInput,
+  ): Promise<{ ok: true } | Failure>;
+  /** liveBroadcasts.delete: only for a broadcast that has not started. */
+  deleteBroadcast(
+    accessToken: string,
+    broadcastId: string,
+  ): Promise<{ ok: true } | Failure>;
 }
 
 const off: Failure = { ok: false, code: "youtube_off", retryable: false };
@@ -76,6 +128,24 @@ export const offYouTubeApi: YouTubeApi = {
     return off;
   },
   async setThumbnail() {
+    return off;
+  },
+  async listStreams() {
+    return off;
+  },
+  async insertBroadcast() {
+    return off;
+  },
+  async bindBroadcast() {
+    return off;
+  },
+  async getBroadcast() {
+    return off;
+  },
+  async updateBroadcast() {
+    return off;
+  },
+  async deleteBroadcast() {
     return off;
   },
 };

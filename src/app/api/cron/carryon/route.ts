@@ -1,7 +1,10 @@
 import { getDb } from "@/lib/db";
 import { getEnv } from "@/lib/env";
 import { bearerMatches } from "@/jobs/auth";
-import { refreshProcessingUploads } from "@/modules/ai-carryon";
+import {
+  refreshProcessingUploads,
+  refreshUpcomingBroadcasts,
+} from "@/modules/ai-carryon";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -36,5 +39,8 @@ export async function POST(request: Request) {
   const uploads = await settle(() =>
     refreshProcessingUploads(db, { limit: 10 }),
   );
-  return Response.json({ uploads }, { headers: noStore });
+  const broadcasts = await settle(() =>
+    refreshUpcomingBroadcasts(db, { limit: 10 }),
+  );
+  return Response.json({ uploads, broadcasts }, { headers: noStore });
 }

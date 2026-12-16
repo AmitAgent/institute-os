@@ -2418,7 +2418,20 @@ export const messages = {
       thumbnail_not_approved:
         "Only the approved thumbnail can be sent to YouTube.",
       no_video_yet:
-        "There is no video on YouTube for this project yet. Upload or attach the video first.",
+        "There is no video on YouTube for this project yet. Upload or attach the video first (for a live class: schedule it first).",
+      confirmation_required: "Tick the confirmation box first.",
+      stream_not_found:
+        "That stream setting was not found on the channel. Refresh the list and choose again.",
+      bad_schedule:
+        "Choose a start time at least 5 minutes from now and within a year.",
+      live_disabled: "Live classes are turned off in the channel settings.",
+      broadcast_exists:
+        "This project already has a live class scheduled. Change or cancel that one.",
+      live_not_enabled:
+        "YouTube refused to create the live class. Check that live streaming is enabled for the channel in YouTube Studio (it can take 24 hours after enabling).",
+      broadcast_not_found: "That live class was not found.",
+      broadcast_started:
+        "The live class has already started or finished on YouTube, so it cannot be changed here.",
     },
     sectionsNav: "CarryON sections",
     content: {
@@ -2617,6 +2630,81 @@ export const messages = {
       sentOk: "Thumbnail set on YouTube.",
       shortsNote:
         "YouTube sets a Short's cover in its app; CarryON keeps the approved image for you to use there.",
+    },
+    liveClasses: {
+      title: "Live classes",
+      link: "Live classes",
+      intro:
+        "Live classes scheduled on YouTube from approved details. You still start and stop streaming yourself in OBS; CarryON never controls the stream, camera or microphone.",
+      none: "No live classes yet. Create a content project of type Live class, approve its details, then schedule it there.",
+      heading: "Schedule on YouTube",
+      needsApproval:
+        "Approve the details first. Then the live class can be scheduled.",
+      publishAccess:
+        "Scheduling needs publishing access on the connected channel. Add it on the YouTube channel page.",
+      noStreams:
+        "No stream settings were found on the channel. Open YouTube Studio's live dashboard once (it creates the stream key OBS uses), then reload this page.",
+      streamsUnavailable:
+        "The channel's stream settings could not be read from YouTube. Reload in a minute.",
+      when: "Date and time ({zone})",
+      stream: "Stream setting used by OBS",
+      streamHint:
+        "The one whose stream key is in your OBS. CarryON never reads the key.",
+      confirm:
+        "I have checked the approved title and description, the time and the stream setting. Create this live class on YouTube.",
+      schedule: "Schedule live class",
+      scheduling: "Scheduling…",
+      scheduled: "Live class scheduled on YouTube.",
+      stateHeading: "On YouTube",
+      colWhen: "Starts",
+      colTopic: "Project",
+      colState: "Here",
+      colYouTube: "On YouTube",
+      colStream: "Stream",
+      states: {
+        creating: "Being created",
+        scheduled: "Scheduled",
+        failed: "Failed",
+        cancelled: "Cancelled",
+      },
+      lifeCycle: {
+        created: "Created (no stream bound yet)",
+        ready: "Ready: waiting for your stream",
+        testing: "Testing",
+        live: "Live now",
+        complete: "Finished",
+        revoked: "Removed by YouTube",
+      } as Record<string, string>,
+      association: {
+        bound: "Bound to the stream setting",
+        missing: "NOT bound to the stream setting",
+      },
+      associationMissing:
+        "YouTube does not show this live class bound to the stream setting, so OBS would not go to it. Bind it again below or in YouTube Studio.",
+      startsAt: "Starts at",
+      lifeCycleLabel: "YouTube state",
+      associationLabel: "Stream",
+      titleLabel: "Title on YouTube",
+      privacyLabel: "Visibility",
+      thumbnailLabel: "Thumbnail",
+      noThumbnail: "No approved thumbnail yet (YouTube shows its default).",
+      lastSynced: "Last checked with YouTube",
+      refresh: "Check YouTube now",
+      refreshing: "Checking…",
+      refreshed: "Checked with YouTube.",
+      rebind: "Bind to this stream setting",
+      rebinding: "Binding…",
+      rebound: "Binding checked: {result}.",
+      reschedule: "Change the time",
+      rescheduling: "Saving…",
+      rescheduled: "The time was changed on YouTube.",
+      rescheduleConfirm: "Change the start time on YouTube.",
+      cancel: "Cancel the live class",
+      cancelling: "Cancelling…",
+      cancelled: "The live class was cancelled and removed from YouTube.",
+      cancelConfirm:
+        "Remove this live class from YouTube. This cannot be undone.",
+      studio: "Open in YouTube Studio",
     },
     youtube: {
       title: "YouTube channel",

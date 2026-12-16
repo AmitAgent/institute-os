@@ -1,7 +1,7 @@
 # Phase 34: Live broadcast scheduling support
 
 **Branch:** `phase/34-live-broadcast-scheduling`  
-**Status:** [ ] Not started  [ ] In progress  [ ] Complete  
+**Status:** [ ] Not started  [x] In progress  [ ] Complete (2026-12-16: built and tested with YouTube mocked, ADR-0041; acceptance needs the manual OBS test in docs/manual-tests/phase-34-live-broadcast.md)  
 **Depends on:** Phases 30, 31 and 33.  
 **Checkpoints:** 34A, 34B. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 

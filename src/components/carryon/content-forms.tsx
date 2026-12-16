@@ -414,3 +414,164 @@ export function ApproveThumbnailForm({
     </ActionForm>
   );
 }
+
+/** Confirmation box every YouTube-changing live form carries (Phase 34). */
+function Confirm({ label }: { label: string }) {
+  return (
+    <label className="flex min-h-11 items-start gap-2">
+      <input
+        type="checkbox"
+        name="confirm"
+        value="yes"
+        required
+        className="mt-1 h-5 w-5"
+      />
+      <span>{label}</span>
+    </label>
+  );
+}
+
+export function ScheduleLiveForm({
+  action,
+  projectId,
+  streams,
+  zone,
+  defaultWhen,
+}: {
+  action: FormAction;
+  projectId: string;
+  streams: { id: string; title: string }[];
+  zone: string;
+  defaultWhen: string;
+}) {
+  const l = messages.carryon.liveClasses;
+  return (
+    <ActionForm
+      action={action}
+      submitLabel={l.schedule}
+      pendingLabel={l.scheduling}
+      className="flex max-w-xl flex-col gap-3"
+    >
+      {(state) => (
+        <>
+          <input type="hidden" name="projectId" value={projectId} />
+          <FormField
+            label={l.when.replace("{zone}", zone)}
+            name="when"
+            type="datetime-local"
+            required
+            defaultValue={fieldValue(state, "when", defaultWhen)}
+            error={fieldError(state, "when")}
+          />
+          <Select
+            label={l.stream}
+            name="streamId"
+            defaultValue={fieldValue(state, "streamId", streams[0]?.id ?? "")}
+            options={streams.map((s) => ({ value: s.id, label: s.title }))}
+          />
+          <p className="text-sm text-slate-700">{l.streamHint}</p>
+          <Confirm label={l.confirm} />
+        </>
+      )}
+    </ActionForm>
+  );
+}
+
+export function RescheduleLiveForm({
+  action,
+  projectId,
+  broadcastId,
+  zone,
+  current,
+}: {
+  action: FormAction;
+  projectId: string;
+  broadcastId: string;
+  zone: string;
+  current: string;
+}) {
+  const l = messages.carryon.liveClasses;
+  return (
+    <ActionForm
+      action={action}
+      submitLabel={l.reschedule}
+      pendingLabel={l.rescheduling}
+      variant="secondary"
+      className="flex max-w-xl flex-col gap-3"
+    >
+      {(state) => (
+        <>
+          <input type="hidden" name="projectId" value={projectId} />
+          <input type="hidden" name="broadcastId" value={broadcastId} />
+          <FormField
+            label={l.when.replace("{zone}", zone)}
+            name="when"
+            type="datetime-local"
+            required
+            defaultValue={fieldValue(state, "when", current)}
+          />
+          <Confirm label={l.rescheduleConfirm} />
+        </>
+      )}
+    </ActionForm>
+  );
+}
+
+export function RebindLiveForm({
+  action,
+  projectId,
+  broadcastId,
+  streams,
+  current,
+}: {
+  action: FormAction;
+  projectId: string;
+  broadcastId: string;
+  streams: { id: string; title: string }[];
+  current: string;
+}) {
+  const l = messages.carryon.liveClasses;
+  return (
+    <ActionForm
+      action={action}
+      submitLabel={l.rebind}
+      pendingLabel={l.rebinding}
+      variant="secondary"
+      className="flex max-w-xl flex-col gap-3"
+    >
+      <input type="hidden" name="projectId" value={projectId} />
+      <input type="hidden" name="broadcastId" value={broadcastId} />
+      <Select
+        label={l.stream}
+        name="streamId"
+        defaultValue={current}
+        options={streams.map((s) => ({ value: s.id, label: s.title }))}
+      />
+    </ActionForm>
+  );
+}
+
+export function CancelLiveForm({
+  action,
+  projectId,
+  broadcastId,
+}: {
+  action: FormAction;
+  projectId: string;
+  broadcastId: string;
+}) {
+  const l = messages.carryon.liveClasses;
+  return (
+    <ActionForm
+      action={action}
+      submitLabel={l.cancel}
+      pendingLabel={l.cancelling}
+      variant="danger"
+      className="flex max-w-xl flex-col gap-3"
+    >
+      <input type="hidden" name="projectId" value={projectId} />
+      <input type="hidden" name="broadcastId" value={broadcastId} />
+      <Confirm label={l.cancelConfirm} />
+    </ActionForm>
+  );
+}

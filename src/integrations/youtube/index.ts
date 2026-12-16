@@ -13,6 +13,9 @@ export { MockYouTubeApi, MOCK_UPLOAD_PATH } from "./mock-api";
 export { GoogleYouTubeApi } from "./google-api";
 export {
   parseVideoId,
+  type BroadcastInfo,
+  type BroadcastInput,
+  type LiveStream,
   type UploadMetadata,
   type UploadStatus,
   type VideoInfo,

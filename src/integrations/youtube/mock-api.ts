@@ -1,6 +1,9 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import type { Failure } from "./types";
 import type {
+  BroadcastInfo,
+  BroadcastInput,
+  LiveStream,
   UploadMetadata,
   UploadStatus,
   VideoInfo,
@@ -177,9 +180,104 @@ export class MockYouTubeApi implements YouTubeApi {
     return { ok: true };
   }
 
-  /** Live broadcasts are videos too; Phase 34 keeps them. */
+  /** Live broadcasts are videos too. */
   protected hasBroadcast(id: string): boolean {
-    void id;
-    return false;
+    return this.broadcasts.has(id);
+  }
+
+  // ------------------------------------------------------------ live (Phase 34)
+
+  streams: LiveStream[] = [
+    { id: "mockstream-obs-1080p", title: "OBS 1080p", status: "ready" },
+  ];
+  readonly broadcasts = new Map<
+    string,
+    BroadcastInfo & { description: string }
+  >();
+  /** Tests: YouTube accepts the bind call but leaves the broadcast unbound. */
+  bindSilentlyFails = false;
+
+  async listStreams(accessToken: string) {
+    const planned = this.plan("listStreams");
+    if (planned) return planned;
+    if (!this.tokenOk(accessToken))
+      return { ok: false as const, code: "unauthorised", retryable: false };
+    return { ok: true as const, streams: [...this.streams] };
+  }
+
+  async insertBroadcast(accessToken: string, input: BroadcastInput) {
+    const planned = this.plan("insertBroadcast");
+    if (planned) return planned;
+    if (!this.tokenOk(accessToken))
+      return { ok: false as const, code: "unauthorised", retryable: false };
+    const id = `b${randomBytes(8).toString("hex")}`.slice(0, 11);
+    this.broadcasts.set(id, {
+      id,
+      title: input.title,
+      description: input.description,
+      lifeCycleStatus: "created",
+      privacy: input.privacy,
+      scheduledStartTime: input.scheduledStartTime.toISOString(),
+      boundStreamId: null,
+      liveChatId: `chat-${id}`,
+    });
+    return { ok: true as const, broadcastId: id };
+  }
+
+  async bindBroadcast(
+    accessToken: string,
+    broadcastId: string,
+    streamId: string,
+  ) {
+    const planned = this.plan("bindBroadcast");
+    if (planned) return planned;
+    const b = this.broadcasts.get(broadcastId);
+    if (!b || !this.streams.some((s) => s.id === streamId))
+      return { ok: false as const, code: "not_found", retryable: false };
+    if (!this.bindSilentlyFails) {
+      b.boundStreamId = streamId;
+      b.lifeCycleStatus = "ready";
+    }
+    return { ok: true as const };
+  }
+
+  async getBroadcast(accessToken: string, broadcastId: string) {
+    const planned = this.plan("getBroadcast");
+    if (planned) return planned;
+    if (!this.tokenOk(accessToken))
+      return { ok: false as const, code: "unauthorised", retryable: false };
+    const b = this.broadcasts.get(broadcastId);
+    if (!b) return { ok: true as const, broadcast: null };
+    const { description, ...info } = b;
+    void description;
+    return { ok: true as const, broadcast: { ...info } };
+  }
+
+  async updateBroadcast(
+    accessToken: string,
+    broadcastId: string,
+    input: BroadcastInput,
+  ) {
+    const planned = this.plan("updateBroadcast");
+    if (planned) return planned;
+    const b = this.broadcasts.get(broadcastId);
+    if (!b) return { ok: false as const, code: "not_found", retryable: false };
+    if (!["created", "ready"].includes(b.lifeCycleStatus))
+      return { ok: false as const, code: "rejected_403", retryable: false };
+    Object.assign(b, {
+      title: input.title,
+      description: input.description,
+      privacy: input.privacy,
+      scheduledStartTime: input.scheduledStartTime.toISOString(),
+    });
+    return { ok: true as const };
+  }
+
+  async deleteBroadcast(accessToken: string, broadcastId: string) {
+    const planned = this.plan("deleteBroadcast");
+    if (planned) return planned;
+    if (!this.broadcasts.delete(broadcastId))
+      return { ok: false as const, code: "not_found", retryable: false };
+    return { ok: true as const };
   }
 }

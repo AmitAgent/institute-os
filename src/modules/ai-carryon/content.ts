@@ -8,7 +8,10 @@ import {
   type CarryonProjectStatus,
 } from "@/lib/db/schema/carryon-content";
 import type { CarryonLanguage } from "@/lib/db/schema/carryon";
-import { carryonUploads } from "@/lib/db/schema/carryon-publishing";
+import {
+  carryonLiveBroadcasts,
+  carryonUploads,
+} from "@/lib/db/schema/carryon-publishing";
 import {
   getTextProvider,
   type TextProvider,
@@ -527,6 +530,19 @@ export function reopenProject(
         )
         .limit(1);
       if (inUse) throw new CarryonError("project_in_use");
+      // So does a live class being created or scheduled.
+      const [live] = await tx
+        .select({ id: carryonLiveBroadcasts.id })
+        .from(carryonLiveBroadcasts)
+        .where(
+          and(
+            eq(carryonLiveBroadcasts.tenantId, context.tenantId),
+            eq(carryonLiveBroadcasts.projectId, id),
+            inArray(carryonLiveBroadcasts.state, ["creating", "scheduled"]),
+          ),
+        )
+        .limit(1);
+      if (live) throw new CarryonError("project_in_use");
     },
   });
 }
