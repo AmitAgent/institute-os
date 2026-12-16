@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import type { Failure } from "./types";
 import type {
+  CaptionTrack,
   ChatMessage,
   ChatPage,
   BroadcastInfo,
@@ -352,5 +353,53 @@ export class MockYouTubeApi implements YouTubeApi {
       return { ok: false as const, code: "chat_ended", retryable: false };
     this.posted.push({ liveChatId, text });
     return { ok: true as const, messageId: `posted-${this.posted.length}` };
+  }
+
+  // ------------------------------------------------------------ captions (Phase 36)
+
+  readonly captions = new Map<string, (CaptionTrack & { vtt: string })[]>();
+
+  /** Tests and local runs: YouTube has finished captions for a video. */
+  addCaptions(
+    videoId: string,
+    vtt: string,
+    options: Partial<CaptionTrack> = {},
+  ) {
+    const list = this.captions.get(videoId) ?? [];
+    list.push({
+      id: `cap-${randomUUID()}`,
+      language: "en",
+      trackKind: "asr",
+      status: "serving",
+      isDraft: false,
+      ...options,
+      vtt,
+    });
+    this.captions.set(videoId, list);
+  }
+
+  async listCaptions(accessToken: string, videoId: string) {
+    const planned = this.plan("listCaptions");
+    if (planned) return planned;
+    if (!this.tokenOk(accessToken))
+      return { ok: false as const, code: "unauthorised", retryable: false };
+    if (!this.videos.has(videoId) && !this.hasBroadcast(videoId))
+      return { ok: false as const, code: "not_found", retryable: false };
+    return {
+      ok: true as const,
+      tracks: (this.captions.get(videoId) ?? []).map(
+        ({ vtt, ...t }) => (void vtt, t),
+      ),
+    };
+  }
+
+  async downloadCaption(accessToken: string, captionId: string) {
+    const planned = this.plan("downloadCaption");
+    if (planned) return planned;
+    for (const list of this.captions.values()) {
+      const track = list.find((t) => t.id === captionId);
+      if (track) return { ok: true as const, vtt: track.vtt };
+    }
+    return { ok: false as const, code: "not_found", retryable: false };
   }
 }

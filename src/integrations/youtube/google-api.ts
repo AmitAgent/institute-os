@@ -1,5 +1,6 @@
 import type { Failure } from "./types";
 import type {
+  CaptionTrack,
   ChatMessage,
   ChatPage,
   BroadcastInfo,
@@ -459,5 +460,50 @@ export class GoogleYouTubeApi implements YouTubeApi {
     return typeof json?.id === "string"
       ? { ok: true as const, messageId: json.id.slice(0, 200) }
       : { ok: false as const, code: "bad_response", retryable: false };
+  }
+
+  async listCaptions(accessToken: string, videoId: string) {
+    const r = await this.json<{
+      items?: {
+        id?: unknown;
+        snippet?: {
+          language?: unknown;
+          trackKind?: unknown;
+          status?: unknown;
+          isDraft?: unknown;
+        };
+      }[];
+    }>(
+      `${API}/captions?part=snippet&videoId=${encodeURIComponent(videoId)}`,
+      accessToken,
+    );
+    if (!r.ok) return r;
+    const tracks: CaptionTrack[] = (r.data.items ?? []).flatMap((i) =>
+      typeof i.id === "string"
+        ? [
+            {
+              id: i.id.slice(0, 200),
+              language: String(i.snippet?.language ?? "").slice(0, 20),
+              trackKind: String(i.snippet?.trackKind ?? "").toLowerCase(),
+              status: String(i.snippet?.status ?? ""),
+              isDraft: i.snippet?.isDraft === true,
+            },
+          ]
+        : [],
+    );
+    return { ok: true as const, tracks };
+  }
+
+  async downloadCaption(accessToken: string, captionId: string) {
+    const response = await this.call(
+      `${API}/captions/${encodeURIComponent(captionId)}?tfmt=vtt`,
+      { method: "GET", headers: { Authorization: `Bearer ${accessToken}` } },
+    );
+    if (!(response instanceof Response)) return response;
+    if (!response.ok) return failureOf(response.status);
+    const vtt = await response.text().catch(() => null);
+    if (vtt === null || vtt.length > 5_000_000)
+      return { ok: false as const, code: "bad_response", retryable: false };
+    return { ok: true as const, vtt };
   }
 }

@@ -699,3 +699,69 @@ export function ApproveReplyForm({
     </ActionForm>
   );
 }
+
+export function TranscriptUploadForm({
+  action,
+  projectId,
+}: {
+  action: FormAction;
+  projectId: string;
+}) {
+  const l = messages.carryon.learning;
+  return (
+    <ActionForm
+      action={action}
+      submitLabel={l.upload}
+      pendingLabel={l.uploading}
+      variant="secondary"
+      className="flex max-w-xl flex-col gap-2"
+    >
+      <input type="hidden" name="projectId" value={projectId} />
+      <label className="flex flex-col gap-1">
+        <span className="text-sm font-medium text-slate-900">
+          {l.uploadLabel}
+        </span>
+        <input
+          type="file"
+          name="file"
+          required
+          accept=".vtt,.srt,text/vtt,application/x-subrip,text/plain"
+          className="min-h-11"
+        />
+      </label>
+    </ActionForm>
+  );
+}
+
+export function LibraryLinkForm({
+  action,
+  draftId,
+  projectId,
+  groups,
+}: {
+  action: FormAction;
+  draftId: string;
+  projectId: string;
+  groups: { key: string; label: string }[];
+}) {
+  const l = messages.carryon.learning;
+  return (
+    <ActionForm
+      action={action}
+      submitLabel={l.send}
+      pendingLabel={l.sending}
+      variant="secondary"
+      className="flex max-w-xl flex-col gap-2"
+    >
+      <input type="hidden" name="draftId" value={draftId} />
+      <input type="hidden" name="projectId" value={projectId} />
+      <p className="text-sm text-slate-700">{l.libraryHint}</p>
+      <Select
+        label={l.group}
+        name="groupKey"
+        defaultValue={groups[0]?.key ?? ""}
+        options={groups.map((g) => ({ value: g.key, label: g.label }))}
+      />
+    </ActionForm>
+  );
+}

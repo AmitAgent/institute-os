@@ -23,6 +23,7 @@ import {
   submitForReviewAction,
   updateProjectAction,
 } from "../actions";
+import { LearningSection } from "./learning-section";
 import { LiveSection } from "./live-section";
 import { ThumbnailSection } from "./thumbnail-section";
 import { UploadSection } from "./upload-section";
@@ -243,6 +244,13 @@ export default async function ContentProjectPage({
       )}
 
       <ThumbnailSection
+        access={access}
+        project={project}
+        canManage={canManage}
+        timeZone={timeZone}
+      />
+
+      <LearningSection
         access={access}
         project={project}
         canManage={canManage}

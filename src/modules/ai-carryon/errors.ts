@@ -74,7 +74,15 @@ export type CarryonFailure =
   | "draft_decided"
   | "approval_mode_off"
   | "reply_refused"
-  | "chat_message_not_found";
+  | "chat_message_not_found"
+  // Transcripts and learning drafts (Phase 36)
+  | "transcript_exists"
+  | "transcript_not_found"
+  | "transcript_not_approved"
+  | "captions_unreadable"
+  | "learning_not_found"
+  | "learning_not_approved"
+  | "learning_linked";
 
 export class CarryonError extends Error {
   constructor(readonly reason: CarryonFailure) {

@@ -2334,6 +2334,11 @@ export const messages = {
       metadata: "Video details",
       thumbnail_brief: "Thumbnail brief",
       live_chat: "Live chat reply",
+      learning_chapters: "Chapters",
+      learning_notes: "Study notes",
+      learning_quiz: "Quiz",
+      short_candidates: "Shorts suggestions",
+      autopilot: "AutoPilot",
     } as Record<string, string>,
     checkHeading: "Check the AI provider",
     checkIntro:
@@ -2450,6 +2455,16 @@ export const messages = {
       reply_refused:
         "That reply cannot be posted: it is empty, longer than 200 characters, has a link or contact details, or touches fees, marks, attendance or personal matters.",
       chat_message_not_found: "That chat message was not found.",
+      transcript_exists:
+        "This project already has a transcript being fetched or ready. Discard it first to get a new one.",
+      transcript_not_found: "That transcript was not found.",
+      transcript_not_approved:
+        "Approve the transcript first. Chapters, notes and quizzes are made only from an approved transcript.",
+      captions_unreadable:
+        "That caption file could not be read. Upload a WebVTT (.vtt) or SubRip (.srt) file with times and text.",
+      learning_not_found: "That draft was not found.",
+      learning_not_approved: "Approve the draft first.",
+      learning_linked: "This draft is already in the learning library.",
     },
     sectionsNav: "CarryON sections",
     content: {
@@ -2826,6 +2841,78 @@ export const messages = {
       } as Record<string, string>,
       retention: "Chat messages and drafts are deleted after 7 days.",
       back: "Back to the project",
+    },
+    learning: {
+      heading: "Transcript, chapters, notes and quiz",
+      intro:
+        "After the lecture: get the transcript, read and approve it, then make chapters, study notes and a quiz from it. Every point cites the transcript lines it comes from. Nothing here is seen by students or parents; notes and quizzes reach the learning library only when you send them, and stay unpublished there until you publish them.",
+      fetch: "Get captions from YouTube",
+      fetching: "Asking YouTube…",
+      fetchHint:
+        "YouTube makes automatic captions some time after the video is processed (for a live class, after it ends). If they are not there yet, CarryON tries again by itself for about two and a half days.",
+      fetchStarted: "Asked YouTube. State: {state}.",
+      uploadLabel: "Or upload a caption file (.vtt or .srt)",
+      upload: "Upload captions",
+      uploading: "Reading…",
+      uploaded: "Transcript saved ({count} parts).",
+      noVideo:
+        "Upload or attach the video (or finish the live class) to fetch its captions, or upload a caption file.",
+      states: {
+        waiting: "Waiting for YouTube",
+        ready: "Ready",
+        failed: "Failed",
+        discarded: "Set aside",
+      },
+      sources: {
+        youtube_captions: "YouTube captions",
+        uploaded: "Uploaded file",
+      },
+      summary: "{source} · {state} · {count} parts",
+      waitingLine: "Try {attempts} found none ({error}). Next try: {when}.",
+      approved: "Approved as the source",
+      approve: "Approve the transcript",
+      approving: "Approving…",
+      approvedDone: "Transcript approved.",
+      discard: "Set aside",
+      discarding: "Saving…",
+      discarded: "Set aside. You can fetch or upload a new one.",
+      showTranscript: "Read the transcript",
+      generate: {
+        chapters: "Make chapters",
+        notes: "Make study notes",
+        quiz: "Make a quiz",
+      },
+      generating: "Writing…",
+      generated: "Version {version} made.{dropped}",
+      droppedNote:
+        " {count} point(s) without a transcript source were left out.",
+      needsApproval:
+        "Approve the transcript to make chapters, notes and quizzes.",
+      kinds: { chapters: "Chapters", notes: "Study notes", quiz: "Quiz" },
+      draftLine: "{kind} version {version} · {state}{dropped}",
+      draftStates: {
+        needs_review: "Needs your review",
+        approved: "Approved",
+        rejected: "Rejected",
+      },
+      partial: "The lecture was long: only its first part was used.",
+      sourcesLabel: "Source",
+      answerLabel: "Answer",
+      approveDraft: "Approve",
+      rejectDraft: "Reject",
+      deciding: "Saving…",
+      decided: "Saved.",
+      chaptersHint:
+        "Copy these lines into the video description on YouTube to show chapters.",
+      libraryHeading: "Send to the learning library",
+      libraryHint:
+        "Makes a PDF and adds it to the learning library as an UNPUBLISHED resource for the class or batch. Publish it there when you are ready.",
+      group: "Class or batch",
+      send: "Send to library",
+      sending: "Sending…",
+      sent: "Added to the learning library as an unpublished resource.",
+      inLibrary: "In the learning library",
+      openLibrary: "Open in the learning library",
     },
     youtube: {
       title: "YouTube channel",

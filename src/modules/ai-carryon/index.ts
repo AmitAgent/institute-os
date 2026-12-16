@@ -12,3 +12,5 @@ export * from "./live";
 export * from "./zoned-time";
 export * from "./chat-rules";
 export * from "./chat";
+export * from "./learning-rules";
+export * from "./learning";

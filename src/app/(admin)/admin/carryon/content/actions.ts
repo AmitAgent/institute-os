@@ -6,7 +6,13 @@ import { messages } from "@/lib/messages";
 import {
   approveMetadata,
   approveThumbnail,
+  approveTranscript,
   attachExistingVideo,
+  decideLearningDraft,
+  discardTranscript,
+  generateLearningDraft,
+  requestCaptionTranscript,
+  uploadTranscript,
   cancelLiveClass,
   rebindLiveClass,
   refreshLiveBroadcastNow,
@@ -34,6 +40,14 @@ import {
 } from "@/modules/organisation/form-state";
 import { formText } from "@/modules/students/form-data";
 import { requireTenant } from "@/modules/tenancy/current";
+import { getStorage } from "@/integrations/storage";
+import { UploadRejectedError } from "@/modules/files/files";
+import {
+  LearningGroupUnavailableError,
+  LearningItemStateError,
+  LearningSubjectUnavailableError,
+} from "@/modules/learning";
+import { sendCarryonDraftToLibrary } from "@/modules/learning/carryon-link";
 import { carryonFailure } from "../action-state";
 
 /**
@@ -429,4 +443,161 @@ export async function refreshLiveAction(
   }
   revalidatePath(`${base}/${id}`);
   return successState(l.refreshed);
+}
+
+// ----------------------------------------------------------------- Phase 36
+
+const lm = messages.carryon.learning;
+
+export async function fetchCaptionsAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("carryon.manage");
+  const id = projectIdOf(form);
+  let state: string;
+  try {
+    ({ state } = await requestCaptionTranscript(getDb(), access, id));
+  } catch (error) {
+    return carryonFailure(error, form);
+  }
+  revalidatePath(`${base}/${id}`);
+  return successState(
+    lm.fetchStarted.replace("{state}", lm.states[state as "waiting"] ?? state),
+  );
+}
+
+export async function uploadTranscriptAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("carryon.manage");
+  const id = projectIdOf(form);
+  const file = form.get("file");
+  let count: number;
+  try {
+    const text =
+      file instanceof File && file.size <= 5_000_000 ? await file.text() : "";
+    ({ segments: count } = await uploadTranscript(getDb(), access, id, {
+      text,
+    }));
+  } catch (error) {
+    return carryonFailure(error, form);
+  }
+  revalidatePath(`${base}/${id}`);
+  return successState(lm.uploaded.replace("{count}", String(count)));
+}
+
+export async function approveTranscriptAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("carryon.manage");
+  try {
+    await approveTranscript(
+      getDb(),
+      access,
+      formText(form, "transcriptId") ?? "",
+    );
+  } catch (error) {
+    return carryonFailure(error, form);
+  }
+  revalidatePath(`${base}/${projectIdOf(form)}`);
+  return successState(lm.approvedDone);
+}
+
+export async function discardTranscriptAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("carryon.manage");
+  try {
+    await discardTranscript(
+      getDb(),
+      access,
+      formText(form, "transcriptId") ?? "",
+    );
+  } catch (error) {
+    return carryonFailure(error, form);
+  }
+  revalidatePath(`${base}/${projectIdOf(form)}`);
+  return successState(lm.discarded);
+}
+
+export async function generateLearningAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("carryon.manage");
+  const id = projectIdOf(form);
+  let made: { version: number; dropped: number };
+  try {
+    made = await generateLearningDraft(
+      getDb(),
+      access,
+      id,
+      formText(form, "kind") ?? "",
+    );
+  } catch (error) {
+    return carryonFailure(error, form);
+  }
+  revalidatePath(`${base}/${id}`);
+  return successState(
+    lm.generated
+      .replace("{version}", String(made.version))
+      .replace(
+        "{dropped}",
+        made.dropped > 0
+          ? lm.droppedNote.replace("{count}", String(made.dropped))
+          : "",
+      ),
+  );
+}
+
+export async function decideLearningAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("carryon.manage");
+  try {
+    await decideLearningDraft(
+      getDb(),
+      access,
+      formText(form, "draftId") ?? "",
+      formText(form, "decision") === "approve" ? "approve" : "reject",
+    );
+  } catch (error) {
+    return carryonFailure(error, form);
+  }
+  revalidatePath(`${base}/${projectIdOf(form)}`);
+  return successState(lm.decided);
+}
+
+export async function sendToLibraryAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("carryon.manage");
+  try {
+    await sendCarryonDraftToLibrary(getDb(), getStorage(), access, {
+      draftId: formText(form, "draftId") ?? "",
+      groupKey: formText(form, "groupKey") ?? "",
+    });
+  } catch (error) {
+    if (
+      error instanceof LearningGroupUnavailableError ||
+      error instanceof LearningSubjectUnavailableError ||
+      error instanceof LearningItemStateError ||
+      error instanceof UploadRejectedError
+    )
+      return {
+        status: "error",
+        message: error.message,
+        fieldErrors: {},
+        values: {},
+      };
+    return carryonFailure(error, form);
+  }
+  revalidatePath(`${base}/${projectIdOf(form)}`);
+  return successState(lm.sent);
 }

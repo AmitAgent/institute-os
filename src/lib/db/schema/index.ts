@@ -26,3 +26,4 @@ export * from "./youtube";
 export * from "./carryon-content";
 export * from "./carryon-publishing";
 export * from "./carryon-chat";
+export * from "./carryon-learning";

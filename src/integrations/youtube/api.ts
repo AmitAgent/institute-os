@@ -76,6 +76,17 @@ export type ChatPage =
     }
   | Failure;
 
+/** A caption track of a video (captions.list). Phase 36. */
+export type CaptionTrack = {
+  id: string;
+  language: string;
+  /** standard, asr (automatic speech recognition) or forced. */
+  trackKind: string;
+  /** serving, syncing or failed. */
+  status: string;
+  isDraft: boolean;
+};
+
 export interface YouTubeApi {
   readonly kind: "off" | "mock" | "google";
   /**
@@ -147,6 +158,16 @@ export interface YouTubeApi {
     liveChatId: string,
     text: string,
   ): Promise<{ ok: true; messageId: string } | Failure>;
+  /** captions.list (50 units): the video's caption tracks. A video YouTube does not show us fails `not_found`. */
+  listCaptions(
+    accessToken: string,
+    videoId: string,
+  ): Promise<{ ok: true; tracks: CaptionTrack[] } | Failure>;
+  /** captions.download (200 units) as WebVTT text. */
+  downloadCaption(
+    accessToken: string,
+    captionId: string,
+  ): Promise<{ ok: true; vtt: string } | Failure>;
 }
 
 const off: Failure = { ok: false, code: "youtube_off", retryable: false };
@@ -187,6 +208,12 @@ export const offYouTubeApi: YouTubeApi = {
     return off;
   },
   async insertChatMessage() {
+    return off;
+  },
+  async listCaptions() {
+    return off;
+  },
+  async downloadCaption() {
     return off;
   },
 };
