@@ -91,6 +91,8 @@ describe("clean database rebuild", () => {
         "branches",
         "carryon_branding_profiles",
         "carryon_channel_settings",
+        "carryon_content_projects",
+        "carryon_metadata_drafts",
         "carryon_workspaces",
         "classrooms",
         "coaching_batch_slots",
@@ -170,7 +172,7 @@ describe("clean database rebuild", () => {
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(45);
+      expect(applied.rows[0].n).toBe(46);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );
@@ -700,7 +702,12 @@ describe("conventions", () => {
       "drizzle/down/0000_baseline_conventions.down.sql",
       "utf8",
     );
+    // CarryON phases 31 onwards, newest first.
+    const newerDowns = ["0045_carryon_content"]
+      .reverse()
+      .map((name) => readFileSync(`drizzle/down/${name}.down.sql`, "utf8"));
     await withTestDb(async (c) => {
+      for (const down of newerDowns) await c.query(down);
       await c.query(down44);
       await c.query(down43);
       await c.query(down42);

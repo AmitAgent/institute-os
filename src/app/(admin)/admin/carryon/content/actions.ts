@@ -1,0 +1,160 @@
+"use server";
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { getDb } from "@/lib/db";
+import { messages } from "@/lib/messages";
+import {
+  approveMetadata,
+  createProject,
+  generateMetadata,
+  reopenProject,
+  saveMetadataEdit,
+  splitList,
+  submitForReview,
+  updateProject,
+} from "@/modules/ai-carryon";
+import { requirePermission } from "@/modules/identity-access/context";
+import {
+  successState,
+  type FormState,
+} from "@/modules/organisation/form-state";
+import { formText } from "@/modules/students/form-data";
+import { carryonFailure } from "../action-state";
+
+/**
+ * Content project actions (Phase 31B). Permission first; the services check it again and take the institute from the
+ * session. Nothing here publishes: approving only records the version.
+ */
+const m = messages.carryon.content;
+const base = "/admin/carryon/content";
+
+const lesson = (form: FormData) => ({
+  topic: formText(form, "topic") ?? "",
+  classLabel: formText(form, "classLabel") ?? null,
+  subject: formText(form, "subject") ?? null,
+  chapter: formText(form, "chapter") ?? null,
+  language: (formText(form, "language") ?? "en") as "en" | "hi",
+  notes: formText(form, "notes") ?? null,
+});
+const projectIdOf = (form: FormData) => formText(form, "projectId") ?? "";
+const versionOf = (form: FormData, key: string) =>
+  Number.parseInt(formText(form, key) ?? "", 10);
+
+export async function createProjectAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("carryon.manage");
+  let id: string;
+  try {
+    ({ id } = await createProject(getDb(), access, {
+      contentType: (formText(form, "contentType") ?? "") as never,
+      ...lesson(form),
+    }));
+  } catch (error) {
+    return carryonFailure(error, form);
+  }
+  revalidatePath(base);
+  redirect(`${base}/${id}`);
+}
+
+export async function updateProjectAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("carryon.manage");
+  const id = projectIdOf(form);
+  try {
+    await updateProject(getDb(), access, id, lesson(form));
+  } catch (error) {
+    return carryonFailure(error, form);
+  }
+  revalidatePath(`${base}/${id}`);
+  return successState(m.detailsSaved);
+}
+
+export async function generateMetadataAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("carryon.manage");
+  const id = projectIdOf(form);
+  let version: number;
+  try {
+    ({ version } = await generateMetadata(getDb(), access, id));
+  } catch (error) {
+    return carryonFailure(error, form);
+  }
+  revalidatePath(`${base}/${id}`);
+  return successState(m.generated.replace("{version}", String(version)));
+}
+
+export async function saveMetadataAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("carryon.manage");
+  const id = projectIdOf(form);
+  let version: number;
+  try {
+    ({ version } = await saveMetadataEdit(getDb(), access, id, {
+      title: formText(form, "title") ?? "",
+      description: String(form.get("description") ?? ""),
+      tags: splitList(formText(form, "tags")),
+      hashtags: (formText(form, "hashtags") ?? "")
+        .split(/[\s,]+/)
+        .filter(Boolean),
+      playlistSuggestions: splitList(formText(form, "playlistSuggestions")),
+      baseVersion: versionOf(form, "baseVersion"),
+    }));
+  } catch (error) {
+    return carryonFailure(error, form);
+  }
+  revalidatePath(`${base}/${id}`);
+  return successState(m.editSaved.replace("{version}", String(version)));
+}
+
+export async function submitForReviewAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("carryon.manage");
+  const id = projectIdOf(form);
+  try {
+    await submitForReview(getDb(), access, id);
+  } catch (error) {
+    return carryonFailure(error, form);
+  }
+  revalidatePath(`${base}/${id}`);
+  return successState(m.submitted);
+}
+
+export async function approveMetadataAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("carryon.manage");
+  const id = projectIdOf(form);
+  try {
+    await approveMetadata(getDb(), access, id, versionOf(form, "version"));
+  } catch (error) {
+    return carryonFailure(error, form);
+  }
+  revalidatePath(`${base}/${id}`);
+  return successState(m.approved);
+}
+
+export async function reopenProjectAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("carryon.manage");
+  const id = projectIdOf(form);
+  try {
+    await reopenProject(getDb(), access, id);
+  } catch (error) {
+    return carryonFailure(error, form);
+  }
+  revalidatePath(`${base}/${id}`);
+  return successState(m.reopened);
+}

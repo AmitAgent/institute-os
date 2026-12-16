@@ -21,7 +21,15 @@ export type CarryonFailure =
   | "channel_exists"
   | "not_connected"
   | "reconnect_needed"
-  | "youtube_unavailable";
+  | "youtube_unavailable"
+  // Content projects and metadata (Phase 31)
+  | "project_not_found"
+  | "project_approved"
+  | "wrong_state"
+  | "ai_output_invalid"
+  | "branding_too_long"
+  | "stale_version"
+  | "project_in_use";
 
 export class CarryonError extends Error {
   constructor(readonly reason: CarryonFailure) {

@@ -11,7 +11,7 @@ import type { FormState } from "@/modules/organisation/form-state";
 
 const m = messages.carryon;
 
-function Select({
+export function Select({
   label,
   name,
   defaultValue,
@@ -44,7 +44,7 @@ function Select({
   );
 }
 
-function TextArea({
+export function TextArea({
   state,
   label,
   name,

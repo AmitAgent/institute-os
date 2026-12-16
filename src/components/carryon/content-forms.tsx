@@ -1,0 +1,265 @@
+"use client";
+import {
+  ActionForm,
+  fieldError,
+  fieldValue,
+  type FormAction,
+} from "@/components/organisation/action-form";
+import { FormField } from "@/components/ui/form-field";
+import { messages } from "@/lib/messages";
+import type { FormState } from "@/modules/organisation/form-state";
+import { Select, TextArea } from "./carryon-forms";
+
+const m = messages.carryon.content;
+const langs = messages.carryon.languages;
+
+export type LessonValues = {
+  contentType: "long_form" | "short" | "live";
+  topic: string;
+  classLabel: string | null;
+  subject: string | null;
+  chapter: string | null;
+  language: "en" | "hi";
+  notes: string | null;
+};
+
+function LessonFields({
+  state,
+  current,
+  withType,
+  allowedTypes,
+}: {
+  state: FormState;
+  current: LessonValues;
+  withType: boolean;
+  allowedTypes: LessonValues["contentType"][];
+}) {
+  const text = (name: keyof LessonValues, label: string, max: number) => (
+    <FormField
+      label={label}
+      name={name}
+      maxLength={max}
+      required={name === "topic"}
+      defaultValue={fieldValue(state, name, String(current[name] ?? ""))}
+      error={fieldError(state, name)}
+    />
+  );
+  return (
+    <>
+      {withType ? (
+        <Select
+          label={m.contentType}
+          name="contentType"
+          defaultValue={fieldValue(state, "contentType", current.contentType)}
+          options={allowedTypes.map((t) => ({
+            value: t,
+            label: m.contentTypes[t],
+          }))}
+          error={fieldError(state, "contentType")}
+        />
+      ) : null}
+      {text("topic", m.topic, 200)}
+      <div className="grid gap-4 sm:grid-cols-3">
+        {text("classLabel", m.classLabel, 60)}
+        {text("subject", m.subject, 80)}
+        {text("chapter", m.chapter, 200)}
+      </div>
+      <Select
+        label={m.language}
+        name="language"
+        defaultValue={fieldValue(state, "language", current.language)}
+        options={[
+          { value: "en", label: langs.en },
+          { value: "hi", label: langs.hi },
+        ]}
+        error={fieldError(state, "language")}
+      />
+      <TextArea
+        state={state}
+        label={m.notes}
+        hint={m.notesHint}
+        name="notes"
+        saved={current.notes ?? ""}
+        maxLength={2000}
+      />
+    </>
+  );
+}
+
+export function NewProjectForm({
+  action,
+  allowedTypes,
+  defaultLanguage,
+}: {
+  action: FormAction;
+  allowedTypes: LessonValues["contentType"][];
+  defaultLanguage: "en" | "hi";
+}) {
+  return (
+    <ActionForm
+      action={action}
+      submitLabel={m.create}
+      pendingLabel={m.creating}
+      className="flex max-w-2xl flex-col gap-4"
+    >
+      {(state) => (
+        <LessonFields
+          state={state}
+          withType
+          allowedTypes={allowedTypes}
+          current={{
+            contentType: allowedTypes[0] ?? "long_form",
+            topic: "",
+            classLabel: null,
+            subject: null,
+            chapter: null,
+            language: defaultLanguage,
+            notes: null,
+          }}
+        />
+      )}
+    </ActionForm>
+  );
+}
+
+export function LessonForm({
+  action,
+  projectId,
+  current,
+}: {
+  action: FormAction;
+  projectId: string;
+  current: LessonValues;
+}) {
+  return (
+    <ActionForm
+      action={action}
+      submitLabel={m.saveDetails}
+      pendingLabel={m.savingDetails}
+      variant="secondary"
+      className="flex max-w-2xl flex-col gap-4"
+    >
+      {(state) => (
+        <>
+          <input type="hidden" name="projectId" value={projectId} />
+          <LessonFields
+            state={state}
+            current={current}
+            withType={false}
+            allowedTypes={[]}
+          />
+        </>
+      )}
+    </ActionForm>
+  );
+}
+
+export type MetadataValues = {
+  title: string;
+  description: string;
+  tags: string[];
+  hashtags: string[];
+  playlistSuggestions: string[];
+};
+
+export function MetadataForm({
+  action,
+  projectId,
+  baseVersion,
+  current,
+}: {
+  action: FormAction;
+  projectId: string;
+  baseVersion: number;
+  current: MetadataValues;
+}) {
+  return (
+    <ActionForm
+      action={action}
+      submitLabel={m.saveEdit}
+      pendingLabel={m.savingEdit}
+      className="flex max-w-3xl flex-col gap-4"
+    >
+      {(state) => (
+        <>
+          <input type="hidden" name="projectId" value={projectId} />
+          <input type="hidden" name="baseVersion" value={baseVersion} />
+          <FormField
+            label={m.fieldTitle}
+            hint={m.titleHint}
+            name="title"
+            required
+            maxLength={100}
+            defaultValue={fieldValue(state, "title", current.title)}
+            error={fieldError(state, "title")}
+          />
+          <TextArea
+            state={state}
+            label={m.fieldDescription}
+            hint={m.descriptionHint}
+            name="description"
+            saved={current.description}
+            maxLength={5000}
+            rows={12}
+          />
+          <TextArea
+            state={state}
+            label={m.tags}
+            hint={m.tagsHint}
+            name="tags"
+            saved={current.tags.join("\n")}
+            maxLength={2000}
+            rows={4}
+          />
+          <TextArea
+            state={state}
+            label={m.hashtags}
+            hint={messages.carryon.defaultHashtagsHint}
+            name="hashtags"
+            saved={current.hashtags.join(" ")}
+            maxLength={1000}
+            rows={2}
+          />
+          <TextArea
+            state={state}
+            label={m.playlists}
+            hint={m.playlistsHint}
+            name="playlistSuggestions"
+            saved={current.playlistSuggestions.join("\n")}
+            maxLength={800}
+            rows={3}
+          />
+        </>
+      )}
+    </ActionForm>
+  );
+}
+
+/** A one-button form with hidden values (generate, submit, approve, reopen). */
+export function ButtonForm({
+  action,
+  label,
+  pendingLabel,
+  hidden,
+  variant = "primary",
+}: {
+  action: FormAction;
+  label: string;
+  pendingLabel: string;
+  hidden: Record<string, string | number>;
+  variant?: "primary" | "secondary" | "danger";
+}) {
+  return (
+    <ActionForm
+      action={action}
+      submitLabel={label}
+      pendingLabel={pendingLabel}
+      variant={variant}
+      className="flex max-w-xl flex-col gap-2"
+    >
+      {Object.entries(hidden).map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
+    </ActionForm>
+  );
+}

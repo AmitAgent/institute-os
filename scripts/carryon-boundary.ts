@@ -26,6 +26,7 @@ export const ALLOWED: Record<(typeof CARRYON_ROOTS)[number], string[]> = {
     "drizzle-orm/",
     "@/lib/db",
     "@/lib/db/schema/carryon",
+    "@/lib/db/schema/carryon-content",
     "@/lib/db/schema/youtube",
     "@/lib/db/schema/tenancy",
     "@/lib/db/schema/identity",
