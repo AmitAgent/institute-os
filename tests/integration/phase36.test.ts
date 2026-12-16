@@ -185,7 +185,7 @@ describe("36A.1 transcripts", () => {
       isDraft: true,
     });
     await w.sql(
-      "update carryon_transcripts set next_attempt_at = now() where id = $1",
+      "update carryon_transcripts set next_attempt_at = now() - interval '1 minute' where id = $1",
       [started.id],
     );
     expect(await refreshWaitingTranscripts(w.handle.db, {}, deps())).toEqual({
@@ -224,7 +224,7 @@ describe("36A.1 transcripts", () => {
     );
     for (let i = 1; i < CAPTION_RETRY_MINUTES.length; i += 1) {
       await w.sql(
-        "update carryon_transcripts set next_attempt_at = now() where id = $1",
+        "update carryon_transcripts set next_attempt_at = now() - interval '1 minute' where id = $1",
         [tid],
       );
       await attemptCaptionTranscript(

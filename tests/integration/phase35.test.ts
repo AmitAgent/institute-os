@@ -64,11 +64,12 @@ async function newSession(mode = "human_approval", maxDrafts = 40) {
   );
   return id;
 }
-/** Makes the session due again (the cron would do this by waiting). */
+/** Makes the session due again (the cron would do this by waiting). In the past: the database and Node clocks may differ. */
 const due = (id: string) =>
-  w.sql("update carryon_chat_sessions set next_poll_at = now() where id = $1", [
-    id,
-  ]);
+  w.sql(
+    "update carryon_chat_sessions set next_poll_at = now() - interval '1 minute' where id = $1",
+    [id],
+  );
 const poll = async (id: string) => {
   await due(id);
   return pollChatSession(w.handle.db, w.ctx.alpha.tenantId, id, deps());
