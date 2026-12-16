@@ -32,6 +32,8 @@ export class MockYouTubeClient implements YouTubeOAuthClient {
     myChannels: 0,
   };
   private planned: Partial<Record<Method, Failure[]>> = {};
+  /** The scopes each issued code was asked for, so the grant gives what was asked unless a test says otherwise. */
+  private readonly requested = new Map<string, string[]>();
 
   failNext(method: Method, code: string, retryable = false) {
     (this.planned[method] ??= []).push({ ok: false, code, retryable });
@@ -47,7 +49,9 @@ export class MockYouTubeClient implements YouTubeOAuthClient {
     scopes: readonly string[];
   }): string {
     const url = new URL(input.redirectUri);
-    url.searchParams.set("code", `mock-code-${randomUUID()}`);
+    const code = `mock-code-${randomUUID()}`;
+    this.requested.set(code, [...input.scopes]);
+    url.searchParams.set("code", code);
     url.searchParams.set("state", input.state);
     return url.toString();
   }
@@ -69,7 +73,9 @@ export class MockYouTubeClient implements YouTubeOAuthClient {
     if (plan) return plan;
     if (!input.code.startsWith("mock-code-"))
       return { ok: false, code: "invalid_grant", retryable: false };
-    const grant = this.grant(this.grantedScopes ?? undefined);
+    const grant = this.grant(
+      this.grantedScopes ?? this.requested.get(input.code) ?? undefined,
+    );
     if (!grant.ok || this.omitRefreshToken) return grant;
     const refreshToken = `mock-refresh-${randomUUID()}`;
     this.issuedRefreshTokens.add(refreshToken);

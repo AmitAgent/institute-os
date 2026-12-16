@@ -22,6 +22,10 @@ const ROUTE_ALLOW_LIST: Record<string, string> = {
     "The host's cron runs background jobs (ADR-0032). No session: it proves itself with CRON_SECRET (constant-time bearer check) and answers only counts; 404 when no secret is set.",
   "src/app/api/webhooks/whatsapp/route.ts":
     "WhatsApp provider status updates (ADR-0032). No session: every POST must carry a valid X-Hub-Signature-256 HMAC of the raw body (constant time, checked before parsing); GET echoes the challenge only for the verify token. 404 when not configured.",
+  "src/app/api/cron/carryon/route.ts":
+    "The host's cron runs CarryON background work (ADR-0039, ADR-0042). Same rule as the jobs cron: CRON_SECRET bearer check in constant time, counts only, 404 without a secret.",
+  "src/app/api/carryon/mock-upload/[sessionId]/route.ts":
+    "Development stand-in for YouTube's resumable upload address (ADR-0039). Like the real address, the random session id is the credential and it is only issued to a permission-checked owner; 404 unless YOUTUBE_DRIVER=mock (refused in production).",
   "src/app/api/storage/mock/route.ts":
     "Development storage mock (ADR-0030). Like a real presigned bucket URL, access is proven by the HMAC-signed, five-minute link that only permission-checked services issue. Answers 404 when real storage is configured.",
 };

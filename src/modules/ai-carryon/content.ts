@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import type { Database } from "@/lib/db";
 import {
   carryonContentProjects,
@@ -8,6 +8,7 @@ import {
   type CarryonProjectStatus,
 } from "@/lib/db/schema/carryon-content";
 import type { CarryonLanguage } from "@/lib/db/schema/carryon";
+import { carryonUploads } from "@/lib/db/schema/carryon-publishing";
 import {
   getTextProvider,
   type TextProvider,
@@ -512,6 +513,21 @@ export function reopenProject(
     from: ["approved"],
     to: "needs_review",
     action: "carryon.metadata_reopened",
+    check: async (tx, id) => {
+      // An upload in flight or done carries the approved details: they may no longer change.
+      const [inUse] = await tx
+        .select({ id: carryonUploads.id })
+        .from(carryonUploads)
+        .where(
+          and(
+            eq(carryonUploads.tenantId, context.tenantId),
+            eq(carryonUploads.projectId, id),
+            inArray(carryonUploads.state, ["uploading", "processing", "ready"]),
+          ),
+        )
+        .limit(1);
+      if (inUse) throw new CarryonError("project_in_use");
+    },
   });
 }
 

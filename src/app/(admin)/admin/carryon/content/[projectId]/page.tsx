@@ -23,6 +23,7 @@ import {
   submitForReviewAction,
   updateProjectAction,
 } from "../actions";
+import { UploadSection } from "./upload-section";
 
 export const dynamic = "force-dynamic";
 
@@ -221,6 +222,15 @@ export default async function ContentProjectPage({
             </>
           ) : null}
         </Section>
+      ) : null}
+
+      {project.contentType !== "live" ? (
+        <UploadSection
+          access={access}
+          project={project}
+          canManage={canManage}
+          timeZone={timeZone}
+        />
       ) : null}
 
       {project.versions.length > 1 ? (

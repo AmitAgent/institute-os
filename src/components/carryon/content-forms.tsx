@@ -263,3 +263,36 @@ export function ButtonForm({
     </ActionForm>
   );
 }
+
+export function AttachVideoForm({
+  action,
+  projectId,
+}: {
+  action: FormAction;
+  projectId: string;
+}) {
+  const u = messages.carryon.upload;
+  return (
+    <ActionForm
+      action={action}
+      submitLabel={u.attach}
+      pendingLabel={u.attaching}
+      variant="secondary"
+      className="flex max-w-xl flex-col gap-3"
+    >
+      {(state) => (
+        <>
+          <input type="hidden" name="projectId" value={projectId} />
+          <FormField
+            label={u.attachField}
+            name="video"
+            required
+            maxLength={300}
+            defaultValue={fieldValue(state, "video", "")}
+            error={fieldError(state, "video")}
+          />
+        </>
+      )}
+    </ActionForm>
+  );
+}

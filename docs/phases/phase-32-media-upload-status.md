@@ -1,7 +1,7 @@
 # Phase 32: Manual media upload and publishing status
 
 **Branch:** `phase/32-media-upload-status`  
-**Status:** [ ] Not started  [ ] In progress  [ ] Complete  
+**Status:** [ ] Not started  [ ] In progress  [x] Complete (2026-12-16, ADR-0039; YouTube mocked, the real-browser manual test in ADR-0039 is outstanding)  
 **Depends on:** Phases 30 and 31.  
 **Checkpoints:** 32A.1, 32A.2, 32B.1, 32B.2. Scope, order and acceptance criteria per checkpoint: `docs/implementation/EXECUTION_CHECKPOINTS.md`.
 

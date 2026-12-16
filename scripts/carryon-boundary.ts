@@ -27,6 +27,7 @@ export const ALLOWED: Record<(typeof CARRYON_ROOTS)[number], string[]> = {
     "@/lib/db",
     "@/lib/db/schema/carryon",
     "@/lib/db/schema/carryon-content",
+    "@/lib/db/schema/carryon-publishing",
     "@/lib/db/schema/youtube",
     "@/lib/db/schema/tenancy",
     "@/lib/db/schema/identity",

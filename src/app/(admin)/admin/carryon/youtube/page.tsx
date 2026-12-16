@@ -12,6 +12,7 @@ import {
   formatWhen,
   getWorkspace,
   getYouTubeStatus,
+  hasPublishScopes,
 } from "@/modules/ai-carryon";
 import { requirePermission } from "@/modules/identity-access/context";
 import { can, hasAllBranches } from "@/modules/identity-access/policy";
@@ -125,6 +126,9 @@ export default async function YouTubePage({
             className="flex flex-col gap-2"
           >
             <p className="text-sm text-slate-700">{m.connectHint}</p>
+            {channel && hasPublishScopes(channel.scopes) ? (
+              <input type="hidden" name="access" value="publish" />
+            ) : null}
             <Button type="submit">
               {channel?.status === "needs_reconnect" ? m.reconnect : m.connect}
             </Button>
@@ -134,6 +138,30 @@ export default async function YouTubePage({
           <CheckYouTubeForm action={checkYouTubeAction} />
         ) : null}
       </section>
+
+      {channel?.status === "connected" ? (
+        <section
+          aria-labelledby="publish-heading"
+          className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+        >
+          <h2 id="publish-heading" className="text-xl font-semibold">
+            {m.publishHeading}
+          </h2>
+          {hasPublishScopes(channel.scopes) ? (
+            <p>{m.hasPublish}</p>
+          ) : (
+            <>
+              <p className="text-sm text-slate-700">{m.publishIntro}</p>
+              {canManage && status.ready ? (
+                <form method="post" action="/api/carryon/youtube/connect">
+                  <input type="hidden" name="access" value="publish" />
+                  <Button type="submit">{m.addPublish}</Button>
+                </form>
+              ) : null}
+            </>
+          )}
+        </section>
+      ) : null}
 
       {canManage && channel ? (
         <section

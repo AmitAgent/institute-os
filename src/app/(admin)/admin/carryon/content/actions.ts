@@ -5,6 +5,8 @@ import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import {
   approveMetadata,
+  attachExistingVideo,
+  checkProcessingNow,
   createProject,
   generateMetadata,
   reopenProject,
@@ -157,4 +159,36 @@ export async function reopenProjectAction(
   }
   revalidatePath(`${base}/${id}`);
   return successState(m.reopened);
+}
+
+export async function attachVideoAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("carryon.manage");
+  const id = projectIdOf(form);
+  try {
+    await attachExistingVideo(getDb(), access, id, {
+      video: formText(form, "video") ?? "",
+    });
+  } catch (error) {
+    return carryonFailure(error, form);
+  }
+  revalidatePath(`${base}/${id}`);
+  return successState(messages.carryon.upload.attached);
+}
+
+export async function checkProcessingAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("carryon.manage");
+  const id = projectIdOf(form);
+  try {
+    await checkProcessingNow(getDb(), access, formText(form, "uploadId") ?? "");
+  } catch (error) {
+    return carryonFailure(error, form);
+  }
+  revalidatePath(`${base}/${id}`);
+  return successState(messages.carryon.upload.checked);
 }

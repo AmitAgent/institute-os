@@ -13,6 +13,7 @@ import {
   getTokenKeys,
   getYouTubeClient,
   pkcePair,
+  YOUTUBE_PUBLISH_SCOPES,
   YOUTUBE_SCOPES,
   type KeyRing,
   type YouTubeOAuthClient,
@@ -63,7 +64,15 @@ type OAuthState = {
   userId: string;
   redirectUri: string;
   expiresAt: number;
+  /** What was asked of Google; all of it must be granted. */
+  scopes?: string[];
+  /** Adding publishing access to the channel that is already connected (Phase 32). */
+  upgrade?: boolean;
 };
+
+/** Does the connected channel allow uploads, thumbnails, live classes and live chat (Phase 32, ADR-0039)? */
+export const hasPublishScopes = (scopes: string[]) =>
+  YOUTUBE_PUBLISH_SCOPES.every((s) => scopes.includes(s));
 
 function requireReady(deps: YouTubeDeps): asserts deps is YouTubeDeps & {
   keys: KeyRing;
@@ -97,7 +106,7 @@ async function liveChannel(
 export async function startYouTubeConnect(
   db: Database,
   context: AccessContext,
-  input: { origin: string },
+  input: { origin: string; publish?: boolean },
   deps: YouTubeDeps = defaultDeps(),
 ): Promise<{ authorizationUrl: string; stateCookie: string }> {
   assertCanAcrossAllBranches(context, "carryon.manage");
@@ -105,7 +114,16 @@ export async function startYouTubeConnect(
   const workspace = await loadWorkspace(db, context.tenantId);
   if (!workspace) throw new CarryonError("no_workspace");
   const live = await liveChannel(db, context.tenantId, workspace.id);
-  if (live?.status === "connected") throw new CarryonError("channel_exists");
+  // A connected channel may only be connected again to add publishing access it does not have yet.
+  const upgrade =
+    live?.status === "connected" &&
+    input.publish === true &&
+    !hasPublishScopes(live.scopes);
+  if (live?.status === "connected" && !upgrade)
+    throw new CarryonError("channel_exists");
+  const scopes: string[] = input.publish
+    ? [...YOUTUBE_SCOPES, ...YOUTUBE_PUBLISH_SCOPES]
+    : [...YOUTUBE_SCOPES];
 
   const origin = new URL(input.origin).origin;
   const redirectUri = `${origin}${CALLBACK_PATH}`;
@@ -117,13 +135,15 @@ export async function startYouTubeConnect(
     userId: context.userId,
     redirectUri,
     expiresAt: Date.now() + OAUTH_COOKIE.maxAgeSeconds * 1000,
+    scopes,
+    upgrade,
   };
   return {
     authorizationUrl: deps.client.authorizationUrl({
       state: sealed.state,
       codeChallenge: challenge,
       redirectUri,
-      scopes: YOUTUBE_SCOPES,
+      scopes,
     }),
     stateCookie: encryptToken(deps.keys, JSON.stringify(sealed), STATE_CONTEXT),
   };
@@ -191,8 +211,13 @@ export async function completeYouTubeConnect(
     throw new CarryonError(reason);
   };
   if (!grant.refreshToken) return undo("no_refresh_token");
-  if (!YOUTUBE_SCOPES.every((s) => grant.scopes.includes(s)))
+  if (
+    !(sealed.scopes ?? YOUTUBE_SCOPES).every((s) => grant.scopes.includes(s))
+  ) {
+    // An upgrade shares the live grant: revoking would cut the working connection too.
+    if (sealed.upgrade) throw new CarryonError("scope_missing");
     return undo("scope_missing");
+  }
   const found = await deps.client.myChannels(grant.accessToken);
   if (!found.ok) return undo("oauth_failed");
   if (found.channels.length === 0) return undo("no_channel");
@@ -208,14 +233,12 @@ export async function completeYouTubeConnect(
       const live = await liveChannel(tx, context.tenantId, workspace.id);
       let rowId: string;
       if (live) {
-        // Only a channel waiting to be reconnected may be reconnected, and only to the same YouTube channel.
-        if (live.youtubeChannelId === channel.id && live.status === "connected")
-          return "same_channel_live" as const;
-        if (
-          live.status !== "needs_reconnect" ||
-          live.youtubeChannelId !== channel.id
-        )
+        // Only the same YouTube channel, and only when it waits to be reconnected or this is the publishing upgrade
+        // started for it. Another account's channel is refused (and its new grant revoked).
+        if (live.youtubeChannelId !== channel.id)
           return "channel_exists" as const;
+        if (live.status === "connected" && !sealed.upgrade)
+          return "same_channel_live" as const;
         rowId = live.id;
         await tx
           .update(youtubeChannels)
@@ -275,9 +298,11 @@ export async function completeYouTubeConnect(
       });
       await writeAuditLog(tx, {
         ...auditBase(context),
-        action: live
-          ? "carryon.youtube_reconnected"
-          : "carryon.youtube_connected",
+        action: !live
+          ? "carryon.youtube_connected"
+          : live.status === "connected"
+            ? "carryon.youtube_publish_added"
+            : "carryon.youtube_reconnected",
         resourceType: "youtube_channel",
         resourceId: rowId,
         newValues: {

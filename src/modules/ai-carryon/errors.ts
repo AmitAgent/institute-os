@@ -29,7 +29,17 @@ export type CarryonFailure =
   | "ai_output_invalid"
   | "branding_too_long"
   | "stale_version"
-  | "project_in_use";
+  | "project_in_use"
+  // Uploads (Phase 32)
+  | "publish_access_missing"
+  | "not_approved"
+  | "wrong_content_type"
+  | "upload_exists"
+  | "upload_not_found"
+  | "upload_not_active"
+  | "video_not_found"
+  | "video_not_on_channel"
+  | "video_in_use";
 
 export class CarryonError extends Error {
   constructor(readonly reason: CarryonFailure) {

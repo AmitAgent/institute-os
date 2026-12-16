@@ -2332,6 +2332,8 @@ export const messages = {
     purposes: {
       provider_check: "Provider check",
       metadata: "Video details",
+      thumbnail_brief: "Thumbnail brief",
+      live_chat: "Live chat reply",
     } as Record<string, string>,
     checkHeading: "Check the AI provider",
     checkIntro:
@@ -2386,6 +2388,20 @@ export const messages = {
         "Someone changed this project while you were looking. Open it again to see the latest version.",
       project_in_use:
         "This project's approved details are already in use on YouTube, so the approval cannot be taken back.",
+      publish_access_missing:
+        "The channel was connected with read access only. On the YouTube channel page, add publishing access first.",
+      not_approved: "Approve the video's details first.",
+      wrong_content_type:
+        "Live classes are not uploaded. Schedule them as a live class instead.",
+      upload_exists:
+        "This project already has an upload in progress or finished. Continue or cancel that one.",
+      upload_not_found: "That upload was not found.",
+      upload_not_active: "That upload is not in progress any more.",
+      video_not_found:
+        "No YouTube video was found for that link or ID. Copy the link from YouTube Studio.",
+      video_not_on_channel:
+        "That video is on a different channel from the one connected here.",
+      video_in_use: "That video is already attached to another project.",
     },
     sectionsNav: "CarryON sections",
     content: {
@@ -2468,6 +2484,63 @@ export const messages = {
       sources: { ai: "Written by AI", edit: "Edited by a person" },
       versionLine: "Version {version} · {source} · {when}",
     },
+    upload: {
+      heading: "Upload to YouTube",
+      intro:
+        "The video goes straight from this device to YouTube with the approved details, starting {privacy}. Nothing is made public. A long video can take a long time on a slow connection; YouTube then needs time to process it.",
+      needsApproval:
+        "Approve the details first. Then the video can be uploaded.",
+      liveNote: "Live classes are not uploaded; they are scheduled.",
+      choose: "Choose the video file",
+      chooseSame: "Choose the same file again to continue",
+      resumeHint:
+        "An upload was started and not finished. Choose the same file and press Continue: it carries on from what YouTube already has.",
+      start: "Upload",
+      resume: "Continue upload",
+      uploading: "Uploading…",
+      pause: "Pause",
+      paused: "Paused. Press Continue to carry on.",
+      cancel: "Cancel this upload",
+      progressLabel: "Upload progress",
+      progress: "{percent}% · {sent} of {total} MB",
+      retrying: "The connection dropped. Trying again…",
+      gaveUp:
+        "The upload could not continue. Check the connection, then choose the file again and press Continue.",
+      sameFile:
+        "That is not the same file (name and size must match). Choose the file you started with.",
+      done: "YouTube has the whole video. It is processing now.",
+      stopped: "The upload was stopped.",
+      unexpected: "Something went wrong. Try again.",
+      historyHeading: "Uploads",
+      colWhen: "Started",
+      colFile: "File",
+      colState: "State",
+      colVideo: "YouTube video",
+      states: {
+        uploading: "Uploading",
+        processing: "YouTube is processing",
+        ready: "Ready on YouTube",
+        failed: "Failed",
+        cancelled: "Cancelled",
+      },
+      sources: {
+        direct: "Uploaded from here",
+        attached: "Attached from YouTube Studio",
+      },
+      checkNow: "Check YouTube now",
+      checking: "Checking…",
+      checked: "Checked with YouTube.",
+      attachHeading: "Already uploaded in YouTube Studio?",
+      attachIntro:
+        "Paste the video's link or ID. It must be on the connected channel. Its details on YouTube are not changed.",
+      attachField: "Video link or ID",
+      attach: "Attach video",
+      attaching: "Attaching…",
+      attached: "Video attached.",
+      publishAccess:
+        "Uploading needs publishing access on the connected channel. Add it on the YouTube channel page.",
+      watch: "Open on YouTube",
+    },
     youtube: {
       title: "YouTube channel",
       intro:
@@ -2493,7 +2566,16 @@ export const messages = {
       access: "Access",
       scopeNames: {
         "https://www.googleapis.com/auth/youtube.readonly": "Read only",
+        "https://www.googleapis.com/auth/youtube.upload":
+          "Upload videos and thumbnails",
+        "https://www.googleapis.com/auth/youtube.force-ssl":
+          "Manage live classes and live chat",
       } as Record<string, string>,
+      publishHeading: "Publishing access",
+      publishIntro:
+        "To upload videos, set thumbnails, schedule live classes and read live chat, CarryON needs more access. Google will ask you to allow it. Nothing is published on its own: every video starts private or unlisted.",
+      addPublish: "Add publishing access",
+      hasPublish: "Publishing access is allowed.",
       connectedOn: "Connected on",
       lastChecked: "Last checked",
       lastError: "Last problem",

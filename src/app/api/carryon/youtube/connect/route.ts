@@ -25,7 +25,11 @@ export async function POST(request: Request) {
   if (result instanceof Response) return result;
   let started: Awaited<ReturnType<typeof startYouTubeConnect>>;
   try {
-    started = await startYouTubeConnect(getDb(), result.access, { origin });
+    const form = await request.formData().catch(() => null);
+    started = await startYouTubeConnect(getDb(), result.access, {
+      origin,
+      publish: form?.get("access") === "publish",
+    });
   } catch (error) {
     if (error instanceof CarryonError)
       return Response.redirect(
