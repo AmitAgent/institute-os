@@ -8,7 +8,11 @@ import {
   canAccessBranch,
   type AccessContext,
 } from "@/modules/identity-access/policy";
-import { FinanceNotFoundError } from "./errors";
+import {
+  constraintOf,
+  FinanceNotFoundError,
+  PaymentHasRefundsError,
+} from "./errors";
 import { liveAllocationSql } from "./ledger";
 import { addPaise } from "./money";
 import { idSchema } from "./validators";
@@ -83,7 +87,12 @@ export async function reversePayment(
         reason,
         reversedByUserId: context.userId,
       })
-      .returning({ id: payReversals.id });
+      .returning({ id: payReversals.id })
+      .catch((error: unknown) => {
+        if (constraintOf(error) === "payment_reversals_unrefunded")
+          throw new PaymentHasRefundsError();
+        throw error;
+      });
     const live = await tx
       .select({ id: alloc.id, amountPaise: alloc.amountPaise })
       .from(alloc)

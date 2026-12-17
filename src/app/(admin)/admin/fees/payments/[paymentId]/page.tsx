@@ -9,6 +9,8 @@ import {
 } from "@/components/finance/payment-forms";
 import { ReceiptDeliveries } from "@/components/finance/receipt-deliveries";
 import { ReversedBadge } from "@/components/finance/payment-parts";
+import { RefundForm } from "@/components/finance/money-forms";
+import { RefundList } from "@/components/finance/money-parts";
 import { Alert } from "@/components/ui/alert";
 import { Table } from "@/components/ui/table";
 import { getDb } from "@/lib/db";
@@ -21,6 +23,8 @@ import {
   getReceipt,
   listAllocationsForPayment,
   listFeeInvoicesForStudent,
+  listRefundsForPayment,
+  todayInInstitute,
   paiseToInput,
   paymentMethodLabel,
 } from "@/modules/finance";
@@ -39,6 +43,11 @@ import {
   resendReceiptAction,
   reversePaymentAction,
 } from "../../payment-actions";
+import {
+  cancelRefundAction,
+  decideRefundAction,
+  requestRefundAction,
+} from "../../money-actions";
 
 const m = messages.fees;
 
@@ -61,6 +70,10 @@ export default async function PaymentPage({
   const receipt = await getReceipt(db, access, { paymentId: payment.id });
   const deliveries = await listPaymentDeliveries(db, access, payment.id);
   const receiptJob = await latestReceiptJob(db, access, payment.id);
+  const refunds = await listRefundsForPayment(db, access, payment.id);
+  const canRefund =
+    can(access, "fees.refund") && !reversed && payment.unallocatedPaise > 0;
+  const today = await todayInInstitute(db, access.tenantId);
   const canResend = can(access, "messages.resend") && !reversed && !!receipt;
   const canAllocate = canCollect && !reversed && payment.unallocatedPaise > 0;
   const open = canAllocate
@@ -144,7 +157,49 @@ export default async function PaymentPage({
         <dd className="font-mono">{formatPaise(payment.allocatedPaise)}</dd>
         <dt className="font-medium">{m.unallocatedLabel}</dt>
         <dd className="font-mono">{formatPaise(payment.unallocatedPaise)}</dd>
+        {payment.refundedPaise > 0 ? (
+          <>
+            <dt className="font-medium">{messages.moneyOut.refunds}</dt>
+            <dd className="font-mono">{formatPaise(payment.refundedPaise)}</dd>
+          </>
+        ) : null}
       </dl>
+
+      {refunds.length > 0 || canRefund ? (
+        <section
+          aria-labelledby="refunds-heading"
+          className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+        >
+          <h2 id="refunds-heading" className="text-xl font-semibold">
+            {messages.moneyOut.refundsHeading}
+          </h2>
+          <p className="text-slate-700">{messages.moneyOut.refundsIntro}</p>
+          <RefundList
+            refunds={refunds}
+            timeZone={timeZone}
+            userId={access.userId}
+            canDecide={can(access, "fees.refund_approve")}
+            canRequest={can(access, "fees.refund")}
+            decideAction={decideRefundAction}
+            cancelAction={cancelRefundAction}
+          />
+          {canRefund ? (
+            <>
+              <p className="text-sm">
+                {messages.moneyOut.refundable.replace(
+                  "{amount}",
+                  formatPaise(payment.unallocatedPaise),
+                )}
+              </p>
+              <RefundForm
+                action={requestRefundAction}
+                paymentId={payment.id}
+                today={today}
+              />
+            </>
+          ) : null}
+        </section>
+      ) : null}
 
       {receipt ? (
         <section

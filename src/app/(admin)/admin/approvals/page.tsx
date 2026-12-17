@@ -5,7 +5,7 @@ import {
 } from "@/components/approvals/approval-forms";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
-import { formatPaise } from "@/modules/finance";
+import { formatPaise, paiseToInput } from "@/modules/finance";
 import { requirePermission } from "@/modules/identity-access/context";
 import { can } from "@/modules/identity-access/policy";
 import { formatDate } from "@/modules/students/format";
@@ -28,7 +28,7 @@ const m = messages.approvals;
 /** Shows a field's value the way people read it: rupees for amounts. */
 function show(key: string, value: unknown): string {
   if (value === null || value === undefined || value === "") return "—";
-  if (key === "amountPaise") return formatPaise(Number(value));
+  if (key.endsWith("Paise")) return formatPaise(Number(value));
   return String(value);
 }
 
@@ -66,6 +66,7 @@ export default async function ApprovalsPage() {
   const pending = requests.filter((r) => r.status === "pending");
   const decided = requests.filter((r) => r.status !== "pending").slice(0, 50);
   const feePolicy = policies.find((p) => p.action === "fee_structure.update");
+  const concessionPolicy = policies.find((p) => p.action === "fee_concession");
 
   const card = (r: ApprovalView) => (
     <li
@@ -141,6 +142,25 @@ export default async function ApprovalsPage() {
             active={feePolicy.active}
             allowSelfApproval={feePolicy.allowSelfApproval}
           />
+          {concessionPolicy ? (
+            <>
+              <h3 className="text-lg font-semibold">
+                {messages.concessions.policyHeading}
+              </h3>
+              <ApprovalPolicyForm
+                action={saveApprovalPolicyAction}
+                policyAction="fee_concession"
+                onLabel={messages.concessions.policyOn}
+                active={concessionPolicy.active}
+                allowSelfApproval={concessionPolicy.allowSelfApproval}
+                limit={
+                  concessionPolicy.limitPaise === null
+                    ? ""
+                    : paiseToInput(concessionPolicy.limitPaise)
+                }
+              />
+            </>
+          ) : null}
         </section>
       ) : null}
     </div>

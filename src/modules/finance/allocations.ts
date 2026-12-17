@@ -18,7 +18,9 @@ import {
   constraintOf,
 } from "./errors";
 import {
+  adjustedByInvoice,
   allocatedByInvoice,
+  refundsHeldByPayment,
   allocatedByPayment,
   cancelledSql,
   reversedPaymentSql,
@@ -141,7 +143,12 @@ async function remainingOf(
 ): Promise<number> {
   if (payment.reversed) return 0;
   const used = await allocatedByPayment(tx, tenantId, [payment.id]);
-  return payment.amountPaise - (used.get(payment.id) ?? 0);
+  const refunded = await refundsHeldByPayment(tx, tenantId, [payment.id]);
+  return (
+    payment.amountPaise -
+    (used.get(payment.id) ?? 0) -
+    (refunded.get(payment.id) ?? 0)
+  );
 }
 
 /** The rows an earlier request with this key made for this payment, if any. */
@@ -213,11 +220,14 @@ async function lockInvoices(
     .groupBy(item.invoiceId);
   const totalById = new Map(totals.map((t) => [t.invoiceId, Number(t.total)]));
   const allocated = await allocatedByInvoice(tx, tenantId, ids);
+  const adjusted = await adjustedByInvoice(tx, tenantId, ids);
   return rows.map((row) => ({
     ...row,
     outstandingPaise: row.cancelled
       ? 0
-      : (totalById.get(row.id) ?? 0) - (allocated.get(row.id) ?? 0),
+      : (totalById.get(row.id) ?? 0) -
+        (allocated.get(row.id) ?? 0) -
+        (adjusted.get(row.id) ?? 0),
   }));
 }
 

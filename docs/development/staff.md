@@ -42,3 +42,15 @@ await canTeachGroup(db, context, { batchId, subjectId });
 - The activity log gets field names, never values (`changedFields`).
 - Archive instead of delete. A unit test checks that the service never deletes.
 - Assignments are ended, never edited or deleted. The database refuses anything else.
+
+## Phase 44: staff attendance, leave and substitutes (ADR-0052)
+
+| Where                          | What                                                                   |
+| ------------------------------ | ---------------------------------------------------------------------- |
+| `src/lib/db/schema/staff.ts`   | `leave_types`, `leave_requests`, `staff_attendance`; `substitute` kind |
+| `drizzle/0059_staff_leave.sql` | Tables, overlap and status guard, substitute guard                     |
+| `src/modules/staff/leave.ts`   | Leave, balances, cover, substitutes, staff attendance                  |
+| `src/app/(admin)/admin/leave/` | Leave page, cover page, staff attendance register                      |
+
+Rules: never create a `substitute` assignment except through `assignSubstitute`; a substitute counts only while its
+leave is approved; never pre-fill attendance from leave.

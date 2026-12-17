@@ -4,6 +4,7 @@ export * from "./format";
 export * from "./staff";
 export * from "./assignments";
 export * from "./teaching-scope";
+export * from "./leave";
 export {
   staffAssignmentSchema,
   staffSchema,

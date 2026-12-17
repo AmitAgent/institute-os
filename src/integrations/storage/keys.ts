@@ -9,6 +9,8 @@ export const FILE_PURPOSES = [
   "thumbnail",
   "recording",
   "short",
+  "report_card",
+  "expense_bill",
 ] as const;
 export type FilePurpose = (typeof FILE_PURPOSES)[number];
 

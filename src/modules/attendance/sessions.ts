@@ -27,6 +27,7 @@ import {
   institutionToday,
   listMyTeacherAssignments,
 } from "@/modules/staff";
+import { queueAbsenceAlertsOnSubmit } from "./absence-alerts";
 import {
   AttendanceFutureDateError,
   AttendanceGroupUnavailableError,
@@ -563,6 +564,14 @@ export async function submitAttendanceSession(
       newValues: { ...counts, sessionDate: session.sessionDate },
       requestId: context.requestId ?? null,
     });
+    // Phase 39: with the institute's absence mode `auto`, queue the parents' messages now (in a savepoint).
+    if (counts.absent > 0) {
+      await queueAbsenceAlertsOnSubmit(tx, {
+        tenantId: context.tenantId,
+        userId: context.userId,
+        sessionId: session.id,
+      });
+    }
     return { counts };
   });
 }

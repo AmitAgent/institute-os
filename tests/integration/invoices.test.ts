@@ -527,6 +527,7 @@ describe("generating an invoice (16A)", () => {
 
     const balance = await getFeeAccountBalance(handle.db, principal, accountId);
     expect(balance).toEqual({
+      adjustedPaise: 0,
       invoicedPaise: 450025 + 200000 * 3 + 50025,
       allocatedPaise: 0,
       balancePaise: 450025 + 200000 * 3 + 50025,
@@ -822,6 +823,7 @@ describe("cancelling an invoice by reversal (16B)", () => {
     });
     expect(view.totalPaise).toBe(balanceBefore!.invoicedPaise);
     expect(await getFeeAccountBalance(handle.db, owner, accountId)).toEqual({
+      adjustedPaise: 0,
       invoicedPaise: 0,
       allocatedPaise: 0,
       balancePaise: 0,

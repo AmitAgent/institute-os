@@ -15,6 +15,14 @@ import {
   type FeeTerms,
 } from "@/modules/finance/configuration";
 import type { FeeStructureTermsInput } from "@/modules/finance/validators";
+import {
+  approveConcessionTx,
+  canProposeConcession,
+  closeConcessionTx,
+  insertConcessionProposalTx,
+  linkConcessionRequestTx,
+  type ConcessionInput,
+} from "@/modules/finance/concessions";
 import { isPermissionKey } from "@/modules/identity-access/permissions";
 import {
   AccessDeniedError,
@@ -70,6 +78,28 @@ const APPLIERS: Record<
       { requestId: request.id },
     );
   },
+  fee_concession: async (tx, approver, request) => {
+    await approveConcessionTx(tx, approver, request.resourceId, {
+      requestId: request.id,
+    });
+  },
+};
+
+/** What rejecting or withdrawing a request does, for actions whose record waits in a "proposed" state. */
+const CLOSERS: Partial<
+  Record<
+    ApprovalAction,
+    (
+      tx: DbTransaction,
+      context: AccessContext,
+      resourceId: string,
+      status: "rejected" | "cancelled",
+      note: string | null,
+    ) => Promise<void>
+  >
+> = {
+  fee_concession: (tx, context, resourceId, status, note) =>
+    closeConcessionTx(tx, context, resourceId, status, note),
 };
 
 // ---------------------------------------------------------------- policies
@@ -82,6 +112,14 @@ const policySchema = z.object({
     .string()
     .refine(isPermissionKey, "Choose a permission.")
     .default("approvals.decide"),
+  /** Phase 43: requests worth at most this apply without approval (concessions only). */
+  limitPaise: z
+    .number()
+    .int()
+    .min(0)
+    .max(1_000_000_000)
+    .nullable()
+    .default(null),
 });
 
 /** Turns a policy on or off and sets who approves (`approvals.manage`, owner). Audited. */
@@ -101,6 +139,7 @@ export async function saveApprovalPolicy(
         active: data.active,
         allowSelfApproval: data.allowSelfApproval,
         approverPermission: data.approverPermission,
+        limitPaise: data.limitPaise,
         updatedByUserId: context.userId,
       })
       .onConflictDoUpdate({
@@ -109,6 +148,7 @@ export async function saveApprovalPolicy(
           active: data.active,
           allowSelfApproval: data.allowSelfApproval,
           approverPermission: data.approverPermission,
+          limitPaise: data.limitPaise,
           updatedByUserId: context.userId,
           updatedAt: new Date(),
         },
@@ -134,6 +174,7 @@ export async function listApprovalPolicies(
       active: ap.active,
       allowSelfApproval: ap.allowSelfApproval,
       approverPermission: ap.approverPermission,
+      limitPaise: ap.limitPaise,
     })
     .from(ap)
     .where(eq(ap.tenantId, context.tenantId));
@@ -144,6 +185,7 @@ export async function listApprovalPolicies(
         active: false,
         allowSelfApproval: false,
         approverPermission: "approvals.decide",
+        limitPaise: null as number | null,
       },
   );
 }
@@ -200,6 +242,14 @@ async function decideInTx(
       resourceId: request.resourceId,
       proposed: request.proposed,
     });
+  else
+    await CLOSERS[request.action]?.(
+      tx,
+      context,
+      request.resourceId,
+      "rejected",
+      note,
+    );
   const now = new Date();
   await tx
     .update(ar)
@@ -258,7 +308,13 @@ export async function cancelApproval(
     throw new ApprovalError("not_found");
   await db.transaction(async (tx) => {
     const [request] = await tx
-      .select({ id: ar.id, status: ar.status, by: ar.requestedByUserId })
+      .select({
+        id: ar.id,
+        status: ar.status,
+        by: ar.requestedByUserId,
+        action: ar.action,
+        resourceId: ar.resourceId,
+      })
       .from(ar)
       .where(and(eq(ar.tenantId, context.tenantId), eq(ar.id, requestId)))
       .for("update");
@@ -270,6 +326,13 @@ export async function cancelApproval(
       .update(ar)
       .set({ status: "cancelled", decidedAt: now, updatedAt: now })
       .where(eq(ar.id, request.id));
+    await CLOSERS[request.action]?.(
+      tx,
+      context,
+      request.resourceId,
+      "cancelled",
+      null,
+    );
     await audit(tx, context, "cancelled", request.id);
   });
 }
@@ -315,7 +378,14 @@ export async function listApprovals(
   const rows = await db.execute<Record<string, unknown>>(sql`
     select r.id, r.action, r.resource_type, r.resource_id, r.proposed, r.previous, r.reason, r.status,
       r.requested_by_user_id, ru.name as requested_by_name, du.name as decided_by_name, r.decided_at, r.decision_note,
-      r.created_at, fs.name as resource_name
+      r.created_at, coalesce(fs.name, (
+        select t.name || ': ' || s.full_name from fee_concessions c
+        join fee_concession_types t on t.tenant_id = c.tenant_id and t.id = c.type_id
+        join fee_accounts a on a.tenant_id = c.tenant_id and a.id = c.fee_account_id
+        join student_enrollments e on e.tenant_id = a.tenant_id and e.id = a.enrollment_id
+        join students s on s.tenant_id = e.tenant_id and s.id = e.student_id
+        where r.resource_type = 'fee_concession' and c.tenant_id = r.tenant_id and c.id = r.resource_id
+      )) as resource_name
     from approval_requests r
     join users ru on ru.id = r.requested_by_user_id
     left join users du on du.id = r.decided_by_user_id
@@ -436,5 +506,76 @@ export async function changeFeeStructure(
       };
     }
     return { status: "pending" as const, requestId: created.id };
+  });
+}
+
+// ------------------------------------------------------- concessions
+
+export type ConcessionProposalResult =
+  | { status: "applied"; concessionId: string; requestId?: string }
+  | { status: "pending"; concessionId: string; requestId: string };
+
+/**
+ * Proposes a concession and routes it (Phase 43, ADR-0051):
+ * - no `fee_concession` policy: someone with `fees.configure` (the owner) grants it at once; anyone else's proposal
+ *   waits for a holder of `approvals.decide`;
+ * - a policy with a limit: a concession worth at most the limit a month applies at once;
+ * - otherwise it waits for an approver, and applies at once only for an approver whom the policy lets approve their own.
+ * An unapproved concession never reaches an invoice.
+ */
+export async function proposeConcession(
+  db: Database,
+  context: AccessContext,
+  input: ConcessionInput,
+): Promise<ConcessionProposalResult> {
+  if (!canProposeConcession(context)) throw new AccessDeniedError();
+  return db.transaction(async (tx) => {
+    const proposal = await insertConcessionProposalTx(tx, context, input);
+    const policy = await activePolicy(tx, context.tenantId, "fee_concession");
+    const direct = policy
+      ? policy.limitPaise !== null && proposal.worthPaise <= policy.limitPaise
+      : can(context, "fees.configure");
+    if (direct) {
+      await approveConcessionTx(tx, context, proposal.id);
+      return { status: "applied" as const, concessionId: proposal.id };
+    }
+    const [created] = await tx
+      .insert(ar)
+      .values({
+        tenantId: context.tenantId,
+        action: "fee_concession",
+        resourceType: "fee_concession",
+        resourceId: proposal.id,
+        branchId: proposal.branchId,
+        proposed: proposal.summary,
+        previous: {},
+        reason: noteSchema.parse(
+          typeof input.reason === "string" ? input.reason : "",
+        ),
+        requestedByUserId: context.userId,
+      })
+      .returning({ id: ar.id });
+    await linkConcessionRequestTx(tx, proposal.id, created!.id);
+    await audit(tx, context, "requested", created!.id, {
+      action: "fee_concession",
+      resourceId: proposal.id,
+    });
+    const approver =
+      policy !== null &&
+      isPermissionKey(policy.approverPermission) &&
+      can(context, policy.approverPermission);
+    if (approver && policy!.allowSelfApproval) {
+      await decideInTx(tx, context, created!.id, "approve", null, true);
+      return {
+        status: "applied" as const,
+        concessionId: proposal.id,
+        requestId: created!.id,
+      };
+    }
+    return {
+      status: "pending" as const,
+      concessionId: proposal.id,
+      requestId: created!.id,
+    };
   });
 }

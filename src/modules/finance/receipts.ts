@@ -58,7 +58,13 @@ async function takeReceiptNumber(
 export async function issueReceiptTx(
   tx: DbTransaction,
   context: AccessContext,
-  payment: { id: string; branchId: string; amountPaise: number },
+  payment: {
+    id: string;
+    branchId: string;
+    amountPaise: number;
+    /** Phase 42: the account's balance right after the payment; null when not known (a repaired receipt). */
+    balanceAfterPaise?: number | null;
+  },
 ): Promise<{ id: string; receiptNumber: string; issued: boolean }> {
   const [existing] = await tx
     .select({ id: rc.id, receiptNumber: rc.receiptNumber })
@@ -76,6 +82,7 @@ export async function issueReceiptTx(
       branchId: payment.branchId,
       receiptNumber,
       amountPaise: payment.amountPaise,
+      balanceAfterPaise: payment.balanceAfterPaise ?? null,
       issuedByUserId: context.userId,
     })
     .returning({ id: rc.id });
@@ -171,6 +178,8 @@ export type ReceiptView = {
   status: "issued" | "void";
   issuedAt: Date;
   amountPaise: number;
+  /** What the account owed right after this payment (Phase 42); null on older receipts, which print without it. */
+  balanceAfterPaise: number | null;
   method: PaymentMethod;
   reference: string | null;
   receivedOn: string;
@@ -240,6 +249,7 @@ async function loadReceipt(
       paymentId: rc.paymentId,
       issuedAt: rc.createdAt,
       amountPaise: rc.amountPaise,
+      balanceAfterPaise: rc.balanceAfterPaise,
       void: sql<boolean>`${reversedPaymentSql(pay.tenantId, pay.id)}`,
       method: pay.method,
       reference: pay.reference,
