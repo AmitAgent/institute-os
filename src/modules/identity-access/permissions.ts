@@ -246,6 +246,19 @@ export const PERMISSIONS = {
     description:
       "Set up expense categories and void an expense recorded by mistake, with a reason.",
   },
+  "leave.request": {
+    module: "leave",
+    description: "Ask for your own leave and mark your own attendance.",
+  },
+  "leave.decide": {
+    module: "leave",
+    description:
+      "Approve or reject others' leave in your branches, set leave types and assign substitutes. Never your own leave.",
+  },
+  "staff_attendance.mark": {
+    module: "staff_attendance",
+    description: "Mark and correct staff attendance in your branches.",
+  },
   "approvals.decide": {
     module: "approvals",
     description:
@@ -368,4 +381,5 @@ export const ADMIN_SECTION_PERMISSIONS: Readonly<
   tasks: "portal.admin.access",
   approvals: "approvals.decide",
   carryon: "carryon.read",
+  leave: "leave.request",
 };

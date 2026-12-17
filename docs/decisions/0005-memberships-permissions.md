@@ -124,6 +124,9 @@ Phase 07 added the four `branches.*` and `programs.*` rows (see ADR-0006). Phase
 | `fees.read`                     | ✓     | ✓         | ✓          |                     |                    |         |        |         |
 | `fees.manage`                   | ✓     |           | ✓          |                     |                    |         |        |         |
 | `fees.configure`                | ✓     |           |            |                     |                    |         |        |         |
+| `leave.request`                 | ✓     | ✓         | ✓          | ✓                   | ✓                  | ✓       |        |         |
+| `leave.decide`                  | ✓     | ✓         |            |                     | ✓                  |         |        |         |
+| `staff_attendance.mark`         | ✓     | ✓         |            |                     | ✓                  |         |        |         |
 | `fees.refund`                   | ✓     |           | ✓          |                     |                    |         |        |         |
 | `fees.refund_approve`           | ✓     |           |            |                     |                    |         |        |         |
 | `fees.adjust`                   | ✓     |           |            |                     |                    |         |        |         |

@@ -163,14 +163,15 @@ Builds on: mark sheet workflow (`submitMarkSheet`, `approveMarkSheet`, `publishM
 
 ## Phase 44 — Staff attendance, leave and substitutes
 
-- [ ] Staff attendance (daily present / absent / half day / leave), marked by the staff member or a coordinator.
-- [ ] Leave requests: dates, half day, type, reason; approve or reject by policy; optional yearly leave balance.
-- [ ] On approval, list affected timetable slots and attendance groups; assign a substitute per slot.
-- [ ] Substitute gets dated, group-limited rights only (`TEACHER_ASSIGNMENT_KINDS` value `substitute` with start and
+- [x] Staff attendance (daily present / absent / half day / leave), marked by the staff member or a coordinator.
+- [x] Leave requests: dates, half day, type, reason; approve or reject by policy; optional yearly leave balance.
+- [x] On approval, list affected timetable slots and attendance groups; assign a substitute per slot.
+- [x] Substitute gets dated, group-limited rights only (`TEACHER_ASSIGNMENT_KINDS` value `substitute` with start and
       end), ending automatically.
 - [ ] Notify affected teachers (and parents or students, by preference) when a published schedule changes.
-- [ ] Permissions `leave.request`, `leave.decide`, `staff_attendance.mark`.
-- [ ] Tests: substitute limited to covered groups and dates; rejected leave grants nothing; overlaps refused.
+      Done for teachers: a task for the substitute. Parents and students: not yet (needs a WhatsApp template and Phase 47).
+- [x] Permissions `leave.request`, `leave.decide`, `staff_attendance.mark`.
+- [x] Tests: substitute limited to covered groups and dates; rejected leave grants nothing; overlaps refused.
 
 ## Phase 45 — Owner Command Centre and reports
 
