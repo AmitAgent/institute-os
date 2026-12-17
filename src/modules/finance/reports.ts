@@ -424,3 +424,129 @@ export async function outstandingByBranchProgram(
   );
   return { asOf: today, timeZone, rows: mapped, total };
 }
+
+export type OverdueAccountRow = {
+  feeAccountId: string;
+  studentName: string;
+  branchName: string;
+  programName: string;
+  overduePaise: number;
+  oldestDueOn: string;
+};
+
+/**
+ * Fee accounts with money overdue today (Phase 45 owner report), largest first. Same arithmetic as
+ * `outstandingByBranchProgram`: live invoice items minus live allocations and live adjustments, for invoices past due.
+ */
+export async function overdueAccounts(
+  db: Database,
+  context: AccessContext,
+  filter: ReportFilter = {},
+  limit = 50,
+): Promise<{ asOf: string; rows: OverdueAccountRow[] }> {
+  assertCan(context, "fees.read");
+  const { today } = await institute(db, context);
+  const inv = schema.feeInvoices;
+  const item = schema.feeInvoiceItems;
+  const alloc = schema.paymentAllocations;
+  const fa = schema.feeAccounts;
+  const bp = schema.branchPrograms;
+  const owed = sql<string>`((select coalesce(sum(${item.amountPaise}), 0) from ${item} where ${item.tenantId} = ${inv.tenantId} and ${item.invoiceId} = ${inv.id})
+    - (select coalesce(sum(${alloc.amountPaise}), 0) from ${alloc} where ${alloc.tenantId} = ${inv.tenantId} and ${alloc.invoiceId} = ${inv.id} and ${liveAllocationSql()})
+    - ${adjustedSql(inv.tenantId, inv.id)})`;
+  const perInvoice = db
+    .select({
+      feeAccountId: inv.feeAccountId,
+      dueOn: inv.dueOn,
+      owed: sql<string>`${owed}`.as("owed"),
+    })
+    .from(inv)
+    .innerJoin(
+      fa,
+      and(eq(fa.tenantId, inv.tenantId), eq(fa.id, inv.feeAccountId)),
+    )
+    .innerJoin(
+      bp,
+      and(eq(bp.tenantId, fa.tenantId), eq(bp.id, fa.branchProgramId)),
+    )
+    .where(
+      and(
+        eq(inv.tenantId, context.tenantId),
+        sql`${inv.dueOn} < ${today}`,
+        sql`not ${cancelledSql(inv.tenantId, inv.id)}`,
+        visible(context, inv.branchId),
+        filter.branchId ? eq(inv.branchId, filter.branchId) : undefined,
+        filter.programId ? eq(bp.programId, filter.programId) : undefined,
+      ),
+    )
+    .as("per_invoice");
+  const rows = await db
+    .select({
+      feeAccountId: perInvoice.feeAccountId,
+      studentName: schema.students.fullName,
+      branchName: schema.branches.name,
+      programName: schema.programs.name,
+      overdue: sql<string>`sum(${perInvoice.owed})::text`,
+      oldest: sql<string>`min(${perInvoice.dueOn})::text`,
+    })
+    .from(perInvoice)
+    .innerJoin(
+      fa,
+      and(
+        eq(fa.tenantId, context.tenantId),
+        eq(fa.id, perInvoice.feeAccountId),
+      ),
+    )
+    .innerJoin(
+      schema.studentEnrollments,
+      and(
+        eq(schema.studentEnrollments.tenantId, fa.tenantId),
+        eq(schema.studentEnrollments.id, fa.enrollmentId),
+      ),
+    )
+    .innerJoin(
+      schema.students,
+      and(
+        eq(schema.students.tenantId, fa.tenantId),
+        eq(schema.students.id, schema.studentEnrollments.studentId),
+      ),
+    )
+    .innerJoin(
+      bp,
+      and(eq(bp.tenantId, fa.tenantId), eq(bp.id, fa.branchProgramId)),
+    )
+    .innerJoin(
+      schema.branches,
+      and(
+        eq(schema.branches.tenantId, bp.tenantId),
+        eq(schema.branches.id, bp.branchId),
+      ),
+    )
+    .innerJoin(
+      schema.programs,
+      and(
+        eq(schema.programs.tenantId, bp.tenantId),
+        eq(schema.programs.id, bp.programId),
+      ),
+    )
+    .where(sql`${perInvoice.owed} > 0`)
+    .groupBy(
+      perInvoice.feeAccountId,
+      schema.students.fullName,
+      schema.branches.name,
+      schema.programs.name,
+    )
+    .orderBy(sql`sum(${perInvoice.owed}) desc`)
+    .limit(limit);
+  return {
+    asOf: today,
+    rows: rows.map((r) => ({
+      feeAccountId: r.feeAccountId,
+      studentName: r.studentName,
+      branchName: r.branchName,
+      programName: r.programName,
+      overduePaise: toSafeNumber(r.overdue),
+      oldestDueOn: r.oldest,
+    })),
+  };
+}

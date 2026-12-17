@@ -104,6 +104,14 @@ export default async function AdminHome({
         <h1 className="text-2xl font-semibold">{m.title}</h1>
         {anything ? <p className="mt-1 text-slate-700">{m.intro}</p> : null}
       </div>
+      {can(access, "reports.view") ? (
+        <Link
+          href="/admin/command-centre"
+          className="inline-flex min-h-12 items-center self-start rounded-md bg-indigo-700 px-5 font-semibold text-white hover:bg-indigo-800"
+        >
+          {messages.commandCentre.title}
+        </Link>
+      ) : null}
       {ownProfileId ? (
         <Link
           href={`/admin/staff/${ownProfileId}`}

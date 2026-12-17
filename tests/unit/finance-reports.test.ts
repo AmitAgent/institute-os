@@ -64,7 +64,7 @@ describe("report ranges (Phase 18B)", () => {
   it("reports read with fees.read, are never stored, and never log", () => {
     const source = readFileSync("src/modules/finance/reports.ts", "utf8");
     const functions = source.split("export async function ").slice(1);
-    expect(functions).toHaveLength(5);
+    expect(functions).toHaveLength(6);
     for (const fn of functions) {
       expect(fn).toMatch(/^[\s\S]{0,400}assertCan\(context, "fees\.read"\)/);
     }

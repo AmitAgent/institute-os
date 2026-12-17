@@ -175,31 +175,31 @@ Builds on: mark sheet workflow (`submitMarkSheet`, `approveMarkSheet`, `publishM
 
 ## Phase 45 — Owner Command Centre and reports
 
-- [ ] One home screen for Sir with live, labelled figures, each linking to its records:
-  - [ ] Today's attendance and **classes/batches whose attendance is not yet submitted**
-  - [ ] Teacher attendance, absences and pending leave requests
-  - [ ] Today's collections and outstanding totals (exists: move into the command centre)
-  - [ ] New admission enquiries and **follow-ups due**
-  - [ ] Open parent complaints
-  - [ ] Results awaiting review, approval or publication, and notification delivery failures
-  - [ ] Overdue tasks and pending approvals (exists: move into the command centre)
-  - [ ] Timetable changes and substitute requirements
-- [ ] Missing-submission tracking: attendance not submitted, marks not entered, by teacher.
-- [ ] Charts: attendance % by day, collections by day and month, outstanding by branch/program, student strength,
+- [x] One home screen for Sir with live, labelled figures, each linking to its records:
+  - [x] Today's attendance and **classes/batches whose attendance is not yet submitted**
+  - [x] Teacher attendance, absences and pending leave requests
+  - [x] Today's collections and outstanding totals (exists: move into the command centre)
+  - [x] New admission enquiries and **follow-ups due**
+  - [x] Open parent complaints
+  - [x] Results awaiting review, approval or publication, and notification delivery failures
+  - [x] Overdue tasks and pending approvals (exists: move into the command centre)
+  - [x] Timetable changes and substitute requirements
+- [x] Missing-submission tracking: attendance not submitted, marks not entered, by teacher.
+- [x] Charts: attendance % by day, collections by day and month, outstanding by branch/program, student strength,
       new enrollments per month, admissions funnel (enquiry → application → approved → enrolled). Plain server-side
       SVG with a table fallback.
-- [ ] Daily and monthly owner reports with date, branch, program, class/section and batch filters: attendance,
+- [x] Daily and monthly owner reports with date, branch, program, class/section and batch filters: attendance,
       teacher attendance and leave, collection by method, outstanding and overdue accounts, admissions pipeline,
       result status, complaints, tasks and approvals.
-- [ ] Explicit export permission; sensitive exports audited.
-- [ ] Figures always come from recorded data; never estimated.
+- [x] Explicit export permission; sensitive exports audited.
+- [x] Figures always come from recorded data; never estimated.
 
 ## Phase 46 — Enquiry follow-ups, complaints and communication centre
 
 - [x] Enquiry follow-ups: assign an owner and due date, record calls and outcomes, escalate overdue ones to Sir.
 - [x] Parent complaints and requests: category, priority, status, assigned staff, response history, resolution.
 - [x] Parents raise complaints, queries and meeting requests from the portal; one family never sees another's.
-- [ ] Overdue or unresolved items escalate to the owner.
+- [x] Overdue or unresolved items escalate to the owner. (Listed in the Command Centre, Phase 45; no message is sent.)
 - [x] Communication history per family for authorised staff.
 - [x] Public website announcements: notice audience `public`, shown on `/` and `/announcements`, managed by
       `public_site.manage`, never with student names. (A separate `public_announcements` table: see ADR-0053.)

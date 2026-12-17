@@ -269,6 +269,16 @@ export const PERMISSIONS = {
     description:
       "Assign, answer, prioritise and resolve complaints, queries and meeting requests, and raise one for a family.",
   },
+  "reports.view": {
+    module: "reports",
+    description:
+      "Open the Command Centre, charts and owner reports. Each figure still needs the permission of the records behind it.",
+  },
+  "reports.export": {
+    module: "reports",
+    description:
+      "Download owner reports as CSV. Every download is recorded in the audit log.",
+  },
   "approvals.decide": {
     module: "approvals",
     description:
@@ -393,4 +403,6 @@ export const ADMIN_SECTION_PERMISSIONS: Readonly<
   carryon: "carryon.read",
   leave: "leave.request",
   requests: "complaints.read",
+  "command-centre": "reports.view",
+  reports: "reports.view",
 };

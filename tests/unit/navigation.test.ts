@@ -31,7 +31,7 @@ test("hrefs are built from the role base path", () => {
     "/announcements",
     "/admissions",
   ]);
-  expect(navForRole("admin")[1].href).toBe("/admin/admissions");
+  expect(navForRole("admin")[1].href).toBe("/admin/command-centre");
   expect(navForRole("parent")[0].href).toBe("/parent");
 });
 
