@@ -16,7 +16,9 @@ import { schoolSections } from "./academics";
 import { studentEnrollments } from "./applications";
 import { coachingBatches, coachingCourses } from "./coaching";
 import { users } from "./identity";
+import { notificationJobs } from "./notifications";
 import { branchPrograms } from "./organisation";
+import { guardians, students } from "./students";
 import { tenantIdColumn } from "./tenancy";
 
 export const ATTENDANCE_STATUSES = [
@@ -64,6 +66,11 @@ export const attendanceSessions = pgTable(
       .references(() => users.id),
     submittedByUserId: uuid("submitted_by_user_id").references(() => users.id),
     submittedAt: timestamptz("submitted_at"),
+    /** Phase 39: when absence alerts were first queued for this register, and by whom (the actual member). */
+    absenceAlertsSentAt: timestamptz("absence_alerts_sent_at"),
+    absenceAlertsSentByUserId: uuid(
+      "absence_alerts_sent_by_user_id",
+    ).references(() => users.id),
     createdAt: createdAtColumn(),
     updatedAt: updatedAtColumn(),
   },
@@ -141,6 +148,11 @@ export const attendanceSessions = pgTable(
       "attendance_sessions_submitted_consistent",
       sql`(${t.status} = 'submitted') = (${t.submittedByUserId} IS NOT NULL)
           AND (${t.submittedByUserId} IS NULL) = (${t.submittedAt} IS NULL)`,
+    ),
+    check(
+      "attendance_sessions_absence_alerts_valid",
+      sql`(${t.absenceAlertsSentAt} IS NULL) = (${t.absenceAlertsSentByUserId} IS NULL)
+          AND (${t.absenceAlertsSentAt} IS NULL OR ${t.status} = 'submitted')`,
     ),
   ],
 );
@@ -255,6 +267,98 @@ export const attendanceCorrections = pgTable(
   ],
 );
 
+export const ABSENCE_ALERT_EVENTS = ["absence", "absence_corrected"] as const;
+export type AbsenceAlertEvent = (typeof ABSENCE_ALERT_EVENTS)[number];
+export const ABSENCE_ALERT_STATUSES = ["queued", "skipped"] as const;
+export type AbsenceAlertStatus = (typeof ABSENCE_ALERT_STATUSES)[number];
+
+/**
+ * One absence message (or its correction) for one guardian of one absent student, on one channel (Phase 39,
+ * ADR-0047). The idempotency key (`absence:<session>:<enrollment>:<guardian>`, or `absence_corrected:<correction>:
+ * <guardian>`) is unique per institute, event and channel, so a double click or a retry never queues twice.
+ *
+ * `queued` points at the job that sends it (the job's deliveries say sent, delivered or failed); `skipped` records
+ * why nothing was queued (opted out, no WhatsApp number, link not verified...). Never deleted.
+ */
+export const absenceAlerts = pgTable(
+  "absence_alerts",
+  {
+    id: idColumn(),
+    tenantId: tenantIdColumn(),
+    sessionId: uuid("session_id").notNull(),
+    recordId: uuid("record_id").notNull(),
+    enrollmentId: uuid("enrollment_id").notNull(),
+    studentId: uuid("student_id").notNull(),
+    guardianId: uuid("guardian_id").notNull(),
+    event: text("event").$type<AbsenceAlertEvent>().notNull(),
+    channel: text("channel").notNull(),
+    correctionId: uuid("correction_id"),
+    idempotencyKey: text("idempotency_key").notNull(),
+    status: text("status").$type<AbsenceAlertStatus>().notNull(),
+    skipReason: text("skip_reason"),
+    jobId: uuid("job_id"),
+    createdByUserId: uuid("created_by_user_id")
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAtColumn(),
+    updatedAt: updatedAtColumn(),
+  },
+  (t) => [
+    unique("absence_alerts_tenant_id_id_key").on(t.tenantId, t.id),
+    unique("absence_alerts_key").on(
+      t.tenantId,
+      t.event,
+      t.channel,
+      t.idempotencyKey,
+    ),
+    index("absence_alerts_session_idx").on(t.tenantId, t.sessionId),
+    foreignKey({
+      name: "absence_alerts_record_fk",
+      columns: [t.tenantId, t.recordId, t.sessionId],
+      foreignColumns: [
+        attendanceRecords.tenantId,
+        attendanceRecords.id,
+        attendanceRecords.sessionId,
+      ],
+    }),
+    foreignKey({
+      name: "absence_alerts_student_fk",
+      columns: [t.tenantId, t.studentId],
+      foreignColumns: [students.tenantId, students.id],
+    }),
+    foreignKey({
+      name: "absence_alerts_guardian_fk",
+      columns: [t.tenantId, t.guardianId],
+      foreignColumns: [guardians.tenantId, guardians.id],
+    }),
+    foreignKey({
+      name: "absence_alerts_job_fk",
+      columns: [t.tenantId, t.jobId],
+      foreignColumns: [notificationJobs.tenantId, notificationJobs.id],
+    }),
+    foreignKey({
+      name: "absence_alerts_correction_fk",
+      columns: [t.tenantId, t.correctionId],
+      foreignColumns: [
+        attendanceCorrections.tenantId,
+        attendanceCorrections.id,
+      ],
+    }),
+    check(
+      "absence_alerts_values_valid",
+      sql`${t.event} IN ('absence', 'absence_corrected')
+          AND ${t.channel} IN ('whatsapp', 'email')
+          AND char_length(${t.idempotencyKey}) BETWEEN 1 AND 200
+          AND (${t.event} = 'absence_corrected') = (${t.correctionId} IS NOT NULL)
+          AND ${t.status} IN ('queued', 'skipped')
+          AND (${t.status} = 'queued') = (${t.jobId} IS NOT NULL)
+          AND (${t.status} = 'skipped') = (${t.skipReason} IS NOT NULL)
+          AND (${t.skipReason} IS NULL OR ${t.skipReason} ~ '^[a-z0-9_]{1,60}$')`,
+    ),
+  ],
+);
+
+export type AbsenceAlertRow = typeof absenceAlerts.$inferSelect;
 export type AttendanceSessionRow = typeof attendanceSessions.$inferSelect;
 export type AttendanceRecordRow = typeof attendanceRecords.$inferSelect;
 export type AttendanceCorrectionRow = typeof attendanceCorrections.$inferSelect;

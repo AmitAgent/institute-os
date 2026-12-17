@@ -53,14 +53,44 @@ export default async function ExamsPage() {
           <h1 className="text-2xl font-semibold">{m.title}</h1>
           <p className="mt-1 text-slate-700">{m.intro}</p>
         </div>
-        {manage && scales.length > 0 ? (
+        <div className="flex flex-wrap gap-2">
           <Link
-            href="/admin/exams/new"
-            className="inline-flex min-h-11 items-center rounded-md bg-indigo-700 px-4 font-medium text-white hover:bg-indigo-800"
+            href="/admin/exams/report-cards"
+            className="inline-flex min-h-11 items-center rounded-md border border-slate-400 px-4 font-medium hover:bg-slate-50"
           >
-            {m.newExam}
+            {messages.reportCards.title}
           </Link>
-        ) : null}
+          <Link
+            href="/admin/exams/analysis"
+            className="inline-flex min-h-11 items-center rounded-md border border-slate-400 px-4 font-medium hover:bg-slate-50"
+          >
+            {messages.reportCards.analysis}
+          </Link>
+          {can(access, "exams.distribute") ? (
+            <Link
+              href="/admin/exams/distribute"
+              className="inline-flex min-h-11 items-center rounded-md border border-slate-400 px-4 font-medium hover:bg-slate-50"
+            >
+              {m.sendResults}
+            </Link>
+          ) : null}
+          {can(access, "exams.configure_notifications") ? (
+            <Link
+              href="/admin/exams/settings"
+              className="inline-flex min-h-11 items-center rounded-md border border-slate-400 px-4 font-medium hover:bg-slate-50"
+            >
+              {m.resultSettings}
+            </Link>
+          ) : null}
+          {manage && scales.length > 0 ? (
+            <Link
+              href="/admin/exams/new"
+              className="inline-flex min-h-11 items-center rounded-md bg-indigo-700 px-4 font-medium text-white hover:bg-indigo-800"
+            >
+              {m.newExam}
+            </Link>
+          ) : null}
+        </div>
       </div>
 
       {reviews ? (

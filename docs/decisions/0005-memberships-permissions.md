@@ -76,62 +76,67 @@ Phase 05 proved who a person is. It deliberately gave a signed-in user no author
 Generated from the code. The templates are starting points; each institute can change its own roles.
 Phase 07 added the four `branches.*` and `programs.*` rows (see ADR-0006). Phase 10 added the three `guardians.*` rows (see ADR-0009). Phase 12 added the two `academics.*` rows (see ADR-0011). Phase 12B added no key: placing a student in a class and section uses `enrollments.manage` and `academics.read` (see ADR-0012).
 
-| Permission              | owner | principal | accountant | admission_assistant | branch_coordinator | teacher | parent | student |
-| ----------------------- | ----- | --------- | ---------- | ------------------- | ------------------ | ------- | ------ | ------- |
-| `portal.admin.access`   | ✓     | ✓         | ✓          | ✓                   | ✓                  | ✓       |        |         |
-| `portal.parent.access`  | ✓     |           |            |                     |                    |         | ✓      |         |
-| `portal.student.access` | ✓     |           |            |                     |                    |         |        | ✓       |
-| `admissions.read`       | ✓     | ✓         |            | ✓                   | ✓                  |         |        |         |
-| `admissions.manage`     | ✓     |           |            | ✓                   |                    |         |        |         |
-| `admissions.approve`    | ✓     | ✓         |            |                     |                    |         |        |         |
-| `enrollments.manage`    | ✓     |           |            | ✓                   |                    |         |        |         |
-| `academics.read`        | ✓     | ✓         |            | ✓                   | ✓                  | ✓       |        |         |
-| `academics.manage`      | ✓     | ✓         |            |                     |                    |         |        |         |
-| `branches.read`         | ✓     | ✓         |            |                     | ✓                  |         |        |         |
-| `branches.manage`       | ✓     |           |            |                     |                    |         |        |         |
-| `programs.read`         | ✓     | ✓         |            |                     | ✓                  |         |        |         |
-| `programs.manage`       | ✓     |           |            |                     |                    |         |        |         |
-| `public_site.manage`    | ✓     |           |            |                     |                    |         |        |         |
-| `students.read`         | ✓     | ✓         | ✓          | ✓                   | ✓                  | ✓       |        |         |
-| `students.manage`       | ✓     |           |            | ✓                   | ✓                  |         |        |         |
-| `guardians.read`        | ✓     | ✓         |            | ✓                   |                    |         |        |         |
-| `guardians.manage`      | ✓     |           |            | ✓                   |                    |         |        |         |
-| `guardians.verify`      | ✓     | ✓         |            |                     |                    |         |        |         |
-| `guardians.portal`      | ✓     | ✓         |            |                     |                    |         |        |         |
-| `attendance.read`       | ✓     | ✓         |            |                     | ✓                  | ✓       |        |         |
-| `attendance.manage`     | ✓     |           |            |                     | ✓                  | ✓       |        |         |
-| `attendance.review`     | ✓     | ✓         |            |                     | ✓                  |         |        |         |
-| `attendance.correct`    | ✓     |           |            |                     |                    |         |        |         |
-| `exams.read`            | ✓     | ✓         |            |                     | ✓                  | ✓       |        |         |
-| `exams.manage`          | ✓     | ✓         |            |                     | ✓                  |         |        |         |
-| `exams.enter`           | ✓     |           |            |                     |                    | ✓       |        |         |
-| `exams.approve`         | ✓     | ✓         |            |                     | ✓                  |         |        |         |
-| `exams.publish`         | ✓     | ✓         |            |                     |                    |         |        |         |
-| `notices.read`          | ✓     | ✓         |            |                     | ✓                  |         |        |         |
-| `notices.manage`        | ✓     | ✓         |            |                     | ✓                  |         |        |         |
-| `homework.read`         | ✓     | ✓         |            |                     | ✓                  | ✓       |        |         |
-| `homework.manage`       | ✓     |           |            |                     |                    | ✓       |        |         |
-| `homework.review`       | ✓     | ✓         |            |                     | ✓                  |         |        |         |
-| `timetable.read`        | ✓     | ✓         |            |                     | ✓                  | ✓       |        |         |
-| `timetable.manage`      | ✓     | ✓         |            |                     | ✓                  |         |        |         |
-| `syllabus.manage`       | ✓     | ✓         |            |                     | ✓                  |         |        |         |
-| `syllabus.progress`     | ✓     |           |            |                     |                    | ✓       |        |         |
-| `fees.read`             | ✓     | ✓         | ✓          |                     |                    |         |        |         |
-| `fees.manage`           | ✓     |           | ✓          |                     |                    |         |        |         |
-| `fees.configure`        | ✓     |           |            |                     |                    |         |        |         |
-| `fees.propose`          | ✓     |           | ✓          |                     |                    |         |        |         |
-| `approvals.decide`      | ✓     |           |            |                     |                    |         |        |         |
-| `approvals.manage`      | ✓     |           |            |                     |                    |         |        |         |
-| `fees.collect`          | ✓     |           | ✓          |                     |                    |         |        |         |
-| `tasks.manage`          | ✓     | ✓         |            |                     |                    |         |        |         |
-| `messages.read`         | ✓     | ✓         | ✓          |                     |                    |         |        |         |
-| `messages.manage`       | ✓     |           |            |                     |                    |         |        |         |
-| `messages.resend`       | ✓     | ✓         | ✓          |                     |                    |         |        |         |
-| `messages.usage`        | ✓     |           |            |                     |                    |         |        |         |
-| `carryon.read`          | ✓     |           |            |                     |                    |         |        |         |
-| `carryon.manage`        | ✓     |           |            |                     |                    |         |        |         |
-| `staff.read`            | ✓     | ✓         |            |                     |                    |         |        |         |
-| `staff.manage`          | ✓     |           |            |                     |                    |         |        |         |
-| `roles.read`            | ✓     | ✓         |            |                     |                    |         |        |         |
-| `roles.manage`          | ✓     |           |            |                     |                    |         |        |         |
-| `audit.read`            | ✓     | ✓         |            |                     |                    |         |        |         |
+| Permission                      | owner | principal | accountant | admission_assistant | branch_coordinator | teacher | parent | student |
+| ------------------------------- | ----- | --------- | ---------- | ------------------- | ------------------ | ------- | ------ | ------- |
+| `portal.admin.access`           | ✓     | ✓         | ✓          | ✓                   | ✓                  | ✓       |        |         |
+| `portal.parent.access`          | ✓     |           |            |                     |                    |         | ✓      |         |
+| `portal.student.access`         | ✓     |           |            |                     |                    |         |        | ✓       |
+| `admissions.read`               | ✓     | ✓         |            | ✓                   | ✓                  |         |        |         |
+| `admissions.manage`             | ✓     |           |            | ✓                   |                    |         |        |         |
+| `admissions.approve`            | ✓     | ✓         |            |                     |                    |         |        |         |
+| `enrollments.manage`            | ✓     |           |            | ✓                   |                    |         |        |         |
+| `academics.read`                | ✓     | ✓         |            | ✓                   | ✓                  | ✓       |        |         |
+| `academics.manage`              | ✓     | ✓         |            |                     |                    |         |        |         |
+| `branches.read`                 | ✓     | ✓         |            |                     | ✓                  |         |        |         |
+| `branches.manage`               | ✓     |           |            |                     |                    |         |        |         |
+| `programs.read`                 | ✓     | ✓         |            |                     | ✓                  |         |        |         |
+| `programs.manage`               | ✓     |           |            |                     |                    |         |        |         |
+| `public_site.manage`            | ✓     |           |            |                     |                    |         |        |         |
+| `students.read`                 | ✓     | ✓         | ✓          | ✓                   | ✓                  | ✓       |        |         |
+| `students.manage`               | ✓     |           |            | ✓                   | ✓                  |         |        |         |
+| `guardians.read`                | ✓     | ✓         |            | ✓                   |                    |         |        |         |
+| `guardians.manage`              | ✓     |           |            | ✓                   |                    |         |        |         |
+| `guardians.verify`              | ✓     | ✓         |            |                     |                    |         |        |         |
+| `guardians.portal`              | ✓     | ✓         |            |                     |                    |         |        |         |
+| `attendance.read`               | ✓     | ✓         |            |                     | ✓                  | ✓       |        |         |
+| `attendance.manage`             | ✓     |           |            |                     | ✓                  | ✓       |        |         |
+| `attendance.review`             | ✓     | ✓         |            |                     | ✓                  |         |        |         |
+| `attendance.notify`             | ✓     | ✓         |            |                     |                    | ✓       |        |         |
+| `attendance.correct`            | ✓     |           |            |                     |                    |         |        |         |
+| `exams.read`                    | ✓     | ✓         |            |                     | ✓                  | ✓       |        |         |
+| `exams.manage`                  | ✓     | ✓         |            |                     | ✓                  |         |        |         |
+| `exams.enter`                   | ✓     |           |            |                     |                    | ✓       |        |         |
+| `exams.approve`                 | ✓     | ✓         |            |                     | ✓                  |         |        |         |
+| `exams.publish`                 | ✓     | ✓         |            |                     |                    |         |        |         |
+| `exams.distribute`              | ✓     | ✓         |            |                     |                    |         |        |         |
+| `exams.resend`                  | ✓     | ✓         |            |                     |                    |         |        |         |
+| `exams.report_cards`            | ✓     | ✓         |            |                     |                    |         |        |         |
+| `exams.configure_notifications` | ✓     |           |            |                     |                    |         |        |         |
+| `notices.read`                  | ✓     | ✓         |            |                     | ✓                  |         |        |         |
+| `notices.manage`                | ✓     | ✓         |            |                     | ✓                  |         |        |         |
+| `homework.read`                 | ✓     | ✓         |            |                     | ✓                  | ✓       |        |         |
+| `homework.manage`               | ✓     |           |            |                     |                    | ✓       |        |         |
+| `homework.review`               | ✓     | ✓         |            |                     | ✓                  |         |        |         |
+| `timetable.read`                | ✓     | ✓         |            |                     | ✓                  | ✓       |        |         |
+| `timetable.manage`              | ✓     | ✓         |            |                     | ✓                  |         |        |         |
+| `syllabus.manage`               | ✓     | ✓         |            |                     | ✓                  |         |        |         |
+| `syllabus.progress`             | ✓     |           |            |                     |                    | ✓       |        |         |
+| `fees.read`                     | ✓     | ✓         | ✓          |                     |                    |         |        |         |
+| `fees.manage`                   | ✓     |           | ✓          |                     |                    |         |        |         |
+| `fees.configure`                | ✓     |           |            |                     |                    |         |        |         |
+| `fees.propose`                  | ✓     |           | ✓          |                     |                    |         |        |         |
+| `approvals.decide`              | ✓     |           |            |                     |                    |         |        |         |
+| `approvals.manage`              | ✓     |           |            |                     |                    |         |        |         |
+| `fees.collect`                  | ✓     |           | ✓          |                     |                    |         |        |         |
+| `tasks.manage`                  | ✓     | ✓         |            |                     |                    |         |        |         |
+| `messages.read`                 | ✓     | ✓         | ✓          |                     |                    |         |        |         |
+| `messages.manage`               | ✓     |           |            |                     |                    |         |        |         |
+| `messages.resend`               | ✓     | ✓         | ✓          |                     |                    |         |        |         |
+| `messages.usage`                | ✓     |           |            |                     |                    |         |        |         |
+| `carryon.read`                  | ✓     |           |            |                     |                    |         |        |         |
+| `carryon.manage`                | ✓     |           |            |                     |                    |         |        |         |
+| `staff.read`                    | ✓     | ✓         |            |                     |                    |         |        |         |
+| `staff.manage`                  | ✓     |           |            |                     |                    |         |        |         |
+| `roles.read`                    | ✓     | ✓         |            |                     |                    |         |        |         |
+| `roles.manage`                  | ✓     |           |            |                     |                    |         |        |         |
+| `audit.read`                    | ✓     | ✓         |            |                     |                    |         |        |         |
