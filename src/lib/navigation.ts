@@ -25,6 +25,7 @@ const SECTIONS: Record<Role, Section[]> = {
     { slug: "programs", label: messages.public.nav.programs },
     { slug: "branches", label: messages.public.nav.branches },
     { slug: "contact", label: messages.public.nav.contact },
+    { slug: "announcements", label: messages.familyDesk.publicTitle },
     { slug: "admissions", label: n.admissions },
   ],
   admin: [
@@ -45,6 +46,7 @@ const SECTIONS: Record<Role, Section[]> = {
     { slug: "fees", label: n.fees },
     { slug: "tasks", label: n.tasks },
     { slug: "messages", label: n.messages },
+    { slug: "requests", label: n.requests },
     { slug: "approvals", label: n.approvals },
     { slug: "carryon", label: n.carryon },
   ],
@@ -54,6 +56,7 @@ const SECTIONS: Record<Role, Section[]> = {
     { slug: "fees", label: n.fees },
     { slug: "homework", label: n.homework },
     { slug: "results", label: n.results },
+    { slug: "requests", label: n.requests },
   ],
   student: [
     { slug: "timetable", label: n.timetable },

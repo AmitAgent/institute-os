@@ -32,3 +32,4 @@ export * from "./carryon-shorts";
 export * from "./carryon-autopilot";
 export * from "./report-cards";
 export * from "./money-out";
+export * from "./family-desk";

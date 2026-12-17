@@ -1,7 +1,8 @@
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNull, or, sql } from "drizzle-orm";
 import { schema, type Database } from "@/lib/db";
 import type {
   PublicAddress,
+  PublicAnnouncement,
   PublicBranch,
   PublicProgram,
   PublicSite,
@@ -150,3 +151,37 @@ export const findPublicProgram = (site: PublicSite, code: string) =>
 
 export const findPublicBranch = (site: PublicSite, code: string) =>
   site.branches.find((b) => b.code === code) ?? null;
+
+/**
+ * Published, unexpired website announcements, newest first (Phase 46, ADR-0053). Only the title, body and date are
+ * read. Publishing refused any text naming a student, so nothing here can carry one.
+ */
+export async function getPublicAnnouncements(
+  db: Database,
+  tenantId: string,
+  limit = 20,
+): Promise<PublicAnnouncement[]> {
+  const rows = await db
+    .select({
+      title: schema.publicAnnouncements.title,
+      body: schema.publicAnnouncements.body,
+      publishedAt: schema.publicAnnouncements.publishedAt,
+    })
+    .from(schema.publicAnnouncements)
+    .where(
+      and(
+        eq(schema.publicAnnouncements.tenantId, tenantId),
+        eq(schema.publicAnnouncements.status, "published"),
+        or(
+          isNull(schema.publicAnnouncements.expiresOn),
+          gte(
+            schema.publicAnnouncements.expiresOn,
+            sql`(now() at time zone coalesce((select ${schema.tenantSettings.timezone} from ${schema.tenantSettings} where ${schema.tenantSettings.tenantId} = ${tenantId}), 'UTC'))::date`,
+          ),
+        ),
+      ),
+    )
+    .orderBy(desc(schema.publicAnnouncements.publishedAt))
+    .limit(limit);
+  return rows.map((r) => ({ ...r, publishedAt: r.publishedAt! }));
+}

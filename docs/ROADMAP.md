@@ -196,13 +196,13 @@ Builds on: mark sheet workflow (`submitMarkSheet`, `approveMarkSheet`, `publishM
 
 ## Phase 46 — Enquiry follow-ups, complaints and communication centre
 
-- [ ] Enquiry follow-ups: assign an owner and due date, record calls and outcomes, escalate overdue ones to Sir.
-- [ ] Parent complaints and requests: category, priority, status, assigned staff, response history, resolution.
-- [ ] Parents raise complaints, queries and meeting requests from the portal; one family never sees another's.
+- [x] Enquiry follow-ups: assign an owner and due date, record calls and outcomes, escalate overdue ones to Sir.
+- [x] Parent complaints and requests: category, priority, status, assigned staff, response history, resolution.
+- [x] Parents raise complaints, queries and meeting requests from the portal; one family never sees another's.
 - [ ] Overdue or unresolved items escalate to the owner.
-- [ ] Communication history per family for authorised staff.
-- [ ] Public website announcements: notice audience `public`, shown on `/` and `/announcements`, managed by
-      `public_site.manage`, never with student names.
+- [x] Communication history per family for authorised staff.
+- [x] Public website announcements: notice audience `public`, shown on `/` and `/announcements`, managed by
+      `public_site.manage`, never with student names. (A separate `public_announcements` table: see ADR-0053.)
 
 ## Phase 47 — Student portal
 

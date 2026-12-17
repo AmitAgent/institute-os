@@ -259,6 +259,16 @@ export const PERMISSIONS = {
     module: "staff_attendance",
     description: "Mark and correct staff attendance in your branches.",
   },
+  "complaints.read": {
+    module: "complaints",
+    description:
+      "See complaints, queries and meeting requests from families in your branches, and their history.",
+  },
+  "complaints.manage": {
+    module: "complaints",
+    description:
+      "Assign, answer, prioritise and resolve complaints, queries and meeting requests, and raise one for a family.",
+  },
   "approvals.decide": {
     module: "approvals",
     description:
@@ -382,4 +392,5 @@ export const ADMIN_SECTION_PERMISSIONS: Readonly<
   approvals: "approvals.decide",
   carryon: "carryon.read",
   leave: "leave.request",
+  requests: "complaints.read",
 };

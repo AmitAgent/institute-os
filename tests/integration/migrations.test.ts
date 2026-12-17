@@ -114,6 +114,8 @@ describe("clean database rebuild", () => {
         "coaching_batches",
         "coaching_course_subjects",
         "coaching_courses",
+        "enquiry_activities",
+        "enquiry_followups",
         "enrollment_batch_assignments",
         "enrollment_history",
         "enrollment_placements",
@@ -121,6 +123,8 @@ describe("clean database rebuild", () => {
         "examinations",
         "expense_categories",
         "expenses",
+        "family_request_messages",
+        "family_requests",
         "fee_accounts",
         "fee_adjustments",
         "fee_concession_types",
@@ -158,6 +162,7 @@ describe("clean database rebuild", () => {
         "permission_grants",
         "permissions",
         "programs",
+        "public_announcements",
         "rate_limit_counters",
         "rate_limits",
         "receipt_counters",
@@ -205,7 +210,7 @@ describe("clean database rebuild", () => {
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(60);
+      expect(applied.rows[0].n).toBe(61);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );
@@ -752,6 +757,7 @@ describe("conventions", () => {
       "0057_refunds_adjustments_expenses",
       "0058_concessions",
       "0059_staff_leave",
+      "0060_family_desk",
     ]
       .reverse()
       .map((name) => readFileSync(`drizzle/down/${name}.down.sql`, "utf8"));
