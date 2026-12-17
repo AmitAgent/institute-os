@@ -140,13 +140,14 @@ Builds on: mark sheet workflow (`submitMarkSheet`, `approveMarkSheet`, `publishM
 
 ## Phase 42 — Fees: receipt balance, refunds, scholarships, expenses
 
-- [ ] Receipt PDF shows “Balance after this payment”, stored at payment time (`receipts.balance_after_paise`); old
+- [x] Receipt PDF shows “Balance after this payment”, stored at payment time (`receipts.balance_after_paise`); old
       receipts print without it; reprints never change.
-- [ ] Refunds as audited entries (separate from reversal of a wrong entry), with reason and approval.
-- [ ] Adjustments (write-off, correction) as audited entries; nothing financial is ever deleted.
-- [ ] Expenses and a cashbook: categories, amount, method, paid by, bill attachment; daily cashbook by method;
+- [x] Refunds as audited entries (separate from reversal of a wrong entry), with reason and approval.
+- [x] Adjustments (write-off, correction) as audited entries; nothing financial is ever deleted.
+- [x] Expenses and a cashbook: categories, amount, method, paid by, bill attachment; daily cashbook by method;
       payment-method reconciliation report.
-- [ ] Reports: concessions, refunds and expenses per month; exports permission-checked and audited.
+- [x] Reports: concessions, refunds and expenses per month; exports permission-checked and audited (the
+      concessions column comes with Phase 43).
 
 ## Phase 43 — Concessions and scholarships with approval
 

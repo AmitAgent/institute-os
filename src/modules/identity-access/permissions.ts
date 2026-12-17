@@ -213,6 +213,39 @@ export const PERMISSIONS = {
     description:
       "Create, change and archive fee heads and fee structures (owner only until approvals exist).",
   },
+  "fees.refund": {
+    module: "fees",
+    description:
+      "Ask for a refund from the part of a payment not applied to invoices. Someone else approves it.",
+  },
+  "fees.refund_approve": {
+    module: "fees",
+    description:
+      "Approve or reject refunds others asked for (owner only by default). Never your own.",
+  },
+  "fees.adjust": {
+    module: "fees",
+    description:
+      "Write off or correct part of an invoice, with a reason, and reverse such an adjustment (owner only by default).",
+  },
+  "fees.export": {
+    module: "fees",
+    description:
+      "Download fee, cashbook and expense reports as files. Every download is recorded.",
+  },
+  "expenses.read": {
+    module: "expenses",
+    description: "See expenses, their bills, and the daily cashbook.",
+  },
+  "expenses.record": {
+    module: "expenses",
+    description: "Record expenses paid by the institute, with the bill.",
+  },
+  "expenses.manage": {
+    module: "expenses",
+    description:
+      "Set up expense categories and void an expense recorded by mistake, with a reason.",
+  },
   "approvals.decide": {
     module: "approvals",
     description:

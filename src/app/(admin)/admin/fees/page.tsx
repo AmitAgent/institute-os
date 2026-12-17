@@ -74,6 +74,28 @@ export default async function FeesPage({
         >
           {m.reportsLink}
         </Link>
+        <Link
+          href="/admin/fees/refunds"
+          className="inline-flex min-h-11 items-center underline"
+        >
+          {messages.moneyOut.refundsHeading}
+        </Link>
+        {can(access, "expenses.read") ? (
+          <>
+            <Link
+              href="/admin/fees/expenses"
+              className="inline-flex min-h-11 items-center underline"
+            >
+              {messages.moneyOut.expensesTitle}
+            </Link>
+            <Link
+              href="/admin/fees/cashbook"
+              className="inline-flex min-h-11 items-center underline"
+            >
+              {messages.moneyOut.cashbookTitle}
+            </Link>
+          </>
+        ) : null}
       </nav>
       {!canConfigure ? <Alert variant="info">{m.readOnlyNote}</Alert> : null}
       {!hasAllBranches(access) ? (

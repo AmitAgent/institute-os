@@ -87,6 +87,22 @@ export function receiptDocument(
       [m.amountReceived, formatPaise(receipt.amountPaise)],
       [m.applied, formatPaise(applied)],
       [m.notApplied, formatPaise(receipt.amountPaise - applied)],
+      // Phase 42: stored at payment time, so a reprint never changes. Older receipts print without it.
+      ...(receipt.balanceAfterPaise === null
+        ? []
+        : receipt.balanceAfterPaise < 0
+          ? [
+              [m.advanceAfter, formatPaise(-receipt.balanceAfterPaise)] as [
+                string,
+                string,
+              ],
+            ]
+          : [
+              [m.balanceAfter, formatPaise(receipt.balanceAfterPaise)] as [
+                string,
+                string,
+              ],
+            ]),
     ],
     footer: m.footer.replace(
       "{date}",

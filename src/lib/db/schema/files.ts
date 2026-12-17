@@ -17,6 +17,7 @@ export const STORED_FILE_PURPOSES = [
   "resource",
   "task",
   "report_card",
+  "expense_bill",
 ] as const;
 export type StoredFilePurpose = (typeof STORED_FILE_PURPOSES)[number];
 
@@ -52,7 +53,7 @@ export const storedFiles = pgTable(
     ),
     check(
       "stored_files_purpose_valid",
-      sql`${t.purpose} IN ('homework', 'resource', 'task', 'report_card')`,
+      sql`${t.purpose} IN ('homework', 'resource', 'task', 'report_card', 'expense_bill')`,
     ),
     check(
       "stored_files_size_valid",
