@@ -128,14 +128,14 @@ Builds on: mark sheet workflow (`submitMarkSheet`, `approveMarkSheet`, `publishM
 
 ## Phase 41 — Report cards and exam analysis
 
-- [ ] Report card PDF per student per exam or per term: header and logo, student, class/batch, subjects × exams,
+- [x] Report card PDF per student per exam or per term: header and logo, student, class/batch, subjects × exams,
       total, percentage, grade, term attendance %, teacher remark, signature line; published marks only.
-- [ ] Bulk generate for a class or batch; preview; download as zip; stored privately via the files module,
+- [x] Bulk generate for a class or batch; preview; download as zip; stored privately via the files module,
       served by short-lived authorised links.
-- [ ] Parents download their own child's report card from Results.
-- [ ] `report_card_templates` (which exams make a term, remark on/off) and `report_cards` (student, term, file, hash).
-- [ ] Hindi names render correctly (reuse the receipt PDF fonts).
-- [ ] Analysis page: per subject average, highest, lowest, pass %; class, section and batch comparison; student trend
+- [x] Parents download their own child's report card from Results.
+- [x] `report_card_templates` (which exams make a term, remark on/off) and `report_cards` (student, term, file, hash).
+- [x] Hindi names render correctly (reuse the receipt PDF fonts).
+- [x] Analysis page: per subject average, highest, lowest, pass %; class, section and batch comparison; student trend
       across chapter, weekly and mock tests; published marks only.
 
 ## Phase 42 — Fees: receipt balance, refunds, scholarships, expenses

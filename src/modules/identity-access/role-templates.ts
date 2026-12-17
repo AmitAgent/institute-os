@@ -52,6 +52,7 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
       "exams.publish",
       "exams.distribute",
       "exams.resend",
+      "exams.report_cards",
       "notices.read",
       "notices.manage",
       "homework.read",

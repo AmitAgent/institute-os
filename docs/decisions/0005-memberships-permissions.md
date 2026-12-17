@@ -110,6 +110,7 @@ Phase 07 added the four `branches.*` and `programs.*` rows (see ADR-0006). Phase
 | `exams.publish`                 | ✓     | ✓         |            |                     |                    |         |        |         |
 | `exams.distribute`              | ✓     | ✓         |            |                     |                    |         |        |         |
 | `exams.resend`                  | ✓     | ✓         |            |                     |                    |         |        |         |
+| `exams.report_cards`            | ✓     | ✓         |            |                     |                    |         |        |         |
 | `exams.configure_notifications` | ✓     |           |            |                     |                    |         |        |         |
 | `notices.read`                  | ✓     | ✓         |            |                     | ✓                  |         |        |         |
 | `notices.manage`                | ✓     | ✓         |            |                     | ✓                  |         |        |         |

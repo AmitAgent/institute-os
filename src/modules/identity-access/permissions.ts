@@ -140,6 +140,11 @@ export const PERMISSIONS = {
     description:
       "Choose whether parents are messaged automatically when results are published, and whether parents see ranks.",
   },
+  "exams.report_cards": {
+    module: "exams",
+    description:
+      "Generate, preview and download report cards from published results, in your branches.",
+  },
   "notices.read": {
     module: "notices",
     description: "View institute notices and who they are for.",

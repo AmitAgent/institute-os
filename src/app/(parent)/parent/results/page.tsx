@@ -78,6 +78,26 @@ export default async function ParentResultsPage({
           <h3 className="text-lg font-semibold">
             {e.branchName} · {e.programName}
           </h3>
+          {e.reportCards.length > 0 ? (
+            <div className="flex flex-col gap-2">
+              <h4 className="font-medium">{m.reportCards}</h4>
+              <ul className="flex flex-col gap-2">
+                {e.reportCards.map((c) => (
+                  <li key={c.id}>
+                    <a
+                      href={`/parent/children/${results.studentId}/report-cards/${c.id}`}
+                      className="inline-flex min-h-11 items-center underline"
+                    >
+                      {m.downloadReportCard.replace("{title}", c.title)}
+                    </a>
+                    <span className="ml-2 text-sm text-slate-700">
+                      {day(c.generatedAt)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
           {e.results.length === 0 ? <p>{m.resultsNone}</p> : null}
           {e.results.map((r) => (
             <article

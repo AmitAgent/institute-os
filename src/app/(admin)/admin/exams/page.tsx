@@ -54,6 +54,18 @@ export default async function ExamsPage() {
           <p className="mt-1 text-slate-700">{m.intro}</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Link
+            href="/admin/exams/report-cards"
+            className="inline-flex min-h-11 items-center rounded-md border border-slate-400 px-4 font-medium hover:bg-slate-50"
+          >
+            {messages.reportCards.title}
+          </Link>
+          <Link
+            href="/admin/exams/analysis"
+            className="inline-flex min-h-11 items-center rounded-md border border-slate-400 px-4 font-medium hover:bg-slate-50"
+          >
+            {messages.reportCards.analysis}
+          </Link>
           {can(access, "exams.distribute") ? (
             <Link
               href="/admin/exams/distribute"

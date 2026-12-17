@@ -5,6 +5,13 @@ import type {
   ExaminationKind,
   PublishedSubject,
 } from "@/lib/db/schema";
+import type { StorageAdapter } from "@/integrations/storage/types";
+import {
+  guardianCardFileId,
+  latestCardsForEnrollments,
+  type GuardianReportCard,
+} from "@/modules/examinations/report-cards";
+import { signedFileLink } from "@/modules/files/files";
 import type { AccessContext } from "@/modules/identity-access/policy";
 import { getMyChild, getMyChildFees, listMyChildren } from "./children";
 
@@ -53,6 +60,8 @@ export type ChildResults = {
     branchName: string;
     programName: string;
     results: ChildExamResult[];
+    /** The latest report card of each kind, while every result it printed is still current (Phase 41). */
+    reportCards: GuardianReportCard[];
   }[];
 };
 
@@ -143,6 +152,7 @@ export async function getMyChildResults(
     .from(schema.resultSettings)
     .where(eq(schema.resultSettings.tenantId, context.tenantId));
   const showRanks = settings?.showRanks ?? false;
+  const cards = await latestCardsForEnrollments(db, context.tenantId, ids);
   return {
     studentId: child.studentId,
     fullName: child.fullName,
@@ -150,6 +160,7 @@ export async function getMyChildResults(
       enrollmentId: e.enrollmentId,
       branchName: e.branchName,
       programName: e.programName,
+      reportCards: cards.filter((c) => c.enrollmentId === e.enrollmentId),
       results: rows
         .filter((r) => r.enrollmentId === e.enrollmentId)
         .map((r) => {
@@ -190,6 +201,29 @@ export async function getMyChildResults(
         }),
     })),
   };
+}
+
+/**
+ * A five-minute link to one of this child's report cards, or null: the child must be the parent's, the link must
+ * share results, and the card must be one offered on the Results page (latest, printed from current results). Audited.
+ */
+export async function myChildReportCardLink(
+  db: Database,
+  storage: StorageAdapter,
+  context: AccessContext,
+  studentId: string,
+  cardId: string,
+): Promise<string | null> {
+  const child = await getMyChild(db, context, studentId);
+  if (!child || !child.permittedAccess.includes("results")) return null;
+  const fileId = await guardianCardFileId(
+    db,
+    context.tenantId,
+    child.enrollments.map((e) => e.enrollmentId),
+    cardId,
+  );
+  if (!fileId) return null;
+  return signedFileLink(db, storage, context, fileId, "report_card.parent");
 }
 
 export type ChildFeesSummary = {
