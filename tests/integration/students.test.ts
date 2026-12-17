@@ -22,8 +22,10 @@ import {
   listStudentsGuardianMayAccess,
 } from "@/modules/students/access";
 import {
+  DuplicateGuardianError,
   DuplicateLinkError,
   GuardianNotFoundError,
+  LastGuardianError,
   LinkNotFoundError,
   StudentNotFoundError,
 } from "@/modules/students/errors";
@@ -400,6 +402,49 @@ describe("student records", () => {
 });
 
 describe("guardian records", () => {
+  it("refuses the same guardian twice: same name and phone, however they are typed", async () => {
+    const first = await newGuardian({
+      fullName: "Twice Entered Guardian",
+      phone: "98765 11111",
+    });
+    for (const [name, phone] of [
+      ["Twice Entered Guardian", "98765 11111"],
+      ["  twice   ENTERED guardian ", "9876511111"],
+      ["Twice Entered Guardian", "+91 98765-11111"],
+    ] as const) {
+      await expect(
+        newGuardian({ fullName: name, phone }),
+      ).rejects.toBeInstanceOf(DuplicateGuardianError);
+    }
+    // Nothing was created by the refused attempts.
+    expect(
+      await count("guardians", "full_name ilike '%twice%entered%guardian%'"),
+    ).toBe(1);
+    // Adding them from a student's page is refused the same way, and links nothing.
+    const s = (await newStudent()).id;
+    const linksBefore = await count("student_guardians");
+    await expect(
+      createGuardian(
+        handle.db,
+        owner,
+        { fullName: "Twice Entered Guardian", phone: "98765 11111" },
+        { studentId: s, details: details() },
+      ),
+    ).rejects.toBeInstanceOf(DuplicateGuardianError);
+    expect(await count("student_guardians")).toBe(linksBefore);
+    // A different name on the same phone, or the same name on a different phone, is still allowed.
+    await newGuardian({
+      fullName: "Someone Else Entirely",
+      phone: "98765 11111",
+    });
+    await newGuardian({
+      fullName: "Twice Entered Guardian",
+      phone: "98765 22222",
+    });
+    // The existing record can still be linked to a student.
+    await expect(link(s, first.id)).resolves.toEqual(expect.any(String));
+  });
+
   it("lets two guardians share a phone number without any link or merge", async () => {
     const before = await count("student_guardians");
     const a = await newGuardian({
@@ -754,12 +799,54 @@ describe("what a link grants", () => {
     ).toEqual([]);
   });
 
+  it("never lets the last guardian with access be revoked, and allows it once another has access", async () => {
+    const s = (await newStudent()).id;
+    const g1 = await link(s, (await newGuardian()).id);
+    await verifyLink(handle.db, owner, g1, "in_person");
+    await expect(
+      revokeLink(handle.db, owner, g1, "Wrong person"),
+    ).rejects.toBeInstanceOf(LastGuardianError);
+    const [still] = await listLinksForStudent(handle.db, owner, s);
+    expect(still).toMatchObject({ accessStatus: "active", grantsAccess: true });
+
+    // An unverified second guardian grants nothing, so it does not count as "someone else".
+    const g2 = await link(s, (await newGuardian()).id);
+    await expect(
+      revokeLink(handle.db, owner, g1, "Wrong person"),
+    ).rejects.toBeInstanceOf(LastGuardianError);
+    await verifyLink(handle.db, owner, g2, "in_person");
+    expect(await revokeLink(handle.db, owner, g1, "Wrong person")).toEqual({
+      changed: true,
+    });
+
+    // Now g2 is the last one with access.
+    await expect(
+      revokeLink(handle.db, owner, g2, "Also wrong"),
+    ).rejects.toBeInstanceOf(LastGuardianError);
+
+    // Revoking a link that grants nothing is always fine, and verifying again restores the first.
+    const lone = (await newStudent()).id;
+    const unverified = await link(lone, (await newGuardian()).id);
+    expect(
+      await revokeLink(handle.db, owner, unverified, "Claim wrong"),
+    ).toEqual({
+      changed: true,
+    });
+    await verifyLink(handle.db, owner, g1, "in_person");
+    expect(
+      await revokeLink(handle.db, owner, g2, "Replaced by another"),
+    ).toEqual({ changed: true });
+  });
+
   it("grants nothing after revocation, and verifying again restores it", async () => {
     const s = (await newStudent()).id;
     const g = (await newGuardian()).id;
     const linkId = await link(s, g);
     const scope = { tenantId: ids.alpha!, guardianId: g };
     await verifyLink(handle.db, owner, linkId, "in_person");
+    // A student must keep one guardian with access, so a second verified guardian is linked first.
+    const backup = await link(s, (await newGuardian()).id);
+    await verifyLink(handle.db, owner, backup, "in_person");
     expect(await listStudentsGuardianMayAccess(handle.db, scope)).toHaveLength(
       1,
     );
@@ -935,6 +1022,8 @@ describe("the activity log", () => {
     const g = (await newGuardian()).id;
     const linkId = await link(s, g);
     await verifyLink(handle.db, principal, linkId, "in_person");
+    const backup = await link(s, (await newGuardian()).id);
+    await verifyLink(handle.db, principal, backup, "in_person");
     await revokeLink(
       handle.db,
       principal,

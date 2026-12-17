@@ -29,6 +29,24 @@ export class DuplicateLinkError extends Error {
   }
 }
 
+export class DuplicateGuardianError extends Error {
+  constructor() {
+    super(
+      'A guardian with this name and phone number already exists. Use "Link an existing guardian" on the student\'s page instead of adding them again.',
+    );
+    this.name = "DuplicateGuardianError";
+  }
+}
+
+export class LastGuardianError extends Error {
+  constructor() {
+    super(
+      "This is the only guardian with access to this student. Add and verify another guardian first, so someone still receives the student's information.",
+    );
+    this.name = "LastGuardianError";
+  }
+}
+
 export class EnrollmentNotFoundError extends Error {
   constructor() {
     super("That enrollment was not found.");

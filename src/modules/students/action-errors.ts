@@ -5,8 +5,10 @@ import { failureState } from "@/modules/organisation/action-errors";
 import type { FormState } from "@/modules/organisation/form-state";
 import { AccessDeniedError } from "@/modules/identity-access/policy";
 import {
+  DuplicateGuardianError,
   DuplicateLinkError,
   GuardianNotFoundError,
+  LastGuardianError,
   LinkNotFoundError,
   StudentNotFoundError,
 } from "./errors";
@@ -28,7 +30,9 @@ export function studentFailureState(
     error instanceof StudentNotFoundError ||
     error instanceof GuardianNotFoundError ||
     error instanceof LinkNotFoundError ||
-    error instanceof DuplicateLinkError
+    error instanceof DuplicateLinkError ||
+    error instanceof DuplicateGuardianError ||
+    error instanceof LastGuardianError
   ) {
     return {
       status: "error",

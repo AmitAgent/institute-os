@@ -333,6 +333,13 @@ export default async function StudentDetailPage({
           <>
             <p className="text-slate-700">{m.guardiansIntro}</p>
             {links.length === 0 ? <p>{m.noLinks}</p> : null}
+            {!links.some((link) => link.grantsAccess) ? (
+              <Alert variant="warning">{m.warnNoGuardianAccess}</Alert>
+            ) : !links.some(
+                (link) => link.grantsAccess && link.mayReceiveMessages,
+              ) ? (
+              <Alert variant="warning">{m.warnNoGuardianMessages}</Alert>
+            ) : null}
             <ul className="flex flex-col gap-4">
               {links.map((link) => {
                 const kind = linkStatusKind(link);

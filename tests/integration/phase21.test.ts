@@ -516,7 +516,9 @@ describe("notice audience resolution (21A.1)", () => {
     const unverified = await guardianOf((await make()).studentId, {
       verified: false,
     });
-    const revoked = await guardianOf((await make()).studentId);
+    const revokedStudent = (await make()).studentId;
+    const revoked = await guardianOf(revokedStudent);
+    await guardianOf(revokedStudent); // a second verified guardian, so revoking the first is allowed
     await revokeLink(handle.db, owner, revoked.linkId, "Custody changed");
     const noNotices = await guardianOf((await make()).studentId, {
       areas: ["attendance", "fees"],
@@ -907,6 +909,7 @@ describe("parent attendance history (21A.2)", () => {
 
     const d = await enrol(ids.pNorthSchool);
     const revoked = await guardianOf(d.studentId);
+    await guardianOf(d.studentId); // a second verified guardian, so revoking the first is allowed
     const revokedParent = await signInAs(revoked.guardianId);
     expect(
       await getMyChildAttendance(handle.db, revokedParent, d.studentId),

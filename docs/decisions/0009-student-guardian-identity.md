@@ -61,3 +61,8 @@ adds new permissions to an existing **owner** role only. An institute whose othe
 - Safe to build the parent portal on: access is a verified relationship, never a phone number.
 - Staff must verify before a parent can see anything, which is deliberate friction.
 - A person with a limited branch scope cannot use these screens until Phase 11.
+
+## Addendum (guardian duplicates and the last guardian)
+
+- A phone number is still not unique: two different people may share one. But the SAME name with the SAME phone number (compared by the last 10 digits, ignoring case, spaces and a country code) is one person typed twice, so creating it again is refused and staff are told to link the existing guardian instead.
+- A student must keep at least one guardian whose link is verified and not revoked. Revoking the last such link is refused until another guardian has access. Withdrawing consent to receive messages is a guardian's choice and is never blocked; the student page shows a warning when nobody with access can receive messages.

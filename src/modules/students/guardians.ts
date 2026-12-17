@@ -1,13 +1,17 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { schema, type Database } from "@/lib/db";
-import { writeAuditLog } from "@/modules/audit";
+import { writeAuditLog, type DbTransaction } from "@/modules/audit";
 import {
   assertCan,
   assertCanAcrossAllBranches,
   type AccessContext,
 } from "@/modules/identity-access/policy";
 import { PEOPLE_PAGE_SIZE } from "./constants";
-import { GuardianNotFoundError, StudentNotFoundError } from "./errors";
+import {
+  DuplicateGuardianError,
+  GuardianNotFoundError,
+  StudentNotFoundError,
+} from "./errors";
 import { insertLink } from "./links";
 import {
   changedFields,
@@ -104,6 +108,42 @@ export async function getGuardian(
   return row;
 }
 
+/** The last 10 digits of a phone number, so "+91 98765 43210", "098765-43210" and "9876543210" compare equal. */
+export function phoneKey(phone: string): string {
+  return phone.replace(/\D/g, "").slice(-10);
+}
+
+/** A name compared without case or extra spaces: "  sandeep   KUMAR " and "Sandeep Kumar" are the same name. */
+export function nameKey(name: string): string {
+  return name.trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+/**
+ * Creating a guardian is refused when the same person already exists in this institute: the same name AND the
+ * same phone number. A shared phone number alone is still fine (a mother and a grandmother can share one), so
+ * this only stops the same person being typed in twice. Staff should link the existing record instead.
+ */
+async function assertNotDuplicateGuardian(
+  tx: DbTransaction,
+  tenantId: string,
+  data: { fullName: string; phone: string },
+): Promise<void> {
+  const key = phoneKey(data.phone);
+  const candidates = await tx
+    .select({ fullName: schema.guardians.fullName })
+    .from(schema.guardians)
+    .where(
+      and(
+        eq(schema.guardians.tenantId, tenantId),
+        sql`right(regexp_replace(${schema.guardians.phone}, '[^0-9]', '', 'g'), 10) = ${key}`,
+      ),
+    );
+  const wanted = nameKey(data.fullName);
+  if (candidates.some((row) => nameKey(row.fullName) === wanted)) {
+    throw new DuplicateGuardianError();
+  }
+}
+
 export async function createGuardian(
   db: Database,
   context: AccessContext,
@@ -138,6 +178,7 @@ export async function createGuardian(
         );
       if (!student) throw new StudentNotFoundError();
     }
+    await assertNotDuplicateGuardian(tx, context.tenantId, data);
     const [created] = await tx
       .insert(schema.guardians)
       .values({

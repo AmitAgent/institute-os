@@ -468,6 +468,10 @@ export const messages = {
     guardiansNeedPermission:
       "You do not have permission to see guardian details.",
     noLinks: "No guardian is linked to this student yet.",
+    warnNoGuardianAccess:
+      "No guardian has verified access yet. Nobody can see this student's information in the parent portal. Verify a guardian to fix this.",
+    warnNoGuardianMessages:
+      "No verified guardian is set to receive messages. Receipts, absence alerts and notices will not reach a parent.",
     linkExistingHeading: "Link an existing guardian",
     linkSearchHint: "Search for the guardian by name.",
     noGuardianMatches: "No guardian matches that name.",

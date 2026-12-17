@@ -1953,6 +1953,8 @@ describe("parent portal child access (19A.2)", () => {
     await linkTo(A.guardianId, shared.studentId);
     await linkTo(A.guardianId, unverified.studentId, { verified: false });
     const revokedLink = await linkTo(A.guardianId, revoked.studentId);
+    // A student must keep one guardian with access, so a second verified guardian is linked first.
+    await linkTo((await parent()).guardianId, revoked.studentId);
     await revokeLink(handle.db, owner, revokedLink, "not their guardian");
     await linkTo(B.guardianId, b1.studentId);
     await linkTo(B.guardianId, shared.studentId);
@@ -1995,6 +1997,7 @@ describe("parent portal child access (19A.2)", () => {
       "select id from student_guardians where guardian_id = $1 and student_id = $2",
       [A.guardianId, a1.studentId],
     );
+    await linkTo((await parent()).guardianId, a1.studentId);
     await revokeLink(handle.db, owner, aLink!.id, "custody changed");
     expect(await getMyChild(handle.db, ctxA, a1.studentId)).toBeNull();
     await revokeGuardianPortalAccess(handle.db, owner, B.guardianId);
