@@ -255,6 +255,8 @@ describe("student records", () => {
         "date_of_birth",
         "full_name",
         "id",
+        // Phase 47: the student's own sign-in, null until invited (ADR-0055).
+        "membership_id",
         "tenant_id",
         "updated_at",
       ].sort(),

@@ -206,11 +206,11 @@ Builds on: mark sheet workflow (`submitMarkSheet`, `approveMarkSheet`, `publishM
 
 ## Phase 47 — Student portal
 
-- [ ] Student login (invited by the institute; young students may use the guardian's login and choose the child).
-- [ ] Timetable for the student's sections and batches.
-- [ ] Homework and resources; notes and quizzes from live classes.
-- [ ] Published results and report cards.
-- [ ] Read-only; no fees; no other students' data; tests for enrollment scoping.
+- [x] Student login (invited by the institute; young students may use the guardian's login and choose the child).
+- [x] Timetable for the student's sections and batches.
+- [x] Homework and resources; notes and quizzes from live classes.
+- [x] Published results and report cards.
+- [x] Read-only; no fees; no other students' data; tests for enrollment scoping.
 
 ## Phase 48 — AI Institute Assistant
 

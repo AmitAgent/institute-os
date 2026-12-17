@@ -77,7 +77,26 @@ export async function getMyChildResults(
 ): Promise<ChildResults | null> {
   const child = await getMyChild(db, context, studentId);
   if (!child || !child.permittedAccess.includes("results")) return null;
-  const ids = child.enrollments.map((e) => e.enrollmentId);
+  return publishedResultsFor(db, context.tenantId, child, child.enrollments);
+}
+
+/**
+ * The current published results and report cards of one student's given enrollments. The CALLER decides who may see
+ * them (a parent through `getMyChild`, a student through their own sign-in, Phase 47); this reads only published or
+ * corrected versions and never takes a tenant from anywhere but the caller's context.
+ */
+export async function publishedResultsFor(
+  db: Database,
+  tenantId: string,
+  child: { studentId: string; fullName: string },
+  enrollments: {
+    enrollmentId: string;
+    branchName: string;
+    programName: string;
+  }[],
+): Promise<ChildResults> {
+  const context = { tenantId };
+  const ids = enrollments.map((e) => e.enrollmentId);
   const pub = schema.resultPublications;
   const ps = schema.resultPublicationStudents;
   const ex = schema.examinations;
@@ -156,7 +175,7 @@ export async function getMyChildResults(
   return {
     studentId: child.studentId,
     fullName: child.fullName,
-    enrollments: child.enrollments.map((e) => ({
+    enrollments: enrollments.map((e) => ({
       enrollmentId: e.enrollmentId,
       branchName: e.branchName,
       programName: e.programName,

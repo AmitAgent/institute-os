@@ -56,6 +56,11 @@ export const PERMISSIONS = {
     module: "students",
     description: "Create and update student records.",
   },
+  "students.portal": {
+    module: "students",
+    description:
+      "Give an enrolled student a login to the student portal (timetable, homework, results), or take it away.",
+  },
   "guardians.read": {
     module: "guardians",
     description:

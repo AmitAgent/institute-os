@@ -81,6 +81,12 @@ export const students = pgTable(
      * enrollment. Unique within an institute.
      */
     admissionNumber: text("admission_number"),
+    /**
+     * The student's own sign-in (Phase 47, ADR-0055): a membership of this institute with only the `student` role.
+     * NULL until the institute invites the student. Like a guardian's, it is the only way the student portal knows
+     * who a signed-in person is.
+     */
+    membershipId: uuid("membership_id"),
     createdAt: createdAtColumn(),
     updatedAt: updatedAtColumn(),
   },
@@ -90,6 +96,12 @@ export const students = pgTable(
       t.tenantId,
       t.admissionNumber,
     ),
+    unique("students_tenant_membership_key").on(t.tenantId, t.membershipId),
+    foreignKey({
+      name: "students_membership_fk",
+      columns: [t.tenantId, t.membershipId],
+      foreignColumns: [tenantMemberships.tenantId, tenantMemberships.id],
+    }),
     check(
       "students_admission_number_valid",
       sql`${t.admissionNumber} IS NULL OR (btrim(${t.admissionNumber}) <> '' AND char_length(${t.admissionNumber}) <= 32)`,

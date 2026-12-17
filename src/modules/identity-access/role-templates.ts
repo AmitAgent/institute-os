@@ -49,6 +49,7 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
       "guardians.read",
       "guardians.verify",
       "guardians.portal",
+      "students.portal",
       "attendance.read",
       "attendance.review",
       "attendance.notify",

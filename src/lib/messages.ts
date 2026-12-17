@@ -1808,6 +1808,52 @@ export const messages = {
     approvalsPending: "Approvals pending now",
     none: "Nothing in this period.",
   },
+  studentPortal: {
+    homeTitle: "Hello, {name}",
+    homeIntro:
+      "Your timetable, homework and results. This portal is read-only; fees are shown to your parents.",
+    notLinked:
+      "This sign-in is not linked to a student of this institute. Ask the office.",
+    enrolled: "Your classes",
+    today: "Today",
+    noPeriodsToday: "No periods today.",
+    openTimetable: "Full timetable",
+    openHomework: "Homework and notes",
+    openResults: "Results",
+    timetableTitle: "Timetable",
+    timetableIntro: "Your published weekly timetable.",
+    timetableNone: "Your timetable has not been published yet.",
+    weekdays: [
+      "",
+      "Monday",
+      "Tuesday",
+      "Wednesday",
+      "Thursday",
+      "Friday",
+      "Saturday",
+      "Sunday",
+    ],
+    with: "with {name}",
+    room: "room {name}",
+    homeworkTitle: "Homework and notes",
+    homeworkIntro:
+      "Homework, resources, and notes and quizzes from live classes, for your classes and batches.",
+    homeworkNone: "Nothing here yet.",
+    resultsTitle: "Results",
+    resultsIntro: "Your published results and report cards.",
+    adminHeading: "Student portal",
+    adminIntro:
+      "Give this student their own login to see their timetable, homework and results. Young students can use a parent's login instead.",
+    adminActive: "Signed in as {email}.",
+    adminNone: "No login yet.",
+    adminNeedsEnrollment:
+      "Only a student with an active enrollment can have a login.",
+    adminCreated:
+      "Login created. A link to choose a password was sent to {email}.",
+    adminRevoked: "Student-portal login removed.",
+    childTimetable: "Timetable",
+    childTimetableTitle: "Timetable: {name}",
+  },
   familyDesk: {
     saving: "Saving…",
     saved: "Saved.",

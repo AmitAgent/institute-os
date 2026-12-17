@@ -14,9 +14,12 @@ const m = messages.students;
 export function CreatePortalAccessForm({
   action,
   guardianId,
+  hiddenName = "guardianId",
 }: {
   action: FormAction;
+  /** The guardian's id, or the student's (Phase 47) with `hiddenName="studentId"`. */
   guardianId: string;
+  hiddenName?: string;
 }) {
   return (
     <ActionForm
@@ -27,7 +30,7 @@ export function CreatePortalAccessForm({
     >
       {(state) => (
         <>
-          <input type="hidden" name="guardianId" value={guardianId} />
+          <input type="hidden" name={hiddenName} value={guardianId} />
           <FormField
             label={m.portalEmailLabel}
             hint={m.portalEmailHint}
@@ -49,9 +52,11 @@ export function CreatePortalAccessForm({
 export function RevokePortalAccessForm({
   action,
   guardianId,
+  hiddenName = "guardianId",
 }: {
   action: FormAction;
   guardianId: string;
+  hiddenName?: string;
 }) {
   return (
     <ActionForm
@@ -61,7 +66,7 @@ export function RevokePortalAccessForm({
       variant="danger"
       className="flex flex-col items-start gap-3"
     >
-      <input type="hidden" name="guardianId" value={guardianId} />
+      <input type="hidden" name={hiddenName} value={guardianId} />
     </ActionForm>
   );
 }

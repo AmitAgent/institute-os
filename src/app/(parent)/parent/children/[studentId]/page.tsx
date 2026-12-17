@@ -136,6 +136,24 @@ export default async function ChildPage({
         )}
       </section>
 
+      <section
+        aria-labelledby="timetable-heading"
+        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+      >
+        <h2 id="timetable-heading" className="text-xl font-semibold">
+          {messages.studentPortal.childTimetable}
+        </h2>
+        <Link
+          href={`/parent/children/${child.studentId}/timetable`}
+          className="inline-flex min-h-11 items-center underline"
+        >
+          {messages.studentPortal.childTimetableTitle.replace(
+            "{name}",
+            child.fullName,
+          )}
+        </Link>
+      </section>
+
       {child.permittedAccess.includes("results") ? (
         <section
           aria-labelledby="results-heading"
