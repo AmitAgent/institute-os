@@ -214,15 +214,15 @@ Builds on: mark sheet workflow (`submitMarkSheet`, `approveMarkSheet`, `publishM
 
 ## Phase 48 — AI Institute Assistant
 
-- [ ] Ask in Hindi or English: “आज कितने बच्चे absent हैं?”, “किसकी फीस बाकी है?”, “इस महीने कितनी फीस आई?”.
-- [ ] The model only picks from fixed read tools that call existing services with the asking member's own access:
+- [x] Ask in Hindi or English: “आज कितने बच्चे absent हैं?”, “किसकी फीस बाकी है?”, “इस महीने कितनी फीस आई?”.
+- [x] The model only picks from fixed read tools that call existing services with the asking member's own access:
       `attendanceSummary`, `absentStudents`, `pendingFees`, `collections`, `examResults`, `pendingApprovals`,
       `overdueTasks`. No SQL, no raw database access.
-- [ ] Actions (send an absence alert, create a task) are proposed as a card and run only after confirmation.
-- [ ] Answers show numbers with a link to the source screen.
-- [ ] Budget and usage log like CarryON (`assistant_usage`: tokens, cost, tool names, no content); permission
+- [x] Actions (send an absence alert, create a task) are proposed as a card and run only after confirmation.
+- [x] Answers show numbers with a link to the source screen.
+- [x] Budget and usage log like CarryON (`assistant_usage`: tokens, cost, tool names, no content); permission
       `assistant.use` (owner and principal by default). Kept separate from CarryON.
-- [ ] Tests: prompt-injection set refused; a teacher asking about another batch is refused; tool arguments validated.
+- [x] Tests: prompt-injection set refused; a teacher asking about another batch is refused; tool arguments validated.
 
 ## Phase 49 — Online payment gateway
 

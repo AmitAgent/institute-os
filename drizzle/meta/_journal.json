@@ -435,6 +435,13 @@
       "when": 1797503072656,
       "tag": "0061_student_portal",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1797503809884,
+      "tag": "0062_assistant",
+      "breakpoints": true
     }
   ]
 }

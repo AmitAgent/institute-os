@@ -34,6 +34,7 @@ export const messages = {
     requests: "Requests",
     commandCentre: "Command Centre",
     reports: "Reports",
+    assistant: "Assistant",
     carryon: "AI CarryON",
   },
   states: {
@@ -1807,6 +1808,40 @@ export const messages = {
     approvalsDecided: "Approvals decided",
     approvalsPending: "Approvals pending now",
     none: "Nothing in this period.",
+  },
+  assistant: {
+    title: "Assistant",
+    intro:
+      "Ask about attendance, absent students, pending fees, collections, exam results, approvals or overdue tasks, in Hindi or English. Answers use only what you may already see, with a link to the screen they come from.",
+    label: "Your question",
+    hint: "For example: “आज कितने बच्चे absent हैं?”, “किसकी फीस बाकी है?”, “इस महीने कितनी फीस आई?”",
+    ask: "Ask",
+    asking: "Thinking…",
+    you: "You asked",
+    privacy:
+      "Only your question is sent to the AI provider, never the institute's records. Questions and answers are not saved.",
+    errors: {
+      no_budget:
+        "The assistant is off: the owner has not set a monthly budget yet.",
+      over_budget:
+        "This month's assistant budget is used up. The owner can raise it on this page.",
+      provider_off: "The AI provider is not set up on this server.",
+      provider_failed: "The AI provider did not answer. Try again in a minute.",
+      question: "Ask in one to 500 characters.",
+    },
+    confirmHeading: "Needs your confirmation",
+    taskHeading: "Create this task",
+    budgetHeading: "Budget and usage",
+    budgetIntro:
+      "A monthly limit in US dollars for the assistant alone (separate from AI CarryON). Each question is checked against it before anything is sent. 0 turns the assistant off.",
+    budgetLabel: "Monthly limit (US dollars)",
+    budgetSave: "Save budget",
+    budgetSaving: "Saving…",
+    budgetSaved: "Budget saved.",
+    usageLine:
+      "This month: {calls} questions, {spent} of {limit} US dollars spent.",
+    usageNoBudget: "No budget set: the assistant is off.",
+    toolsUsed: "Tools used this month",
   },
   studentPortal: {
     homeTitle: "Hello, {name}",

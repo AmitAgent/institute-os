@@ -13,3 +13,4 @@ export {
 } from "./validators";
 export * from "./format";
 export * from "./absence-alerts";
+export * from "./daily";

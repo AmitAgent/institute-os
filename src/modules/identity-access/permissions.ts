@@ -284,6 +284,16 @@ export const PERMISSIONS = {
     description:
       "Download owner reports as CSV. Every download is recorded in the audit log.",
   },
+  "assistant.use": {
+    module: "assistant",
+    description:
+      "Ask the AI Institute Assistant questions in Hindi or English. Each answer uses only what you may already see; actions run only after you confirm.",
+  },
+  "assistant.manage": {
+    module: "assistant",
+    description:
+      "Set the assistant's monthly AI budget and see its usage (owner only).",
+  },
   "approvals.decide": {
     module: "approvals",
     description:
@@ -410,4 +420,5 @@ export const ADMIN_SECTION_PERMISSIONS: Readonly<
   requests: "complaints.read",
   "command-centre": "reports.view",
   reports: "reports.view",
+  assistant: "assistant.use",
 };
