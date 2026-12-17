@@ -2,6 +2,7 @@ import "server-only";
 import { ZodError } from "zod";
 import { safeErrorSummary } from "@/modules/admissions/safe-log";
 import {
+  AbsenceAlertsRefusedError,
   AttendanceFutureDateError,
   AttendanceGroupUnavailableError,
   AttendanceIncompleteError,
@@ -17,6 +18,7 @@ import { failureState } from "@/modules/organisation/action-errors";
 import type { FormState } from "@/modules/organisation/form-state";
 
 const KNOWN = [
+  AbsenceAlertsRefusedError,
   AttendanceGroupUnavailableError,
   AttendanceSessionNotFoundError,
   AttendanceSessionSubmittedError,

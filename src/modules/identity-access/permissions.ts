@@ -90,6 +90,11 @@ export const PERMISSIONS = {
     description:
       "View all submitted attendance in your branches, with its correction history.",
   },
+  "attendance.notify": {
+    module: "attendance",
+    description:
+      "Send WhatsApp or email to the parents of students marked absent on a submitted register (teachers: own classes and batches only).",
+  },
   "attendance.correct": {
     module: "attendance",
     description:
@@ -119,6 +124,26 @@ export const PERMISSIONS = {
     module: "exams",
     description:
       "Publish approved results, and correct published marks with a reason. Never marks you entered yourself.",
+  },
+  "exams.distribute": {
+    module: "exams",
+    description:
+      "Send parents a private “result available” message for published results (never the marks), in your branches.",
+  },
+  "exams.resend": {
+    module: "exams",
+    description:
+      "Resend one parent's result message, or retry failed ones. Never changes or republishes a result.",
+  },
+  "exams.configure_notifications": {
+    module: "exams",
+    description:
+      "Choose whether parents are messaged automatically when results are published, and whether parents see ranks.",
+  },
+  "exams.report_cards": {
+    module: "exams",
+    description:
+      "Generate, preview and download report cards from published results, in your branches.",
   },
   "notices.read": {
     module: "notices",
@@ -187,6 +212,62 @@ export const PERMISSIONS = {
     module: "fees",
     description:
       "Create, change and archive fee heads and fee structures (owner only until approvals exist).",
+  },
+  "fees.refund": {
+    module: "fees",
+    description:
+      "Ask for a refund from the part of a payment not applied to invoices. Someone else approves it.",
+  },
+  "fees.refund_approve": {
+    module: "fees",
+    description:
+      "Approve or reject refunds others asked for (owner only by default). Never your own.",
+  },
+  "fees.adjust": {
+    module: "fees",
+    description:
+      "Write off or correct part of an invoice, with a reason, and reverse such an adjustment (owner only by default).",
+  },
+  "fees.export": {
+    module: "fees",
+    description:
+      "Download fee, cashbook and expense reports as files. Every download is recorded.",
+  },
+  "expenses.read": {
+    module: "expenses",
+    description: "See expenses, their bills, and the daily cashbook.",
+  },
+  "expenses.record": {
+    module: "expenses",
+    description: "Record expenses paid by the institute, with the bill.",
+  },
+  "expenses.manage": {
+    module: "expenses",
+    description:
+      "Set up expense categories and void an expense recorded by mistake, with a reason.",
+  },
+  "leave.request": {
+    module: "leave",
+    description: "Ask for your own leave and mark your own attendance.",
+  },
+  "leave.decide": {
+    module: "leave",
+    description:
+      "Approve or reject others' leave in your branches, set leave types and assign substitutes. Never your own leave.",
+  },
+  "staff_attendance.mark": {
+    module: "staff_attendance",
+    description: "Mark and correct staff attendance in your branches.",
+  },
+  "complaints.read": {
+    module: "complaints",
+    description:
+      "See complaints, queries and meeting requests from families in your branches, and their history.",
+  },
+  "complaints.manage": {
+    module: "complaints",
+    description:
+      "Assign, answer, prioritise and resolve complaints, queries and meeting requests, and raise one for a family.",
   },
   "approvals.decide": {
     module: "approvals",
@@ -310,4 +391,6 @@ export const ADMIN_SECTION_PERMISSIONS: Readonly<
   tasks: "portal.admin.access",
   approvals: "approvals.decide",
   carryon: "carryon.read",
+  leave: "leave.request",
+  requests: "complaints.read",
 };

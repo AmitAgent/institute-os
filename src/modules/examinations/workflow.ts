@@ -31,9 +31,15 @@ import {
   markEntriesSchema,
   paperRules,
   readableSheet,
+  sheetGroupOf,
   writeDraftMarks,
   type MarkEntry,
 } from "./marks";
+import {
+  afterPublish,
+  releaseIfReady,
+  type ReleaseOutcome,
+} from "./publications";
 import { getExamination } from "./setup";
 import { idSchema, marksValueSchema } from "./validators";
 
@@ -173,14 +179,17 @@ export async function approveMarkSheet(
   });
 }
 
-/** in review → published. Needs `exams.publish`, the branch, and not to have entered, submitted or corrected it. */
+/**
+ * in review → published. Needs `exams.publish`, the branch, and not to have entered, submitted or corrected it. When it
+ * was the last unpublished sheet of its class or batch, the results are released (Phase 40) and that is returned.
+ */
 export async function publishMarkSheet(
   db: Database,
   context: AccessContext,
   sheetId: string,
-): Promise<void> {
+): Promise<ReleaseOutcome | null> {
   assertCan(context, "exams.publish");
-  await db.transaction(async (tx) => {
+  const released = await db.transaction(async (tx) => {
     const s = await lockForReview(
       tx,
       context,
@@ -197,7 +206,29 @@ export async function publishMarkSheet(
       })
       .where(and(eq(sheet.tenantId, context.tenantId), eq(sheet.id, s.id)));
     await audit(tx, context, "marks.published", s.id);
+    // Phase 40: the last sheet of the class or batch releases its results to parents (version 1).
+    const [p] = await tx
+      .select({ examinationId: schema.examinationSubjects.examinationId })
+      .from(schema.examinationSubjects)
+      .where(
+        and(
+          eq(schema.examinationSubjects.tenantId, context.tenantId),
+          eq(schema.examinationSubjects.id, s.examinationSubjectId),
+        ),
+      );
+    return releaseIfReady(
+      tx,
+      {
+        tenantId: context.tenantId,
+        userId: context.userId,
+        examinationId: p!.examinationId,
+      },
+      sheetGroupOf(s),
+    );
   });
+  // After the commit: automatic parent notification, if the institute turned it on. Never undoes the publish.
+  await afterPublish(db, released);
+  return released;
 }
 
 export const correctionSchema = z

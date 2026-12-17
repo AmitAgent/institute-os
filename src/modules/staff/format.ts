@@ -35,9 +35,11 @@ export function formatStaffDate(value: string | null, fallback = "—"): string 
 export const TEACHER_KIND_LABELS = {
   class_teacher: m.kindClassTeacher,
   subject_teacher: m.kindSubjectTeacher,
+  substitute: "Substitute",
 } as const;
 
 /** Role choices on the section page. A batch has subject teachers only. */
+/** Substitutes come from approved leave (Phase 44), never from this choice. */
 export const sectionRoleOptions = (
-  Object.keys(TEACHER_KIND_LABELS) as (keyof typeof TEACHER_KIND_LABELS)[]
+  ["class_teacher", "subject_teacher"] as const
 ).map((value) => ({ value, label: TEACHER_KIND_LABELS[value] }));

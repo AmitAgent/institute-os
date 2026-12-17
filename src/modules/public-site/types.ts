@@ -43,3 +43,10 @@ export type PublicSite = {
   programs: PublicProgram[];
   branches: PublicBranch[];
 };
+
+/** A published website announcement (Phase 46). No ids: the newest are listed in order. */
+export type PublicAnnouncement = {
+  title: string;
+  body: string;
+  publishedAt: Date;
+};

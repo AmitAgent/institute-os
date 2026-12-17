@@ -5,6 +5,8 @@ import { GenerateInvoiceForm } from "@/components/finance/invoice-forms";
 import { InvoicesTable } from "@/components/finance/invoice-parts";
 import { RecordPaymentForm } from "@/components/finance/payment-forms";
 import { PaymentsTable } from "@/components/finance/payment-parts";
+import { ConcessionForm } from "@/components/finance/concession-forms";
+import { ReasonButtonForm } from "@/components/finance/money-forms";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
@@ -12,6 +14,10 @@ import {
   formatPaise,
   getFeeAccount,
   getFeeAccountBalance,
+  canProposeConcession,
+  listConcessionsForAccount,
+  listConcessionTypes,
+  listFeeHeads,
   listFeeInvoicesForAccount,
   listPaymentRecords,
   paymentMethodOptions,
@@ -22,6 +28,10 @@ import { requirePermission } from "@/modules/identity-access/context";
 import { can } from "@/modules/identity-access/policy";
 import { generateInvoiceAction } from "../../invoice-actions";
 import { recordPaymentAction } from "../../payment-actions";
+import {
+  endConcessionAction,
+  proposeConcessionAction,
+} from "../../concession-actions";
 
 const m = messages.fees;
 
@@ -41,6 +51,13 @@ export default async function FeeAccountPage({
     listPaymentRecords(db, access, { feeAccountId: account.id }),
     todayInInstitute(db, access.tenantId),
   ]);
+  const [concessions, concessionTypes, heads] = await Promise.all([
+    listConcessionsForAccount(db, access, account.id),
+    listConcessionTypes(db, access),
+    listFeeHeads(db, access),
+  ]);
+  const canConcede = canProposeConcession(access);
+  const cm = messages.concessions;
   const canManage = can(access, "fees.manage");
   const canCollect = can(access, "fees.collect");
   const active = account.enrollmentStatus === "active";
@@ -154,6 +171,74 @@ export default async function FeeAccountPage({
         </h2>
         <p className="text-sm text-slate-700">{m.accountPaymentsIntro}</p>
         <PaymentsTable payments={payments} showStudent={false} />
+      </section>
+      <section
+        aria-labelledby="concessions-heading"
+        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+      >
+        <h2 id="concessions-heading" className="text-lg font-semibold">
+          {cm.heading}
+        </h2>
+        <p className="text-sm text-slate-700">{cm.intro}</p>
+        {concessions.length === 0 ? (
+          <p>{cm.none}</p>
+        ) : (
+          <ul className="flex flex-col gap-3">
+            {concessions.map((c) => (
+              <li
+                key={c.id}
+                className="flex flex-col gap-1 rounded-md border border-slate-300 p-3"
+              >
+                <p className="flex flex-wrap items-center gap-2">
+                  <span className="font-medium">
+                    {c.typeName} · {c.feeHeadName} ·{" "}
+                    {c.basis === "percent"
+                      ? `${(c.percentBp ?? 0) / 100}%`
+                      : formatPaise(c.amountPaise ?? 0)}
+                  </span>
+                  <span>
+                    {c.fromMonth} – {c.toMonth ?? cm.untilEnded}
+                  </span>
+                  <span className="rounded bg-slate-100 px-2 text-sm">
+                    {cm.statuses[c.status]}
+                  </span>
+                </p>
+                <p className="text-sm text-slate-700">
+                  {c.reason} — {c.proposedByName}
+                  {c.decidedByName ? ` · ${c.decidedByName}` : ""}
+                  {c.ended ? ` · ${c.ended.byName}: ${c.ended.reason}` : ""}
+                </p>
+                {c.status === "approved" && canConcede ? (
+                  <ReasonButtonForm
+                    action={endConcessionAction}
+                    hidden={{ concessionId: c.id }}
+                    label={cm.end}
+                    withReason
+                    variant="danger"
+                  />
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        )}
+        {canConcede && active ? (
+          concessionTypes.length === 0 ? (
+            <p>{cm.noTypes}</p>
+          ) : (
+            <ConcessionForm
+              action={proposeConcessionAction}
+              feeAccountId={account.id}
+              types={concessionTypes.map((t) => ({
+                value: t.id,
+                label: t.name,
+              }))}
+              heads={heads
+                .filter((h) => !h.archivedAt)
+                .map((h) => ({ value: h.id, label: h.name }))}
+              month={today.slice(0, 7)}
+            />
+          )
+        ) : null}
       </section>
     </div>
   );

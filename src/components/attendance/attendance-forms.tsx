@@ -298,3 +298,51 @@ export function CorrectionForm({
     </ActionForm>
   );
 }
+
+/**
+ * Phase 39: "Send WhatsApp to parents of absent students (N)" or one student's "Message parent". Asks first; the
+ * server checks the permission, the scope, the mode and the register again, and never sends twice.
+ */
+export function AbsenceAlertForm({
+  action,
+  sessionId,
+  enrollmentId,
+  label,
+  confirm,
+  variant = "primary",
+}: {
+  action: FormAction;
+  sessionId: string;
+  enrollmentId?: string;
+  label: string;
+  confirm: string;
+  variant?: "primary" | "secondary";
+}) {
+  const [state, formAction, pending] = useActionState(action, IDLE_FORM_STATE);
+  return (
+    <form action={formAction} className="flex flex-col gap-2">
+      <input type="hidden" name="sessionId" value={sessionId} />
+      {enrollmentId ? (
+        <input type="hidden" name="enrollmentId" value={enrollmentId} />
+      ) : null}
+      {state.status === "error" ? (
+        <Alert variant="error">{state.message}</Alert>
+      ) : null}
+      {state.status === "success" ? (
+        <Alert variant="success">{state.message}</Alert>
+      ) : null}
+      <div>
+        <Button
+          type="submit"
+          variant={variant}
+          disabled={pending}
+          onClick={(event) => {
+            if (!window.confirm(confirm)) event.preventDefault();
+          }}
+        >
+          {pending ? m.alertsSending : label}
+        </Button>
+      </div>
+    </form>
+  );
+}

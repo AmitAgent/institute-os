@@ -24,7 +24,14 @@ import {
   FeeTargetMismatchError,
   FinanceArchivedError,
   FinanceNotFoundError,
+  InvoiceHasAdjustmentsError,
+  PaymentHasRefundsError,
 } from "@/modules/finance/errors";
+import { MoneyOutError } from "@/modules/finance/refunds";
+import { ExpenseError } from "@/modules/finance/expenses";
+import { ConcessionError } from "@/modules/finance/concessions";
+import { ReportRangeError } from "@/modules/finance/reports";
+import { UploadRejectedError } from "@/modules/files/files";
 
 /**
  * Turns anything a finance service throws into something safe to show. Known problems get their own message. Anything
@@ -83,7 +90,14 @@ export function feesFailureState(error: unknown, form?: FormData): FormState {
     error instanceof AllocationExceedsPaymentError ||
     error instanceof InvoiceCancelledError ||
     error instanceof InvoiceHasAllocationsError ||
-    error instanceof PaymentReversedError
+    error instanceof PaymentReversedError ||
+    error instanceof InvoiceHasAdjustmentsError ||
+    error instanceof PaymentHasRefundsError ||
+    error instanceof MoneyOutError ||
+    error instanceof ExpenseError ||
+    error instanceof ConcessionError ||
+    error instanceof UploadRejectedError ||
+    error instanceof ReportRangeError
   ) {
     return {
       status: "error",

@@ -11,6 +11,7 @@ import {
   parsePage,
 } from "@/modules/admissions/format";
 import { listEnquiries } from "@/modules/admissions/staff";
+import { listDueFollowups } from "@/modules/family-desk";
 import { requirePermission } from "@/modules/identity-access/context";
 import { hasAllBranches } from "@/modules/identity-access/policy";
 import { requireTenant } from "@/modules/tenancy/current";
@@ -37,10 +38,14 @@ export default async function AdmissionsPage({
   const params = await searchParams;
   const status =
     ENQUIRY_STATUSES.find((value) => value === params.status) ?? null;
-  const list = await listEnquiries(getDb(), access, {
-    ...(status ? { status } : {}),
-    page: parsePage(params.page),
-  });
+  const [list, due] = await Promise.all([
+    listEnquiries(getDb(), access, {
+      ...(status ? { status } : {}),
+      page: parsePage(params.page),
+    }),
+    listDueFollowups(getDb(), access),
+  ]);
+  const d = messages.familyDesk;
 
   const filters: { key: string | null; label: string }[] = [
     { key: null, label: m.filterAll },
@@ -65,6 +70,40 @@ export default async function AdmissionsPage({
           {messages.applications.navApplications}
         </Link>
       </nav>
+
+      <section aria-labelledby="due-heading" className="flex flex-col gap-2">
+        <h2 id="due-heading" className="text-lg font-semibold">
+          {d.dueHeading}
+        </h2>
+        {due.length === 0 ? (
+          <p>{d.dueNone}</p>
+        ) : (
+          <ul className="flex flex-col gap-1">
+            {due.map((f) => (
+              <li
+                key={f.enquiryId}
+                className="flex flex-wrap items-center gap-2"
+              >
+                <Link
+                  href={`/admin/admissions/${f.enquiryId}`}
+                  className="inline-flex min-h-11 items-center underline"
+                >
+                  {d.dueLine
+                    .replace("{child}", f.childName)
+                    .replace("{guardian}", f.guardianName)
+                    .replace("{date}", f.dueOn)}
+                </Link>
+                {f.assignedName ? <span>· {f.assignedName}</span> : null}
+                {f.overdue ? (
+                  <span className="rounded bg-red-100 px-2 text-sm font-medium text-red-900">
+                    {d.overdue}
+                  </span>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       {!hasAllBranches(access) ? (
         <Alert variant="info">{m.limitedNote}</Alert>
