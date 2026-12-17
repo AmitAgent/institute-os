@@ -56,3 +56,16 @@ Design and reasons: `docs/decisions/0009-student-guardian-identity.md`.
   (`parent-portal/receipt-download.ts`, server-only, not in the index). Only that download may call
   `loadReceiptAfterAccessCheck`, and only after the list check.
 - Parent pages are mobile-first cards; wrap names with `.text-wrap-name`. Hindi wording: see ADR-0026's bundle plan.
+
+## Phase 47: student portal (ADR-0055)
+
+| Where                                             | What                                                     |
+| ------------------------------------------------- | -------------------------------------------------------- |
+| `src/modules/students/student-portal-access.ts`   | Give or remove a student's login (`students.portal`)     |
+| `src/modules/student-portal/`                     | `whoAmI`, timetable, homework, results, file links       |
+| `src/modules/learning/student.ts`                 | Published items for a student's groups                   |
+| `src/app/(student)/student/`                      | Home, timetable, homework, results, file and card routes |
+| `src/app/(parent)/parent/children/[id]/timetable` | A child's timetable for a parent (young students)        |
+
+Rules: start every student-portal read from `whoAmI`; never read fees there; student pages import only
+`@/modules/student-portal` (unit test).

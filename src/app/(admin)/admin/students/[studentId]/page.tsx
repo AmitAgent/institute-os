@@ -14,6 +14,15 @@ import { StepForm } from "@/components/admissions/step-form";
 import { BatchChoiceForm } from "@/components/academics/batch-assignment-forms";
 import { PlacementForm } from "@/components/academics/forms";
 import { StudentForm } from "@/components/students/student-form";
+import {
+  CreatePortalAccessForm,
+  RevokePortalAccessForm,
+} from "@/components/students/portal-access-forms";
+import { getStudentPortalAccess } from "@/modules/students/student-portal-access";
+import {
+  createStudentPortalAction,
+  revokeStudentPortalAction,
+} from "../portal-actions";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
@@ -108,6 +117,12 @@ export default async function StudentDetailPage({
         )
       : [];
   const timeZone = tenant.settings.timezone;
+  // Phase 47: the student's own portal login, for those who may give one (every branch).
+  const studentPortal =
+    can(access, "students.portal") && wide
+      ? await getStudentPortalAccess(getDb(), access, student.id)
+      : null;
+  const sp = messages.studentPortal;
   const enrollments = await listEnrollmentsForStudent(
     getDb(),
     access,
@@ -191,6 +206,39 @@ export default async function StudentDetailPage({
           </>
         )}
       </section>
+
+      {studentPortal ? (
+        <section
+          aria-labelledby="student-portal-heading"
+          className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+        >
+          <h2 id="student-portal-heading" className="text-lg font-semibold">
+            {sp.adminHeading}
+          </h2>
+          <p className="text-slate-700">{sp.adminIntro}</p>
+          {studentPortal.status === "active" ? (
+            <>
+              <p>{sp.adminActive.replace("{email}", studentPortal.email)}</p>
+              <RevokePortalAccessForm
+                action={revokeStudentPortalAction}
+                guardianId={student.id}
+                hiddenName="studentId"
+              />
+            </>
+          ) : studentPortal.mayCreate ? (
+            <>
+              <p>{sp.adminNone}</p>
+              <CreatePortalAccessForm
+                action={createStudentPortalAction}
+                guardianId={student.id}
+                hiddenName="studentId"
+              />
+            </>
+          ) : (
+            <Alert variant="info">{sp.adminNeedsEnrollment}</Alert>
+          )}
+        </section>
+      ) : null}
 
       <section
         aria-labelledby="admission-heading"

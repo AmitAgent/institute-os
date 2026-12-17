@@ -1,6 +1,7 @@
 // Public surface of the public-site module.
 // Reads for the public website (no person involved): ./public-queries. Edits for staff: ./admin.
 export * from "./admin";
+export * from "./announcements";
 export * from "./public-queries";
 export type * from "./types";
 export {

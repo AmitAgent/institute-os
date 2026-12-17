@@ -75,6 +75,12 @@ export default async function GuardianDetailPage({
         {m.backToGuardians}
       </Link>
       <h1 className="text-2xl font-semibold">{guardian.fullName}</h1>
+      <Link
+        href={`/admin/requests/family/${guardian.id}`}
+        className="inline-flex min-h-11 items-center self-start underline"
+      >
+        {messages.familyDesk.familyHistory}
+      </Link>
 
       <section
         aria-labelledby="details-heading"

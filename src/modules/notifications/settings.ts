@@ -2,7 +2,9 @@ import { and, desc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { schema, type Database } from "@/lib/db";
 import {
+  ABSENCE_MODES,
   NOTIFICATION_CHANNELS,
+  type AbsenceMode,
   NOTIFICATION_EVENTS,
   OPT_OUT_CHANNELS,
   type NotificationChannel,
@@ -35,6 +37,7 @@ export type InstituteNotificationSettings = {
   quietHoursStart: string;
   quietHoursEnd: string;
   remindersApprovedAt: Date | null;
+  absenceMode: AbsenceMode;
   switches: Switches;
   saved: boolean;
 };
@@ -59,6 +62,7 @@ export async function loadInstituteSettings(
     quietHoursStart: row ? hhmm(row.quietHoursStart) : "21:00",
     quietHoursEnd: row ? hhmm(row.quietHoursEnd) : "07:00",
     remindersApprovedAt: row?.remindersApprovedAt ?? null,
+    absenceMode: row?.absenceMode ?? "off",
     switches,
     saved: !!row,
   };
@@ -99,6 +103,8 @@ export const settingsSchema = z
   .object({
     quietHoursStart: clock,
     quietHoursEnd: clock,
+    /** Phase 39. Left out: unchanged. */
+    absenceMode: z.enum(ABSENCE_MODES).optional(),
     switches: z.object(
       Object.fromEntries(
         NOTIFICATION_EVENTS.map((e) => [
@@ -131,12 +137,14 @@ export async function saveNotificationSettings(
   const data = settingsSchema.parse(input);
   await db.transaction(async (tx) => {
     const before = await loadInstituteSettings(tx, context.tenantId);
+    const absenceMode = data.absenceMode ?? before.absenceMode;
     await tx
       .insert(ns)
       .values({
         tenantId: context.tenantId,
         quietHoursStart: data.quietHoursStart,
         quietHoursEnd: data.quietHoursEnd,
+        absenceMode,
         updatedByUserId: context.userId,
       })
       .onConflictDoUpdate({
@@ -144,6 +152,7 @@ export async function saveNotificationSettings(
         set: {
           quietHoursStart: data.quietHoursStart,
           quietHoursEnd: data.quietHoursEnd,
+          absenceMode,
           updatedByUserId: context.userId,
           updatedAt: new Date(),
         },
@@ -179,9 +188,11 @@ export async function saveNotificationSettings(
       resourceId: context.tenantId,
       previousValues: {
         quietHours: `${before.quietHoursStart}-${before.quietHoursEnd}`,
+        absenceMode: before.absenceMode,
       },
       newValues: {
         quietHours: `${data.quietHoursStart}-${data.quietHoursEnd}`,
+        absenceMode,
         switches: changed,
       },
     });

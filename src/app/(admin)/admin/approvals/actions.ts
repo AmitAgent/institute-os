@@ -15,6 +15,7 @@ import {
   decideApproval,
   saveApprovalPolicy,
 } from "@/modules/tasks-approvals/approvals";
+import { parseRupees } from "@/modules/finance/money";
 import { feesFailureState } from "../fees/failure";
 
 /**
@@ -93,13 +94,27 @@ export async function saveApprovalPolicyAction(
 ): Promise<FormState> {
   const access = await requirePermission("approvals.manage");
   try {
+    const action =
+      text(form, "policyAction") === "fee_concession"
+        ? "fee_concession"
+        : "fee_structure.update";
+    const limitText = text(form, "limit").trim();
     await saveApprovalPolicy(getDb(), access, {
-      action: "fee_structure.update",
+      action,
       active: form.get("active") === "on",
       allowSelfApproval: form.get("allowSelfApproval") === "on",
+      limitPaise:
+        action === "fee_concession" && limitText !== ""
+          ? parseRupeesOrZero(limitText)
+          : null,
     });
   } catch (error) {
     return feesFailureState(error, form);
   }
   return done(m.policySaved);
+}
+
+/** "500" → 50000 paise; "0" → 0 (every concession needs approval). */
+function parseRupeesOrZero(text: string): number {
+  return text.replace(/[,\s]/g, "") === "0" ? 0 : parseRupees(text);
 }

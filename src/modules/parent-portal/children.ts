@@ -1,4 +1,9 @@
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { groupsOfEnrollments } from "@/modules/student-portal/me";
+import {
+  timetableForGroups,
+  type TimetablePeriod,
+} from "@/modules/student-portal/timetable";
 import { z } from "zod";
 import { schema, type Database } from "@/lib/db";
 import type {
@@ -12,6 +17,7 @@ import {
 } from "@/modules/identity-access/policy";
 import { listStudentsGuardianMayAccess } from "@/modules/students/access";
 import {
+  adjustedSql,
   cancelledSql,
   liveAllocationSql,
   reversedPaymentSql,
@@ -241,7 +247,7 @@ export async function getMyChildFees(
         periodMonth: inv.periodMonth,
         dueOn: inv.dueOn,
         total: sql<string>`(select coalesce(sum(${item.amountPaise}), 0) from ${item} where ${item.tenantId} = ${inv.tenantId} and ${item.invoiceId} = ${inv.id})::text`,
-        paid: sql<string>`(select coalesce(sum(${alloc.amountPaise}), 0) from ${alloc} where ${alloc.tenantId} = ${inv.tenantId} and ${alloc.invoiceId} = ${inv.id} and ${liveAllocationSql()})::text`,
+        paid: sql<string>`((select coalesce(sum(${alloc.amountPaise}), 0) from ${alloc} where ${alloc.tenantId} = ${inv.tenantId} and ${alloc.invoiceId} = ${inv.id} and ${liveAllocationSql()}) + ${adjustedSql(inv.tenantId, inv.id)})::text`,
       })
       .from(inv)
       .innerJoin(
@@ -343,4 +349,28 @@ export async function listMyChildReceipts(
     ...row,
     programName: programOf.get(enrollmentId) ?? "",
   }));
+}
+
+/**
+ * A child's weekly timetable for the parent portal (Phase 47): young students use a guardian's login and choose the
+ * child. Only a child this parent may see, through the enrollments visible to guardians.
+ */
+export async function getMyChildTimetable(
+  db: Database,
+  context: AccessContext,
+  studentId: string,
+): Promise<{ fullName: string; periods: TimetablePeriod[] } | null> {
+  const child = await getMyChild(db, context, studentId);
+  if (!child) return null;
+  const groups = await groupsOfEnrollments(
+    db,
+    context.tenantId,
+    child.enrollments
+      .filter((e) => e.status === "active")
+      .map((e) => e.enrollmentId),
+  );
+  return {
+    fullName: child.fullName,
+    periods: await timetableForGroups(db, context.tenantId, groups),
+  };
 }

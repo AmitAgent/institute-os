@@ -6,3 +6,6 @@ export * from "./form";
 export * from "./grading";
 export * from "./marks";
 export * from "./workflow";
+export * from "./publications";
+export * from "./distribution";
+export * from "./analysis";

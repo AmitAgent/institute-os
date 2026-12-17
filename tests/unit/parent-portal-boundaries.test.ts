@@ -24,6 +24,8 @@ const ALLOWED = new Set([
   // The preferences form action (21B): form result shapes and reading text from a form. No data access.
   "@/modules/organisation/form-state",
   "@/modules/students/form-data",
+  // Phase 46 request actions: turning a service error into a form message. No data access.
+  "@/modules/family-desk/action-errors",
 ]);
 
 describe("parent portal boundaries (Phase 19A.2)", () => {

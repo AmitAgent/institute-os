@@ -3,6 +3,7 @@ import {
   InstituteContactForm,
   PublicSiteForm,
 } from "@/components/public/admin-forms";
+import { AnnouncementForm, DeskButton } from "@/components/family-desk/forms";
 import { Alert } from "@/components/ui/alert";
 import { Table } from "@/components/ui/table";
 import { getDb } from "@/lib/db";
@@ -15,8 +16,11 @@ import {
   getInstituteContact,
   getPublicOverview,
   getPublicSiteSettings,
+  listAnnouncements,
 } from "@/modules/public-site";
 import {
+  announcementStatusAction,
+  saveAnnouncementAction,
   updateInstituteContactAction,
   updatePublicSiteAction,
 } from "./actions";
@@ -30,11 +34,13 @@ export default async function PublicSitePage() {
     return <Alert variant="info">{m.needsPermission}</Alert>;
   }
   const db = getDb();
-  const [settings, contact, overview] = await Promise.all([
+  const [settings, contact, overview, announcements] = await Promise.all([
     getPublicSiteSettings(db, access),
     getInstituteContact(db, access),
     getPublicOverview(db, access),
+    listAnnouncements(db, access),
   ]);
+  const d = messages.familyDesk;
 
   const yesNo = (value: boolean) => (value ? m.yes : m.no);
   const listing = (listed: boolean, archived: boolean) =>
@@ -125,6 +131,56 @@ export default async function PublicSitePage() {
             </Link>,
           ])}
         />
+      </section>
+
+      <section
+        aria-labelledby="announcements-heading"
+        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+      >
+        <h2 id="announcements-heading" className="text-lg font-semibold">
+          {d.announcementsHeading}
+        </h2>
+        <p className="text-slate-700">{d.announcementsIntro}</p>
+        <ul className="flex flex-col gap-3">
+          {announcements.map((a) => (
+            <li
+              key={a.id}
+              className="flex flex-col gap-2 rounded-md border border-slate-300 p-3"
+            >
+              <p className="flex flex-wrap items-center gap-2">
+                <span className="font-medium">{a.title}</span>
+                <span className="rounded bg-slate-100 px-2 text-sm">
+                  {d.announcementStatuses[a.status]}
+                </span>
+                {a.expiresOn ? (
+                  <span className="text-sm text-slate-700">
+                    {d.announcementExpires}: {a.expiresOn}
+                  </span>
+                ) : null}
+              </p>
+              <p className="whitespace-pre-line text-sm">{a.body}</p>
+              <div className="flex flex-wrap gap-3">
+                {a.status === "draft" ? (
+                  <DeskButton
+                    action={announcementStatusAction}
+                    hidden={{ announcementId: a.id, action: "publish" }}
+                    label={d.publish}
+                    variant="primary"
+                  />
+                ) : null}
+                {a.status !== "archived" ? (
+                  <DeskButton
+                    action={announcementStatusAction}
+                    hidden={{ announcementId: a.id, action: "archive" }}
+                    label={d.archive}
+                    variant="danger"
+                  />
+                ) : null}
+              </div>
+            </li>
+          ))}
+        </ul>
+        <AnnouncementForm action={saveAnnouncementAction} />
       </section>
     </div>
   );

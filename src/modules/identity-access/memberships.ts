@@ -192,3 +192,81 @@ export async function removeParentPortalMembership(
     await revokeMembershipUnchecked(db, input, actorOf(context));
   }
 }
+
+/** The role that carries only `portal.student.access` (role templates). */
+export const STUDENT_ROLE_KEY = "student";
+
+/**
+ * Student-portal membership (Phase 47, ADR-0055), for `students.portal` holders: an active membership of this
+ * institute with the `student` role. Like the parent one, a REVOKED membership is never reactivated.
+ */
+export async function grantStudentPortalMembership(
+  db: Database,
+  context: AccessContext,
+  userId: string,
+): Promise<
+  { status: "granted"; membershipId: string } | { status: "removed" }
+> {
+  assertCan(context, "students.portal");
+  const id = z.uuid().parse(userId);
+  const [existing] = await db
+    .select({ status: schema.tenantMemberships.status })
+    .from(schema.tenantMemberships)
+    .where(
+      and(
+        eq(schema.tenantMemberships.tenantId, context.tenantId),
+        eq(schema.tenantMemberships.userId, id),
+      ),
+    );
+  if (existing && existing.status !== "active") return { status: "removed" };
+  const input = { tenantId: context.tenantId, userId: id };
+  const { membershipId } = await grantMembershipUnchecked(
+    db,
+    input,
+    actorOf(context),
+  );
+  await assignRoleUnchecked(
+    db,
+    { ...input, roleKey: STUDENT_ROLE_KEY },
+    actorOf(context),
+  );
+  return { status: "granted", membershipId };
+}
+
+/** Removes the `student` role; if no role is left, the membership is revoked. */
+export async function removeStudentPortalMembership(
+  db: Database,
+  context: AccessContext,
+  membershipId: string,
+): Promise<void> {
+  assertCan(context, "students.portal");
+  const id = z.uuid().parse(membershipId);
+  const [membership] = await db
+    .select({ userId: schema.tenantMemberships.userId })
+    .from(schema.tenantMemberships)
+    .where(
+      and(
+        eq(schema.tenantMemberships.tenantId, context.tenantId),
+        eq(schema.tenantMemberships.id, id),
+      ),
+    );
+  if (!membership) return;
+  const input = { tenantId: context.tenantId, userId: membership.userId };
+  await unassignRoleUnchecked(
+    db,
+    { ...input, roleKey: STUDENT_ROLE_KEY },
+    actorOf(context),
+  );
+  const [left] = await db
+    .select({ n: count() })
+    .from(schema.userRoleAssignments)
+    .where(
+      and(
+        eq(schema.userRoleAssignments.tenantId, context.tenantId),
+        eq(schema.userRoleAssignments.membershipId, id),
+      ),
+    );
+  if ((left?.n ?? 0) === 0) {
+    await revokeMembershipUnchecked(db, input, actorOf(context));
+  }
+}

@@ -24,6 +24,7 @@ export function NotificationSettingsForm({
   current: {
     quietHoursStart: string;
     quietHoursEnd: string;
+    absenceMode: "off" | "button" | "auto";
     switches: Record<Event, Record<Channel, boolean>>;
   };
 }) {
@@ -63,6 +64,27 @@ export function NotificationSettingsForm({
               </div>
             </fieldset>
           ))}
+          <fieldset className="flex flex-col gap-1">
+            <legend className="mb-1 font-semibold">
+              {m.absenceModeHeading}
+            </legend>
+            <p className="text-sm text-slate-700">{m.absenceModeHint}</p>
+            {(["off", "button", "auto"] as const).map((mode) => (
+              <label key={mode} className="flex min-h-11 items-center gap-3">
+                <input
+                  type="radio"
+                  name="absenceMode"
+                  value={mode}
+                  defaultChecked={
+                    fieldValue(state, "absenceMode", current.absenceMode) ===
+                    mode
+                  }
+                  className="h-5 w-5"
+                />
+                {m.absenceModes[mode]}
+              </label>
+            ))}
+          </fieldset>
           <fieldset className="flex flex-col gap-3">
             <legend className="mb-1 font-semibold">{m.quietHeading}</legend>
             <p className="text-sm text-slate-700">{m.quietHint}</p>

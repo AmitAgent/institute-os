@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CancelInvoiceForm } from "@/components/finance/invoice-forms";
 import { InvoiceStatusBadge } from "@/components/finance/invoice-parts";
+import { AdjustmentForm } from "@/components/finance/money-forms";
+import { AdjustmentList } from "@/components/finance/money-parts";
 import { Alert } from "@/components/ui/alert";
 import { Table } from "@/components/ui/table";
 import { getDb } from "@/lib/db";
@@ -11,6 +13,7 @@ import {
   formatPaise,
   formatPeriod,
   getFeeInvoice,
+  listAdjustments,
   listAllocationsForInvoice,
 } from "@/modules/finance";
 import { requirePermission } from "@/modules/identity-access/context";
@@ -18,6 +21,10 @@ import { can } from "@/modules/identity-access/policy";
 import { formatDate } from "@/modules/students/format";
 import { requireTenant } from "@/modules/tenancy/current";
 import { cancelInvoiceAction } from "../../invoice-actions";
+import {
+  recordAdjustmentAction,
+  reverseAdjustmentAction,
+} from "../../money-actions";
 
 const m = messages.fees;
 
@@ -38,6 +45,8 @@ export default async function InvoicePage({
     access,
     invoice.id,
   );
+  const adjustments = await listAdjustments(getDb(), access, [invoice.id]);
+  const canAdjust = can(access, "fees.adjust");
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
@@ -101,9 +110,42 @@ export default async function InvoicePage({
         <dd className="font-mono">{formatPaise(invoice.totalPaise)}</dd>
         <dt className="font-medium">{m.allocatedLabel}</dt>
         <dd className="font-mono">{formatPaise(invoice.allocatedPaise)}</dd>
+        {invoice.adjustedPaise > 0 ? (
+          <>
+            <dt className="font-medium">{messages.moneyOut.adjustments}</dt>
+            <dd className="font-mono">{formatPaise(invoice.adjustedPaise)}</dd>
+          </>
+        ) : null}
         <dt className="font-medium">{m.outstandingLabel}</dt>
         <dd className="font-mono">{formatPaise(invoice.outstandingPaise)}</dd>
       </dl>
+
+      {adjustments.length > 0 ||
+      (canAdjust && !invoice.cancellation && invoice.outstandingPaise > 0) ? (
+        <section
+          aria-labelledby="adjustments-heading"
+          className="flex flex-col gap-3"
+        >
+          <h2 id="adjustments-heading" className="text-xl font-semibold">
+            {messages.moneyOut.adjustmentsHeading}
+          </h2>
+          <p className="text-slate-700">{messages.moneyOut.adjustmentsIntro}</p>
+          <AdjustmentList
+            adjustments={adjustments}
+            timeZone={timeZone}
+            canAdjust={canAdjust}
+            reverseAction={reverseAdjustmentAction}
+          />
+          {canAdjust &&
+          !invoice.cancellation &&
+          invoice.outstandingPaise > 0 ? (
+            <AdjustmentForm
+              action={recordAdjustmentAction}
+              invoiceId={invoice.id}
+            />
+          ) : null}
+        </section>
+      ) : null}
 
       <section aria-labelledby="items-heading" className="flex flex-col gap-3">
         <h2 id="items-heading" className="text-lg font-semibold">
@@ -113,7 +155,13 @@ export default async function InvoicePage({
           caption={m.itemsHeading}
           headers={[m.colItem, m.colDue, m.colAmount]}
           rows={invoice.items.map((line) => [
-            line.description,
+            line.kind === "concession" ? (
+              <span key="c" className="text-emerald-800">
+                {line.description}
+              </span>
+            ) : (
+              line.description
+            ),
             <span key="d" className="whitespace-nowrap">
               {formatDay(line.dueOn)}
             </span>,

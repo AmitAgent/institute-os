@@ -8,7 +8,10 @@ import {
 } from "@/components/public/parts";
 import { messages } from "@/lib/messages";
 import type { TenantConfig } from "@/modules/tenancy";
-import type { PublicSite } from "@/modules/public-site/types";
+import type {
+  PublicAnnouncement,
+  PublicSite,
+} from "@/modules/public-site/types";
 
 const m = messages.public;
 
@@ -20,9 +23,12 @@ const m = messages.public;
 export function PublicHome({
   tenant,
   site,
+  announcements = [],
 }: {
   tenant: TenantConfig;
   site: PublicSite;
+  /** The newest published website announcements (Phase 46). */
+  announcements?: PublicAnnouncement[];
 }) {
   const { branding } = tenant;
   return (
@@ -62,6 +68,41 @@ export function PublicHome({
           {m.admissionsCta}
         </Link>
       </section>
+
+      {announcements.length > 0 ? (
+        <section
+          aria-labelledby="announcements-heading"
+          className="flex flex-col gap-4"
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2
+              id="announcements-heading"
+              className="text-2xl font-semibold text-slate-950"
+            >
+              {messages.familyDesk.publicLatest}
+            </h2>
+            <Link
+              href="/announcements"
+              className="inline-flex min-h-11 items-center underline"
+            >
+              {messages.familyDesk.publicAll}
+            </Link>
+          </div>
+          <ul className="flex flex-col gap-3">
+            {announcements.slice(0, 3).map((a) => (
+              <li
+                key={`${a.publishedAt.toISOString()}-${a.title}`}
+                className="rounded-lg border border-slate-200 p-4"
+              >
+                <h3 className="font-semibold text-slate-950">{a.title}</h3>
+                <p className="line-clamp-3 whitespace-pre-line text-slate-800">
+                  {a.body}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {site.programs.length > 0 ? (
         <section

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
+  AbsenceAlertForm,
   CorrectionForm,
   MarkingForm,
 } from "@/components/attendance/attendance-forms";
@@ -13,11 +14,16 @@ import {
   attendanceTimeZone,
   formatAttendanceDate,
   formatCounts,
+  getAbsencePanel,
   getAttendanceSheet,
   listSessionCorrections,
 } from "@/modules/attendance";
 import { requirePermission } from "@/modules/identity-access/context";
-import { correctMarkAction, saveMarksAction } from "../../actions";
+import {
+  correctMarkAction,
+  saveMarksAction,
+  sendAbsenceAlertsAction,
+} from "../../actions";
 
 const m = messages.attendance;
 
@@ -40,6 +46,7 @@ export default async function AttendanceSessionPage({
       ? ((await listSessionCorrections(db, access, sheet.id)) ?? [])
       : [];
   const timeZone = await attendanceTimeZone(db, access.tenantId);
+  const panel = await getAbsencePanel(db, access, sheet.id);
   const when = (value: Date) =>
     new Intl.DateTimeFormat("en-IN", {
       dateStyle: "medium",
@@ -103,6 +110,97 @@ export default async function AttendanceSessionPage({
           ))}
         </ul>
       )}
+      {panel && sheet.status === "submitted" ? (
+        <section aria-labelledby="alerts" className="flex flex-col gap-3">
+          <h2 id="alerts" className="text-lg font-semibold">
+            {m.alertsHeading}
+          </h2>
+          {panel.mode === "off" ? (
+            <p className="text-slate-700">{m.alertsOff}</p>
+          ) : panel.channels.length === 0 ? (
+            <p className="text-slate-700">{m.alertsNoChannel}</p>
+          ) : panel.absent.length === 0 ? (
+            <p className="text-slate-700">{m.alertsNone}</p>
+          ) : (
+            <>
+              {panel.mode === "auto" ? (
+                <p className="text-slate-700">{m.alertsAuto}</p>
+              ) : null}
+              {panel.sentAt ? (
+                <p className="text-sm text-slate-700">
+                  {m.alertsSentBy
+                    .replace("{date}", when(panel.sentAt))
+                    .replace("{person}", panel.sentBy ?? "")}
+                </p>
+              ) : null}
+              <figure className="rounded-md border border-slate-300 bg-slate-50 p-3">
+                <figcaption className="text-sm font-medium text-slate-700">
+                  {m.alertsPreview}
+                </figcaption>
+                <p className="mt-1">{panel.preview}</p>
+              </figure>
+              {panel.canSend ? (
+                <AbsenceAlertForm
+                  action={sendAbsenceAlertsAction}
+                  sessionId={sheet.id}
+                  label={m.alertsSendAll.replace(
+                    "{count}",
+                    String(panel.absent.length),
+                  )}
+                  confirm={m.alertsConfirm.replace(
+                    "{count}",
+                    String(panel.absent.length),
+                  )}
+                />
+              ) : null}
+              <ul className="flex flex-col gap-2">
+                {panel.absent.map((student) => {
+                  const lines = panel.lines[student.enrollmentId] ?? [];
+                  return (
+                    <li
+                      key={student.enrollmentId}
+                      className="flex flex-col gap-2 rounded-md border border-slate-300 p-3"
+                    >
+                      <span className="text-wrap-name font-medium">
+                        {student.fullName}
+                      </span>
+                      {lines.length === 0 ? (
+                        <span className="text-sm text-slate-700">
+                          {m.alertsNoLines}
+                        </span>
+                      ) : (
+                        <ul className="text-sm text-slate-700">
+                          {lines.map((line, i) => (
+                            <li key={i}>
+                              {line.guardianName} ·{" "}
+                              {messages.messageCentre.channels[line.channel]}
+                              {line.event === "absence_corrected"
+                                ? ` (${m.alertCorrection})`
+                                : ""}
+                              : {m.alertStates[line.state]}
+                              {line.reason ? ` (${line.reason})` : ""}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      {panel.canSend ? (
+                        <AbsenceAlertForm
+                          action={sendAbsenceAlertsAction}
+                          sessionId={sheet.id}
+                          enrollmentId={student.enrollmentId}
+                          label={m.alertsSendOne}
+                          confirm={m.alertsConfirm.replace("{count}", "1")}
+                          variant="secondary"
+                        />
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          )}
+        </section>
+      ) : null}
       {sheet.canCorrect ? (
         <section aria-labelledby="correct" className="flex flex-col gap-3">
           <h2 id="correct" className="text-lg font-semibold">
