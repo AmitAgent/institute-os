@@ -16,6 +16,13 @@ import {
 import { requirePermission } from "@/modules/identity-access/context";
 import { can, hasAllBranches } from "@/modules/identity-access/policy";
 import { createFeeHeadAction } from "./actions";
+import { ConcessionTypeForm } from "@/components/finance/concession-forms";
+import { ReasonButtonForm } from "@/components/finance/money-forms";
+import {
+  archiveConcessionTypeAction,
+  createConcessionTypeAction,
+} from "./concession-actions";
+import { listConcessionTypes } from "@/modules/finance";
 
 const m = messages.fees;
 
@@ -34,6 +41,8 @@ export default async function FeesPage({
   const db = getDb();
   const canConfigure = can(access, "fees.configure");
   const canConfigureHeads = canConfigure && hasAllBranches(access);
+  const concessionTypes = await listConcessionTypes(db, access);
+  const cm = messages.concessions;
   const [heads, structures, pairs] = await Promise.all([
     listFeeHeads(db, access, { includeArchived: archived }),
     listFeeStructures(db, access, {
@@ -74,11 +83,62 @@ export default async function FeesPage({
         >
           {m.reportsLink}
         </Link>
+        <Link
+          href="/admin/fees/refunds"
+          className="inline-flex min-h-11 items-center underline"
+        >
+          {messages.moneyOut.refundsHeading}
+        </Link>
+        {can(access, "expenses.read") ? (
+          <>
+            <Link
+              href="/admin/fees/expenses"
+              className="inline-flex min-h-11 items-center underline"
+            >
+              {messages.moneyOut.expensesTitle}
+            </Link>
+            <Link
+              href="/admin/fees/cashbook"
+              className="inline-flex min-h-11 items-center underline"
+            >
+              {messages.moneyOut.cashbookTitle}
+            </Link>
+          </>
+        ) : null}
       </nav>
       {!canConfigure ? <Alert variant="info">{m.readOnlyNote}</Alert> : null}
       {!hasAllBranches(access) ? (
         <Alert variant="info">{m.limitedNote}</Alert>
       ) : null}
+
+      <section
+        aria-labelledby="concession-types-heading"
+        className="flex flex-col gap-3"
+      >
+        <h2 id="concession-types-heading" className="text-xl font-semibold">
+          {cm.typesHeading}
+        </h2>
+        <p className="text-slate-700">{cm.typesIntro}</p>
+        <ul className="flex flex-col gap-2">
+          {concessionTypes.map((t) => (
+            <li key={t.id} className="flex flex-wrap items-center gap-3">
+              <span>
+                {t.name} ({cm.categories[t.category]})
+              </span>
+              {canConfigure ? (
+                <ReasonButtonForm
+                  action={archiveConcessionTypeAction}
+                  hidden={{ typeId: t.id }}
+                  label={cm.archiveType}
+                />
+              ) : null}
+            </li>
+          ))}
+        </ul>
+        {canConfigure ? (
+          <ConcessionTypeForm action={createConcessionTypeAction} />
+        ) : null}
+      </section>
 
       <section
         aria-labelledby="structures-heading"

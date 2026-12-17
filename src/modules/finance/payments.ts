@@ -17,7 +17,11 @@ import {
   PaymentDateInvalidError,
 } from "./errors";
 import { todayInInstitute } from "./invoices";
-import { allocatedByPayment } from "./ledger";
+import {
+  accountPosition,
+  allocatedByPayment,
+  refundsHeldByPayment,
+} from "./ledger";
 import { issueReceiptTx } from "./receipts";
 import { amountSchema, idSchema } from "./validators";
 
@@ -177,10 +181,12 @@ export async function recordPayment(
       return { status: "existing" as const, paymentId: existing.id };
     }
     // The receipt is issued in the same transaction (18A.1): a payment never exists without one.
+    // Phase 42: what the account still owes right after this payment, printed on the receipt and never recomputed.
     await issueReceiptTx(tx, context, {
       id: created.id,
       branchId: account.branchId,
       amountPaise: data.amount,
+      balanceAfterPaise: await accountPosition(tx, tenantId, account.id),
     });
     // Phase 25B.1: the receipt's WhatsApp message, queued with the payment and never able to undo it.
     await queueReceiptMessage(tx, {
@@ -223,8 +229,10 @@ export type PaymentView = {
   createdAt: Date;
   /** Paise applied to invoices by live allocations. */
   allocatedPaise: number;
-  /** Paise not yet applied: the advance. Zero once the payment is reversed. */
+  /** Paise not yet applied and not refunded: the advance. Zero once the payment is reversed. */
   unallocatedPaise: number;
+  /** Paise held by refunds requested or approved (Phase 42). */
+  refundedPaise: number;
   /** Set once the payment is reversed (17B.1). */
   reversal: { reason: string; reversedAt: Date; reversedByName: string } | null;
 };
@@ -290,18 +298,20 @@ async function loadPayments(
     )
     .orderBy(desc(pay.receivedOn), desc(pay.createdAt))
     .limit(limit);
-  const allocated = await allocatedByPayment(
-    db,
-    context.tenantId,
-    rows.map((row) => row.id),
-  );
+  const ids = rows.map((row) => row.id);
+  const allocated = await allocatedByPayment(db, context.tenantId, ids);
+  const refunded = await refundsHeldByPayment(db, context.tenantId, ids);
   return rows.map(({ reversalReason, reversedAt, reversedByName, ...row }) => {
     const allocatedPaise = allocated.get(row.id) ?? 0;
+    const refundedPaise = refunded.get(row.id) ?? 0;
     return {
       ...row,
       method: row.method as PaymentMethod,
       allocatedPaise,
-      unallocatedPaise: reversedAt ? 0 : row.amountPaise - allocatedPaise,
+      refundedPaise,
+      unallocatedPaise: reversedAt
+        ? 0
+        : row.amountPaise - allocatedPaise - refundedPaise,
       reversal: reversedAt
         ? {
             reason: reversalReason ?? "",

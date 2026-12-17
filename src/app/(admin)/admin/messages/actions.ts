@@ -58,6 +58,7 @@ export async function saveSettingsAction(
     await saveNotificationSettings(getDb(), access, {
       quietHoursStart: formText(form, "quietHoursStart") ?? "",
       quietHoursEnd: formText(form, "quietHoursEnd") ?? "",
+      absenceMode: (formText(form, "absenceMode") ?? "off") as "off",
       switches,
     });
   } catch (error) {

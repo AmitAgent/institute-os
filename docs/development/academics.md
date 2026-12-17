@@ -49,3 +49,17 @@ npm run create-owner -- --email you@example.test --name "You"
 npm run dev    # then /admin/academics, and a student's page for the placement block
 npm run test:db -- tests/integration/placements.test.ts
 ```
+
+## Report cards and result analysis (Phase 41, ADR-0049)
+
+- Services: `src/modules/examinations/report-cards.ts` (server only: import it directly, never through the index),
+  `report-card-pdf.ts` (layout), `analysis.ts` (exported from the index). Shared PDF text and fonts:
+  `src/lib/pdf/writer.ts`. Zip: `src/lib/zip.ts`.
+- Screens: `/admin/exams/report-cards` (choose a card and a class or batch; term cards),
+  `/admin/exams/report-cards/view?card=e:<examId>|t:<templateId>&group=<groupKey>` (status, remarks, generate,
+  preview, download, zip), `/admin/exams/analysis?exam=<id>` and `/admin/exams/analysis/student/<enrollmentId>`.
+  Parents: report cards under Results; downloads at `/parent/children/<studentId>/report-cards/<cardId>`.
+- Only current published result versions are read. Locally, publish every mark sheet of a section (or release its
+  results), then generate. With the mock storage the files live in memory until the server restarts.
+- Permission `exams.report_cards` (owner, principal). Existing institutes: only the owner role gets it automatically
+  (role sync); add it to the principal role in Roles if wanted.

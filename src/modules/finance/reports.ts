@@ -8,7 +8,12 @@ import {
 } from "@/modules/identity-access/policy";
 import { PAYMENT_METHODS, type PaymentMethod } from "@/lib/db/schema/finance";
 import { todayInInstitute } from "./invoices";
-import { cancelledSql, liveAllocationSql, reversedPaymentSql } from "./ledger";
+import {
+  adjustedSql,
+  cancelledSql,
+  liveAllocationSql,
+  reversedPaymentSql,
+} from "./ledger";
 import { addPaise } from "./money";
 
 /**
@@ -337,7 +342,8 @@ export async function outstandingByBranchProgram(
   const br = schema.branches;
   const pr = schema.programs;
   const billed = sql<string>`(select coalesce(sum(${item.amountPaise}), 0) from ${item} where ${item.tenantId} = ${inv.tenantId} and ${item.invoiceId} = ${inv.id})`;
-  const paid = sql<string>`(select coalesce(sum(${alloc.amountPaise}), 0) from ${alloc} where ${alloc.tenantId} = ${inv.tenantId} and ${alloc.invoiceId} = ${inv.id} and ${liveAllocationSql()})`;
+  // Paid here includes live adjustments (write-offs, corrections, Phase 42): what the invoice no longer asks for.
+  const paid = sql<string>`((select coalesce(sum(${alloc.amountPaise}), 0) from ${alloc} where ${alloc.tenantId} = ${inv.tenantId} and ${alloc.invoiceId} = ${inv.id} and ${liveAllocationSql()}) + ${adjustedSql(inv.tenantId, inv.id)})`;
   const perInvoice = db
     .select({
       branchId: inv.branchId,

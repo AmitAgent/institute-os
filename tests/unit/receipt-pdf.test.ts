@@ -16,6 +16,7 @@ const view: ReceiptView = {
   status: "issued",
   issuedAt: new Date("2026-12-11T06:00:00Z"),
   amountPaise: 1250050,
+  balanceAfterPaise: null,
   method: "upi",
   reference: null,
   receivedOn: "2026-12-10",
@@ -91,6 +92,27 @@ describe("receiptDocument (Phase 18A.2)", () => {
       ["Not yet applied", "₹5,000.00"],
     ]);
     expect(document.footer).toContain("11 Dec 2026");
+  });
+  it("prints the balance stored at payment time (Phase 42); older receipts print without it", () => {
+    const owed = receiptDocument(
+      { ...view, balanceAfterPaise: 250000 },
+      institute,
+      at,
+    );
+    expect(owed.totals.at(-1)).toEqual([
+      "Balance after this payment",
+      "₹2,500.00",
+    ]);
+    const advance = receiptDocument(
+      { ...view, balanceAfterPaise: -50000 },
+      institute,
+      at,
+    );
+    expect(advance.totals.at(-1)).toEqual([
+      "Advance after this payment",
+      "₹500.00",
+    ]);
+    expect(receiptDocument(view, institute, at).totals).toHaveLength(3);
   });
   it("marks a void receipt and says when nothing is applied", () => {
     const document = receiptDocument(
