@@ -3,6 +3,7 @@ import { getEmail } from "@/integrations/email";
 import { getWhatsApp } from "@/integrations/whatsapp";
 import { absenceHandler } from "@/modules/notifications/absence-job";
 import { receiptHandler } from "@/modules/notifications/receipt-job";
+import { resultHandler } from "@/modules/notifications/result-job";
 import { reminderHandler } from "@/modules/notifications/reminders";
 import type { JobHandlers } from "./runner";
 
@@ -21,5 +22,9 @@ export function jobHandlers(): JobHandlers {
     "absence.email": absenceHandler(providers),
     "absence_corrected.whatsapp": absenceHandler(providers),
     "absence_corrected.email": absenceHandler(providers),
+    "result.whatsapp": resultHandler(providers),
+    "result.email": resultHandler(providers),
+    "result_corrected.whatsapp": resultHandler(providers),
+    "result_corrected.email": resultHandler(providers),
   };
 }

@@ -15,6 +15,7 @@ export * from "./finance";
 export * from "./attendance";
 export * from "./communications";
 export * from "./examinations";
+export * from "./results";
 export * from "./files";
 export * from "./learning";
 export * from "./timetable";

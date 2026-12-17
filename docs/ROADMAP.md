@@ -68,63 +68,63 @@ Builds on: mark sheet workflow (`submitMarkSheet`, `approveMarkSheet`, `publishM
 
 **Parent portal**
 
-- [ ] `/parent/results`: published results only, per child and exam (subject, marks, max, grade, pass/fail; rank
+- [x] `/parent/results`: published results only, per child and exam (subject, marks, max, grade, pass/fail; rank
       only if the institute turns ranks on). Guardians with several children can switch between them.
-- [ ] Turn the placeholder `/parent/fees` tab into a summary of all children, linking to each child page.
-- [ ] Never show draft, submitted, in-review or withdrawn marks; missing marks are never shown as zero.
-- [ ] Notification links go to sign-in and then the authorised result page; no permanent public links.
-- [ ] Server-side check on every request; changing a student, result or tenant id never exposes another child.
+- [x] Turn the placeholder `/parent/fees` tab into a summary of all children, linking to each child page.
+- [x] Never show draft, submitted, in-review or withdrawn marks; missing marks are never shown as zero.
+- [x] Notification links go to sign-in and then the authorised result page; no permanent public links.
+- [x] Server-side check on every request; changing a student, result or tenant id never exposes another child.
 
 **Publication and correction**
 
-- [ ] Publication versions: `result_publications` (exam, scope snapshot, `published_by` = actual member,
+- [x] Publication versions: `result_publications` (exam, scope snapshot, `published_by` = actual member,
       `published_at`, version, status).
-- [ ] States `corrected` and `withdrawn` (by policy), with reason and actor; earlier versions are kept, never
+- [x] States `corrected` and `withdrawn` (by policy), with reason and actor; earlier versions are kept, never
       overwritten; the portal shows which version is current.
-- [ ] Optional “corrected result available” notification.
-- [ ] Separate permissions as in the spec, mapped to the repo naming: `exams.distribute`, `exams.resend`,
+- [x] Optional “corrected result available” notification.
+- [x] Separate permissions as in the spec, mapped to the repo naming: `exams.distribute`, `exams.resend`,
       `exams.configure_notifications` (existing: `exams.enter`, `exams.approve`, `exams.publish`), each limited to the
       member's branch, program, class, section or batch.
 
 **Distribution (separate from publishing)**
 
-- [ ] One-click bulk distribution: choose branch/program → class/section **or** course/batch → exam.
-- [ ] Preview before sending: eligible students; students with missing or unpublished marks; guardians with an
+- [x] One-click bulk distribution: choose branch/program → class/section **or** course/batch → exam.
+- [x] Preview before sending: eligible students; students with missing or unpublished marks; guardians with an
       eligible channel; guardians opted out or without a valid contact; excluded students with reasons.
-- [ ] One private notification per guardian–child–publication; never a shared class message with marks.
-- [ ] Message without marks, grades or rank: “{student} का {exam} परिणाम अब उपलब्ध है। विस्तृत परिणाम देखने के लिए
+- [x] One private notification per guardian–child–publication; never a shared class message with marks.
+- [x] Message without marks, grades or rank: “{student} का {exam} परिणाम अब उपलब्ध है। विस्तृत परिणाम देखने के लिए
       Parent Portal में लॉगिन करें।” (English version too), in the guardian's language.
-- [ ] Automatic distribution on publish: setting `auto_notify_guardians_on_result_publish`, off by default, per
+- [x] Automatic distribution on publish: setting `auto_notify_guardians_on_result_publish`, off by default, per
       institute, program or exam type; the Publish button states whether notifications will be queued.
-- [ ] Automatic jobs are created in an outbox **after** the publish transaction commits; a provider failure never
+- [x] Automatic jobs are created in an outbox **after** the publish transaction commits; a provider failure never
       unpublishes a result.
-- [ ] `result_distribution_batches` (mode `manual_bulk` / `automatic_on_publish`, scope, `initiated_by`, counts,
+- [x] `result_distribution_batches` (mode `manual_bulk` / `automatic_on_publish`, scope, `initiated_by`, counts,
       status `not_started | preview_ready | queued | partially_sent | completed | failed | cancelled`).
-- [ ] `result_notification_deliveries` per recipient: masked destination, template, provider message id,
+- [x] `result_notification_deliveries` per recipient: masked destination, template, provider message id,
       idempotency key, attempts, last error, and status `pending`, `queued`, `processing`, `sent_to_provider`,
       `delivered`, `read`, `failed`, `retry_scheduled`, `cancelled` or `skipped`. Reuse `notification_jobs` where it
       fits rather than duplicating it.
-- [ ] Individual resend from a student's delivery record (never republishes or changes the result).
-- [ ] Retry failed, with bounded backoff for transient errors; no retry for invalid numbers or opt-outs.
-- [ ] Pause or cancel the unsent jobs of a batch.
-- [ ] “Delivered” and “read” only when the provider reports them; accepted ≠ delivered.
-- [ ] Panel on the exam page: Result: Published · Eligible guardians · Queued · Sent · Delivered · Failed ·
+- [x] Individual resend from a student's delivery record (never republishes or changes the result).
+- [x] Retry failed, with bounded backoff for transient errors; no retry for invalid numbers or opt-outs.
+- [x] Pause or cancel the unsent jobs of a batch.
+- [x] “Delivered” and “read” only when the provider reports them; accepted ≠ delivered.
+- [x] Panel on the exam page: Result: Published · Eligible guardians · Queued · Sent · Delivered · Failed ·
       Skipped (reasons) · actions Preview / Send / Delivery report / Retry failed.
-- [ ] History shows the actual actors: marks entered by, submitted by, approved by, published by, sent to parents
+- [x] History shows the actual actors: marks entered by, submitted by, approved by, published by, sent to parents
       by. Permission grants are shown separately (“Permission granted by: Owner”), never as the actor.
-- [ ] Coaching batch and test distribution works without school class or section fields.
+- [x] Coaching batch and test distribution works without school class or section fields.
 
 **Tests (from the spec)**
 
-- [ ] Guardian A cannot open Student B's result; a guardian with two children sees both and nothing else.
-- [ ] A student in school and coaching sees the right context for each enrollment.
-- [ ] A class distribution never includes another section or branch; a batch distribution only that batch.
-- [ ] Draft or unapproved results cannot be distributed.
-- [ ] Repeated publish, repeated clicks and duplicate job runs give one delivery per guardian and version.
-- [ ] Provider timeout + retry does not duplicate; an invalid number fails without affecting portal access.
-- [ ] One failed recipient does not stop the others; partial completion is shown.
-- [ ] Opted-out guardians are not messaged; a corrected result is distinguishable from the earlier one.
-- [ ] Tenant A cannot see Tenant B's batches or deliveries; every action is audited with the actual member.
+- [x] Guardian A cannot open Student B's result; a guardian with two children sees both and nothing else.
+- [x] A student in school and coaching sees the right context for each enrollment.
+- [x] A class distribution never includes another section or branch; a batch distribution only that batch.
+- [x] Draft or unapproved results cannot be distributed.
+- [x] Repeated publish, repeated clicks and duplicate job runs give one delivery per guardian and version.
+- [x] Provider timeout + retry does not duplicate; an invalid number fails without affecting portal access.
+- [x] One failed recipient does not stop the others; partial completion is shown.
+- [x] Opted-out guardians are not messaged; a corrected result is distinguishable from the earlier one.
+- [x] Tenant A cannot see Tenant B's batches or deliveries; every action is audited with the actual member.
 
 ## Phase 41 — Report cards and exam analysis
 

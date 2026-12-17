@@ -182,14 +182,29 @@ describe("precedence resolver (26A)", () => {
     });
   });
 
-  it("absence and reminders are off by default; receipts and notices on for WhatsApp only", () => {
+  it("absence and reminders are off by default; receipts, notices and results on for WhatsApp only", () => {
     expect(EVENT_CHANNEL_DEFAULTS).toEqual({
       receipt: { whatsapp: true, email: false },
       notice: { whatsapp: true, email: false },
       absence: { whatsapp: false, email: false },
       absence_corrected: { whatsapp: false, email: false },
       reminder: { whatsapp: false, email: false },
+      result: { whatsapp: true, email: false },
+      result_corrected: { whatsapp: true, email: false },
     });
+  });
+
+  it("result messages need the link to share results (Phase 40)", () => {
+    expect(
+      resolveDelivery(
+        base({ event: "result", link: { ...base().link, areas: ["fees"] } }),
+      ),
+    ).toEqual({ kind: "skip", reason: "no_results_access" });
+    expect(
+      resolveDelivery(
+        base({ event: "result", link: { ...base().link, areas: ["results"] } }),
+      ),
+    ).toEqual({ kind: "send" });
   });
 
   it("is the only place that decides: handlers never read preferences or quiet hours themselves", async () => {

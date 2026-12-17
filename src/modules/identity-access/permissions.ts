@@ -125,6 +125,21 @@ export const PERMISSIONS = {
     description:
       "Publish approved results, and correct published marks with a reason. Never marks you entered yourself.",
   },
+  "exams.distribute": {
+    module: "exams",
+    description:
+      "Send parents a private “result available” message for published results (never the marks), in your branches.",
+  },
+  "exams.resend": {
+    module: "exams",
+    description:
+      "Resend one parent's result message, or retry failed ones. Never changes or republishes a result.",
+  },
+  "exams.configure_notifications": {
+    module: "exams",
+    description:
+      "Choose whether parents are messaged automatically when results are published, and whether parents see ranks.",
+  },
   "notices.read": {
     module: "notices",
     description: "View institute notices and who they are for.",

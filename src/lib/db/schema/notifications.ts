@@ -24,7 +24,8 @@ const timestamptz = (name: string) =>
 /**
  * Event types (Phase 26A): receipt (25), notice (21), absence and fee reminder. Absence messages and reminders are off
  * until the institute turns them on (README §9.2); reminders also need the owner's approval of the wording.
- * `absence_corrected` (Phase 39) tells a guardian that an absence was corrected to present.
+ * `absence_corrected` (Phase 39) tells a guardian that an absence was corrected to present. `result` and
+ * `result_corrected` (Phase 40) tell a guardian that a child's result, or a corrected one, is in the parent portal.
  */
 export const NOTIFICATION_EVENTS = [
   "receipt",
@@ -32,6 +33,8 @@ export const NOTIFICATION_EVENTS = [
   "absence",
   "absence_corrected",
   "reminder",
+  "result",
+  "result_corrected",
 ] as const;
 export type NotificationEvent = (typeof NOTIFICATION_EVENTS)[number];
 const eventList = sql.raw(NOTIFICATION_EVENTS.map((e) => `'${e}'`).join(", "));

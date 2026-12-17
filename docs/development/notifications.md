@@ -76,3 +76,16 @@ Existing institutes get the new keys on the owner role through the add-only role
 - Try it locally: set the mode to Button, turn Absence on for WhatsApp, add a `message_templates` row for `absence`,
   submit a register with an absent student whose guardian is verified and opted in, press the button, then run the
   jobs (`POST /api/cron/jobs`); the mock driver records the message.
+
+## Phase 40: result notifications (ADR-0048)
+
+- Events `result` and `result_corrected` belong to the `results` area: a guardian link without it gets no message.
+- `src/modules/examinations/publications.ts`: versions (release, corrected version, withdraw), snapshots, settings,
+  and who-did-what history. `src/modules/examinations/distribution.ts`: preview, send, automatic distribution, stop,
+  retry, resend, panel and delivery report. `src/modules/notifications/result-job.ts`: the handler (one guardian per
+  job; skips a withdrawn or superseded version).
+- Screens: the exam page's "Results for parents" panel, `/admin/exams/[examId]/distribution/[batchId]` (preview, then
+  report), `/admin/exams/distribute`, `/admin/exams/settings`; parents: `/parent/results`, `/parent/fees`.
+- The cron route also sweeps automatic distributions left `pending`.
+- Templates to set up with the provider: `result_available` and `result_corrected` (parameters: student, exam,
+  institute).
