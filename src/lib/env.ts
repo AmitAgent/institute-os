@@ -124,9 +124,10 @@ const serverEnvSchema = z
     XAI_API_KEY: z.string().min(20, "looks too short").optional(),
     XAI_MODEL: z
       .string()
-      .regex(/^[A-Za-z0-9._-]{1,100}$/, "must be a model name")
+      .regex(/^[A-Za-z0-9._/-]{1,100}$/, "must be a model name")
       .optional(),
     XAI_BASE_URL: z.url().default("https://api.x.ai/v1"),
+    XAI_REASONING_EFFORT: z.enum(["none", "low", "medium", "high"]).optional(),
     /** The provider's current price per million tokens in US dollars (check xAI's pricing page; it changes). */
     XAI_INPUT_USD_PER_MTOK: usdPrice.optional(),
     XAI_OUTPUT_USD_PER_MTOK: usdPrice.optional(),

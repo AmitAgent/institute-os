@@ -61,6 +61,7 @@ phases: `getYouTubeAccessToken(db, actor)`; never return it to a browser or log 
 | 33    | Thumbnail briefs, uploaded thumbnails, checklist approval, send         | 0040 |
 | 34    | Live classes: schedule, bind to the OBS stream setting, state, cancel   | 0041 |
 | 35    | Live chat: classify, escalate, AI drafts, approve and post, stop switch | 0042 |
+| 35+   | Live chat auto reply, general study answers, teacher replies            | 0046 |
 | 36    | Transcripts (captions or upload), chapters, notes, quizzes, library     | 0043 |
 | 37    | Shorts candidates, render worker, preview, approval, upload             | 0044 |
 | 38    | Weekly AutoPilot: opt-in, capped, approval-first                        | 0045 |

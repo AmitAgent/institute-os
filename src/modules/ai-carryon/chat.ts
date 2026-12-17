@@ -23,6 +23,7 @@ import { runAiText } from "./ai";
 import {
   chatReplyRequest,
   checkReply,
+  checkTeacherReply,
   classifyChatMessage,
   cleanLessonContext,
 } from "./chat-rules";
@@ -36,11 +37,12 @@ import {
 import { auditBase } from "./shared";
 
 /**
- * Live chat draft assistant (Phase 35, ADR-0042, README §23.4-23.6). A session reads one broadcast's chat on the
- * coarse cron, at most as often as YouTube's polling interval allows, never more than a few pages a run. Each new
- * message is classified by fixed rules first; only genuine questions reach the AI, with only the lesson context the
- * teacher typed. Drafts wait for a person. Nothing here posts to the chat by itself: the only path that posts is
- * `approveDraft`, called by a signed-in owner, in human_approval mode. There is no auto-reply mode.
+ * Live chat assistant (Phase 35, ADR-0042; ADR-0046). A session reads one broadcast's chat on the coarse cron, at most
+ * as often as YouTube's polling interval allows, never more than a few pages a run. Each new message is classified by
+ * fixed rules first; only genuine study questions reach the AI. In human_approval mode a person approves each draft
+ * (`approveDraft`). In auto_reply mode a draft that passes `checkReply` is posted at once, on behalf of the owner who
+ * started the session; questions about the institute or a person never reach the AI and wait for the teacher, who can
+ * answer them with `replyToChatMessage`. Abuse and instructions to the assistant are skipped.
  */
 
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
@@ -51,7 +53,14 @@ export function defaultChatDeps(): ChatDeps {
   return { ...defaultPublishDeps(), ai: getTextProvider() };
 }
 
-export const CHAT_MODES = ["ignore", "draft_only", "human_approval"] as const;
+export const CHAT_MODES = [
+  "ignore",
+  "draft_only",
+  "human_approval",
+  "auto_reply",
+] as const;
+/** Modes in which CarryON may post to the chat (a person approves, or auto reply). */
+const POSTING_MODES: readonly string[] = ["human_approval", "auto_reply"];
 /** Chat messages and drafts are deleted after this many days (sessions keep only counts). */
 export const CHAT_RETENTION_DAYS = 7;
 /** A session stops by itself after this long. */
@@ -361,7 +370,14 @@ export async function pollChatSession(
   }
   await saveProgress(db, session.id, pageToken, interval, fresh.length);
 
-  const drafts = await draftReplies(db, actor, session.id, fresh, deps);
+  const drafts = await draftReplies(
+    db,
+    actor,
+    session.id,
+    fresh,
+    deps,
+    accessToken,
+  );
   return { status: "polled", newMessages: fresh.length, drafts };
 }
 
@@ -408,6 +424,7 @@ async function draftReplies(
   sessionId: string,
   fresh: { id: string; text: string; draft: boolean }[],
   deps: ChatDeps,
+  accessToken: string,
 ): Promise<number> {
   const candidates = fresh.filter((m) => m.draft);
   if (candidates.length === 0) return 0;
@@ -468,7 +485,7 @@ async function draftReplies(
       );
       continue;
     }
-    const counted = await db
+    const counted: string | false = await db
       .transaction(async (tx) => {
         const [bumped] = await tx
           .update(carryonChatSessions)
@@ -493,13 +510,93 @@ async function draftReplies(
           .onConflictDoNothing({ target: carryonReplyDrafts.messageId })
           .returning({ id: carryonReplyDrafts.id });
         if (!draft) tx.rollback();
-        return true;
+        return draft!.id;
       })
-      .catch(() => false);
-    if (counted) made += 1;
-    else await markMessage(db, message.id, "limit_reached");
+      .catch(() => false as const);
+    if (!counted) {
+      await markMessage(db, message.id, "limit_reached");
+      continue;
+    }
+    made += 1;
+    if (session.mode === "auto_reply")
+      await autoPost(
+        db,
+        actor,
+        session,
+        counted,
+        checked.text,
+        deps,
+        accessToken,
+      );
   }
   return made;
+}
+
+/**
+ * auto_reply mode (ADR-0046): posts a fresh draft at once. Re-reads the session so a stop or a mode change made while
+ * the AI was answering wins. A retryable YouTube failure leaves the draft pending for the teacher.
+ */
+async function autoPost(
+  db: Database,
+  actor: Actor,
+  session: { id: string; liveChatId: string },
+  draftId: string,
+  text: string,
+  deps: ChatDeps,
+  accessToken: string,
+) {
+  const [current] = await db
+    .select({
+      state: carryonChatSessions.state,
+      mode: carryonChatSessions.mode,
+    })
+    .from(carryonChatSessions)
+    .where(eq(carryonChatSessions.id, session.id));
+  if (current?.state !== "running" || current.mode !== "auto_reply") return;
+  const posted = await deps.api.insertChatMessage(
+    accessToken,
+    session.liveChatId,
+    text,
+  );
+  if (!posted.ok && posted.retryable) return;
+  await db.transaction(async (tx) => {
+    await tx
+      .update(carryonReplyDrafts)
+      .set(
+        posted.ok
+          ? {
+              state: "sent",
+              youtubeReplyId: posted.messageId,
+              sentAutomatically: true,
+              decidedByUserId: actor.userId,
+              decidedAt: new Date(),
+            }
+          : {
+              state: "failed",
+              errorCode: safeCode(posted.code),
+              sentAutomatically: true,
+              decidedByUserId: actor.userId,
+              decidedAt: new Date(),
+            },
+      )
+      .where(
+        and(
+          eq(carryonReplyDrafts.id, draftId),
+          eq(carryonReplyDrafts.state, "pending"),
+        ),
+      );
+    if (posted.ok)
+      await writeAuditLog(tx, {
+        tenantId: actor.tenantId,
+        actorUserId: actor.userId,
+        source: "script",
+        requestId: null,
+        action: "carryon.chat_reply_auto_sent",
+        resourceType: "carryon_reply_draft",
+        resourceId: draftId,
+        newValues: { sessionId: session.id },
+      });
+  });
 }
 
 /** Cron: polls due sessions, at most `limit`, oldest due first. Also deletes chat older than the retention. */
@@ -589,6 +686,8 @@ export type InboxDraft = {
   text: string;
   state: CarryonDraftState;
   edited: boolean;
+  sentAutomatically: boolean;
+  byTeacher: boolean;
   errorCode: string | null;
   createdAt: Date;
 };
@@ -674,6 +773,8 @@ export async function getChatInbox(
       text: carryonReplyDrafts.text,
       state: carryonReplyDrafts.state,
       edited: carryonReplyDrafts.edited,
+      sentAutomatically: carryonReplyDrafts.sentAutomatically,
+      byTeacher: carryonReplyDrafts.byTeacher,
       errorCode: carryonReplyDrafts.errorCode,
       createdAt: carryonReplyDrafts.createdAt,
     })
@@ -748,8 +849,9 @@ async function lockDraft(tx: Tx, tenantId: string, id: string) {
 }
 
 /**
- * Approves a draft (optionally edited) and posts it to the live chat as the channel. Only in human_approval mode, only
- * while the session runs, only by a signed-in owner. Edited text passes the same checks as AI text.
+ * Approves a draft (optionally edited) and posts it to the live chat as the channel. Only in human_approval or
+ * auto_reply mode (a draft auto reply could not post), only while the session runs, only by a signed-in owner. Edited
+ * text passes the same checks as AI text.
  */
 export async function approveDraft(
   db: Database,
@@ -765,7 +867,7 @@ export async function approveDraft(
     const draft = await lockDraft(tx, context.tenantId, draftId);
     const session = await lockSession(tx, context.tenantId, draft.sessionId);
     if (session.state !== "running") throw new CarryonError("chat_stopped");
-    if (session.mode !== "human_approval")
+    if (!POSTING_MODES.includes(session.mode))
       throw new CarryonError("approval_mode_off");
     let text = draft.text;
     const edited = input.text != null && input.text.trim() !== draft.text;
@@ -853,4 +955,78 @@ export async function markChatMessageHandled(
     )
     .returning({ id: carryonChatMessages.id });
   if (done.length === 0) throw new CarryonError("chat_message_not_found");
+}
+
+/**
+ * The teacher answers a message that waited for them (an institute question, a doubt the AI could not answer): the
+ * text is posted to the live chat as the channel and the message is cleared (ADR-0046). Their own words may cover
+ * any topic; it is still plain text of at most 200 characters. Only while the session runs in a posting mode.
+ */
+export async function replyToChatMessage(
+  db: Database,
+  context: AccessContext,
+  messageId: string,
+  input: { text: string },
+  deps: PublishDeps = defaultPublishDeps(),
+): Promise<void> {
+  assertCanAcrossAllBranches(context, "carryon.manage");
+  if (!context.userId) throw new CarryonError("approval_mode_off");
+  if (!isUuid(messageId)) throw new CarryonError("chat_message_not_found");
+  const checked = checkTeacherReply(input.text ?? "");
+  if (!checked.ok) throw new CarryonError("reply_refused");
+  const token = await publishingToken(db, context, deps);
+  await db.transaction(async (tx) => {
+    const [message] = await tx
+      .select()
+      .from(carryonChatMessages)
+      .where(
+        and(
+          eq(carryonChatMessages.tenantId, context.tenantId),
+          eq(carryonChatMessages.id, messageId),
+        ),
+      )
+      .for("update");
+    if (!message || message.category === "ignored")
+      throw new CarryonError("chat_message_not_found");
+    const session = await lockSession(tx, context.tenantId, message.sessionId);
+    if (session.state !== "running") throw new CarryonError("chat_stopped");
+    if (!POSTING_MODES.includes(session.mode))
+      throw new CarryonError("approval_mode_off");
+    const [existing] = await tx
+      .select({ id: carryonReplyDrafts.id })
+      .from(carryonReplyDrafts)
+      .where(eq(carryonReplyDrafts.messageId, message.id));
+    if (existing) throw new CarryonError("draft_decided");
+    const posted = await deps.api.insertChatMessage(
+      token.accessToken,
+      session.liveChatId,
+      checked.text,
+    );
+    if (!posted.ok) throw new CarryonError("youtube_unavailable");
+    const [draft] = await tx
+      .insert(carryonReplyDrafts)
+      .values({
+        tenantId: context.tenantId,
+        sessionId: session.id,
+        messageId: message.id,
+        text: checked.text,
+        state: "sent",
+        byTeacher: true,
+        youtubeReplyId: posted.messageId,
+        decidedByUserId: context.userId,
+        decidedAt: new Date(),
+      })
+      .returning({ id: carryonReplyDrafts.id });
+    await tx
+      .update(carryonChatMessages)
+      .set({ handled: true })
+      .where(eq(carryonChatMessages.id, message.id));
+    await writeAuditLog(tx, {
+      ...auditBase(context),
+      action: "carryon.chat_teacher_reply_sent",
+      resourceType: "carryon_reply_draft",
+      resourceId: draft!.id,
+      newValues: { sessionId: session.id },
+    });
+  });
 }

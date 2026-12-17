@@ -10,6 +10,7 @@ export type GrokConfig = {
   model: string;
   baseUrl: string;
   pricing: TextPricing;
+  reasoningEffort?: "none" | "low" | "medium" | "high";
 };
 
 type Fetcher = (input: string, init: RequestInit) => Promise<Response>;
@@ -52,6 +53,9 @@ export class GrokTextProvider implements TextProvider {
             max_tokens: request.maxOutputTokens,
             temperature: request.temperature ?? 0.4,
             stream: false,
+            ...(this.config.reasoningEffort
+              ? { reasoning_effort: this.config.reasoningEffort }
+              : {}),
           }),
           signal: AbortSignal.timeout(60_000),
         },

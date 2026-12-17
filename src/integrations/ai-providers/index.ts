@@ -37,6 +37,7 @@ export function getTextProvider(): TextProvider {
       apiKey: env.XAI_API_KEY!,
       model: env.XAI_MODEL!,
       baseUrl: env.XAI_BASE_URL,
+      reasoningEffort: env.XAI_REASONING_EFFORT,
       pricing: {
         inputUsdPerMTok: env.XAI_INPUT_USD_PER_MTOK!,
         outputUsdPerMTok: env.XAI_OUTPUT_USD_PER_MTOK!,

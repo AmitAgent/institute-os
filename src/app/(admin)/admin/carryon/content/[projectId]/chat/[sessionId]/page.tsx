@@ -5,6 +5,7 @@ import {
   ApproveReplyForm,
   ButtonForm,
   ChatModeForm,
+  TeacherReplyForm,
 } from "@/components/carryon/content-forms";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
@@ -20,6 +21,7 @@ import {
   handledAction,
   pollChatAction,
   stopChatAction,
+  teacherReplyAction,
 } from "../actions";
 
 export const dynamic = "force-dynamic";
@@ -43,6 +45,9 @@ export default async function ChatInboxPage({
   const { session } = inbox;
   const canManage = can(access, "carryon.manage");
   const running = session.state === "running";
+  // CarryON may post (an approved draft, or the teacher's own reply) only in these modes.
+  const posting =
+    session.mode === "human_approval" || session.mode === "auto_reply";
   const hidden = { sessionId: session.id };
 
   return (
@@ -123,6 +128,13 @@ export default async function ChatInboxPage({
                 <p className="break-words">
                   <span className="font-medium">{m.authorName}</span>: {m.text}
                 </p>
+                {canManage && running && posting ? (
+                  <TeacherReplyForm
+                    action={teacherReplyAction}
+                    sessionId={session.id}
+                    messageId={m.id}
+                  />
+                ) : null}
                 {canManage ? (
                   <ButtonForm
                     action={handledAction}
@@ -162,7 +174,7 @@ export default async function ChatInboxPage({
                   <span className="font-medium">{d.authorName}</span>:{" "}
                   {d.question}
                 </p>
-                {canManage && running && session.mode === "human_approval" ? (
+                {canManage && running && posting ? (
                   <ApproveReplyForm
                     action={approveReplyAction}
                     sessionId={session.id}
@@ -208,7 +220,13 @@ export default async function ChatInboxPage({
                 key={d.id}
                 className="break-words border-b border-slate-200 pb-2"
               >
-                <span className="font-medium">{c.draftStates[d.state]}</span>
+                <span className="font-medium">
+                  {d.state === "sent" && d.sentAutomatically
+                    ? c.autoSent
+                    : d.state === "sent" && d.byTeacher
+                      ? c.byTeacher
+                      : c.draftStates[d.state]}
+                </span>
                 {d.errorCode ? ` (${d.errorCode})` : ""}: {d.text}
               </li>
             ))}

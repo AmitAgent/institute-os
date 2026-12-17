@@ -576,9 +576,9 @@ export function CancelLiveForm({
   );
 }
 
-const chatModes = (["ignore", "draft_only", "human_approval"] as const).map(
-  (value) => ({ value, label: messages.carryon.chat.modes[value] }),
-);
+const chatModes = (
+  ["ignore", "draft_only", "human_approval", "auto_reply"] as const
+).map((value) => ({ value, label: messages.carryon.chat.modes[value] }));
 
 export function StartChatForm({
   action,
@@ -692,6 +692,42 @@ export function ApproveReplyForm({
             name="text"
             saved={text}
             rows={3}
+            maxLength={200}
+          />
+        </>
+      )}
+    </ActionForm>
+  );
+}
+
+/** The teacher's own reply to a message that waited for them (ADR-0046). */
+export function TeacherReplyForm({
+  action,
+  sessionId,
+  messageId,
+}: {
+  action: FormAction;
+  sessionId: string;
+  messageId: string;
+}) {
+  const c = messages.carryon.chat;
+  return (
+    <ActionForm
+      action={action}
+      submitLabel={c.sendReply}
+      pendingLabel={c.sendingReply}
+      className="flex flex-col gap-2"
+    >
+      {(state) => (
+        <>
+          <input type="hidden" name="sessionId" value={sessionId} />
+          <input type="hidden" name="messageId" value={messageId} />
+          <TextArea
+            state={state}
+            label={c.teacherReply}
+            name="text"
+            saved=""
+            rows={2}
             maxLength={200}
           />
         </>
