@@ -43,6 +43,8 @@ export async function deliver(
   input: {
     providers: Providers;
     studentId: string;
+    /** Only this guardian (a per-guardian job, Phase 39); otherwise every guardian of the student. */
+    guardianId?: string;
     at: Date;
     content: Content;
   },
@@ -58,7 +60,11 @@ export async function deliver(
       channel,
       at: input.at,
     })
-  ).filter((r) => r.decision.kind !== "skip");
+  ).filter(
+    (r) =>
+      r.decision.kind !== "skip" &&
+      (!input.guardianId || r.guardianId === input.guardianId),
+  );
   if (recipients.length === 0) return { kind: "give_up", code: "no_recipient" };
 
   const handled = new Set(

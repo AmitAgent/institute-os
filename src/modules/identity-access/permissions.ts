@@ -90,6 +90,11 @@ export const PERMISSIONS = {
     description:
       "View all submitted attendance in your branches, with its correction history.",
   },
+  "attendance.notify": {
+    module: "attendance",
+    description:
+      "Send WhatsApp or email to the parents of students marked absent on a submitted register (teachers: own classes and batches only).",
+  },
   "attendance.correct": {
     module: "attendance",
     description:
@@ -119,6 +124,21 @@ export const PERMISSIONS = {
     module: "exams",
     description:
       "Publish approved results, and correct published marks with a reason. Never marks you entered yourself.",
+  },
+  "exams.distribute": {
+    module: "exams",
+    description:
+      "Send parents a private “result available” message for published results (never the marks), in your branches.",
+  },
+  "exams.resend": {
+    module: "exams",
+    description:
+      "Resend one parent's result message, or retry failed ones. Never changes or republishes a result.",
+  },
+  "exams.configure_notifications": {
+    module: "exams",
+    description:
+      "Choose whether parents are messaged automatically when results are published, and whether parents see ranks.",
   },
   "notices.read": {
     module: "notices",

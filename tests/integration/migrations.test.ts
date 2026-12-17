@@ -71,6 +71,7 @@ describe("clean database rebuild", () => {
         "select table_name from information_schema.tables where table_schema = 'public' order by 1",
       );
       expect(tables.rows.map((r) => r.table_name)).toEqual([
+        "absence_alerts",
         "academic_years",
         "accounts",
         "admission_applications",
@@ -155,6 +156,12 @@ describe("clean database rebuild", () => {
         "receipt_lines",
         "receipts",
         "resource_assignments",
+        "result_distribution_batches",
+        "result_notification_deliveries",
+        "result_notify_rules",
+        "result_publication_students",
+        "result_publications",
+        "result_settings",
         "role_permissions",
         "roles",
         "school_classes",
@@ -186,7 +193,7 @@ describe("clean database rebuild", () => {
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(54);
+      expect(applied.rows[0].n).toBe(56);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );
@@ -716,7 +723,7 @@ describe("conventions", () => {
       "drizzle/down/0000_baseline_conventions.down.sql",
       "utf8",
     );
-    // CarryON phases 31 onwards, newest first.
+    // CarryON phases 31 onwards and later phases, newest first.
     const newerDowns = [
       "0045_carryon_content",
       "0046_carryon_uploads",
@@ -726,6 +733,9 @@ describe("conventions", () => {
       "0050_carryon_learning",
       "0051_carryon_shorts",
       "0052_carryon_autopilot",
+      "0053_carryon_chat_auto_reply",
+      "0054_absence_alerts",
+      "0055_result_publications",
     ]
       .reverse()
       .map((name) => readFileSync(`drizzle/down/${name}.down.sql`, "utf8"));

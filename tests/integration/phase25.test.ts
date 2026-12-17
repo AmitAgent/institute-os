@@ -975,7 +975,10 @@ describe("notification centre: settings, opt-outs, resolver (26A)", () => {
     receipt: { whatsapp: true, email: false },
     notice: { whatsapp: true, email: false },
     absence: { whatsapp: false, email: false },
+    absence_corrected: { whatsapp: false, email: false },
     reminder: { whatsapp: false, email: false },
+    result: { whatsapp: true, email: false },
+    result_corrected: { whatsapp: true, email: false },
   };
 
   it("an opt-out blocks every channel at once, and withdrawing it restores the guardian's choices", async () => {
@@ -1164,7 +1167,10 @@ describe("email channel, reminders and delivery history (26B)", () => {
     receipt: { whatsapp: true, email: false },
     notice: { whatsapp: true, email: false },
     absence: { whatsapp: false, email: false },
+    absence_corrected: { whatsapp: false, email: false },
     reminder: { whatsapp: false, email: false },
+    result: { whatsapp: true, email: false },
+    result_corrected: { whatsapp: true, email: false },
     ...over,
   });
   const settings = (over: Record<string, Record<string, boolean>> = {}) =>
