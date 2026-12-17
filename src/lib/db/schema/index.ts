@@ -34,3 +34,4 @@ export * from "./report-cards";
 export * from "./money-out";
 export * from "./family-desk";
 export * from "./assistant";
+export * from "./online-payments";

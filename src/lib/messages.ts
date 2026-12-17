@@ -1195,6 +1195,7 @@ export const messages = {
     methodCash: "Cash",
     methodUpi: "UPI",
     methodBankTransfer: "Bank transfer",
+    methodOnline: "Online (gateway)",
     colReceived: "Received on",
     colMethod: "Method",
     colAllocated: "Allocated",
@@ -2177,6 +2178,7 @@ export const messages = {
       upi: "UPI",
       bank_transfer: "Bank transfer",
       cheque: "Cheque",
+      online: "Online (gateway)",
     },
     cashbookTitle: "Cashbook",
     cashbookIntro:
@@ -2665,6 +2667,76 @@ export const messages = {
     visibleFrom: "Showing from {date}",
     until: "until {date}",
     expiredOn: "Expired {date}",
+  },
+  onlineAdmin: {
+    link: "Online payments",
+    title: "Online payments",
+    intro:
+      "Payments parents made through the payment gateway, refunds sent back through it, and the monthly match with the gateway's settlements to the bank.",
+    off: "The payment gateway is off, so parents are not offered online payment. See docs/development/online-payments.md to switch it on (test mode first).",
+    testMode: "Test mode: no real money moves.",
+    intentsHeading: "Recent payment attempts",
+    noIntents: "No online payment attempts yet.",
+    statuses: { created: "Started", paid: "Paid", expired: "Not completed" },
+    colStudent: "Student",
+    colInvoice: "Invoice",
+    colAmount: "Amount",
+    colStatus: "Status",
+    colWhen: "Started",
+    colGateway: "Gateway payment",
+    refundsHeading: "Refunds through the gateway",
+    noRefunds: "No refunds through the gateway yet.",
+    refundStatuses: {
+      pending: "Waiting to send",
+      sending: "Sending: check the gateway",
+      sent: "Sent to the gateway",
+      processed: "Paid back",
+      failed: "Failed",
+    },
+    requeue: "Send again",
+    requeueing: "Sending…",
+    stuckHint:
+      "“Sending” for more than a few minutes: check the payment on the gateway's dashboard first. Send again only if no refund is there.",
+    reconHeading: "Settlement reconciliation",
+    reconMonth: "Month",
+    reconShow: "Show",
+    reconTotals:
+      "Received {received} · settled {settled} · gateway fees and tax {fees} · not settled yet {pending} · amount differences {diff}",
+    reconUnknown:
+      "The gateway also settled {count} payments that were not started here. Check them on the gateway's dashboard.",
+    reconError: "The gateway's settlement report could not be read ({code}).",
+    colReceived: "Received",
+    colSettled: "Settled",
+    colFee: "Fee + tax",
+    notSettled: "Not yet",
+    reversed: "Reversed",
+  },
+  onlinePay: {
+    payOnline: "Pay {amount} online",
+    title: "Pay fees online",
+    intro:
+      "Pay by UPI, card or net banking through the institute's payment gateway. The amount is what this invoice still owes; the receipt is sent the same way as at the counter.",
+    invoiceLabel: "Invoice",
+    invoice: "{invoice} · {student}",
+    amount: "Amount",
+    payNow: "Pay {amount}",
+    starting: "Opening the payment window…",
+    testMode:
+      "Test mode: no real money moves. Use the gateway's test UPI id or card.",
+    mockPay: "Complete test payment",
+    paid: "Payment received. Thank you: your receipt is ready.",
+    openReceipt: "Open receipt",
+    processing:
+      "Your payment is being confirmed by the bank. It will show here within a few minutes; do not pay again.",
+    failed:
+      "The payment did not go through. Nothing was charged; you can try again.",
+    review:
+      "We received your payment and the office will check it. You do not need to pay again.",
+    cancelled: "The payment window was closed. Nothing was charged.",
+    nothingDue: "This invoice has nothing left to pay.",
+    back: "Back to {student}",
+    unavailable:
+      "Online payment is not available yet. Please pay at the office.",
   },
   parentPortal: {
     reportCards: "Report cards",

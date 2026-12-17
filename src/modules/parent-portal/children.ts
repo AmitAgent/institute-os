@@ -194,6 +194,7 @@ async function visibleEnrollments(
 export const PARENT_INVOICE_LIMIT = 24;
 
 export type ChildInvoice = {
+  invoiceId: string;
   invoiceNumber: string;
   period: string;
   dueOn: string;
@@ -243,6 +244,7 @@ export async function getMyChildFees(
   for (const enrollment of child.enrollments) {
     const rows = await db
       .select({
+        invoiceId: inv.id,
         invoiceNumber: inv.invoiceNumber,
         periodMonth: inv.periodMonth,
         dueOn: inv.dueOn,
@@ -267,6 +269,7 @@ export async function getMyChildFees(
       const paidPaise = toPaise(r.paid);
       const outstandingPaise = totalPaise - paidPaise;
       return {
+        invoiceId: r.invoiceId,
         invoiceNumber: r.invoiceNumber,
         period: r.periodMonth.slice(0, 7),
         dueOn: r.dueOn,

@@ -1781,6 +1781,8 @@ describe("finance reports (18B)", () => {
       cash: { count: 2, totalPaise: 170000 },
       upi: { count: 1, totalPaise: 25050 },
       bank_transfer: { count: 1, totalPaise: 40000 },
+      // Phase 49: payments through the gateway have their own row (none here).
+      online: { count: 0, totalPaise: 0 },
     });
     // The three reports agree with each other, and each total is the sum of its rows.
     for (const report of [after.daily, after.methods, after.monthly]) {

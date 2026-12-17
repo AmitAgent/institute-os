@@ -195,6 +195,7 @@ export default async function PaymentPage({
                 action={requestRefundAction}
                 paymentId={payment.id}
                 today={today}
+                online={payment.method === "online"}
               />
             </>
           ) : null}

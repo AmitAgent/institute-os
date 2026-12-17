@@ -90,7 +90,7 @@ export const feeRefunds = pgTable(
     check(
       "fee_refunds_values_valid",
       sql`${t.amountPaise} > 0 AND ${t.amountPaise} <= 1000000000
-        AND ${t.method} IN ('cash', 'upi', 'bank_transfer', 'cheque')
+        AND ${t.method} IN ('cash', 'upi', 'bank_transfer', 'cheque', 'online')
         AND (${t.method} = 'cash' OR ${t.reference} IS NOT NULL)
         AND (${t.reference} IS NULL OR char_length(${t.reference}) BETWEEN 1 AND 100)
         AND char_length(${t.reason}) BETWEEN 3 AND 500

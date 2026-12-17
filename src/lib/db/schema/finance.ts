@@ -579,7 +579,15 @@ export const feeInvoiceCancellations = pgTable(
   ],
 );
 
-export const PAYMENT_METHODS = ["cash", "upi", "bank_transfer"] as const;
+/** `online`: paid through the payment gateway from the parent portal (Phase 49, ADR-0057); never typed in by staff. */
+export const PAYMENT_METHODS = [
+  "cash",
+  "upi",
+  "bank_transfer",
+  "online",
+] as const;
+/** What staff may choose when they record money they received themselves. */
+export const STAFF_PAYMENT_METHODS = ["cash", "upi", "bank_transfer"] as const;
 /** How money left the institute: a refund or an expense (Phase 42). */
 export const MONEY_OUT_METHODS = [
   "cash",
@@ -588,6 +596,9 @@ export const MONEY_OUT_METHODS = [
   "cheque",
 ] as const;
 export type MoneyOutMethod = (typeof MONEY_OUT_METHODS)[number];
+/** A refund may also go back through the payment gateway, for an online payment only (Phase 49). */
+export const REFUND_METHODS = [...MONEY_OUT_METHODS, "online"] as const;
+export type RefundMethod = (typeof REFUND_METHODS)[number];
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
 /**
@@ -652,7 +663,7 @@ export const payments = pgTable(
     }),
     check(
       "payments_method_valid",
-      sql`${t.method} IN ('cash', 'upi', 'bank_transfer')`,
+      sql`${t.method} IN ('cash', 'upi', 'bank_transfer', 'online')`,
     ),
     check(
       "payments_reference_valid",

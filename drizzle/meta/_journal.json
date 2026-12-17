@@ -442,6 +442,13 @@
       "when": 1797503809884,
       "tag": "0062_assistant",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1797504744243,
+      "tag": "0063_online_payments",
+      "breakpoints": true
     }
   ]
 }

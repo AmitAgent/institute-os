@@ -1,9 +1,11 @@
+import { getPaymentGateway } from "@/integrations/payments";
 import { getDb } from "@/lib/db";
 import { getEnv } from "@/lib/env";
 import { bearerMatches } from "@/jobs/auth";
 import { jobHandlers } from "@/jobs/handlers";
 import { runJobs } from "@/jobs/runner";
 import { sweepPendingAutoDistributions } from "@/modules/examinations/distribution";
+import { sendGatewayRefunds } from "@/modules/finance/online";
 import { queueRemindersForApprovedInstitutes } from "@/modules/notifications/reminders";
 
 export const dynamic = "force-dynamic";
@@ -31,12 +33,20 @@ export async function POST(request: Request) {
   const remindersQueued = await queueRemindersForApprovedInstitutes(getDb());
   // Automatic result notifications whose publish request ended before queuing them (Phase 40).
   const resultsQueued = await sweepPendingAutoDistributions(getDb());
+  // Approved online refunds waiting for the payment gateway (Phase 49).
+  const gatewayRefunds = await sendGatewayRefunds(
+    getDb(),
+    getPaymentGateway(),
+    {
+      limit: 10,
+    },
+  );
   const summary = await runJobs(getDb(), jobHandlers(), {
     limit: 25,
     budgetMs: 20_000,
   });
   return Response.json(
-    { ...summary, remindersQueued, resultsQueued },
+    { ...summary, remindersQueued, resultsQueued, gatewayRefunds },
     { headers: noStore },
   );
 }

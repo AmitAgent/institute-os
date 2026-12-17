@@ -1,3 +1,4 @@
+import { OnlinePaymentError } from "@/modules/finance/online";
 import "server-only";
 import { messages } from "@/lib/messages";
 import { ApprovalError } from "@/modules/tasks-approvals/approvals";
@@ -94,6 +95,7 @@ export function feesFailureState(error: unknown, form?: FormData): FormState {
     error instanceof InvoiceHasAdjustmentsError ||
     error instanceof PaymentHasRefundsError ||
     error instanceof MoneyOutError ||
+    error instanceof OnlinePaymentError ||
     error instanceof ExpenseError ||
     error instanceof ConcessionError ||
     error instanceof UploadRejectedError ||

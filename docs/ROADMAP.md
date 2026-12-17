@@ -226,11 +226,11 @@ Builds on: mark sheet workflow (`submitMarkSheet`, `approveMarkSheet`, `publishM
 
 ## Phase 49 — Online payment gateway
 
-- [ ] Parents pay from the portal (UPI, card) via Razorpay or Cashfree.
-- [ ] Amount from the invoice on the server; signed webhook verified; idempotent on the gateway payment id.
-- [ ] Confirmed payments go through `recordPayment` (method `online`) and queue the receipt and WhatsApp message.
-- [ ] Refunds through the audited refund path; settlement reconciliation report.
-- [ ] `payment_intents` (invoice, amount, order id, status, expiry); keys only from the environment; test mode first.
+- [x] Parents pay from the portal (UPI, card) via Razorpay or Cashfree.
+- [x] Amount from the invoice on the server; signed webhook verified; idempotent on the gateway payment id.
+- [x] Confirmed payments go through `recordPayment` (method `online`) and queue the receipt and WhatsApp message.
+- [x] Refunds through the audited refund path; settlement reconciliation report.
+- [x] `payment_intents` (invoice, amount, order id, status, expiry); keys only from the environment; test mode first.
 
 ## Setup — real WhatsApp sending (before Phases 39 and 40 go live)
 
