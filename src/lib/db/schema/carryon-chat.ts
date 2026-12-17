@@ -22,14 +22,16 @@ const timestamptz = (name: string) =>
   timestamp(name, { withTimezone: true, mode: "date", precision: 3 });
 
 /**
- * Live chat draft assistant (Phase 35, ADR-0042, README §23.4-23.6). Modes are only ignore, draft_only and
- * human_approval: there is no auto-reply value, so no row can ask for one. Chat messages and drafts are kept 7 days.
- * Viewer names are shown as YouTube shows them and are never matched to students.
+ * Live chat assistant (Phase 35, ADR-0042; auto reply ADR-0046). Modes: ignore, draft_only, human_approval and
+ * auto_reply (study questions answered and posted without a person; institute and sensitive questions still wait for
+ * the teacher). Chat messages and drafts are kept 7 days. Viewer names are shown as YouTube shows them and are never
+ * matched to students.
  */
 export const CARRYON_CHAT_MODES = [
   "ignore",
   "draft_only",
   "human_approval",
+  "auto_reply",
 ] as const;
 export type CarryonChatMode = (typeof CARRYON_CHAT_MODES)[number];
 export const CARRYON_CHAT_SESSION_STATES = [
@@ -106,7 +108,7 @@ export const carryonChatSessions = pgTable(
     }),
     check(
       "carryon_chat_sessions_values_valid",
-      sql`${t.mode} IN ('ignore', 'draft_only', 'human_approval')
+      sql`${t.mode} IN ('ignore', 'draft_only', 'human_approval', 'auto_reply')
         AND ${t.state} IN ('running', 'stopped', 'ended')
         AND char_length(${t.lessonContext}) BETWEEN 1 AND 4000
         AND ${t.maxDrafts} BETWEEN 1 AND 200
@@ -180,6 +182,10 @@ export const carryonReplyDrafts = pgTable(
       .default("pending"),
     text: text("text").notNull(),
     edited: boolean("edited").notNull().default(false),
+    /** Posted by auto_reply mode without a person; decided_by is then the teacher who started that session. */
+    sentAutomatically: boolean("sent_automatically").notNull().default(false),
+    /** Written by the teacher in reply to a "needs you" message (not by AI). */
+    byTeacher: boolean("by_teacher").notNull().default(false),
     usageId: uuid("usage_id").references(() => aiUsageLogs.id),
     decidedByUserId: uuid("decided_by_user_id").references(() => users.id),
     decidedAt: timestamptz("decided_at"),
@@ -214,7 +220,9 @@ export const carryonReplyDrafts = pgTable(
         AND (${t.youtubeReplyId} IS NULL OR char_length(${t.youtubeReplyId}) BETWEEN 1 AND 200)
         AND (${t.state} = 'pending') = (${t.decidedAt} IS NULL)
         AND (${t.state} = 'sent') = (${t.youtubeReplyId} IS NOT NULL)
-        AND (${t.state} <> 'sent' OR ${t.decidedByUserId} IS NOT NULL)`,
+        AND (${t.state} <> 'sent' OR ${t.decidedByUserId} IS NOT NULL)
+        AND (NOT ${t.sentAutomatically} OR ${t.state} IN ('sent', 'failed'))
+        AND NOT (${t.sentAutomatically} AND ${t.byTeacher})`,
     ),
   ],
 );

@@ -186,7 +186,7 @@ describe("clean database rebuild", () => {
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(53);
+      expect(applied.rows[0].n).toBe(54);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );

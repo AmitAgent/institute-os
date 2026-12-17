@@ -8,6 +8,7 @@ import {
   discardDraft,
   markChatMessageHandled,
   pollChatNow,
+  replyToChatMessage,
   setChatMode,
   startChatSession,
   stopChatSession,
@@ -161,4 +162,23 @@ export async function handledAction(
   }
   refresh();
   return successState(c.markedHandled);
+}
+
+export async function teacherReplyAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("carryon.manage");
+  try {
+    await replyToChatMessage(
+      getDb(),
+      access,
+      formText(form, "messageId") ?? "",
+      { text: formText(form, "text") ?? "" },
+    );
+  } catch (error) {
+    return carryonFailure(error, form);
+  }
+  refresh();
+  return successState(c.teacherReplied);
 }

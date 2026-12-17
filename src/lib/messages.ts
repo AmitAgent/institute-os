@@ -2439,7 +2439,7 @@ export const messages = {
       broadcast_not_found: "That live class was not found.",
       broadcast_started:
         "The live class has already started or finished on YouTube, so it cannot be changed here.",
-      bad_chat_mode: "Choose ignore, draft only or human approval.",
+      bad_chat_mode: "Choose ignore, draft only, human approval or auto reply.",
       lesson_context_invalid:
         "Write what this class covers (up to 4,000 characters). Replies may only use it.",
       chat_limit_invalid: "The draft limit must be between 1 and 200.",
@@ -2453,7 +2453,7 @@ export const messages = {
       draft_not_found: "That draft was not found (chat is kept for 7 days).",
       draft_decided: "That draft was already sent or discarded.",
       approval_mode_off:
-        "Replies can be posted only in human approval mode. In draft only mode, copy the reply into YouTube yourself.",
+        "Replies can be posted only in human approval or auto reply mode. In draft only mode, copy the reply into YouTube yourself.",
       reply_refused:
         "That reply cannot be posted: it is empty, longer than 200 characters, has a link or contact details, or touches fees, marks, attendance or personal matters.",
       chat_message_not_found: "That chat message was not found.",
@@ -2768,7 +2768,7 @@ export const messages = {
       title: "Live chat assistant",
       link: "Open the chat inbox",
       intro:
-        "While the class is live, CarryON reads the YouTube chat about once a minute. Greetings and chatter are ignored. Questions about the lesson get a draft reply for you; anything about fees, marks, attendance, personal records, contact details, abuse or instructions to the assistant is put in front of you and never answered by AI. Nothing is posted unless you approve it.",
+        "While the class is live, CarryON reads the YouTube chat about once a minute. Greetings, chatter, abuse and attempts to instruct the assistant are skipped. Study questions get a reply from AI, using your lesson notes first. Anything about fees, marks, attendance, admissions, personal records or contact details is never answered by AI: it waits here for you to reply. In human approval mode you approve each AI reply; in auto reply mode CarryON posts them straight away.",
       startHeading: "Chat assistant",
       notYet:
         "The chat assistant can start once YouTube has given this live class a chat (press 'Check YouTube now' if it is missing).",
@@ -2778,15 +2778,18 @@ export const messages = {
         draft_only: "Draft only: write drafts, you copy them into YouTube",
         human_approval:
           "Human approval: you approve each reply and CarryON posts it",
+        auto_reply:
+          "Auto reply: CarryON posts study answers at once; institute questions wait for you",
       },
       modeShort: {
         ignore: "Ignore",
         draft_only: "Draft only",
         human_approval: "Human approval",
+        auto_reply: "Auto reply",
       },
       lessonContext: "What this class covers",
       lessonContextHint:
-        "Drafts may use only this. Write the topics, formulas and examples of the class. No student names or private details.",
+        "The AI uses this first, then general knowledge for other study questions. Write the topics, formulas and examples of the class. No student names or private details.",
       maxDrafts: "Most drafts for this class",
       start: "Start the chat assistant",
       starting: "Starting…",
@@ -2822,6 +2825,12 @@ export const messages = {
       discarding: "Discarding…",
       discarded: "Discarded.",
       handled: "Done",
+      teacherReply: "Your reply (posted as the channel)",
+      sendReply: "Post reply",
+      sendingReply: "Posting…",
+      teacherReplied: "Posted to the live chat.",
+      autoSent: "Posted automatically",
+      byTeacher: "Your reply",
       handling: "Saving…",
       markedHandled: "Cleared.",
       copyHint:
@@ -2854,7 +2863,7 @@ export const messages = {
         suggestion: "Asks for a topic",
         unclear: "Unclear",
         too_short: "Too short to understand",
-        not_in_lesson: "Not covered by your lesson notes",
+        not_in_lesson: "The AI could not answer it: reply yourself",
         unsafe_reply: "The AI reply was not safe to show",
         limit_reached: "Draft limit for this class reached",
         run_limit: "Too many questions at once; not drafted",
