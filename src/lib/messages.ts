@@ -1398,6 +1398,34 @@ export const messages = {
     historyEmpty: "No corrections.",
     historyLine: "{student}: {from} → {to}",
     historyBy: "{date} by {person}: {reason}",
+    alertsHeading: "Messages to parents of absent students",
+    alertsOff:
+      "Absence messages are off. The owner can turn them on in Messages.",
+    alertsNoChannel:
+      "Absence messages are not switched on for WhatsApp or email. Turn them on in Messages.",
+    alertsAuto: "Automatic: parents of absent students are messaged on submit.",
+    alertsDraft: "Messages can be sent once the register is submitted.",
+    alertsNone: "Nobody is absent: there is nothing to send.",
+    alertsPreview: "Message preview (the approved template)",
+    alertsSendAll: "Send WhatsApp to parents of absent students ({count})",
+    alertsSending: "Queuing…",
+    alertsConfirm:
+      "Send the absence message to the parents of {count} absent student(s)? Each parent gets it once.",
+    alertsSendOne: "Message parent",
+    alertsQueued:
+      "Queued: {queued}. Already sent before: {already}. Not sent: {skipped}.",
+    alertsSentBy: "First sent on {date} by {person}.",
+    alertsNoLines: "Not messaged yet.",
+    alertStates: {
+      queued: "Queued",
+      sent: "Sent",
+      delivered: "Delivered",
+      failed: "Failed",
+      opted_out: "Opted out",
+      no_whatsapp_number: "No WhatsApp number",
+      not_sent: "Not sent",
+    },
+    alertCorrection: "correction",
   },
   exams: {
     title: "Exams",
@@ -1931,11 +1959,21 @@ export const messages = {
       receipt: "Payment receipts",
       notice: "Notices",
       absence: "Absence messages",
+      absence_corrected: "Absence corrected to present",
       reminder: "Fee reminders",
     },
     channels: { whatsapp: "WhatsApp", email: "Email" },
     absenceHint:
       "Off until you choose: guardians are not told about absences unless the institute decides to.",
+    absenceModeHeading: "How absence messages are sent",
+    absenceModeHint:
+      "Only students marked absent on a submitted register. Late, leave and present never send a message. Also needs Absence messages switched on for WhatsApp or email above.",
+    absenceModes: {
+      off: "Off: never",
+      button:
+        "Button: a teacher or the office presses “Send WhatsApp to parents” on the register",
+      auto: "Automatic: queued as soon as the register is submitted (the button still works)",
+    },
     reminderHint:
       "Also needs the owner's approval of the reminder wording before anything is sent.",
     quietHeading: "Institute quiet hours",

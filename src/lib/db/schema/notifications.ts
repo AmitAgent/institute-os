@@ -24,14 +24,17 @@ const timestamptz = (name: string) =>
 /**
  * Event types (Phase 26A): receipt (25), notice (21), absence and fee reminder. Absence messages and reminders are off
  * until the institute turns them on (README §9.2); reminders also need the owner's approval of the wording.
+ * `absence_corrected` (Phase 39) tells a guardian that an absence was corrected to present.
  */
 export const NOTIFICATION_EVENTS = [
   "receipt",
   "notice",
   "absence",
+  "absence_corrected",
   "reminder",
 ] as const;
 export type NotificationEvent = (typeof NOTIFICATION_EVENTS)[number];
+const eventList = sql.raw(NOTIFICATION_EVENTS.map((e) => `'${e}'`).join(", "));
 export const NOTIFICATION_CHANNELS = ["whatsapp", "email"] as const;
 export type NotificationChannel = (typeof NOTIFICATION_CHANNELS)[number];
 export const JOB_STATUSES = [
@@ -86,10 +89,7 @@ export const notificationJobs = pgTable(
       t.resourceType,
       t.resourceId,
     ),
-    check(
-      "notification_jobs_event_valid",
-      sql`${t.event} IN ('receipt', 'notice', 'absence', 'reminder')`,
-    ),
+    check("notification_jobs_event_valid", sql`${t.event} IN (${eventList})`),
     check(
       "notification_jobs_channel_valid",
       sql`${t.channel} IN ('whatsapp', 'email')`,
@@ -147,10 +147,7 @@ export const messageTemplates = pgTable(
       t.channel,
       t.language,
     ),
-    check(
-      "message_templates_event_valid",
-      sql`${t.event} IN ('receipt', 'notice', 'absence', 'reminder')`,
-    ),
+    check("message_templates_event_valid", sql`${t.event} IN (${eventList})`),
     check(
       "message_templates_channel_valid",
       sql`${t.channel} IN ('whatsapp', 'email')`,
@@ -252,6 +249,9 @@ export type MessageTemplateRow = typeof messageTemplates.$inferSelect;
 export type NotificationDeliveryRow =
   typeof notificationDeliveries.$inferSelect;
 
+export const ABSENCE_MODES = ["off", "button", "auto"] as const;
+export type AbsenceMode = (typeof ABSENCE_MODES)[number];
+
 /**
  * Institute-level notification settings (Phase 26A): default quiet hours (a guardian's own saved quiet hours take
  * precedence) and the owner's approval of fee reminders. One row per institute; none means the defaults.
@@ -267,6 +267,11 @@ export const notificationSettings = pgTable(
     remindersApprovedByUserId: uuid("reminders_approved_by_user_id").references(
       () => users.id,
     ),
+    /** Phase 39: `off` sends nothing, `button` adds the register button, `auto` also queues on submit. */
+    absenceMode: text("absence_mode")
+      .$type<AbsenceMode>()
+      .notNull()
+      .default("off"),
     updatedByUserId: uuid("updated_by_user_id")
       .notNull()
       .references(() => users.id),
@@ -278,6 +283,10 @@ export const notificationSettings = pgTable(
     check(
       "notification_settings_quiet_hours_valid",
       sql`${t.quietHoursStart} <> ${t.quietHoursEnd}`,
+    ),
+    check(
+      "notification_settings_absence_mode_valid",
+      sql`${t.absenceMode} IN ('off', 'button', 'auto')`,
     ),
     check(
       "notification_settings_approval_valid",
@@ -309,7 +318,7 @@ export const notificationEventChannels = pgTable(
     ),
     check(
       "notification_event_channels_event_valid",
-      sql`${t.event} IN ('receipt', 'notice', 'absence', 'reminder')`,
+      sql`${t.event} IN (${eventList})`,
     ),
     check(
       "notification_event_channels_channel_valid",

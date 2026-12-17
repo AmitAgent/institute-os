@@ -46,19 +46,19 @@ quizzes, Shorts, weekly AutoPilot.
 Builds on: the `absence` event in `NOTIFICATION_EVENTS`, the guardian `attendance` preference, the Absence switch in
 Admin › Messages, and the receipt queue pattern in `src/modules/notifications/queue.ts`.
 
-- [ ] Button on a **submitted** register: “Send WhatsApp to parents of absent students (N)” with a count and a
+- [x] Button on a **submitted** register: “Send WhatsApp to parents of absent students (N)” with a count and a
       message preview before confirming.
-- [ ] Per-student “Message parent” button beside each absent row (single resend).
-- [ ] Institute setting `absence_mode`: `off` (default) / `button` / `auto` (queue on submit).
-- [ ] Only **absent** triggers a message; late, leave and present never do.
-- [ ] Approved template (variables only, no free text): “{student} आज {date} को {group} की कक्षा में अनुपस्थित रहे।
+- [x] Per-student “Message parent” button beside each absent row (single resend).
+- [x] Institute setting `absence_mode`: `off` (default) / `button` / `auto` (queue on submit).
+- [x] Only **absent** triggers a message; late, leave and present never do.
+- [x] Approved template (variables only, no free text): “{student} आज {date} को {group} की कक्षा में अनुपस्थित रहे।
       — {institute}”.
-- [ ] Idempotency key `absence:<sessionId>:<enrollmentId>:<guardianId>`, so a double click never sends twice.
-- [ ] Optional correction message when absent is corrected to present (second template).
-- [ ] Per-student status on the register: Queued / Sent / Delivered / Failed / Opted out / No WhatsApp number.
-- [ ] `attendance_sessions.absence_alerts_sent_at` and `_sent_by` (the actual member).
-- [ ] New permission `attendance.notify` (teacher: own groups only; owner and principal: all).
-- [ ] Tests: absent only · opted-out and unverified skipped · one job per guardian on retries · teacher limited to
+- [x] Idempotency key `absence:<sessionId>:<enrollmentId>:<guardianId>`, so a double click never sends twice.
+- [x] Optional correction message when absent is corrected to present (second template).
+- [x] Per-student status on the register: Queued / Sent / Delivered / Failed / Opted out / No WhatsApp number.
+- [x] `attendance_sessions.absence_alerts_sent_at` and `_sent_by` (the actual member).
+- [x] New permission `attendance.notify` (teacher: own groups only; owner and principal: all).
+- [x] Tests: absent only · opted-out and unverified skipped · one job per guardian on retries · teacher limited to
       own groups · tenant isolation · `auto` and `off` modes.
 
 ## Phase 40 — Exam result publishing, parent results and result notifications
@@ -277,7 +277,7 @@ Run the WhatsApp setup in parallel as soon as the institute agrees.
 
 ## Demo script lines to keep as “planned” until built
 
-- [ ] Scene 4: absent notifications to parents → Phase 39.
+- [x] Scene 4: absent notifications to parents → Phase 39.
 - [ ] Scene 5: payment gateway, remaining balance on the receipt, concessions → Phases 42, 43, 49.
 - [ ] Scenes 2, 6, 8: parent results, report cards, student portal → Phases 40, 41, 47 (parent fees and receipts are
       real and can be shown).

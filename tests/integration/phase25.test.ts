@@ -975,6 +975,7 @@ describe("notification centre: settings, opt-outs, resolver (26A)", () => {
     receipt: { whatsapp: true, email: false },
     notice: { whatsapp: true, email: false },
     absence: { whatsapp: false, email: false },
+    absence_corrected: { whatsapp: false, email: false },
     reminder: { whatsapp: false, email: false },
   };
 
@@ -1164,6 +1165,7 @@ describe("email channel, reminders and delivery history (26B)", () => {
     receipt: { whatsapp: true, email: false },
     notice: { whatsapp: true, email: false },
     absence: { whatsapp: false, email: false },
+    absence_corrected: { whatsapp: false, email: false },
     reminder: { whatsapp: false, email: false },
     ...over,
   });

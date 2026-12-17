@@ -63,3 +63,16 @@ the owner's approval on that screen, a reminder switch on, and (WhatsApp) an act
 `messages.usage` (owner): this month's count on the admin home. The delivery list on a payment needs only `fees.read`.
 Existing institutes get the new keys on the owner role through the add-only role sync; give them to other roles with
 `npm run access`.
+
+## Phase 39: absence alerts (ADR-0047)
+
+- Service: `src/modules/attendance/absence-alerts.ts` (`sendAbsenceAlerts`, `getAbsencePanel`,
+  `queueAbsenceAlertsOnSubmit`, `queueAbsenceCorrection`). Handler: `src/modules/notifications/absence-job.ts`,
+  registered for `absence.*` and `absence_corrected.*` in `src/jobs/handlers.ts`.
+- Table `absence_alerts`: one row per guardian, channel and key; `queued` points at a job, `skipped` says why.
+- Setting: Messages › “How absence messages are sent” (`off`, `button`, `auto`), plus the Absence switch per channel.
+- Screen: the register page shows the preview, the “Send WhatsApp to parents of absent students (N)” button, a
+  per-student “Message parent” button and each guardian's status.
+- Try it locally: set the mode to Button, turn Absence on for WhatsApp, add a `message_templates` row for `absence`,
+  submit a register with an absent student whose guardian is verified and opted in, press the button, then run the
+  jobs (`POST /api/cron/jobs`); the mock driver records the message.
