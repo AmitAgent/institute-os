@@ -36,8 +36,8 @@ quizzes, Shorts, weekly AutoPilot.
 - [ ] Unit tests for rules, integration tests for services, including tenant isolation and wrong-role refusal.
 - [ ] Parents see only children with a verified link; no real data in seeds; no personal data in logs.
 - [ ] Provider sending (WhatsApp, email) always through the outbox and background jobs, never inside a web request.
-- [ ] Before merge: `npm run typecheck && npm run lint && npm run format:check && npm test && npm run test:db &&
-      npm run check:boundary && npx drizzle-kit check`.
+- [ ] Before merge, all of these pass: `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm test`,
+      `npm run test:db`, `npm run check:boundary`, `npx drizzle-kit check`.
 
 ---
 
@@ -100,10 +100,10 @@ Builds on: mark sheet workflow (`submitMarkSheet`, `approveMarkSheet`, `publishM
       unpublishes a result.
 - [ ] `result_distribution_batches` (mode `manual_bulk` / `automatic_on_publish`, scope, `initiated_by`, counts,
       status `not_started | preview_ready | queued | partially_sent | completed | failed | cancelled`).
-- [ ] `result_notification_deliveries` per recipient (masked destination, template, provider message id,
-      idempotency key, status `pending | queued | processing | sent_to_provider | delivered | read | failed |
-      retry_scheduled | cancelled | skipped`, attempts, last error). Reuse `notification_jobs` where it fits rather
-      than duplicating it.
+- [ ] `result_notification_deliveries` per recipient: masked destination, template, provider message id,
+      idempotency key, attempts, last error, and status `pending`, `queued`, `processing`, `sent_to_provider`,
+      `delivered`, `read`, `failed`, `retry_scheduled`, `cancelled` or `skipped`. Reuse `notification_jobs` where it
+      fits rather than duplicating it.
 - [ ] Individual resend from a student's delivery record (never republishes or changes the result).
 - [ ] Retry failed, with bounded backoff for transient errors; no retry for invalid numbers or opt-outs.
 - [ ] Pause or cancel the unsent jobs of a batch.
