@@ -90,6 +90,11 @@ export const PERMISSIONS = {
     description:
       "View all submitted attendance in your branches, with its correction history.",
   },
+  "attendance.notify": {
+    module: "attendance",
+    description:
+      "Send WhatsApp or email to the parents of students marked absent on a submitted register (teachers: own classes and batches only).",
+  },
   "attendance.correct": {
     module: "attendance",
     description:

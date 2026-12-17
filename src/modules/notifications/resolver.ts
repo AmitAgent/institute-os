@@ -27,6 +27,7 @@ export const EVENT_AREA: Record<NotificationEvent, GuardianAccessArea> = {
   reminder: "fees",
   notice: "notices",
   absence: "attendance",
+  absence_corrected: "attendance",
 };
 
 /**
@@ -41,6 +42,7 @@ export const EVENT_CHANNEL_DEFAULTS: Record<
   receipt: { whatsapp: true, email: false },
   notice: { whatsapp: true, email: false },
   absence: { whatsapp: false, email: false },
+  absence_corrected: { whatsapp: false, email: false },
   reminder: { whatsapp: false, email: false },
 };
 

@@ -8,3 +8,4 @@ export * from "./settings";
 export * from "./deliver";
 export * from "./reminders";
 export * from "./history";
+export * from "./absence-job";
