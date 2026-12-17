@@ -18,6 +18,9 @@ const KNOWN = new Set([
   "MarksOverMaximumError",
   "SelfApprovalError",
   "PaperExistsError",
+  "ResultPublicationError",
+  "DistributionRefusedError",
+  "ReportCardError",
 ]);
 
 /** Turns anything an examination service throws into something safe to show; unexpected errors are logged by kind. */

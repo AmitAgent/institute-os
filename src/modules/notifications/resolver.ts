@@ -27,6 +27,9 @@ export const EVENT_AREA: Record<NotificationEvent, GuardianAccessArea> = {
   reminder: "fees",
   notice: "notices",
   absence: "attendance",
+  absence_corrected: "attendance",
+  result: "results",
+  result_corrected: "results",
 };
 
 /**
@@ -41,7 +44,11 @@ export const EVENT_CHANNEL_DEFAULTS: Record<
   receipt: { whatsapp: true, email: false },
   notice: { whatsapp: true, email: false },
   absence: { whatsapp: false, email: false },
+  absence_corrected: { whatsapp: false, email: false },
   reminder: { whatsapp: false, email: false },
+  // Phase 40: a result message is only ever sent after a member distributes it (or turns automatic sending on).
+  result: { whatsapp: true, email: false },
+  result_corrected: { whatsapp: true, email: false },
 };
 
 export type SkipReason =
@@ -54,6 +61,7 @@ export type SkipReason =
   | "no_fee_access"
   | "no_notice_access"
   | "no_attendance_access"
+  | "no_results_access"
   | "whatsapp_off"
   | "email_off"
   | "fees_off"
@@ -90,8 +98,8 @@ const AREA_REASON: Record<GuardianAccessArea, SkipReason> = {
   fees: "no_fee_access",
   notices: "no_notice_access",
   attendance: "no_attendance_access",
+  results: "no_results_access",
   // Not used by any event today; kept total so a new event cannot fall through.
-  results: "no_notice_access",
   homework: "no_notice_access",
 };
 

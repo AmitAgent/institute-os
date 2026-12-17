@@ -172,6 +172,26 @@ export class PaymentReversedError extends Error {
   }
 }
 
+/** Phase 42: an invoice with live adjustments is not cancelled until they are reversed. */
+export class InvoiceHasAdjustmentsError extends Error {
+  constructor() {
+    super(
+      "This invoice has write-offs or corrections. Reverse them before cancelling it.",
+    );
+    this.name = "InvoiceHasAdjustmentsError";
+  }
+}
+
+/** Phase 42: a payment with refunds requested or approved is not reversed. */
+export class PaymentHasRefundsError extends Error {
+  constructor() {
+    super(
+      "This payment has refunds. Reject or cancel them before reversing the payment.",
+    );
+    this.name = "PaymentHasRefundsError";
+  }
+}
+
 /** The PostgreSQL constraint (or trigger-raised constraint name) behind an error, if any. */
 export function constraintOf(error: unknown): string | undefined {
   let current: unknown = error;

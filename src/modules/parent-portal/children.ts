@@ -12,6 +12,7 @@ import {
 } from "@/modules/identity-access/policy";
 import { listStudentsGuardianMayAccess } from "@/modules/students/access";
 import {
+  adjustedSql,
   cancelledSql,
   liveAllocationSql,
   reversedPaymentSql,
@@ -241,7 +242,7 @@ export async function getMyChildFees(
         periodMonth: inv.periodMonth,
         dueOn: inv.dueOn,
         total: sql<string>`(select coalesce(sum(${item.amountPaise}), 0) from ${item} where ${item.tenantId} = ${inv.tenantId} and ${item.invoiceId} = ${inv.id})::text`,
-        paid: sql<string>`(select coalesce(sum(${alloc.amountPaise}), 0) from ${alloc} where ${alloc.tenantId} = ${inv.tenantId} and ${alloc.invoiceId} = ${inv.id} and ${liveAllocationSql()})::text`,
+        paid: sql<string>`((select coalesce(sum(${alloc.amountPaise}), 0) from ${alloc} where ${alloc.tenantId} = ${inv.tenantId} and ${alloc.invoiceId} = ${inv.id} and ${liveAllocationSql()}) + ${adjustedSql(inv.tenantId, inv.id)})::text`,
       })
       .from(inv)
       .innerJoin(

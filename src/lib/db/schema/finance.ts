@@ -415,6 +415,14 @@ export const feeInvoiceCancellations = pgTable(
 );
 
 export const PAYMENT_METHODS = ["cash", "upi", "bank_transfer"] as const;
+/** How money left the institute: a refund or an expense (Phase 42). */
+export const MONEY_OUT_METHODS = [
+  "cash",
+  "upi",
+  "bank_transfer",
+  "cheque",
+] as const;
+export type MoneyOutMethod = (typeof MONEY_OUT_METHODS)[number];
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
 /**
@@ -692,6 +700,12 @@ export const receipts = pgTable(
     branchId: uuid("branch_id").notNull(),
     receiptNumber: text("receipt_number").notNull(),
     amountPaise: bigint("amount_paise", { mode: "number" }).notNull(),
+    /**
+     * What the account still owed right after this payment (Phase 42, ADR-0050): invoiced minus adjustments minus
+     * payments, plus refunds, at the moment the payment was recorded. Negative is an advance. Null on receipts issued
+     * before Phase 42: they print without it. Never recomputed, so a reprint never changes.
+     */
+    balanceAfterPaise: bigint("balance_after_paise", { mode: "number" }),
     issuedByUserId: uuid("issued_by_user_id").references(() => users.id),
     /** When it was issued. */
     createdAt: createdAtColumn(),

@@ -3,6 +3,7 @@ import { getEnv } from "@/lib/env";
 import { bearerMatches } from "@/jobs/auth";
 import { jobHandlers } from "@/jobs/handlers";
 import { runJobs } from "@/jobs/runner";
+import { sweepPendingAutoDistributions } from "@/modules/examinations/distribution";
 import { queueRemindersForApprovedInstitutes } from "@/modules/notifications/reminders";
 
 export const dynamic = "force-dynamic";
@@ -28,9 +29,14 @@ export async function POST(request: Request) {
     );
   // Fee reminders (Phase 26B) are queued only for institutes whose owner approved them and turned them on.
   const remindersQueued = await queueRemindersForApprovedInstitutes(getDb());
+  // Automatic result notifications whose publish request ended before queuing them (Phase 40).
+  const resultsQueued = await sweepPendingAutoDistributions(getDb());
   const summary = await runJobs(getDb(), jobHandlers(), {
     limit: 25,
     budgetMs: 20_000,
   });
-  return Response.json({ ...summary, remindersQueued }, { headers: noStore });
+  return Response.json(
+    { ...summary, remindersQueued, resultsQueued },
+    { headers: noStore },
+  );
 }

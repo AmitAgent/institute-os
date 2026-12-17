@@ -12,7 +12,13 @@ import { createdAtColumn, idColumn } from "../conventions";
 import { users } from "./identity";
 import { tenantIdColumn } from "./tenancy";
 
-export const STORED_FILE_PURPOSES = ["homework", "resource", "task"] as const;
+export const STORED_FILE_PURPOSES = [
+  "homework",
+  "resource",
+  "task",
+  "report_card",
+  "expense_bill",
+] as const;
 export type StoredFilePurpose = (typeof STORED_FILE_PURPOSES)[number];
 
 /**
@@ -47,7 +53,7 @@ export const storedFiles = pgTable(
     ),
     check(
       "stored_files_purpose_valid",
-      sql`${t.purpose} IN ('homework', 'resource', 'task')`,
+      sql`${t.purpose} IN ('homework', 'resource', 'task', 'report_card', 'expense_bill')`,
     ),
     check(
       "stored_files_size_valid",

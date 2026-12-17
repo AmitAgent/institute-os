@@ -5,6 +5,7 @@ import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import {
   correctAttendanceMark,
+  sendAbsenceAlerts,
   openAttendanceSession,
   parseGroupKey,
   saveAttendanceDraft,
@@ -94,4 +95,29 @@ export async function correctMarkAction(
   }
   revalidatePath("/admin/attendance", "layout");
   return successState(m.corrected);
+}
+
+/** Phase 39: queue the absence messages for a submitted register, or for one absent student. */
+export async function sendAbsenceAlertsAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("attendance.notify");
+  const sessionId = formText(form, "sessionId") ?? "";
+  const enrollmentId = formText(form, "enrollmentId") ?? undefined;
+  let result;
+  try {
+    result = await sendAbsenceAlerts(getDb(), access, sessionId, {
+      enrollmentId,
+    });
+  } catch (error) {
+    return attendanceFailureState(error, form);
+  }
+  revalidatePath(`/admin/attendance/sessions/${sessionId}`);
+  return successState(
+    m.alertsQueued
+      .replace("{queued}", String(result.queued))
+      .replace("{already}", String(result.already))
+      .replace("{skipped}", String(result.skipped)),
+  );
 }

@@ -27,6 +27,7 @@ import {
   updateExamAction,
   updatePaperAction,
 } from "../actions";
+import { ResultsPanel } from "./results-panel";
 
 export const dynamic = "force-dynamic";
 
@@ -174,6 +175,8 @@ export default async function ExamPage({
           </div>
         ) : null}
       </section>
+
+      <ResultsPanel access={access} examId={exam.id} />
 
       {manage ? (
         <section aria-labelledby="edit-heading" className="flex flex-col gap-3">

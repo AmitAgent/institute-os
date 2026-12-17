@@ -66,3 +66,22 @@ reports).
 - Never import `receipt-pdf.ts` from client code or re-export it from the finance index.
 - Any new code that inserts a payment or an allocation must issue its receipt or receipt line in the same
   transaction (`issueReceiptTx`, `addReceiptLinesTx`); the database refuses to commit otherwise.
+
+## Phase 42: receipt balance, refunds, adjustments, expenses (ADR-0050)
+
+| Where                                                           | What                                                                            |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `src/lib/db/schema/money-out.ts`                                | `fee_refunds`, `fee_adjustments`, `expense_categories`, `expenses`              |
+| `drizzle/0057_refunds_adjustments_expenses`                     | Tables, guard triggers, allocation limits that subtract refunds and adjustments |
+| `src/modules/finance/ledger.ts`                                 | `adjustedSql`, `refundsHeldByPayment`, `accountPosition` (receipt balance)      |
+| `src/modules/finance/refunds.ts`                                | Request, decide, withdraw refunds; record and reverse adjustments               |
+| `src/modules/finance/expenses.ts`                               | Categories, expenses with bills, cashbook, reconciliation, monthly money-out    |
+| `src/lib/csv.ts`                                                | RFC 4180 CSV with formula-safe cells                                            |
+| `fees/refunds`, `fees/expenses`, `fees/cashbook`, `fees/export` | Screens and the audited CSV route                                               |
+
+Permissions: `fees.refund` (owner, accountant), `fees.refund_approve` (owner), `fees.adjust` (owner), `fees.export`
+(owner, accountant), `expenses.read` (owner, principal, accountant), `expenses.record` (owner, accountant),
+`expenses.manage` (owner).
+
+Rules: a balance anywhere subtracts live adjustments; a payment's free amount subtracts requested and approved
+refunds. Refunds, adjustments and expenses are never deleted: reject, reverse or void them instead.

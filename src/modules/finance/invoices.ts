@@ -22,12 +22,14 @@ import {
   type AccessContext,
 } from "@/modules/identity-access/policy";
 import {
+  adjustedByInvoice,
   allocatedByInvoice,
   allocatedForAccount,
   cancelledSql,
 } from "./ledger";
 import {
   FeeAccountInactiveError,
+  InvoiceHasAdjustmentsError,
   InvoiceHasAllocationsError,
   constraintOf,
   FeePeriodInvalidError,
@@ -452,6 +454,9 @@ export async function cancelFeeInvoice(
         if (constraintOf(error) === "fee_invoice_cancellations_unallocated") {
           throw new InvoiceHasAllocationsError();
         }
+        if (constraintOf(error) === "fee_invoice_cancellations_unadjusted") {
+          throw new InvoiceHasAdjustmentsError();
+        }
         throw error;
       });
     await writeAuditLog(tx, {
@@ -505,6 +510,8 @@ export type FeeInvoiceView = {
   totalPaise: number;
   /** Paise covered by live payment allocations. Zero for a cancelled invoice. */
   allocatedPaise: number;
+  /** Paise written off or corrected by live adjustments (Phase 42). Zero for a cancelled invoice. */
+  adjustedPaise: number;
   /** What is still owed on this invoice. Zero for a cancelled invoice. */
   outstandingPaise: number;
   status: InvoiceStatus;
@@ -547,10 +554,12 @@ export function invoiceStatus(
   cancelled: boolean,
   totalPaise: number,
   allocatedPaise: number,
+  adjustedPaise = 0,
 ): InvoiceStatus {
   if (cancelled) return "cancelled";
-  if (allocatedPaise <= 0) return "unpaid";
-  return allocatedPaise >= totalPaise ? "paid" : "partly_paid";
+  const settled = allocatedPaise + adjustedPaise;
+  if (settled <= 0) return totalPaise <= 0 ? "paid" : "unpaid";
+  return settled >= totalPaise ? "paid" : "partly_paid";
 }
 
 /** Invoices with their items, in the person's branches. */
@@ -617,7 +626,7 @@ async function loadInvoices(
     .limit(limit);
   if (rows.length === 0) return [];
   const invoiceIds = rows.map((r) => r.id);
-  const [items, allocated, today] = await Promise.all([
+  const [items, allocated, adjusted, today] = await Promise.all([
     db
       .select({
         id: item.id,
@@ -637,6 +646,7 @@ async function loadInvoices(
       )
       .orderBy(asc(item.dueOn), asc(item.description)),
     allocatedByInvoice(db, context.tenantId, invoiceIds),
+    adjustedByInvoice(db, context.tenantId, invoiceIds),
     todayInInstitute(db, context.tenantId),
   ]);
   return rows.map((row) => {
@@ -653,7 +663,10 @@ async function loadInvoices(
     const cancelled = row.cancelledAt !== null;
     const totalPaise = own.reduce((sum, i) => addPaise(sum, i.amountPaise), 0);
     const allocatedPaise = cancelled ? 0 : (allocated.get(row.id) ?? 0);
-    const outstandingPaise = cancelled ? 0 : totalPaise - allocatedPaise;
+    const adjustedPaise = cancelled ? 0 : (adjusted.get(row.id) ?? 0);
+    const outstandingPaise = cancelled
+      ? 0
+      : Math.max(0, totalPaise - allocatedPaise - adjustedPaise);
     return {
       id: row.id,
       invoiceNumber: row.invoiceNumber,
@@ -670,8 +683,14 @@ async function loadInvoices(
       createdAt: row.createdAt,
       totalPaise,
       allocatedPaise,
+      adjustedPaise,
       outstandingPaise,
-      status: invoiceStatus(cancelled, totalPaise, allocatedPaise),
+      status: invoiceStatus(
+        cancelled,
+        totalPaise,
+        allocatedPaise,
+        adjustedPaise,
+      ),
       overdue: outstandingPaise > 0 && row.dueOn < today,
       cancellation:
         cancelled && row.cancelledAt
@@ -755,6 +774,8 @@ export type FeeAccountBalance = {
   /** Total of the account's live (not cancelled) invoices. */
   invoicedPaise: number;
   allocatedPaise: number;
+  /** Written off or corrected (live adjustments, Phase 42). */
+  adjustedPaise: number;
   /** What is still owed: invoiced minus what payments have been allocated to. Never stored, always computed. */
   balancePaise: number;
 };
@@ -794,10 +815,24 @@ export async function getFeeAccountBalance(
     context.tenantId,
     account.id,
   );
+  const [adj] = await db
+    .select({
+      total: sql<string>`coalesce(sum(${schema.feeAdjustments.amountPaise}), 0)::text`,
+    })
+    .from(schema.feeAdjustments)
+    .where(
+      and(
+        eq(schema.feeAdjustments.tenantId, context.tenantId),
+        eq(schema.feeAdjustments.feeAccountId, account.id),
+        sql`${schema.feeAdjustments.reversedAt} is null`,
+      ),
+    );
+  const adjustedPaise = toSafeNumber(adj?.total);
   return {
     invoicedPaise,
     allocatedPaise,
-    balancePaise: invoicedPaise - allocatedPaise,
+    adjustedPaise,
+    balancePaise: invoicedPaise - allocatedPaise - adjustedPaise,
   };
 }
 
