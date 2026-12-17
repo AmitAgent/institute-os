@@ -85,3 +85,16 @@ Permissions: `fees.refund` (owner, accountant), `fees.refund_approve` (owner), `
 
 Rules: a balance anywhere subtracts live adjustments; a payment's free amount subtracts requested and approved
 refunds. Refunds, adjustments and expenses are never deleted: reject, reverse or void them instead.
+
+## Phase 43: concessions (ADR-0051)
+
+| Where                                      | What                                                                |
+| ------------------------------------------ | ------------------------------------------------------------------- |
+| `src/lib/db/schema/finance.ts`             | `fee_concession_types`, `fee_concessions`; invoice item `kind`      |
+| `drizzle/0058_concessions.sql`             | Tables, status and frozen-terms guard, concession-line guard        |
+| `src/modules/finance/concessions.ts`       | Types, proposal insert, approve/close/end, `concessionLines` (pure) |
+| `src/modules/tasks-approvals/approvals.ts` | `proposeConcession`: policy, limit, self-approval; `CLOSERS`        |
+| `fees/accounts/[accountId]`, `fees/`       | Concessions on the account page; types on the fees page             |
+
+Rules: a concession reaches an invoice only when approved, and only invoices generated afterwards; it never takes a
+head below zero; end a concession instead of changing it.

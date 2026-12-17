@@ -128,9 +128,10 @@ export async function GET(request: Request) {
       const range = parseMonthRange(input, today);
       const months = await monthlyMoneyOut(db, access, range);
       csv = toCsv(
-        ["month", "refunds", "adjustments", "expenses"],
+        ["month", "concessions", "refunds", "adjustments", "expenses"],
         months.map((r) => [
           r.month,
+          rupees(r.concessionsPaise),
           rupees(r.refundsPaise),
           rupees(r.adjustmentsPaise),
           rupees(r.expensesPaise),

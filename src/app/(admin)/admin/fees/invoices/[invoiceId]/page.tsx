@@ -155,7 +155,13 @@ export default async function InvoicePage({
           caption={m.itemsHeading}
           headers={[m.colItem, m.colDue, m.colAmount]}
           rows={invoice.items.map((line) => [
-            line.description,
+            line.kind === "concession" ? (
+              <span key="c" className="text-emerald-800">
+                {line.description}
+              </span>
+            ) : (
+              line.description
+            ),
             <span key="d" className="whitespace-nowrap">
               {formatDay(line.dueOn)}
             </span>,

@@ -151,15 +151,15 @@ Builds on: mark sheet workflow (`submitMarkSheet`, `approveMarkSheet`, `publishM
 
 ## Phase 43 — Concessions and scholarships with approval
 
-- [ ] Concession types per institute: sibling, merit, staff child, hardship, scholarship, one-time waiver, as a
+- [x] Concession types per institute: sibling, merit, staff child, hardship, scholarship, one-time waiver, as a
       percentage or fixed amount, per fee head, for a period or until ended.
-- [ ] Proposed by `fees.propose`, decided via the approvals engine (new action `fee_concession`); owner can require
+- [x] Proposed by `fees.propose`, decided via the approvals engine (new action `fee_concession`); owner can require
       approval above a limit.
-- [ ] Invoices generated after approval include a negative “Concession” line; past invoices never change; never
+- [x] Invoices generated after approval include a negative “Concession” line; past invoices never change; never
       below zero.
-- [ ] Tables `fee_concession_types`, `fee_concessions` (status `proposed | approved | rejected | ended`, proposer,
+- [x] Tables `fee_concession_types`, `fee_concessions` (status `proposed | approved | rejected | ended`, proposer,
       decider); invoice line kind `concession`.
-- [ ] Tests: unapproved never applies; audit for propose, approve and end.
+- [x] Tests: unapproved never applies; audit for propose, approve and end.
 
 ## Phase 44 — Staff attendance, leave and substitutes
 

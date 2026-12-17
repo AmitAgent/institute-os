@@ -9,6 +9,7 @@ import {
   type SQL,
 } from "drizzle-orm";
 import { z } from "zod";
+import { concessionLines, concessionRulesFor } from "./concessions";
 import { schema, type Database } from "@/lib/db";
 import {
   writeAuditLog,
@@ -334,9 +335,23 @@ export async function generateFeeInvoice(
       dueOn: `${period}-${String(c.dueDay ?? 1).padStart(2, "0")}`,
     }));
     const dueOn = lines.map((l) => l.dueOn).sort()[0]!;
-    const total = lines.reduce(
-      (sum, l) => addPaise(sum, l.structure.amountPaise),
-      0,
+    // Approved concessions covering this month (Phase 43): negative lines, never below zero per head.
+    const concessions = concessionLines(
+      lines.map((l) => ({
+        feeHeadId: l.structure.feeHeadId,
+        amountPaise: l.structure.amountPaise,
+      })),
+      await concessionRulesFor(
+        tx,
+        tenantId,
+        account.id,
+        periodMonth,
+        lines.map((l) => l.structure.feeHeadId),
+      ),
+    );
+    const total = addPaise(
+      lines.reduce((sum, l) => addPaise(sum, l.structure.amountPaise), 0),
+      ...concessions.map((c) => c.amountPaise),
     );
 
     const invoiceNumber = await issueInvoiceNumber(tx, tenantId);
@@ -366,6 +381,27 @@ export async function generateFeeInvoice(
         dueOn: l.dueOn,
       })),
     );
+    if (concessions.length > 0) {
+      const byHead = new Map(lines.map((l) => [l.structure.feeHeadId, l]));
+      await tx.insert(item).values(
+        concessions.map((c) => {
+          const charge = byHead.get(c.feeHeadId)!;
+          return {
+            tenantId,
+            invoiceId: created!.id,
+            feeAccountId: account.id,
+            periodMonth,
+            feeHeadId: c.feeHeadId,
+            feeStructureId: charge.structure.id,
+            description: c.description,
+            amountPaise: c.amountPaise,
+            dueOn: charge.dueOn,
+            kind: "concession" as const,
+            concessionId: c.concessionId,
+          };
+        }),
+      );
+    }
     await writeAuditLog(tx, {
       ...auditBase(context),
       action: "fee_invoice.generated",
@@ -377,6 +413,7 @@ export async function generateFeeInvoice(
         period,
         revision,
         items: lines.length,
+        concessions: concessions.length,
         totalPaise: total,
       },
     });
@@ -529,6 +566,7 @@ export type FeeInvoiceView = {
     description: string;
     amountPaise: number;
     dueOn: string;
+    kind: "charge" | "concession";
   }[];
 };
 
@@ -636,6 +674,7 @@ async function loadInvoices(
         description: item.description,
         amountPaise: item.amountPaise,
         dueOn: item.dueOn,
+        kind: item.kind,
       })
       .from(item)
       .where(
@@ -644,7 +683,7 @@ async function loadInvoices(
           inArray(item.invoiceId, invoiceIds),
         ),
       )
-      .orderBy(asc(item.dueOn), asc(item.description)),
+      .orderBy(asc(item.dueOn), asc(item.kind), asc(item.description)),
     allocatedByInvoice(db, context.tenantId, invoiceIds),
     adjustedByInvoice(db, context.tenantId, invoiceIds),
     todayInInstitute(db, context.tenantId),
@@ -659,6 +698,7 @@ async function loadInvoices(
         description: i.description,
         amountPaise: i.amountPaise,
         dueOn: i.dueOn,
+        kind: i.kind,
       }));
     const cancelled = row.cancelledAt !== null;
     const totalPaise = own.reduce((sum, i) => addPaise(sum, i.amountPaise), 0);

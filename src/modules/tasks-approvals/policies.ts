@@ -14,12 +14,14 @@ export async function activePolicy(
 ): Promise<{
   approverPermission: string;
   allowSelfApproval: boolean;
+  limitPaise: number | null;
 } | null> {
   const p = schema.approvalPolicies;
   const [row] = await db
     .select({
       approverPermission: p.approverPermission,
       allowSelfApproval: p.allowSelfApproval,
+      limitPaise: p.limitPaise,
     })
     .from(p)
     .where(

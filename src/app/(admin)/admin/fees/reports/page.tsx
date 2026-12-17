@@ -359,9 +359,16 @@ export default async function FinanceReportsPage({
         ) : null}
         <Table
           caption={mo.monthlyTitle}
-          headers={[mo.month, mo.refunds, mo.adjustments, mo.expenses]}
+          headers={[
+            mo.month,
+            mo.concessions,
+            mo.refunds,
+            mo.adjustments,
+            mo.expenses,
+          ]}
           rows={moneyOut.map((row) => [
             row.month,
+            money(row.concessionsPaise),
             money(row.refundsPaise),
             money(row.adjustmentsPaise),
             money(row.expensesPaise),

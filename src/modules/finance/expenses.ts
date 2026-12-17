@@ -23,7 +23,7 @@ import {
   IdempotencyKeyReusedError,
 } from "./errors";
 import { todayInInstitute } from "./invoices";
-import { reversedPaymentSql } from "./ledger";
+import { cancelledSql, reversedPaymentSql } from "./ledger";
 import { addPaise } from "./money";
 import type { DayRange, MonthRange } from "./reports";
 import { amountSchema, idSchema } from "./validators";
@@ -772,6 +772,8 @@ export async function methodReconciliation(
 
 export type MoneyOutMonth = {
   month: string;
+  /** Concession lines on invoices of that month that are not cancelled (Phase 43). */
+  concessionsPaise: number;
   refundsPaise: number;
   adjustmentsPaise: number;
   expensesPaise: number;
@@ -789,7 +791,29 @@ export async function monthlyMoneyOut(
   const from = `${range.from}-01`;
   const toEnd = sql`(${`${range.to}-01`}::date + interval '1 month')`;
   const tz = sql`coalesce((select timezone from tenant_settings where tenant_id = ${context.tenantId}), 'Asia/Kolkata')`;
-  const [refunds, adjustments, expenseRows] = await Promise.all([
+  const item = schema.feeInvoiceItems;
+  const inv = schema.feeInvoices;
+  const [concessions, refunds, adjustments, expenseRows] = await Promise.all([
+    db
+      .select({
+        month: sql<string>`to_char(${item.periodMonth}, 'YYYY-MM')`,
+        paise: sql<string>`(-sum(${item.amountPaise}))::text`,
+      })
+      .from(item)
+      .innerJoin(
+        inv,
+        and(eq(inv.tenantId, item.tenantId), eq(inv.id, item.invoiceId)),
+      )
+      .where(
+        and(
+          eq(item.tenantId, context.tenantId),
+          eq(item.kind, "concession"),
+          sql`${item.periodMonth} >= ${from}::date and ${item.periodMonth} < ${toEnd}`,
+          sql`not ${cancelledSql(item.tenantId, item.invoiceId)}`,
+          branchVisibility(context, inv.branchId),
+        ),
+      )
+      .groupBy(sql`1`),
     db
       .select({
         month: sql<string>`to_char(${ref.paidOn}, 'YYYY-MM')`,
@@ -859,6 +883,9 @@ export async function monthlyMoneyOut(
       );
     return {
       month,
+      concessionsPaise: Number(
+        concessions.find((r) => r.month === month)?.paise ?? 0,
+      ),
       refundsPaise: Number(refunds.find((r) => r.month === month)?.paise ?? 0),
       adjustmentsPaise: Number(
         adjustments.find((r) => r.month === month)?.paise ?? 0,

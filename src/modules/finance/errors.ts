@@ -5,7 +5,8 @@ export type FinanceKind =
   | "fee account"
   | "invoice"
   | "payment"
-  | "allocation";
+  | "allocation"
+  | "concession";
 
 /** Missing, another institute's, or outside the person's branches. One answer for all of them. */
 export class FinanceNotFoundError extends Error {

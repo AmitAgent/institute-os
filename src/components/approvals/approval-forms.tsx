@@ -73,10 +73,17 @@ export function ApprovalPolicyForm({
   action,
   active,
   allowSelfApproval,
+  policyAction = "fee_structure.update",
+  onLabel = m.policyOn,
+  limit,
 }: {
   action: FormAction;
   active: boolean;
   allowSelfApproval: boolean;
+  policyAction?: string;
+  onLabel?: string;
+  /** Rupees text, for policies with a limit (concessions). Undefined: no limit field. */
+  limit?: string;
 }) {
   return (
     <ActionForm
@@ -87,6 +94,7 @@ export function ApprovalPolicyForm({
     >
       {() => (
         <>
+          <input type="hidden" name="policyAction" value={policyAction} />
           <label className="flex min-h-11 items-center gap-3">
             <input
               type="checkbox"
@@ -94,8 +102,18 @@ export function ApprovalPolicyForm({
               defaultChecked={active}
               className="h-5 w-5"
             />
-            <span>{m.policyOn}</span>
+            <span>{onLabel}</span>
           </label>
+          {limit !== undefined ? (
+            <FormField
+              label={messages.concessions.policyLimit}
+              hint={messages.concessions.policyLimitHint}
+              name="limit"
+              inputMode="decimal"
+              maxLength={20}
+              defaultValue={limit}
+            />
+          ) : null}
           <label className="flex min-h-11 items-center gap-3">
             <input
               type="checkbox"

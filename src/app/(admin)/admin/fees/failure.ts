@@ -29,6 +29,7 @@ import {
 } from "@/modules/finance/errors";
 import { MoneyOutError } from "@/modules/finance/refunds";
 import { ExpenseError } from "@/modules/finance/expenses";
+import { ConcessionError } from "@/modules/finance/concessions";
 import { ReportRangeError } from "@/modules/finance/reports";
 import { UploadRejectedError } from "@/modules/files/files";
 
@@ -94,6 +95,7 @@ export function feesFailureState(error: unknown, form?: FormData): FormState {
     error instanceof PaymentHasRefundsError ||
     error instanceof MoneyOutError ||
     error instanceof ExpenseError ||
+    error instanceof ConcessionError ||
     error instanceof UploadRejectedError ||
     error instanceof ReportRangeError
   ) {

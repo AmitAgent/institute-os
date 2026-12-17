@@ -23,3 +23,4 @@ export type {
 export * from "./reports";
 export * from "./refunds";
 export * from "./expenses";
+export * from "./concessions";

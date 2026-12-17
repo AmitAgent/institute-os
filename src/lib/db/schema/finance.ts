@@ -24,7 +24,7 @@ import { studentEnrollments } from "./applications";
 import { coachingCourses } from "./coaching";
 import { users } from "./identity";
 import { students } from "./students";
-import { branchPrograms } from "./organisation";
+import { branches, branchPrograms } from "./organisation";
 import { tenantIdColumn, tenants } from "./tenancy";
 
 /**
@@ -36,9 +36,14 @@ import { tenantIdColumn, tenants } from "./tenancy";
  */
 
 /** Largest single amount: one crore rupees, in paise. A typing-mistake guard, not a business rule. */
+const timestamptz = (name: string) =>
+  timestamp(name, { withTimezone: true, mode: "date", precision: 3 });
+
 export const MAX_AMOUNT_PAISE = 1_000_000_000;
 export const CURRENCIES = ["INR"] as const;
 export type Currency = (typeof CURRENCIES)[number];
+export const INVOICE_ITEM_KINDS = ["charge", "concession"] as const;
+export type InvoiceItemKind = (typeof INVOICE_ITEM_KINDS)[number];
 export const SCHEDULE_KINDS = ["one_time", "recurring"] as const;
 export type ScheduleKind = (typeof SCHEDULE_KINDS)[number];
 
@@ -315,6 +320,149 @@ export const feeInvoices = pgTable(
 );
 
 /**
+ * Concessions (Phase 43, ADR-0051). An institute names its kinds (sibling, merit, staff child, hardship, scholarship,
+ * one-time waiver); a concession gives one fee account a percentage or a fixed amount off one fee head, from a month,
+ * until a month or until ended. It applies only once approved, and only to invoices generated after that: past
+ * invoices never change. On an invoice it is a negative line, never more than the head's charge.
+ */
+export const CONCESSION_CATEGORIES = [
+  "sibling",
+  "merit",
+  "staff_child",
+  "hardship",
+  "scholarship",
+  "one_time_waiver",
+] as const;
+export type ConcessionCategory = (typeof CONCESSION_CATEGORIES)[number];
+export const CONCESSION_BASES = ["percent", "fixed"] as const;
+export type ConcessionBasis = (typeof CONCESSION_BASES)[number];
+export const CONCESSION_STATUSES = [
+  "proposed",
+  "approved",
+  "rejected",
+  "cancelled",
+  "ended",
+] as const;
+export type ConcessionStatus = (typeof CONCESSION_STATUSES)[number];
+
+export const feeConcessionTypes = pgTable(
+  "fee_concession_types",
+  {
+    id: idColumn(),
+    tenantId: tenantIdColumn(),
+    name: text("name").notNull(),
+    category: text("category").$type<ConcessionCategory>().notNull(),
+    archivedAt: archivedAtColumn(),
+    createdAt: createdAtColumn(),
+    updatedAt: updatedAtColumn(),
+  },
+  (t) => [
+    unique("fee_concession_types_tenant_id_id_key").on(t.tenantId, t.id),
+    uniqueIndex("fee_concession_types_name_key").on(
+      t.tenantId,
+      sql`lower(${t.name})`,
+    ),
+    check(
+      "fee_concession_types_values_valid",
+      sql`char_length(btrim(${t.name})) BETWEEN 1 AND 60
+        AND ${t.category} IN ('sibling', 'merit', 'staff_child', 'hardship', 'scholarship', 'one_time_waiver')`,
+    ),
+  ],
+);
+
+export const feeConcessions = pgTable(
+  "fee_concessions",
+  {
+    id: idColumn(),
+    tenantId: tenantIdColumn(),
+    feeAccountId: uuid("fee_account_id").notNull(),
+    branchId: uuid("branch_id").notNull(),
+    typeId: uuid("type_id").notNull(),
+    feeHeadId: uuid("fee_head_id").notNull(),
+    basis: text("basis").$type<ConcessionBasis>().notNull(),
+    /** Percent in basis points (1 to 10000) when basis is percent. */
+    percentBp: integer("percent_bp"),
+    /** Paise off each month when basis is fixed. */
+    amountPaise: bigint("amount_paise", { mode: "number" }),
+    fromMonth: date("from_month", { mode: "string" }).notNull(),
+    /** Last month it applies to; null: until ended. */
+    toMonth: date("to_month", { mode: "string" }),
+    reason: text("reason").notNull(),
+    status: text("status")
+      .$type<ConcessionStatus>()
+      .notNull()
+      .default("proposed"),
+    proposedByUserId: uuid("proposed_by_user_id")
+      .notNull()
+      .references(() => users.id),
+    approvalRequestId: uuid("approval_request_id"),
+    decidedByUserId: uuid("decided_by_user_id").references(() => users.id),
+    decidedAt: timestamptz("decided_at"),
+    decisionNote: text("decision_note"),
+    endedByUserId: uuid("ended_by_user_id").references(() => users.id),
+    endedAt: timestamptz("ended_at"),
+    endReason: text("end_reason"),
+    createdAt: createdAtColumn(),
+    updatedAt: updatedAtColumn(),
+  },
+  (t) => [
+    unique("fee_concessions_tenant_id_id_key").on(t.tenantId, t.id),
+    unique("fee_concessions_account_key").on(
+      t.tenantId,
+      t.id,
+      t.feeAccountId,
+      t.feeHeadId,
+    ),
+    index("fee_concessions_account_idx").on(
+      t.tenantId,
+      t.feeAccountId,
+      t.status,
+    ),
+    foreignKey({
+      name: "fee_concessions_account_fk",
+      columns: [t.tenantId, t.feeAccountId],
+      foreignColumns: [feeAccounts.tenantId, feeAccounts.id],
+    }),
+    foreignKey({
+      name: "fee_concessions_branch_fk",
+      columns: [t.tenantId, t.branchId],
+      foreignColumns: [branches.tenantId, branches.id],
+    }),
+    foreignKey({
+      name: "fee_concessions_type_fk",
+      columns: [t.tenantId, t.typeId],
+      foreignColumns: [feeConcessionTypes.tenantId, feeConcessionTypes.id],
+    }),
+    foreignKey({
+      name: "fee_concessions_head_fk",
+      columns: [t.tenantId, t.feeHeadId],
+      foreignColumns: [feeHeads.tenantId, feeHeads.id],
+    }),
+    check(
+      "fee_concessions_values_valid",
+      sql`${t.basis} IN ('percent', 'fixed')
+        AND (${t.basis} = 'percent') = (${t.percentBp} IS NOT NULL)
+        AND (${t.basis} = 'fixed') = (${t.amountPaise} IS NOT NULL)
+        AND (${t.percentBp} IS NULL OR ${t.percentBp} BETWEEN 1 AND 10000)
+        AND (${t.amountPaise} IS NULL OR (${t.amountPaise} > 0 AND ${t.amountPaise} <= ${sql.raw(String(MAX_AMOUNT_PAISE))}))
+        AND extract(day from ${t.fromMonth}) = 1
+        AND (${t.toMonth} IS NULL OR (extract(day from ${t.toMonth}) = 1 AND ${t.toMonth} >= ${t.fromMonth}))
+        AND char_length(btrim(${t.reason})) BETWEEN 3 AND 500`,
+    ),
+    check(
+      "fee_concessions_status_valid",
+      sql`${t.status} IN ('proposed', 'approved', 'rejected', 'cancelled', 'ended')
+        AND (${t.status} IN ('approved', 'rejected', 'ended')) = (${t.decidedByUserId} IS NOT NULL)
+        AND ((${t.decidedByUserId} IS NULL) = (${t.decidedAt} IS NULL))
+        AND (${t.decisionNote} IS NULL OR char_length(${t.decisionNote}) BETWEEN 1 AND 500)
+        AND (${t.status} = 'ended') = (${t.endedAt} IS NOT NULL)
+        AND ((${t.endedAt} IS NULL) = (${t.endedByUserId} IS NULL))
+        AND ((${t.endedAt} IS NULL) = (${t.endReason} IS NULL))`,
+    ),
+  ],
+);
+
+/**
  * One line of an invoice: one fee head, priced from one structure, with the name and amount COPIED at generation so
  * later edits to the structure never change an issued invoice. The account and period are repeated so that the
  * database refuses a second charge for the same head in the same month for the same account.
@@ -332,17 +480,33 @@ export const feeInvoiceItems = pgTable(
     description: text("description").notNull(),
     amountPaise: bigint("amount_paise", { mode: "number" }).notNull(),
     dueOn: date("due_on", { mode: "string" }).notNull(),
+    /** `charge`, or `concession` (Phase 43): a negative line for one approved concession on the same head. */
+    kind: text("kind").$type<InvoiceItemKind>().notNull().default("charge"),
+    concessionId: uuid("concession_id"),
     createdAt: createdAtColumn(),
   },
   (t) => [
     unique("fee_invoice_items_tenant_id_id_key").on(t.tenantId, t.id),
     // One line per fee head on an invoice. With one live invoice per account and month (trigger), a head is charged
     // at most once a month; a cancelled invoice's lines stay as history.
-    unique("fee_invoice_items_invoice_head_key").on(
+    uniqueIndex("fee_invoice_items_invoice_head_key")
+      .on(t.tenantId, t.invoiceId, t.feeHeadId)
+      .where(sql`${t.kind} = 'charge'`),
+    unique("fee_invoice_items_invoice_concession_key").on(
       t.tenantId,
       t.invoiceId,
-      t.feeHeadId,
+      t.concessionId,
     ),
+    foreignKey({
+      name: "fee_invoice_items_concession_fk",
+      columns: [t.tenantId, t.concessionId, t.feeAccountId, t.feeHeadId],
+      foreignColumns: [
+        feeConcessions.tenantId,
+        feeConcessions.id,
+        feeConcessions.feeAccountId,
+        feeConcessions.feeHeadId,
+      ],
+    }),
     index("fee_invoice_items_invoice_idx").on(t.tenantId, t.invoiceId),
     index("fee_invoice_items_structure_idx").on(
       t.tenantId,
@@ -370,7 +534,8 @@ export const feeInvoiceItems = pgTable(
     }),
     check(
       "fee_invoice_items_amount_valid",
-      sql`${t.amountPaise} > 0 AND ${t.amountPaise} <= ${sql.raw(String(MAX_AMOUNT_PAISE))}`,
+      sql`(${t.kind} = 'charge' AND ${t.concessionId} IS NULL AND ${t.amountPaise} > 0 AND ${t.amountPaise} <= ${sql.raw(String(MAX_AMOUNT_PAISE))})
+        OR (${t.kind} = 'concession' AND ${t.concessionId} IS NOT NULL AND ${t.amountPaise} < 0 AND ${t.amountPaise} >= -${sql.raw(String(MAX_AMOUNT_PAISE))})`,
     ),
     check(
       "fee_invoice_items_description_length",
