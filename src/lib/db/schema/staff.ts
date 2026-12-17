@@ -1,7 +1,9 @@
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   check,
   date,
+  integer,
   foreignKey,
   index,
   pgTable,
@@ -92,6 +94,7 @@ export const staff = pgTable(
 export const TEACHER_ASSIGNMENT_KINDS = [
   "class_teacher",
   "subject_teacher",
+  "substitute",
 ] as const;
 export type TeacherAssignmentKind = (typeof TEACHER_ASSIGNMENT_KINDS)[number];
 
@@ -151,6 +154,167 @@ export const staffAssignments = pgTable(
   ],
 );
 
+export const LEAVE_STATUSES = [
+  "requested",
+  "approved",
+  "rejected",
+  "cancelled",
+] as const;
+export type LeaveStatus = (typeof LEAVE_STATUSES)[number];
+export const STAFF_ATTENDANCE_STATUSES = [
+  "present",
+  "absent",
+  "half_day",
+  "leave",
+] as const;
+export type StaffAttendanceStatus = (typeof STAFF_ATTENDANCE_STATUSES)[number];
+
+/**
+ * Kinds of leave an institute gives (Phase 44, ADR-0052), with an optional yearly allowance in half days.
+ */
+export const leaveTypes = pgTable(
+  "leave_types",
+  {
+    id: idColumn(),
+    tenantId: tenantIdColumn(),
+    name: text("name").notNull(),
+    yearlyAllowanceHalves: integer("yearly_allowance_halves"),
+    archivedAt: archivedAtColumn(),
+    createdAt: createdAtColumn(),
+    updatedAt: updatedAtColumn(),
+  },
+  (t) => [
+    unique("leave_types_tenant_id_id_key").on(t.tenantId, t.id),
+    uniqueIndex("leave_types_name_key").on(t.tenantId, sql`lower(${t.name})`),
+    check(
+      "leave_types_values_valid",
+      sql`char_length(btrim(${t.name})) BETWEEN 1 AND 60
+        AND (${t.yearlyAllowanceHalves} IS NULL OR ${t.yearlyAllowanceHalves} BETWEEN 0 AND 730)`,
+    ),
+  ],
+);
+
+/**
+ * A staff member's leave (Phase 44). Requested by the person (or for them), decided by someone else with
+ * `leave.decide`. Requested and approved leave of one person never overlap (trigger). Dates and reason never change;
+ * approved leave can still be cancelled, which ends its substitutes.
+ */
+export const leaveRequests = pgTable(
+  "leave_requests",
+  {
+    id: idColumn(),
+    tenantId: tenantIdColumn(),
+    staffId: uuid("staff_id").notNull(),
+    branchId: uuid("branch_id").notNull(),
+    typeId: uuid("type_id").notNull(),
+    startsOn: date("starts_on", { mode: "string" }).notNull(),
+    endsOn: date("ends_on", { mode: "string" }).notNull(),
+    /** One day, half of it. */
+    halfDay: boolean("half_day").notNull().default(false),
+    /** Length in half days, every calendar day counted. */
+    halves: integer("halves").notNull(),
+    reason: text("reason").notNull(),
+    status: text("status").$type<LeaveStatus>().notNull().default("requested"),
+    requestedByUserId: uuid("requested_by_user_id")
+      .notNull()
+      .references(() => users.id),
+    decidedByUserId: uuid("decided_by_user_id").references(() => users.id),
+    decidedAt: timestamptz("decided_at"),
+    decisionNote: text("decision_note"),
+    createdAt: createdAtColumn(),
+    updatedAt: updatedAtColumn(),
+  },
+  (t) => [
+    unique("leave_requests_tenant_id_id_key").on(t.tenantId, t.id),
+    index("leave_requests_staff_idx").on(t.tenantId, t.staffId, t.startsOn),
+    index("leave_requests_status_idx").on(t.tenantId, t.status),
+    foreignKey({
+      name: "leave_requests_staff_fk",
+      columns: [t.tenantId, t.staffId],
+      foreignColumns: [staff.tenantId, staff.id],
+    }),
+    foreignKey({
+      name: "leave_requests_branch_fk",
+      columns: [t.tenantId, t.branchId],
+      foreignColumns: [branches.tenantId, branches.id],
+    }),
+    foreignKey({
+      name: "leave_requests_type_fk",
+      columns: [t.tenantId, t.typeId],
+      foreignColumns: [leaveTypes.tenantId, leaveTypes.id],
+    }),
+    check(
+      "leave_requests_values_valid",
+      sql`${t.endsOn} >= ${t.startsOn} AND ${t.startsOn} >= DATE '2000-01-01'
+        AND (NOT ${t.halfDay} OR ${t.endsOn} = ${t.startsOn})
+        AND ${t.halves} = CASE WHEN ${t.halfDay} THEN 1 ELSE 2 * (${t.endsOn} - ${t.startsOn} + 1) END
+        AND ${t.endsOn} - ${t.startsOn} <= 365
+        AND char_length(btrim(${t.reason})) BETWEEN 3 AND 500`,
+    ),
+    check(
+      "leave_requests_status_valid",
+      sql`${t.status} IN ('requested', 'approved', 'rejected', 'cancelled')
+        AND (${t.status} IN ('approved', 'rejected')) <= (${t.decidedByUserId} IS NOT NULL)
+        AND ((${t.decidedByUserId} IS NULL) = (${t.decidedAt} IS NULL))
+        AND (${t.decisionNote} IS NULL OR char_length(${t.decisionNote}) BETWEEN 1 AND 500)`,
+    ),
+    check(
+      "leave_requests_not_self",
+      sql`${t.decidedByUserId} IS NULL OR ${t.decidedByUserId} <> ${t.requestedByUserId}`,
+    ),
+  ],
+);
+
+/**
+ * One staff member's attendance for one day (Phase 44): present, absent, half day or leave. Marked by the person or a
+ * coordinator (`staff_attendance.mark`); approving leave marks its days as leave. A correction overwrites the day and
+ * is audited.
+ */
+export const staffAttendance = pgTable(
+  "staff_attendance",
+  {
+    id: idColumn(),
+    tenantId: tenantIdColumn(),
+    staffId: uuid("staff_id").notNull(),
+    branchId: uuid("branch_id").notNull(),
+    day: date("day", { mode: "string" }).notNull(),
+    status: text("status").$type<StaffAttendanceStatus>().notNull(),
+    note: text("note"),
+    selfMarked: boolean("self_marked").notNull().default(false),
+    leaveRequestId: uuid("leave_request_id"),
+    markedByUserId: uuid("marked_by_user_id")
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAtColumn(),
+    updatedAt: updatedAtColumn(),
+  },
+  (t) => [
+    unique("staff_attendance_day_key").on(t.tenantId, t.staffId, t.day),
+    index("staff_attendance_branch_day_idx").on(t.tenantId, t.branchId, t.day),
+    foreignKey({
+      name: "staff_attendance_staff_fk",
+      columns: [t.tenantId, t.staffId],
+      foreignColumns: [staff.tenantId, staff.id],
+    }),
+    foreignKey({
+      name: "staff_attendance_branch_fk",
+      columns: [t.tenantId, t.branchId],
+      foreignColumns: [branches.tenantId, branches.id],
+    }),
+    foreignKey({
+      name: "staff_attendance_leave_fk",
+      columns: [t.tenantId, t.leaveRequestId],
+      foreignColumns: [leaveRequests.tenantId, leaveRequests.id],
+    }),
+    check(
+      "staff_attendance_values_valid",
+      sql`${t.status} IN ('present', 'absent', 'half_day', 'leave')
+        AND (${t.note} IS NULL OR char_length(${t.note}) BETWEEN 1 AND 300)
+        AND (${t.leaveRequestId} IS NULL OR ${t.status} IN ('leave', 'half_day'))`,
+    ),
+  ],
+);
+
 /**
  * What a staff member teaches, for a date range (Phase 14B.1, README §12.2, ADR-0016). Exactly one group:
  *
@@ -176,6 +340,8 @@ export const teacherAssignments = pgTable(
     subjectId: uuid("subject_id"),
     startsOn: date("starts_on", { mode: "string" }).notNull(),
     endsOn: date("ends_on", { mode: "string" }),
+    /** Phase 44: the approved leave a `substitute` row covers. */
+    leaveRequestId: uuid("leave_request_id"),
     createdByUserId: uuid("created_by_user_id")
       .notNull()
       .references(() => users.id),
@@ -185,6 +351,11 @@ export const teacherAssignments = pgTable(
   },
   (t) => [
     unique("teacher_assignments_tenant_id_id_key").on(t.tenantId, t.id),
+    foreignKey({
+      name: "teacher_assignments_leave_fk",
+      columns: [t.tenantId, t.leaveRequestId],
+      foreignColumns: [leaveRequests.tenantId, leaveRequests.id],
+    }),
     uniqueIndex("teacher_assignments_one_class_teacher_key")
       .on(t.tenantId, t.sectionId)
       .where(sql`${t.kind} = 'class_teacher' AND ${t.endsOn} IS NULL`),
@@ -253,7 +424,7 @@ export const teacherAssignments = pgTable(
     }),
     check(
       "teacher_assignments_kind_valid",
-      sql`${t.kind} IN ('class_teacher', 'subject_teacher')`,
+      sql`${t.kind} IN ('class_teacher', 'subject_teacher', 'substitute')`,
     ),
     check(
       "teacher_assignments_one_target",
@@ -261,8 +432,9 @@ export const teacherAssignments = pgTable(
     ),
     check(
       "teacher_assignments_kind_shape",
-      sql`(${t.kind} = 'class_teacher' AND ${t.sectionId} IS NOT NULL AND ${t.subjectId} IS NULL)
-          OR (${t.kind} = 'subject_teacher' AND ${t.subjectId} IS NOT NULL)`,
+      sql`(${t.kind} = 'class_teacher' AND ${t.sectionId} IS NOT NULL AND ${t.subjectId} IS NULL AND ${t.leaveRequestId} IS NULL)
+          OR (${t.kind} = 'subject_teacher' AND ${t.subjectId} IS NOT NULL AND ${t.leaveRequestId} IS NULL)
+          OR (${t.kind} = 'substitute' AND ${t.leaveRequestId} IS NOT NULL AND ${t.endsOn} IS NOT NULL)`,
     ),
     check(
       "teacher_assignments_dates_valid",

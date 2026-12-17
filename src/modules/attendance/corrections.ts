@@ -12,6 +12,7 @@ import {
   AttendanceRecordNotFoundError,
   AttendanceSessionNotSubmittedError,
 } from "./errors";
+import { queueAbsenceCorrection } from "./absence-alerts";
 import { getAttendanceSheet } from "./sessions";
 import { correctionSchema, type CorrectionInput } from "./validators";
 
@@ -85,6 +86,15 @@ export async function correctAttendanceMark(
       reason: data.reason,
       requestId: context.requestId ?? null,
     });
+    // Phase 39: an absence corrected to present may tell the guardians who were messaged (off by default).
+    if (record.status === "absent" && data.status === "present") {
+      await queueAbsenceCorrection(tx, {
+        tenantId: context.tenantId,
+        userId: context.userId,
+        recordId: record.id,
+        correctionId: correction!.id,
+      });
+    }
     return { correctionId: correction!.id };
   });
 }

@@ -92,6 +92,9 @@ export async function canTeachGroup(
           ? undefined
           : and(eq(ta.kind, "subject_teacher"), eq(ta.subjectId, subjectId)),
         covers(ta.startsOn, ta.endsOn),
+        // A substitute counts only while the leave it covers stays approved (Phase 44).
+        sql`(${ta.kind} <> 'substitute' or exists (select 1 from leave_requests l
+          where l.tenant_id = ${ta.tenantId} and l.id = ${ta.leaveRequestId} and l.status = 'approved'))`,
         sql`exists (select 1 from ${sa} where ${sa.tenantId} = ${ta.tenantId} and ${sa.staffId} = ${ta.staffId}
           and ${sa.branchProgramId} = ${ta.branchProgramId}
           and ${sa.startsOn} <= ${day} and (${sa.endsOn} is null or ${sa.endsOn} >= ${day}))`,

@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  bigint,
   boolean,
   check,
   foreignKey,
@@ -21,7 +22,10 @@ const timestamptz = (name: string) =>
   timestamp(name, { withTimezone: true, mode: "date", precision: 3 });
 
 /** Actions that can require approval (Phase 27B). Added one by one in later phases. */
-export const APPROVAL_ACTIONS = ["fee_structure.update"] as const;
+export const APPROVAL_ACTIONS = [
+  "fee_structure.update",
+  "fee_concession",
+] as const;
 export type ApprovalAction = (typeof APPROVAL_ACTIONS)[number];
 export const APPROVAL_STATUSES = [
   "pending",
@@ -47,6 +51,8 @@ export const approvalPolicies = pgTable(
       .notNull()
       .default("approvals.decide"),
     allowSelfApproval: boolean("allow_self_approval").notNull().default(false),
+    /** Phase 43: requests worth at most this many paise apply without approval. Null: every request needs it. */
+    limitPaise: bigint("limit_paise", { mode: "number" }),
     updatedByUserId: uuid("updated_by_user_id")
       .notNull()
       .references(() => users.id),
@@ -57,7 +63,11 @@ export const approvalPolicies = pgTable(
     unique("approval_policies_action_key").on(t.tenantId, t.action),
     check(
       "approval_policies_action_valid",
-      sql`${t.action} IN ('fee_structure.update')`,
+      sql`${t.action} IN ('fee_structure.update', 'fee_concession')`,
+    ),
+    check(
+      "approval_policies_limit_valid",
+      sql`${t.limitPaise} IS NULL OR ${t.limitPaise} BETWEEN 0 AND 1000000000`,
     ),
     check(
       "approval_policies_approver_valid",
@@ -107,7 +117,7 @@ export const approvalRequests = pgTable(
     }),
     check(
       "approval_requests_action_valid",
-      sql`${t.action} IN ('fee_structure.update')`,
+      sql`${t.action} IN ('fee_structure.update', 'fee_concession')`,
     ),
     check(
       "approval_requests_status_valid",

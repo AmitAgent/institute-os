@@ -519,6 +519,7 @@ describe("a payment before allocation (17A.1)", () => {
     await invoice(accountId, shift(current, 1));
     const before = await getFeeAccountBalance(handle.db, owner, accountId);
     expect(before).toEqual({
+      adjustedPaise: 0,
       invoicedPaise: 100000 * 2 + 250050,
       allocatedPaise: 0,
       balancePaise: 100000 * 2 + 250050,
@@ -693,6 +694,7 @@ describe("allocating a payment (17A.2)", () => {
     expect(await outstanding(second)).toBe(0);
     expect((await getFeeInvoice(handle.db, owner, first))!.status).toBe("paid");
     expect(await balance(accountId)).toEqual({
+      adjustedPaise: 0,
       invoicedPaise: 450050,
       allocatedPaise: 450050,
       balancePaise: 0,
@@ -717,6 +719,7 @@ describe("allocating a payment (17A.2)", () => {
       outstandingPaise: 100000 - 49950,
     });
     expect(await balance(accountId)).toEqual({
+      adjustedPaise: 0,
       invoicedPaise: 550050,
       allocatedPaise: 500000,
       balancePaise: 50050,
@@ -815,11 +818,13 @@ describe("allocating a payment (17A.2)", () => {
       { invoiceId: c1, amount: "2499.50" },
     ]);
     expect(await balance(school.accountId)).toEqual({
+      adjustedPaise: 0,
       invoicedPaise: 350050,
       allocatedPaise: 350050,
       balancePaise: 0,
     });
     expect(await balance(coaching.accountId)).toEqual({
+      adjustedPaise: 0,
       invoicedPaise: 300000,
       allocatedPaise: 249950,
       balancePaise: 50050,
@@ -1151,6 +1156,7 @@ describe("reversing payments and allocations (17B.1)", () => {
     await allocate(paymentId, [{ invoiceId: b, amount: "1000" }]);
     expect(await outstanding(b)).toBe(0);
     expect(await balance(accountId)).toEqual({
+      adjustedPaise: 0,
       invoicedPaise: 450050,
       allocatedPaise: 100000,
       balancePaise: 350050,
@@ -1630,6 +1636,7 @@ describe("receipt download (18A.2)", () => {
       ["Amount received", "₹2,500.50"],
       ["Applied to invoices", "₹2,000.00"],
       ["Not yet applied", "₹500.50"],
+      ["Balance after this payment", "₹1,000.00"],
     ]);
     expect(document.voidNotice).toBeNull();
 

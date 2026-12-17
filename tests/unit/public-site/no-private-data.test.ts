@@ -22,8 +22,8 @@ const PUBLIC_FILES = [
   ),
   "src/components/shared/public-home.tsx",
   "src/app/(public)/page.tsx",
-  ...["about", "programs", "branches", "contact"].flatMap((dir) =>
-    walk(join("src/app/(public)", dir)),
+  ...["about", "programs", "branches", "contact", "announcements"].flatMap(
+    (dir) => walk(join("src/app/(public)", dir)),
   ),
 ];
 
@@ -64,6 +64,7 @@ describe("public website files", () => {
       "branchPrograms",
       "branches",
       "programs",
+      "publicAnnouncements",
       "tenantSettings",
     ]);
   });

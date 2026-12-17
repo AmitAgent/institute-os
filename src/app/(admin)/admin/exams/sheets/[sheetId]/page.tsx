@@ -18,6 +18,7 @@ import {
   getMarkSheet,
   listSheetCorrections,
   plainNumber,
+  publishEffect,
   touchedSheet,
 } from "@/modules/examinations";
 import { attendanceTimeZone } from "@/modules/attendance";
@@ -61,6 +62,9 @@ export default async function MarkSheetPage({
     view.oversees &&
     view.status === "in_review" &&
     can(access, "exams.publish");
+  const effect = canPublish
+    ? await publishEffect(getDb(), access, view.id)
+    : null;
   const canCorrect =
     view.oversees &&
     view.status !== "draft" &&
@@ -139,6 +143,12 @@ export default async function MarkSheetPage({
           pendingLabel={m.approving}
           variant="primary"
         />
+      ) : null}
+      {canPublish && !own && effect?.releases ? (
+        <Alert variant="info">
+          {m.publishReleases}{" "}
+          {effect.autoNotify ? m.publishNotifies : m.publishNoNotify}
+        </Alert>
       ) : null}
       {canPublish && !own ? (
         <ButtonForm

@@ -5,7 +5,10 @@ import { messages } from "@/lib/messages";
 import { requirePermission } from "@/modules/identity-access/context";
 import { failureState } from "@/modules/organisation/action-errors";
 import { successState, type FormState } from "@/modules/organisation";
+import { deskFailure } from "@/modules/family-desk/action-errors";
 import {
+  saveAnnouncement,
+  setAnnouncementStatus,
   setBranchPublic,
   setProgramPublic,
   updateInstituteContact,
@@ -100,4 +103,40 @@ export async function setBranchPublicAction(
   }
   refresh();
   return successState(messages.publicSite.saved);
+}
+
+/** Website announcements (Phase 46). The service refuses text naming a student. */
+export async function saveAnnouncementAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("public_site.manage");
+  try {
+    await saveAnnouncement(getDb(), access, {
+      title: text(form, "title") ?? "",
+      body: text(form, "body") ?? "",
+      expiresOn: text(form, "expiresOn"),
+    });
+  } catch (error) {
+    return deskFailure(error, form);
+  }
+  refresh();
+  return successState(messages.familyDesk.saved);
+}
+
+export async function announcementStatusAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("public_site.manage");
+  try {
+    await setAnnouncementStatus(getDb(), access, {
+      announcementId: text(form, "announcementId") ?? "",
+      action: text(form, "action") === "publish" ? "publish" : "archive",
+    });
+  } catch (error) {
+    return deskFailure(error, form);
+  }
+  refresh();
+  return successState(messages.familyDesk.saved);
 }

@@ -136,6 +136,23 @@ export default async function ChildPage({
         )}
       </section>
 
+      {child.permittedAccess.includes("results") ? (
+        <section
+          aria-labelledby="results-heading"
+          className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+        >
+          <h2 id="results-heading" className="text-xl font-semibold">
+            {m.resultsTitle}
+          </h2>
+          <Link
+            href={`/parent/results?child=${child.studentId}`}
+            className="inline-flex min-h-11 items-center underline"
+          >
+            {m.resultsLink}
+          </Link>
+        </section>
+      ) : null}
+
       <section
         aria-labelledby="fees-heading"
         className="flex flex-col gap-3 border-t border-slate-300 pt-4"

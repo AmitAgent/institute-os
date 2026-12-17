@@ -11,6 +11,7 @@ import {
   formatPaise,
   formatPeriod,
   monthlyCollections,
+  monthlyMoneyOut,
   outstandingByBranchProgram,
   parseDayRange,
   parseMonthRange,
@@ -19,7 +20,7 @@ import {
   type CollectionsReport,
 } from "@/modules/finance";
 import { requirePermission } from "@/modules/identity-access/context";
-import { hasAllBranches } from "@/modules/identity-access/policy";
+import { can, hasAllBranches } from "@/modules/identity-access/policy";
 
 export const dynamic = "force-dynamic";
 
@@ -121,12 +122,14 @@ export default async function FinanceReportsPage({
     monthError = error.message;
   }
 
-  const [daily, methods, monthly, outstanding] = await Promise.all([
+  const [daily, methods, monthly, outstanding, moneyOut] = await Promise.all([
     dailyCollections(db, access, range),
     collectionsByMethod(db, access, range),
     monthlyCollections(db, access, months),
     outstandingByBranchProgram(db, access),
+    monthlyMoneyOut(db, access, months),
   ]);
+  const mo = messages.moneyOut;
 
   return (
     <div className="flex flex-col gap-8">
@@ -337,6 +340,39 @@ export default async function FinanceReportsPage({
                   ],
                 ]
           }
+        />
+      </section>
+      <section
+        aria-labelledby="money-out-heading"
+        className="flex flex-col gap-4 border-t border-slate-300 pt-4"
+      >
+        <h2 id="money-out-heading" className="text-xl font-semibold">
+          {mo.monthlyTitle}
+        </h2>
+        {can(access, "fees.export") ? (
+          <a
+            href={`/admin/fees/export?report=money-out&from=${months.from}&to=${months.to}`}
+            className="inline-flex min-h-11 items-center self-start underline"
+          >
+            {mo.export}
+          </a>
+        ) : null}
+        <Table
+          caption={mo.monthlyTitle}
+          headers={[
+            mo.month,
+            mo.concessions,
+            mo.refunds,
+            mo.adjustments,
+            mo.expenses,
+          ]}
+          rows={moneyOut.map((row) => [
+            row.month,
+            money(row.concessionsPaise),
+            money(row.refundsPaise),
+            money(row.adjustmentsPaise),
+            money(row.expensesPaise),
+          ])}
         />
       </section>
     </div>

@@ -1,6 +1,5 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import PDFDocument from "pdfkit";
+import { createWriter, registerFonts } from "@/lib/pdf/writer";
 import type { Database } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { writeAuditLog } from "@/modules/audit";
@@ -88,6 +87,22 @@ export function receiptDocument(
       [m.amountReceived, formatPaise(receipt.amountPaise)],
       [m.applied, formatPaise(applied)],
       [m.notApplied, formatPaise(receipt.amountPaise - applied)],
+      // Phase 42: stored at payment time, so a reprint never changes. Older receipts print without it.
+      ...(receipt.balanceAfterPaise === null
+        ? []
+        : receipt.balanceAfterPaise < 0
+          ? [
+              [m.advanceAfter, formatPaise(-receipt.balanceAfterPaise)] as [
+                string,
+                string,
+              ],
+            ]
+          : [
+              [m.balanceAfter, formatPaise(receipt.balanceAfterPaise)] as [
+                string,
+                string,
+              ],
+            ]),
     ],
     footer: m.footer.replace(
       "{date}",
@@ -96,46 +111,9 @@ export function receiptDocument(
   };
 }
 
-/** Devanagari (with its joiners and marks) and the rupee sign use the Devanagari font; everything else Noto Sans. */
-const DEVANAGARI = /[ऀ-ॿ᳐-᳿꣠-ꣿ‌‍₹◌]/u;
-
-export function scriptRuns(
-  text: string,
-): { text: string; devanagari: boolean }[] {
-  const runs: { text: string; devanagari: boolean }[] = [];
-  for (const char of text) {
-    const last = runs.at(-1);
-    // A space stays in the run it follows; both fonts have one.
-    const devanagari =
-      char === " " && last ? last.devanagari : DEVANAGARI.test(char);
-    if (last && last.devanagari === devanagari) last.text += char;
-    else runs.push({ text: char, devanagari });
-  }
-  return runs;
-}
-
-const FONT_FILES = {
-  regular: "NotoSans-Regular-latin.woff",
-  bold: "NotoSans-Bold-latin.woff",
-  devaRegular: "NotoSansDevanagari-Regular.woff",
-  devaBold: "NotoSansDevanagari-Bold.woff",
-} as const;
-type FontName = keyof typeof FONT_FILES;
-
-let fontCache: Record<FontName, Buffer> | null = null;
-function fonts(): Record<FontName, Buffer> {
-  // Read once per process from the repository's assets/fonts (SIL Open Font License, see assets/fonts/OFL.txt).
-  fontCache ??= Object.fromEntries(
-    Object.entries(FONT_FILES).map(([name, file]) => [
-      name,
-      readFileSync(path.join(process.cwd(), "assets", "fonts", file)),
-    ]),
-  ) as Record<FontName, Buffer>;
-  return fontCache;
-}
+export { scriptRuns } from "@/lib/pdf/writer";
 
 const PAGE = { width: 420, height: 595, margin: 32 }; // A5 portrait, in points.
-const INK = "#111827";
 const MUTED = "#4b5563";
 const ALERT = "#b91c1c";
 
@@ -155,9 +133,7 @@ export async function renderReceiptPdf(
       ModDate: createdAt,
     },
   });
-  for (const [name, bytes] of Object.entries(fonts())) {
-    pdf.registerFont(name, bytes);
-  }
+  registerFonts(pdf);
   const chunks: Buffer[] = [];
   pdf.on("data", (chunk: Buffer) => chunks.push(chunk));
   const finished = new Promise<void>((resolve, reject) => {
@@ -167,73 +143,7 @@ export async function renderReceiptPdf(
 
   const left = PAGE.margin;
   const width = PAGE.width - PAGE.margin * 2;
-  const write = (
-    text: string,
-    options: {
-      x?: number;
-      y?: number;
-      width?: number;
-      size?: number;
-      bold?: boolean;
-      color?: string;
-      align?: "left" | "right" | "center";
-    } = {},
-  ) => {
-    const size = options.size ?? 10;
-    const box = options.width ?? width;
-    const x = options.x ?? left;
-    const y = options.y ?? pdf.y;
-    const fontOf = (run: { devanagari: boolean }): FontName =>
-      run.devanagari
-        ? options.bold
-          ? "devaBold"
-          : "devaRegular"
-        : options.bold
-          ? "bold"
-          : "regular";
-    const runs = scriptRuns(text).map((run) => ({
-      ...run,
-      width: pdf.font(fontOf(run)).fontSize(size).widthOfString(run.text),
-    }));
-    const total = runs.reduce((sum, run) => sum + run.width, 0);
-    pdf.fillColor(options.color ?? INK);
-    if (total <= box) {
-      // One line: place each run on a shared baseline, so the two fonts line up and alignment counts every run.
-      const align = options.align ?? "left";
-      let cursor =
-        align === "right"
-          ? x + box - total
-          : align === "center"
-            ? x + (box - total) / 2
-            : x;
-      const baseline = y + size * 1.1;
-      for (const run of runs) {
-        pdf.font(fontOf(run)).fontSize(size).text(run.text, cursor, baseline, {
-          lineBreak: false,
-          baseline: "alphabetic",
-        });
-        cursor += run.width;
-      }
-      pdf.y = y + size * 1.45;
-      return;
-    }
-    // Longer than the box (a long name or address): let it wrap, left-aligned.
-    runs.forEach((run, i) => {
-      pdf.font(fontOf(run)).fontSize(size);
-      const opts = { width: box, continued: i < runs.length - 1 };
-      if (i === 0) pdf.text(run.text, x, y, opts);
-      else pdf.text(run.text, opts);
-    });
-  };
-  const rule = () => {
-    pdf
-      .moveTo(left, pdf.y + 4)
-      .lineTo(left + width, pdf.y + 4)
-      .lineWidth(0.5)
-      .strokeColor("#9ca3af")
-      .stroke();
-    pdf.y += 10;
-  };
+  const { write, rule } = createWriter(pdf, { left, width });
 
   write(document.institute.name, { size: 15, bold: true });
   for (const detail of document.institute.details) {

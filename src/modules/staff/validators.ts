@@ -89,7 +89,13 @@ export const staffAssignmentSchema = z
 export const teacherAssignmentSchema = z
   .object({
     staffId: z.uuid(),
-    kind: z.enum(TEACHER_ASSIGNMENT_KINDS),
+    // Substitutes are made from approved leave (Phase 44), never through this form.
+    kind: z.enum(
+      TEACHER_ASSIGNMENT_KINDS.filter((k) => k !== "substitute") as [
+        "class_teacher",
+        "subject_teacher",
+      ],
+    ),
     sectionId: optional(z.uuid()),
     batchId: optional(z.uuid()),
     subjectId: optional(z.uuid()),
