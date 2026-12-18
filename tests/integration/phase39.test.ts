@@ -196,6 +196,7 @@ const switches = (absence: boolean, corrected = false): Switches => ({
   reminder: { whatsapp: false, email: false },
   result: { whatsapp: false, email: false },
   result_corrected: { whatsapp: false, email: false },
+  class_cover: { whatsapp: false, email: false },
 });
 const settings = (
   mode: "off" | "button" | "auto",

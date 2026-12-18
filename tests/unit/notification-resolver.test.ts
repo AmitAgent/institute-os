@@ -191,6 +191,7 @@ describe("precedence resolver (26A)", () => {
       reminder: { whatsapp: false, email: false },
       result: { whatsapp: true, email: false },
       result_corrected: { whatsapp: true, email: false },
+      class_cover: { whatsapp: false, email: false },
     });
   });
 

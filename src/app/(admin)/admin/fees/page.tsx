@@ -89,6 +89,12 @@ export default async function FeesPage({
         >
           {messages.moneyOut.refundsHeading}
         </Link>
+        <Link
+          href="/admin/fees/online"
+          className="inline-flex min-h-11 items-center underline"
+        >
+          {messages.onlineAdmin.link}
+        </Link>
         {can(access, "expenses.read") ? (
           <>
             <Link

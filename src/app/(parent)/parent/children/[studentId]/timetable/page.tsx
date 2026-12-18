@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { TimetableWeek } from "@/components/portal/timetable-week";
+import {
+  ClassChanges,
+  TimetableWeek,
+} from "@/components/portal/timetable-week";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { requirePermission } from "@/modules/identity-access/context";
@@ -34,6 +37,7 @@ export default async function ChildTimetablePage({
       <h1 className="text-wrap-name text-2xl font-semibold">
         {m.childTimetableTitle.replace("{name}", timetable.fullName)}
       </h1>
+      <ClassChanges changes={timetable.changes} />
       <TimetableWeek periods={timetable.periods} />
     </div>
   );

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
+import { getPaymentGateway } from "@/integrations/payments";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { formatDay, formatPeriod } from "@/modules/finance/format";
@@ -44,6 +45,8 @@ export default async function ChildPage({
     requireTenant(),
   ]);
   const others = children.filter((c) => c.studentId !== child.studentId);
+  // Phase 49: "Pay online" only when the institute has a payment gateway switched on.
+  const payOnline = getPaymentGateway().kind !== "off";
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
@@ -232,6 +235,17 @@ export default async function ChildPage({
                           <span className="font-mono font-semibold">
                             {formatPaise(i.outstandingPaise)}
                           </span>
+                          {payOnline && i.outstandingPaise > 0 ? (
+                            <Link
+                              href={`/parent/fees/pay/${i.invoiceId}?student=${child.studentId}`}
+                              className="inline-flex min-h-11 items-center text-sm underline"
+                            >
+                              {messages.onlinePay.payOnline.replace(
+                                "{amount}",
+                                formatPaise(i.outstandingPaise),
+                              )}
+                            </Link>
+                          ) : null}
                           {i.overdue ? (
                             <span className="rounded-full border border-red-700 bg-red-50 px-2 text-xs text-red-900">
                               {m.overdueBadge}

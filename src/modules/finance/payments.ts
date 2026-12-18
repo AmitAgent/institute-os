@@ -111,12 +111,23 @@ export async function recordPayment(
   db: Database,
   context: AccessContext,
   input: RecordPaymentInput,
+  /** Phase 49: only the gateway settlement (`finance/online.ts`) records `online` payments. */
+  options: { fromGateway?: boolean } = {},
 ): Promise<RecordPaymentResult> {
   assertCan(context, "fees.collect");
   if (!idSchema.safeParse(input.feeAccountId).success) {
     throw new FinanceNotFoundError("fee account");
   }
   const data = recordSchema.parse(input);
+  if ((data.method === "online") !== Boolean(options.fromGateway))
+    throw new z.ZodError([
+      {
+        code: "custom",
+        path: ["method"],
+        message: "Choose how the money was paid.",
+        input: data.method,
+      },
+    ]);
   const tenantId = context.tenantId;
   const today = await todayInInstitute(db, tenantId);
   const receivedOn = data.receivedOn ?? today;
@@ -196,7 +207,9 @@ export async function recordPayment(
     });
     await writeAuditLog(tx, {
       ...auditBase(context),
-      action: "payment.recorded",
+      action: options.fromGateway
+        ? "payment.recorded_online"
+        : "payment.recorded",
       resourceType: "payment",
       resourceId: created.id,
       newValues: {

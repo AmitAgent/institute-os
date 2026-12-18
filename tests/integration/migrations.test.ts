@@ -83,6 +83,8 @@ describe("clean database rebuild", () => {
         "app_meta",
         "approval_policies",
         "approval_requests",
+        "assistant_budgets",
+        "assistant_usage",
         "attendance_corrections",
         "attendance_records",
         "attendance_sessions",
@@ -109,6 +111,7 @@ describe("clean database rebuild", () => {
         "carryon_transcripts",
         "carryon_uploads",
         "carryon_workspaces",
+        "class_cover_notices",
         "classrooms",
         "coaching_batch_slots",
         "coaching_batches",
@@ -136,6 +139,8 @@ describe("clean database rebuild", () => {
         "fee_invoices",
         "fee_refunds",
         "fee_structures",
+        "gateway_events",
+        "gateway_refunds",
         "grade_scale_bands",
         "grade_scales",
         "guardian_notification_preferences",
@@ -157,6 +162,7 @@ describe("clean database rebuild", () => {
         "notification_settings",
         "payment_allocation_reversals",
         "payment_allocations",
+        "payment_intents",
         "payment_reversals",
         "payments",
         "permission_grants",
@@ -210,7 +216,7 @@ describe("clean database rebuild", () => {
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(62);
+      expect(applied.rows[0].n).toBe(65);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );
@@ -759,6 +765,9 @@ describe("conventions", () => {
       "0059_staff_leave",
       "0060_family_desk",
       "0061_student_portal",
+      "0062_assistant",
+      "0063_online_payments",
+      "0064_class_cover_notices",
     ]
       .reverse()
       .map((name) => readFileSync(`drizzle/down/${name}.down.sql`, "utf8"));

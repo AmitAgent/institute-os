@@ -1,11 +1,20 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { SubstituteForm } from "@/components/staff/leave-forms";
+import { ButtonForm, SubstituteForm } from "@/components/staff/leave-forms";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { requirePermission } from "@/modules/identity-access/context";
-import { leaveCover, substituteChoices } from "@/modules/staff";
-import { assignSubstituteAction } from "../actions";
+import {
+  CLASS_COVER_TEMPLATE_EN,
+  coverChannels,
+  coverNoticeSummaries,
+  fillCoverTemplate,
+  formatCoverDates,
+  institutionToday,
+  leaveCover,
+  substituteChoices,
+} from "@/modules/staff";
+import { assignSubstituteAction, tellParentsAction } from "../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +32,15 @@ export default async function LeaveCoverPage({
   const cover = await leaveCover(db, access, leaveId);
   if (!cover) notFound();
   const { leave, groups } = cover;
+  const [channels, today, summaries] = await Promise.all([
+    coverChannels(db, access.tenantId),
+    institutionToday(db, access.tenantId),
+    coverNoticeSummaries(
+      db,
+      access.tenantId,
+      groups.flatMap((g) => g.substitutes.map((s) => s.id)),
+    ),
+  ]);
   const choicesByPair = new Map<string, { value: string; label: string }[]>();
   for (const pair of new Set(groups.map((g) => g.branchProgramId)))
     choicesByPair.set(
@@ -73,11 +91,52 @@ export default async function LeaveCoverPage({
                     ))}
                   </ul>
                 ) : null}
-                {g.substitutes.map((s) => (
-                  <p key={s.id} className="text-sm font-medium">
-                    {m.substitute}: {s.staffName} ({s.startsOn} – {s.endsOn})
-                  </p>
-                ))}
+                {g.substitutes.map((s) => {
+                  const summary = summaries.get(s.id);
+                  return (
+                    <div key={s.id} className="flex flex-col gap-1">
+                      <p className="text-sm font-medium">
+                        {m.substitute}: {s.staffName} ({s.startsOn} – {s.endsOn}
+                        )
+                      </p>
+                      {summary ? (
+                        <p className="text-sm">
+                          {Object.entries(summary).reduce(
+                            (t, [k, v]) => t.replace(`{${k}}`, String(v)),
+                            m.coverMessages as string,
+                          )}
+                        </p>
+                      ) : null}
+                      {s.endsOn < today ? null : channels.length === 0 ? (
+                        <p className="text-sm text-slate-700">
+                          {m.tellParentsOff}
+                        </p>
+                      ) : (
+                        <>
+                          <p className="text-sm text-slate-700">
+                            {m.tellParentsHint.replace(
+                              "{preview}",
+                              fillCoverTemplate(CLASS_COVER_TEMPLATE_EN, {
+                                student: "{student}",
+                                class: [g.groupName, g.subjectName]
+                                  .filter(Boolean)
+                                  .join(" "),
+                                dates: formatCoverDates(s.startsOn, s.endsOn),
+                                substitute: s.staffName,
+                                institute: "…",
+                              }),
+                            )}
+                          </p>
+                          <ButtonForm
+                            action={tellParentsAction}
+                            hidden={{ assignmentId: s.id }}
+                            label={m.tellParents}
+                          />
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
                 {choices.length === 0 ? (
                   <p className="text-sm">{m.noChoices}</p>
                 ) : (

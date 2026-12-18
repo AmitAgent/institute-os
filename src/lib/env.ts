@@ -152,8 +152,57 @@ const serverEnvSchema = z
      */
     CARRYON_TOKEN_KEY: tokenKey.optional(),
     CARRYON_TOKEN_KEY_PREVIOUS: tokenKey.optional(),
+    /**
+     * Online fee payment (Phase 49, ADR-0057). `off` (default) offers no online payment; `mock` pays in memory (local
+     * and test only); `razorpay` uses the keys below. Start with `rzp_test_` keys; `rzp_live_` keys also need
+     * PAYMENT_GATEWAY_LIVE=true. Never commit real values.
+     */
+    PAYMENT_GATEWAY_DRIVER: z.enum(["off", "mock", "razorpay"]).default("off"),
+    RAZORPAY_KEY_ID: z
+      .string()
+      .regex(/^rzp_(test|live)_[A-Za-z0-9]{6,40}$/, "must be a Razorpay key id")
+      .optional(),
+    RAZORPAY_KEY_SECRET: z.string().min(10).optional(),
+    /** The secret set on the Razorpay webhook (Dashboard → Webhooks), for X-Razorpay-Signature. */
+    RAZORPAY_WEBHOOK_SECRET: z.string().min(10).optional(),
+    PAYMENT_GATEWAY_LIVE: z
+      .enum(["true", "false"])
+      .default("false")
+      .transform((v) => v === "true"),
   })
   .superRefine((value, ctx) => {
+    if (
+      value.PAYMENT_GATEWAY_DRIVER === "mock" &&
+      (value.APP_ENV === "production" || value.APP_ENV === "staging")
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["PAYMENT_GATEWAY_DRIVER"],
+        message:
+          "must be off or razorpay when APP_ENV is staging or production",
+      });
+    if (value.PAYMENT_GATEWAY_DRIVER === "razorpay") {
+      for (const key of [
+        "RAZORPAY_KEY_ID",
+        "RAZORPAY_KEY_SECRET",
+        "RAZORPAY_WEBHOOK_SECRET",
+      ] as const)
+        if (value[key] === undefined)
+          ctx.addIssue({
+            code: "custom",
+            path: [key],
+            message: "is required when PAYMENT_GATEWAY_DRIVER is razorpay",
+          });
+      if (
+        value.RAZORPAY_KEY_ID?.startsWith("rzp_live_") &&
+        !value.PAYMENT_GATEWAY_LIVE
+      )
+        ctx.addIssue({
+          code: "custom",
+          path: ["PAYMENT_GATEWAY_LIVE"],
+          message: "must be true to use a live Razorpay key (test mode first)",
+        });
+    }
     if (value.APP_ENV === "production" || value.APP_ENV === "staging") {
       if (value.AUTH_SECRET === undefined) {
         ctx.addIssue({

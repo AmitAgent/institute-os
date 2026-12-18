@@ -43,6 +43,9 @@ export function NotificationSettingsForm({
               {event === "absence" ? (
                 <p className="text-sm text-slate-700">{m.absenceHint}</p>
               ) : null}
+              {event === "class_cover" ? (
+                <p className="text-sm text-slate-700">{m.classCoverHint}</p>
+              ) : null}
               {event === "reminder" ? (
                 <p className="text-sm text-slate-700">{m.reminderHint}</p>
               ) : null}

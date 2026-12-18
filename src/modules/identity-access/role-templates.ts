@@ -32,6 +32,7 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
     name: "Principal / academic head",
     description: "Academic and operational oversight. Cannot change access.",
     permissions: [
+      "assistant.use",
       "reports.view",
       "complaints.read",
       "complaints.manage",

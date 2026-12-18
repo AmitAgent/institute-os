@@ -168,8 +168,9 @@ Builds on: mark sheet workflow (`submitMarkSheet`, `approveMarkSheet`, `publishM
 - [x] On approval, list affected timetable slots and attendance groups; assign a substitute per slot.
 - [x] Substitute gets dated, group-limited rights only (`TEACHER_ASSIGNMENT_KINDS` value `substitute` with start and
       end), ending automatically.
-- [ ] Notify affected teachers (and parents or students, by preference) when a published schedule changes.
-      Done for teachers: a task for the substitute. Parents and students: not yet (needs a WhatsApp template and Phase 47).
+- [x] Notify affected teachers (and parents or students, by preference) when a published schedule changes.
+      Teachers: a task for the substitute. Students and parents: “Class changes this week” in the portals; guardians
+      who allow notices get a `class_cover` message when the office presses “Tell parents” (Phase 50, ADR-0058).
 - [x] Permissions `leave.request`, `leave.decide`, `staff_attendance.mark`.
 - [x] Tests: substitute limited to covered groups and dates; rejected leave grants nothing; overlaps refused.
 
@@ -214,29 +215,29 @@ Builds on: mark sheet workflow (`submitMarkSheet`, `approveMarkSheet`, `publishM
 
 ## Phase 48 — AI Institute Assistant
 
-- [ ] Ask in Hindi or English: “आज कितने बच्चे absent हैं?”, “किसकी फीस बाकी है?”, “इस महीने कितनी फीस आई?”.
-- [ ] The model only picks from fixed read tools that call existing services with the asking member's own access:
+- [x] Ask in Hindi or English: “आज कितने बच्चे absent हैं?”, “किसकी फीस बाकी है?”, “इस महीने कितनी फीस आई?”.
+- [x] The model only picks from fixed read tools that call existing services with the asking member's own access:
       `attendanceSummary`, `absentStudents`, `pendingFees`, `collections`, `examResults`, `pendingApprovals`,
       `overdueTasks`. No SQL, no raw database access.
-- [ ] Actions (send an absence alert, create a task) are proposed as a card and run only after confirmation.
-- [ ] Answers show numbers with a link to the source screen.
-- [ ] Budget and usage log like CarryON (`assistant_usage`: tokens, cost, tool names, no content); permission
+- [x] Actions (send an absence alert, create a task) are proposed as a card and run only after confirmation.
+- [x] Answers show numbers with a link to the source screen.
+- [x] Budget and usage log like CarryON (`assistant_usage`: tokens, cost, tool names, no content); permission
       `assistant.use` (owner and principal by default). Kept separate from CarryON.
-- [ ] Tests: prompt-injection set refused; a teacher asking about another batch is refused; tool arguments validated.
+- [x] Tests: prompt-injection set refused; a teacher asking about another batch is refused; tool arguments validated.
 
 ## Phase 49 — Online payment gateway
 
-- [ ] Parents pay from the portal (UPI, card) via Razorpay or Cashfree.
-- [ ] Amount from the invoice on the server; signed webhook verified; idempotent on the gateway payment id.
-- [ ] Confirmed payments go through `recordPayment` (method `online`) and queue the receipt and WhatsApp message.
-- [ ] Refunds through the audited refund path; settlement reconciliation report.
-- [ ] `payment_intents` (invoice, amount, order id, status, expiry); keys only from the environment; test mode first.
+- [x] Parents pay from the portal (UPI, card) via Razorpay or Cashfree.
+- [x] Amount from the invoice on the server; signed webhook verified; idempotent on the gateway payment id.
+- [x] Confirmed payments go through `recordPayment` (method `online`) and queue the receipt and WhatsApp message.
+- [x] Refunds through the audited refund path; settlement reconciliation report.
+- [x] `payment_intents` (invoice, amount, order id, status, expiry); keys only from the environment; test mode first.
 
 ## Setup — real WhatsApp sending (before Phases 39 and 40 go live)
 
 - [ ] Meta WhatsApp Business account and a verified institute number.
 - [ ] Approved templates: `payment_receipt` (with PDF), `absence_alert`, `result_available`, `result_corrected`,
-      `notice` (optional).
+      `class_cover`, `notice` (optional).
 - [ ] WhatsApp driver variables set on the server; one test message to a staff number.
 - [ ] Guardian consent captured at admission; check provider charges and messaging windows.
 

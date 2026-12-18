@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { getPaymentGateway } from "@/integrations/payments";
 import { getStorage } from "@/integrations/storage";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
@@ -14,6 +15,10 @@ import {
   reverseAdjustment,
   voidExpense,
 } from "@/modules/finance";
+import {
+  requeueGatewayRefund,
+  sendGatewayRefunds,
+} from "@/modules/finance/online";
 import { requirePermission } from "@/modules/identity-access/context";
 import {
   successState,
@@ -58,15 +63,42 @@ export async function decideRefundAction(
   form: FormData,
 ): Promise<FormState> {
   const access = await requirePermission("fees.refund_approve");
+  const refundId = text(form, "refundId");
   try {
     await decideRefund(getDb(), access, {
-      refundId: text(form, "refundId"),
+      refundId,
       decision: text(form, "decision") === "approve" ? "approve" : "reject",
       note: text(form, "note"),
     });
   } catch (error) {
     return feesFailureState(error, form);
   }
+  // Phase 49: an approved online refund goes to the gateway now; the cron retries if this fails.
+  await sendGatewayRefunds(getDb(), getPaymentGateway(), {
+    tenantId: access.tenantId,
+    refundId,
+    limit: 1,
+  }).catch(() => undefined);
+  return done(m.decided);
+}
+
+/** Phase 49: put a failed (or checked, never-sent) gateway refund back in the queue, and try it now. */
+export async function requeueGatewayRefundAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("fees.refund_approve");
+  const refundId = text(form, "refundId");
+  try {
+    await requeueGatewayRefund(getDb(), access, refundId);
+  } catch (error) {
+    return feesFailureState(error, form);
+  }
+  await sendGatewayRefunds(getDb(), getPaymentGateway(), {
+    tenantId: access.tenantId,
+    refundId,
+    limit: 1,
+  }).catch(() => undefined);
   return done(m.decided);
 }
 

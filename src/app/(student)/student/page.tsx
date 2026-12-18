@@ -1,10 +1,15 @@
 import Link from "next/link";
-import { PeriodList } from "@/components/portal/timetable-week";
+import { ClassChanges, PeriodList } from "@/components/portal/timetable-week";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { requirePermission } from "@/modules/identity-access/context";
-import { myTimetable, weekdayIn, whoAmI } from "@/modules/student-portal";
+import {
+  myClassChanges,
+  myTimetable,
+  weekdayIn,
+  whoAmI,
+} from "@/modules/student-portal";
 import { requireTenant } from "@/modules/tenancy/current";
 
 export const dynamic = "force-dynamic";
@@ -15,9 +20,10 @@ const m = messages.studentPortal;
 export default async function StudentHome() {
   const access = await requirePermission("portal.student.access");
   const db = getDb();
-  const [me, periods, tenant] = await Promise.all([
+  const [me, periods, changes, tenant] = await Promise.all([
     whoAmI(db, access),
     myTimetable(db, access),
+    myClassChanges(db, access),
     requireTenant(),
   ]);
   if (!me) return <Alert variant="info">{m.notLinked}</Alert>;
@@ -58,6 +64,7 @@ export default async function StudentHome() {
           <PeriodList periods={todays} />
         )}
       </section>
+      <ClassChanges changes={changes ?? []} />
       <nav className="flex flex-wrap gap-4">
         <Link
           href="/student/timetable"
