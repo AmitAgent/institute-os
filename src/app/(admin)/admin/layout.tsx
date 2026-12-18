@@ -3,10 +3,13 @@ import { AssistantPanel } from "@/components/assistant/assistant-panel";
 import { AppShell } from "@/components/shared/app-shell";
 import { redirect } from "next/navigation";
 import {
+  getRequestMaintenance,
   requireMember,
   requirePermission,
 } from "@/modules/identity-access/context";
+import { MaintenanceBanner } from "@/components/maintenance/maintenance-banner";
 import { can } from "@/modules/identity-access/policy";
+import { NO_ACCESS_PATH } from "@/modules/identity-access/routes";
 import {
   otherPortals,
   visibleNav,
@@ -33,8 +36,27 @@ export default async function AdminLayout({
     if (can(member, "portal.parent.access")) redirect("/parent");
     if (can(member, "portal.student.access")) redirect("/student");
   }
-  const access = await requirePermission("portal.admin.access");
   const tenant = await requireTenant();
+  // Phase 57.1: once the recharge and its grace have ended, only the maintenance page renders (each admin page and
+  // action is refused by requirePermission and sent there). No assistant, no other menu items.
+  const maintenance = await getRequestMaintenance();
+  if (maintenance?.state === "blocked") {
+    if (!can(member, "portal.admin.access")) redirect(NO_ACCESS_PATH);
+    return (
+      <AppShell
+        role="admin"
+        tenant={tenant}
+        nav={visibleNav("admin", member).filter(
+          (item) => item.slug === "maintenance",
+        )}
+        portals={otherPortals("admin", member)}
+        assistant={null}
+      >
+        {children}
+      </AppShell>
+    );
+  }
+  const access = await requirePermission("portal.admin.access");
   // Phase 52: “Ask Assistant” on every admin screen, for those who may use it.
   const assistant = can(access, "assistant.use") ? (
     <AssistantPanel
@@ -58,6 +80,12 @@ export default async function AdminLayout({
       portals={otherPortals("admin", access)}
       assistant={assistant}
     >
+      {maintenance ? (
+        <MaintenanceBanner
+          status={maintenance}
+          isOwner={can(access, "maintenance.view")}
+        />
+      ) : null}
       {children}
     </AppShell>
   );

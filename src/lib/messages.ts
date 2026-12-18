@@ -4416,13 +4416,43 @@ export const messages = {
   },
   footer: { poweredBy: "Powered by Institute OS" },
   maintenance: {
-    title: "Maintenance charge",
-    titleHi: "मासिक मेंटेनेंस शुल्क",
+    title: "Maintenance recharge",
+    titleHi: "मेंटेनेंस रिचार्ज",
     intro:
-      "What your institute pays Institute OS each month to keep the system running. It is separate from your students' fees.",
+      "Like a phone recharge: pay in advance for 1 to 12 months and Institute OS keeps running until the last day. It is separate from your students' fees.",
     perMonth: "per month",
-    fixed: "Fixed amount. Due by the {day}th of each month.",
-    thisMonth: "This month",
+    anyMonths: "Recharge for any number of months from 1 to 12.",
+    state: {
+      not_started: "Not started",
+      active: "Active",
+      ending_soon: "Ending soon",
+      grace: "Ended: grace period",
+      blocked: "Blocked: recharge needed",
+    },
+    validTill: "Valid till {date} · {days} days left",
+    validTillOne: "Valid till {date} · last day today",
+    endedOn:
+      "Ended on {date}. The admin site will be blocked from {blocks} unless you recharge.",
+    endedOnHi:
+      "रिचार्ज {date} को खत्म हो गया। {blocks} से admin site बंद हो जाएगी, जब तक रिचार्ज न हो।",
+    blockedSince:
+      "Ended on {date}. The admin site is blocked until you recharge. Your data is safe and nothing is deleted. Parents and students can still use their portals.",
+    blockedSinceHi:
+      "रिचार्ज {date} को खत्म हो गया। रिचार्ज होने तक admin site बंद है। आपका data सुरक्षित है, कुछ भी delete नहीं हुआ है।",
+    notStarted: "Institute OS support will activate your first recharge.",
+    stacking:
+      "A new recharge adds on after the current one ends, so you never lose days by recharging early.",
+    graceRule:
+      "After the last day you get 7 days of grace. After that, only this page opens until you recharge.",
+    plans: "Recharge amounts",
+    monthsLabel: "{n} months",
+    monthOne: "1 month",
+    payNow: "Pay {amount} by UPI",
+    howToPay: "How to recharge",
+    payUpi:
+      "Pay by UPI to {upi}{payee}, then send the UPI reference on WhatsApp. The recharge shows here once recorded.",
+    payAsk:
+      "Ask Institute OS support for payment details. The recharge shows here once recorded.",
     covers: "What it covers",
     coversItems: [
       "Server and your institute's own database",
@@ -4437,32 +4467,36 @@ export const messages = {
       "Your own domain name, if you use one",
       "Online payment gateway fees, if parents pay online",
     ],
-    howToPay: "How to pay",
-    payUpi:
-      "Pay by UPI to {upi}{payee}. Send the UPI reference on WhatsApp; it shows here once recorded.",
-    payAsk:
-      "Ask Institute OS support for payment details. A payment shows here once it is recorded.",
+    history: "Recharge history",
+    noHistory: "No recharges recorded yet.",
     onlyProvider:
-      "Only Institute OS records a payment, so this page always shows what was actually received.",
-    history: "Earlier months",
-    noHistory: "No earlier months recorded yet.",
+      "Only Institute OS records a recharge, so this page always shows what was actually received.",
     col: {
-      month: "Month",
+      period: "Covers",
+      months: "Months",
       amount: "Amount",
-      status: "Status",
       paidOn: "Paid on",
       reference: "Reference",
       note: "Note",
     },
-    status: {
-      due: "Due",
-      overdue: "Overdue",
-      paid: "Paid",
-      waived: "Waived",
+    free: "Free",
+    cancelled: "Cancelled: {note}",
+    banner: {
+      endingSoonOwner:
+        "Institute OS recharge ends on {date} ({days} days left). Recharge to keep everything running.",
+      endingSoonOwnerHi:
+        "Institute OS रिचार्ज {date} को खत्म होगा। समय पर रिचार्ज करें।",
+      graceOwner:
+        "Institute OS recharge ended on {date}. The admin site will be blocked from {blocks} unless you recharge.",
+      graceOwnerHi: "रिचार्ज खत्म हो गया है। {blocks} से admin site बंद हो जाएगी।",
+      graceStaff:
+        "Institute OS recharge has ended. The admin site will be blocked from {blocks}. Please tell the institute owner.",
+      open: "Open Maintenance",
     },
-    dueBy: "Due by {date}",
-    paidOnRef: "Paid on {date} · ref {ref}",
-    waivedNote: "Waived: {note}",
+    blockedStaff:
+      "Institute OS recharge has ended, so the admin site is blocked. Please ask the institute owner to recharge. Nothing is deleted.",
+    blockedStaffHi:
+      "Institute OS रिचार्ज खत्म हो गया है, इसलिए admin site बंद है। कृपया संस्थान के मालिक से रिचार्ज करवाएँ।",
   },
   features: {
     title: "Features and system health",

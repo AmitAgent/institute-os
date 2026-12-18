@@ -4,6 +4,14 @@ import { cache } from "react";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { getDb } from "@/lib/db";
+import {
+  getMaintenanceStatus,
+  type MaintenanceStatus,
+} from "@/modules/maintenance";
+import {
+  maintenanceBlocks,
+  MAINTENANCE_PATH,
+} from "@/modules/maintenance/gate";
 import { getCurrentTenantResult } from "@/modules/tenancy/current";
 import { resolveAccess, type AccessResult } from "./access";
 import type { PermissionKey } from "./permissions";
@@ -35,7 +43,12 @@ type SessionUser = { id: string; name: string; email: string };
 type Resolved = {
   user: SessionUser | null;
   access: AccessResult;
+  /** The institute's Institute OS recharge (Phase 57.1); null when there is no membership to check. */
+  maintenance: MaintenanceStatus | null;
 };
+
+const blockedFor = (resolved: Resolved, permission: PermissionKey) =>
+  maintenanceBlocks(resolved.maintenance?.state, permission);
 
 function cleanRequestId(value: string | null): string {
   return value && /^[A-Za-z0-9._-]{1,100}$/.test(value) ? value : randomUUID();
@@ -53,6 +66,9 @@ const resolveForRequest = cache(async (): Promise<Resolved> => {
     tenantId: tenant.ok ? tenant.config.id : null,
     requestId,
   });
+  const maintenance = access.ok
+    ? await getMaintenanceStatus(getDb(), access.context.tenantId)
+    : null;
   const user = session
     ? {
         id: session.user.id,
@@ -60,8 +76,15 @@ const resolveForRequest = cache(async (): Promise<Resolved> => {
         email: session.user.email,
       }
     : null;
-  return { user, access };
+  return { user, access, maintenance };
 });
+
+/** This request's institute recharge state (Phase 57.1), or null when the visitor is not a member. */
+export { MAINTENANCE_PATH };
+
+export async function getRequestMaintenance(): Promise<MaintenanceStatus | null> {
+  return (await resolveForRequest()).maintenance;
+}
 
 function denyPage(reason: AccessFailure, nextPath?: string): never {
   if (reason === "unauthenticated") redirect(signInUrl(nextPath));
@@ -74,8 +97,10 @@ export async function requirePermission(
   permission: PermissionKey,
   options: { scope?: PermissionScope; nextPath?: string } = {},
 ): Promise<AccessContext> {
-  const { access } = await resolveForRequest();
+  const resolved = await resolveForRequest();
+  const { access } = resolved;
   if (!access.ok) denyPage(access.reason, options.nextPath);
+  if (blockedFor(resolved, permission)) redirect(MAINTENANCE_PATH);
   if (!can(access.context, permission, options.scope ?? TENANT_SCOPE)) {
     denyPage("forbidden");
   }
@@ -120,9 +145,16 @@ export async function requireApiPermission(
   permission: PermissionKey,
   options: { scope?: PermissionScope } = {},
 ): Promise<ApiAccess | Response> {
-  const { user, access } = await resolveForRequest();
+  const resolved = await resolveForRequest();
+  const { user, access } = resolved;
   if (!user || !access.ok) {
     return apiDenied(access.ok ? "unauthenticated" : access.reason);
+  }
+  if (blockedFor(resolved, permission)) {
+    return Response.json(
+      { error: "recharge_required" },
+      { status: 403, headers: noStore },
+    );
   }
   if (!can(access.context, permission, options.scope ?? TENANT_SCOPE)) {
     return apiDenied("forbidden");

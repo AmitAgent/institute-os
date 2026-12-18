@@ -1,40 +1,63 @@
 import { parseArgs } from "node:util";
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { createDb, schema } from "../src/lib/db";
 import { parseEnv } from "../src/lib/env";
 import { formatPaise } from "../src/modules/finance/money";
 import {
+  cancelLatestRecharge,
+  getMaintenanceStatus,
   MAINTENANCE_FEE_PAISE,
   MaintenanceInputError,
-  recordMaintenance,
+  type MaintenanceStatus,
+  recordRecharge,
 } from "../src/modules/maintenance";
 import { todayInTimezone } from "../src/modules/academics-school/format";
 import { loadLocalEnv } from "./lib/load-env";
 
 /**
- * Provider-only: record the Institute OS maintenance charge for one institute (Phase 57, ADR-0062).
- * The app only shows it; this script is the only writer, so nobody at an institute can mark their own month paid.
+ * Provider-only: Institute OS maintenance recharge for one institute (Phase 57.1, ADR-0062 amended). Like a phone recharge:
+ * 1 to 12 months at ₹1,111 a month, added on after the current recharge ends. The app only shows it; this script is
+ * the only writer, so nobody at an institute can recharge their own system.
  *
  *   npm run maintenance -- --tenant <slug> --list
- *   npm run maintenance -- --tenant <slug> --month 2026-12 --paid --reference UTR123456 [--paid-on 2026-12-05]
- *   npm run maintenance -- --tenant <slug> --month 2026-12 --waive --note "First institute, free month"
- *   npm run maintenance -- --tenant <slug> --month 2026-12 --due        (undo a mistake)
+ *   npm run maintenance -- --tenant <slug> --recharge 3 --reference UTR123456 [--paid-on 2026-12-19]
+ *   npm run maintenance -- --tenant <slug> --free 1 --note "First month free"
+ *   npm run maintenance -- --tenant <slug> --cancel-last --note "Wrong institute"     (undo the latest recharge)
  *
- * The amount is always the fixed fee (₹1,111). `--tenant` may be left out locally (DEFAULT_TENANT_SLUG).
+ * `--tenant` may be left out locally (DEFAULT_TENANT_SLUG).
  */
 const usage =
-  "Usage: npm run maintenance -- --tenant <slug> (--list | --month YYYY-MM (--paid --reference <ref> [--paid-on YYYY-MM-DD] | --waive --note <why> | --due))";
+  "Usage: npm run maintenance -- --tenant <slug> (--list | --recharge <1-12> --reference <ref> [--paid-on YYYY-MM-DD] | --free <1-12> --note <why> | --cancel-last --note <why>)";
+
+function describe(status: MaintenanceStatus) {
+  if (!status.validUntil) return "not started (nothing is blocked)";
+  const days = status.daysLeft === null ? "" : `, ${status.daysLeft} days left`;
+  const until = `valid till ${status.validUntil}${days}`;
+  if (status.state === "grace")
+    return `ENDED ${status.validUntil}; grace until ${status.graceUntil}, then the admin site is blocked`;
+  if (status.state === "blocked")
+    return `BLOCKED (ended ${status.validUntil}, grace ended ${status.graceUntil})`;
+  return status.state === "ending_soon" ? `${until} (ending soon)` : until;
+}
+
+function monthsOf(value: string | undefined): number {
+  const n = Number(value);
+  if (!value || !/^\d+$/.test(value) || n < 1 || n > 12)
+    throw new MaintenanceInputError(
+      "Months must be a whole number from 1 to 12.",
+    );
+  return n;
+}
 
 async function main() {
   loadLocalEnv();
   const { values } = parseArgs({
     options: {
       tenant: { type: "string" },
-      month: { type: "string" },
       list: { type: "boolean" },
-      paid: { type: "boolean" },
-      waive: { type: "boolean" },
-      due: { type: "boolean" },
+      recharge: { type: "string" },
+      free: { type: "string" },
+      "cancel-last": { type: "boolean" },
       "paid-on": { type: "string" },
       reference: { type: "string" },
       note: { type: "string" },
@@ -43,11 +66,15 @@ async function main() {
   const env = parseEnv();
   const isLocal = env.APP_ENV === "local" || env.APP_ENV === "test";
   const slug = values.tenant ?? (isLocal ? env.DEFAULT_TENANT_SLUG : undefined);
-  const chosen = [values.paid, values.waive, values.due].filter(Boolean).length;
-  if (!slug || (!values.list && (!values.month || chosen !== 1)))
-    throw new MaintenanceInputError(usage);
+  const chosen = [
+    values.list,
+    values.recharge !== undefined,
+    values.free !== undefined,
+    values["cancel-last"],
+  ].filter(Boolean).length;
+  if (!slug || chosen !== 1) throw new MaintenanceInputError(usage);
 
-  const { db, pool } = createDb(env.DATABASE_URL, { max: 1 });
+  const { db, pool } = createDb(env.DATABASE_URL, { max: 2 });
   try {
     const [tenant] = await db
       .select({ id: schema.tenants.id, name: schema.tenants.name })
@@ -57,19 +84,31 @@ async function main() {
       throw new MaintenanceInputError(`No institute with slug "${slug}".`);
 
     if (values.list) {
+      const mr = schema.maintenanceRecharges;
       const rows = await db
         .select()
-        .from(schema.maintenanceCharges)
-        .where(eq(schema.maintenanceCharges.tenantId, tenant.id))
-        .orderBy(schema.maintenanceCharges.periodMonth);
+        .from(mr)
+        .where(eq(mr.tenantId, tenant.id))
+        .orderBy(desc(mr.endsOn), desc(mr.createdAt));
       console.log(
-        `${tenant.name}: maintenance ${formatPaise(MAINTENANCE_FEE_PAISE)} a month`,
+        `${tenant.name}: ${formatPaise(MAINTENANCE_FEE_PAISE)} a month; ${describe(await getMaintenanceStatus(db, tenant.id))}`,
       );
-      if (!rows.length) console.log("  no months recorded yet");
+      if (!rows.length) console.log("  no recharges recorded yet");
       for (const r of rows)
         console.log(
-          `  ${r.periodMonth.slice(0, 7)}  ${r.status.padEnd(6)}  ${formatPaise(r.amountPaise)}  ${r.paidOn ?? ""}  ${r.reference ?? ""}  ${r.note ?? ""}`,
+          `  ${r.startsOn} → ${r.endsOn}  ${String(r.months).padStart(2)} mo  ${r.kind === "free" ? "free" : formatPaise(r.amountPaise)}  ${r.paidOn ?? ""}  ${r.reference ?? ""}  ${r.note ?? ""}${r.status === "cancelled" ? `  [CANCELLED: ${r.cancelNote}]` : ""}`,
         );
+      return;
+    }
+
+    if (values["cancel-last"]) {
+      const { recharge, status } = await cancelLatestRecharge(db, {
+        tenantId: tenant.id,
+        note: values.note ?? "",
+      });
+      console.log(
+        `${tenant.name}: cancelled ${recharge.startsOn} → ${recharge.endsOn} (${recharge.months} mo). Now ${describe(status)}`,
+      );
       return;
     }
 
@@ -78,17 +117,17 @@ async function main() {
       .from(schema.tenantSettings)
       .where(eq(schema.tenantSettings.tenantId, tenant.id));
     const today = todayInTimezone(new Date(), settings?.timezone ?? "UTC");
-    const status = values.paid ? "paid" : values.waive ? "waived" : "due";
-    const result = await recordMaintenance(db, {
+    const paid = values.recharge !== undefined;
+    const { recharge, status } = await recordRecharge(db, {
       tenantId: tenant.id,
-      month: values.month!,
-      status,
-      paidOn: status === "paid" ? (values["paid-on"] ?? today) : undefined,
+      months: monthsOf(paid ? values.recharge : values.free),
+      kind: paid ? "paid" : "free",
+      paidOn: paid ? (values["paid-on"] ?? today) : undefined,
       reference: values.reference,
       note: values.note,
     });
     console.log(
-      `${tenant.name} ${result.month}: ${result.status} (${formatPaise(result.amountPaise)})${result.paidOn ? ` on ${result.paidOn}, ref ${result.reference}` : ""}${result.note ? ` (${result.note})` : ""}`,
+      `${tenant.name}: ${recharge.kind === "free" ? "free" : formatPaise(recharge.amountPaise)} for ${recharge.months} mo, ${recharge.startsOn} → ${recharge.endsOn}${recharge.reference ? `, ref ${recharge.reference}` : ""}. Now ${describe(status)}`,
     );
   } finally {
     await pool.end();

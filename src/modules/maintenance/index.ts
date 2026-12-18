@@ -1,12 +1,14 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import type { Database } from "@/lib/db";
 import { schema } from "@/lib/db";
 import {
-  MAINTENANCE_DUE_DAY,
   MAINTENANCE_FEE_PAISE,
-  type MaintenanceStatus,
+  MAINTENANCE_GRACE_DAYS,
+  MAINTENANCE_MAX_MONTHS,
+  type MaintenanceKind,
+  type MaintenanceRechargeStatus,
 } from "@/lib/db/schema/maintenance";
-import { writeAuditLog } from "@/modules/audit";
+import { writeAuditLog, type DbTransaction } from "@/modules/audit";
 import {
   assertCanAcrossAllBranches,
   type AccessContext,
@@ -14,30 +16,61 @@ import {
 import { institutionToday } from "@/modules/staff";
 
 /**
- * Institute OS maintenance charge (Phase 57, ADR-0062). The institute's owner reads it; only the provider's script
- * (`npm run maintenance`) records a month as paid or waived. The fee is fixed: ₹1,111 a month, due by the 10th.
+ * Institute OS maintenance recharge (Phase 57.1, ADR-0062 amended). Prepaid, like a phone recharge: 1 to 12 months at ₹1,111 a
+ * month. A new recharge starts the day after the current one ends (or today, once it has ended). After the last day
+ * there are 7 days of grace, then the admin site is blocked until the next recharge; parent and student portals keep
+ * working and no data is ever deleted. Only the provider's script records or cancels a recharge.
  */
-export { MAINTENANCE_DUE_DAY, MAINTENANCE_FEE_PAISE };
+export {
+  MAINTENANCE_FEE_PAISE,
+  MAINTENANCE_GRACE_DAYS,
+  MAINTENANCE_MAX_MONTHS,
+};
 
-const mc = schema.maintenanceCharges;
+const mr = schema.maintenanceRecharges;
 
-export type MaintenanceMonth = {
-  /** YYYY-MM */
-  month: string;
+/** Days before the end when the owner starts seeing a reminder. */
+export const MAINTENANCE_REMIND_DAYS = 7;
+
+export type MaintenanceState =
+  /** No recharge recorded yet: nothing is blocked; the provider records the first (often free) recharge. */
+  | "not_started"
+  | "active"
+  /** Active, ending within 7 days. */
+  | "ending_soon"
+  /** Ended, within the 7 days of grace. */
+  | "grace"
+  /** Grace over: the admin site is blocked until a recharge. */
+  | "blocked";
+
+export type MaintenanceStatus = {
+  state: MaintenanceState;
+  /** Last day covered (YYYY-MM-DD), or null when never recharged. */
+  validUntil: string | null;
+  /** Days left including today (active and ending_soon). */
+  daysLeft: number | null;
+  /** Last day of grace. */
+  graceUntil: string | null;
+};
+
+export type MaintenanceRecharge = {
+  id: string;
+  months: number;
+  kind: MaintenanceKind;
   amountPaise: number;
-  status: MaintenanceStatus;
-  /** YYYY-MM-DD: the 10th of that month. */
-  dueOn: string;
-  overdue: boolean;
+  startsOn: string;
+  endsOn: string;
   paidOn: string | null;
   reference: string | null;
   note: string | null;
+  status: MaintenanceRechargeStatus;
+  cancelNote: string | null;
 };
 
 export type MaintenanceView = {
   feePaise: number;
-  current: MaintenanceMonth;
-  history: MaintenanceMonth[];
+  status: MaintenanceStatus;
+  recharges: MaintenanceRecharge[];
 };
 
 export class MaintenanceInputError extends Error {
@@ -47,135 +80,272 @@ export class MaintenanceInputError extends Error {
   }
 }
 
-const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 
-export const dueOnOf = (month: string) =>
-  `${month}-${String(MAINTENANCE_DUE_DAY).padStart(2, "0")}`;
+const toUtc = (day: string) => new Date(`${day}T00:00:00Z`);
+const fromUtc = (d: Date) => d.toISOString().slice(0, 10);
 
-function toMonth(
-  row: typeof mc.$inferSelect | undefined,
-  month: string,
+export function addDays(day: string, days: number): string {
+  const d = toUtc(day);
+  d.setUTCDate(d.getUTCDate() + days);
+  return fromUtc(d);
+}
+
+const daysBetween = (from: string, to: string) =>
+  Math.round((toUtc(to).getTime() - toUtc(from).getTime()) / 86_400_000);
+
+/** Same rule as PostgreSQL `date + interval 'n months'`: the day is clamped to the end of a shorter month. */
+export function addMonths(day: string, months: number): string {
+  const [y, m, d] = day.split("-").map(Number) as [number, number, number];
+  const index = y * 12 + (m - 1) + months;
+  const year = Math.floor(index / 12);
+  const month = index % 12;
+  const last = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  return fromUtc(new Date(Date.UTC(year, month, Math.min(d, last))));
+}
+
+/** Last day a recharge of `months` starting on `startsOn` covers. */
+export const rechargeEndsOn = (startsOn: string, months: number) =>
+  addDays(addMonths(startsOn, months), -1);
+
+/** Pure: the state on `today` for a recharge that is valid until `validUntil`. */
+export function maintenanceStatusOn(
+  validUntil: string | null,
   today: string,
-): MaintenanceMonth {
-  const status = (row?.status ?? "due") as MaintenanceStatus;
-  const dueOn = dueOnOf(month);
+): MaintenanceStatus {
+  if (!validUntil)
+    return {
+      state: "not_started",
+      validUntil: null,
+      daysLeft: null,
+      graceUntil: null,
+    };
+  const graceUntil = addDays(validUntil, MAINTENANCE_GRACE_DAYS);
+  if (today <= validUntil) {
+    const daysLeft = daysBetween(today, validUntil) + 1;
+    return {
+      state: daysLeft <= MAINTENANCE_REMIND_DAYS ? "ending_soon" : "active",
+      validUntil,
+      daysLeft,
+      graceUntil,
+    };
+  }
   return {
-    month,
-    amountPaise: row?.amountPaise ?? MAINTENANCE_FEE_PAISE,
-    status,
-    dueOn,
-    overdue: status === "due" && today > dueOn,
-    paidOn: row?.paidOn ?? null,
-    reference: row?.reference ?? null,
-    note: row?.note ?? null,
+    state: today <= graceUntil ? "grace" : "blocked",
+    validUntil,
+    daysLeft: null,
+    graceUntil,
   };
 }
 
-/** The owner's view: this month (due even when no row exists yet) and up to 24 recorded months, newest first. */
+async function validUntilOf(
+  db: Database | DbTransaction,
+  tenantId: string,
+): Promise<string | null> {
+  const [row] = await db
+    .select({ endsOn: sql<string | null>`max(${mr.endsOn})::text` })
+    .from(mr)
+    .where(and(eq(mr.tenantId, tenantId), eq(mr.status, "active")));
+  return row?.endsOn ?? null;
+}
+
+/**
+ * The institute's recharge state today. No permission check: the access gate uses it on every request to decide
+ * whether the admin site is blocked. It reveals nothing but dates.
+ */
+export async function getMaintenanceStatus(
+  db: Database,
+  tenantId: string,
+): Promise<MaintenanceStatus> {
+  const [validUntil, today] = await Promise.all([
+    validUntilOf(db, tenantId),
+    institutionToday(db, tenantId),
+  ]);
+  return maintenanceStatusOn(validUntil, today);
+}
+
+const toRecharge = (row: typeof mr.$inferSelect): MaintenanceRecharge => ({
+  id: row.id,
+  months: row.months,
+  kind: row.kind as MaintenanceKind,
+  amountPaise: row.amountPaise,
+  startsOn: row.startsOn,
+  endsOn: row.endsOn,
+  paidOn: row.paidOn,
+  reference: row.reference,
+  note: row.note,
+  status: row.status as MaintenanceRechargeStatus,
+  cancelNote: row.cancelNote,
+});
+
+/** The owner's view: today's state and up to 24 recharges, newest first (cancelled ones included). */
 export async function getMaintenanceView(
   db: Database,
   context: AccessContext,
 ): Promise<MaintenanceView> {
   assertCanAcrossAllBranches(context, "maintenance.view");
-  const today = await institutionToday(db, context.tenantId);
-  const month = today.slice(0, 7);
-  const rows = await db
-    .select()
-    .from(mc)
-    .where(eq(mc.tenantId, context.tenantId))
-    .orderBy(desc(mc.periodMonth))
-    .limit(24);
-  const byMonth = new Map(rows.map((r) => [r.periodMonth.slice(0, 7), r]));
+  const [status, rows] = await Promise.all([
+    getMaintenanceStatus(db, context.tenantId),
+    db
+      .select()
+      .from(mr)
+      .where(eq(mr.tenantId, context.tenantId))
+      .orderBy(desc(mr.endsOn), desc(mr.createdAt))
+      .limit(24),
+  ]);
   return {
     feePaise: MAINTENANCE_FEE_PAISE,
-    current: toMonth(byMonth.get(month), month, today),
-    history: rows
-      .filter((r) => r.periodMonth.slice(0, 7) !== month)
-      .map((r) => toMonth(r, r.periodMonth.slice(0, 7), today)),
+    status,
+    recharges: rows.map(toRecharge),
   };
 }
 
-export type RecordMaintenanceInput = {
+/** One recharge's price: months × ₹1,111. */
+export const rechargePricePaise = (months: number) =>
+  months * MAINTENANCE_FEE_PAISE;
+
+export type RecordRechargeInput = {
   tenantId: string;
-  /** YYYY-MM */
-  month: string;
-  status: MaintenanceStatus;
+  months: number;
+  kind: MaintenanceKind;
   /** YYYY-MM-DD, paid only. */
   paidOn?: string;
   reference?: string;
   note?: string;
 };
 
+/** One recharge at a time per institute, so two recharges never cover the same days. */
+const lockTenant = (tx: DbTransaction, tenantId: string) =>
+  tx.execute(
+    sql`select pg_advisory_xact_lock(hashtext('maintenance:' || ${tenantId}))`,
+  );
+
 /**
- * Provider-only (no signed-in member): records one month for one institute at the fixed fee. Used by
- * `scripts/maintenance.ts`, never by a page. Audit-logged with source "script".
+ * Provider-only (no signed-in member): adds a recharge. It starts the day after the current one ends, or today when
+ * none is running (days in grace or blocked are not charged). Used by `scripts/maintenance.ts`, never by a page.
  */
-export async function recordMaintenance(
+export async function recordRecharge(
   db: Database,
-  input: RecordMaintenanceInput,
-): Promise<MaintenanceMonth> {
-  if (!MONTH.test(input.month))
-    throw new MaintenanceInputError("Month must look like 2026-12.");
+  input: RecordRechargeInput,
+): Promise<{ recharge: MaintenanceRecharge; status: MaintenanceStatus }> {
+  const { months, kind } = input;
+  if (
+    !Number.isInteger(months) ||
+    months < 1 ||
+    months > MAINTENANCE_MAX_MONTHS
+  )
+    throw new MaintenanceInputError(
+      `Months must be a whole number from 1 to ${MAINTENANCE_MAX_MONTHS}.`,
+    );
   const reference = input.reference?.trim() || null;
   const note = input.note?.trim() || null;
   const paidOn = input.paidOn ?? null;
-  if (input.status === "paid") {
+  if (kind === "paid") {
     if (!paidOn || !DAY.test(paidOn))
       throw new MaintenanceInputError(
-        "A paid month needs --paid-on YYYY-MM-DD.",
+        "A paid recharge needs --paid-on YYYY-MM-DD.",
       );
     if (!reference)
       throw new MaintenanceInputError(
-        "A paid month needs --reference (UPI or bank reference).",
+        "A paid recharge needs --reference (UPI or bank reference).",
       );
   }
-  if (input.status === "waived" && !note)
-    throw new MaintenanceInputError("A waived month needs --note (why).");
+  if (kind === "free" && !note)
+    throw new MaintenanceInputError("A free recharge needs --note (why).");
   if (reference && reference.length > 100)
     throw new MaintenanceInputError("Reference: at most 100 characters.");
   if (note && note.length > 300)
     throw new MaintenanceInputError("Note: at most 300 characters.");
-  const periodMonth = `${input.month}-01`;
-  const values = {
-    amountPaise: MAINTENANCE_FEE_PAISE,
-    status: input.status,
-    paidOn: input.status === "paid" ? paidOn : null,
-    reference: input.status === "paid" ? reference : null,
-    note,
-  };
+
   return db.transaction(async (tx) => {
-    const [before] = await tx
-      .select()
-      .from(mc)
-      .where(
-        and(eq(mc.tenantId, input.tenantId), eq(mc.periodMonth, periodMonth)),
-      )
-      .for("update");
-    const [row] = before
-      ? await tx.update(mc).set(values).where(eq(mc.id, before.id)).returning()
-      : await tx
-          .insert(mc)
-          .values({ tenantId: input.tenantId, periodMonth, ...values })
-          .returning();
+    await lockTenant(tx, input.tenantId);
+    const [current, today] = await Promise.all([
+      validUntilOf(tx, input.tenantId),
+      institutionToday(tx, input.tenantId),
+    ]);
+    const startsOn = current && current >= today ? addDays(current, 1) : today;
+    const endsOn = rechargeEndsOn(startsOn, months);
+    const [row] = await tx
+      .insert(mr)
+      .values({
+        tenantId: input.tenantId,
+        months,
+        kind,
+        amountPaise: kind === "paid" ? rechargePricePaise(months) : 0,
+        startsOn,
+        endsOn,
+        paidOn: kind === "paid" ? paidOn : null,
+        reference: kind === "paid" ? reference : null,
+        note,
+      })
+      .returning();
     await writeAuditLog(tx, {
       tenantId: input.tenantId,
       actorUserId: null,
       source: "script",
-      action: "maintenance.recorded",
-      resourceType: "maintenance_charge",
+      action: "maintenance.recharged",
+      resourceType: "maintenance_recharge",
       resourceId: row!.id,
-      previousValues: before
-        ? { status: before.status, paidOn: before.paidOn }
-        : null,
       newValues: {
-        month: input.month,
-        status: values.status,
-        paidOn: values.paidOn,
-        amountPaise: values.amountPaise,
+        months,
+        kind,
+        amountPaise: row!.amountPaise,
+        startsOn,
+        endsOn,
+        paidOn: row!.paidOn,
       },
     });
-    const today = await institutionToday(tx, input.tenantId);
-    return toMonth(row, input.month, today);
+    return {
+      recharge: toRecharge(row!),
+      status: maintenanceStatusOn(endsOn, today),
+    };
+  });
+}
+
+/**
+ * Provider-only: cancels the latest active recharge (one recorded by mistake). Only the latest, so no gap is left
+ * between recharges. The row stays, marked cancelled with the reason.
+ */
+export async function cancelLatestRecharge(
+  db: Database,
+  input: { tenantId: string; note: string },
+): Promise<{ recharge: MaintenanceRecharge; status: MaintenanceStatus }> {
+  const note = input.note?.trim();
+  if (!note) throw new MaintenanceInputError("Cancelling needs --note (why).");
+  if (note.length > 300)
+    throw new MaintenanceInputError("Note: at most 300 characters.");
+  return db.transaction(async (tx) => {
+    await lockTenant(tx, input.tenantId);
+    const [latest] = await tx
+      .select()
+      .from(mr)
+      .where(and(eq(mr.tenantId, input.tenantId), eq(mr.status, "active")))
+      .orderBy(desc(mr.endsOn))
+      .limit(1);
+    if (!latest)
+      throw new MaintenanceInputError("There is no active recharge to cancel.");
+    const [row] = await tx
+      .update(mr)
+      .set({ status: "cancelled", cancelNote: note })
+      .where(eq(mr.id, latest.id))
+      .returning();
+    await writeAuditLog(tx, {
+      tenantId: input.tenantId,
+      actorUserId: null,
+      source: "script",
+      action: "maintenance.recharge_cancelled",
+      resourceType: "maintenance_recharge",
+      resourceId: latest.id,
+      previousValues: { status: "active" },
+      newValues: { status: "cancelled", note },
+    });
+    const [validUntil, today] = await Promise.all([
+      validUntilOf(tx, input.tenantId),
+      institutionToday(tx, input.tenantId),
+    ]);
+    return {
+      recharge: toRecharge(row!),
+      status: maintenanceStatusOn(validUntil, today),
+    };
   });
 }

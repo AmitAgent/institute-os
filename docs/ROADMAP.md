@@ -448,8 +448,25 @@ ADR-0062. The owner sees the fixed monthly charge to Institute OS; only the prov
 - [x] `npm run maintenance` for the provider: `--list`, `--paid --reference [--paid-on]`, `--waive --note`, `--due`;
       audit-logged as a script.
 - [x] Screen key and Hindi/English help so the assistant can open and explain it; unit and integration tests.
-- [ ] Set `MAINTENANCE_UPI_ID` and `MAINTENANCE_PAYEE_NAME` on the server.
-- [ ] Later: a reminder to the owner a few days before the 10th; online payment of the charge.
+- Superseded by Phase 57.1 (prepaid recharge).
+
+## Phase 57.1 — Maintenance recharge (prepaid, like a phone recharge)
+
+ADR-0062 (amendment). Replaces Phase 57's monthly bill: there is no "overdue", only "valid till".
+
+- [x] `maintenance_recharges` table (migration 0072, drops `maintenance_charges`): 1–12 months, paid (months ×
+      ₹1,111, date and reference) or free (with a reason); start and end dates checked by the database; a trigger
+      keeps every row and only allows cancelling an active one.
+- [x] Recharges stack: a new one starts the day after the current one ends, or today once it has ended.
+- [x] States: active → ending soon (last 7 days, owner banner) → grace (7 days, banner for all staff) → blocked.
+- [x] Blocked: `requirePermission` / `requireApiPermission` refuse every admin permission and send the owner to
+      `/admin/maintenance`; parent and student portals and the maintenance page stay open; no data is touched.
+- [x] Page: valid till and days left, 1/3/6/12-month amounts with UPI pay links, history with cancelled rows.
+- [x] `npm run maintenance`: `--list`, `--recharge N --reference [--paid-on]`, `--free N --note`,
+      `--cancel-last --note`; audit-logged as a script.
+- [ ] On the server: set `MAINTENANCE_UPI_ID` and `MAINTENANCE_PAYEE_NAME`; record each institute's first recharge
+      (free if agreed) right after setup.
+- [ ] Later: WhatsApp reminder to the owner 7 days and 1 day before the end; online payment of the recharge.
 
 ## Education layer — Phases 58 to 66
 
@@ -554,7 +571,7 @@ Builds on: `timetable_slots`, `syllabus_units`, `lesson_progress`, `canTeachGrou
       objective.
 - [x] Tests: cycle refused · unauthorised resource refused for AI use · references scoped to the institute ·
       published references frozen like `learning_items`.
-- [x] ADR-0065, migration 0070, screens `/admin/concepts` and `/admin/concepts/references`, help topic `concepts`.
+- [x] ADR-0065, migration 0072, screens `/admin/concepts` and `/admin/concepts/references`, help topic `concepts`.
 
 ## Phase 61 — Teacher-reviewed learning activities (vision Phase C, part 2)
 

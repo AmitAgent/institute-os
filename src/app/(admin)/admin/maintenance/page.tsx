@@ -3,11 +3,18 @@ import { getDb } from "@/lib/db";
 import { getEnv } from "@/lib/env";
 import { messages } from "@/lib/messages";
 import { formatDay, formatPaise } from "@/modules/finance";
-import { requirePermission } from "@/modules/identity-access/context";
 import {
+  getRequestMaintenance,
+  requireMember,
+  requirePermission,
+} from "@/modules/identity-access/context";
+import { can } from "@/modules/identity-access/policy";
+import {
+  addDays,
   getMaintenanceView,
-  MAINTENANCE_DUE_DAY,
-  type MaintenanceMonth,
+  type MaintenanceRecharge,
+  type MaintenanceState,
+  rechargePricePaise,
 } from "@/modules/maintenance";
 
 export const dynamic = "force-dynamic";
@@ -16,39 +23,69 @@ const m = messages.maintenance;
 const fill = (text: string, values: Record<string, string>) =>
   text.replace(/\{(\w+)\}/g, (_, k: string) => values[k] ?? "");
 
-const monthLabel = (month: string) =>
-  new Intl.DateTimeFormat("en-IN", {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(`${month}-01T00:00:00Z`));
+const PLAN_MONTHS = [1, 3, 6, 12] as const;
 
-function statusWord(row: MaintenanceMonth) {
-  if (row.status === "due")
-    return row.overdue ? m.status.overdue : m.status.due;
-  return m.status[row.status];
+const badge: Record<MaintenanceState, string> = {
+  not_started: "bg-slate-100 text-slate-900",
+  active: "bg-green-100 text-green-900",
+  ending_soon: "bg-amber-100 text-amber-900",
+  grace: "bg-orange-100 text-orange-900",
+  blocked: "bg-red-100 text-red-900",
+};
+
+const monthsText = (n: number) =>
+  n === 1 ? m.monthOne : fill(m.monthsLabel, { n: String(n) });
+
+/** A UPI link (opens any UPI app on a phone) for exactly one recharge amount. */
+function upiLink(upi: string, payee: string | undefined, months: number) {
+  const params = new URLSearchParams({
+    pa: upi,
+    am: (rechargePricePaise(months) / 100).toFixed(2),
+    cu: "INR",
+    tn: `Institute OS recharge ${months} month${months === 1 ? "" : "s"}`,
+  });
+  if (payee) params.set("pn", payee);
+  return `upi://pay?${params.toString()}`;
 }
 
-const badge: Record<string, string> = {
-  paid: "bg-green-100 text-green-900",
-  waived: "bg-slate-100 text-slate-900",
-  due: "bg-amber-100 text-amber-900",
-  overdue: "bg-red-100 text-red-900",
-};
-const badgeOf = (row: MaintenanceMonth) =>
-  badge[row.status === "due" && row.overdue ? "overdue" : row.status];
+function noteOf(r: MaintenanceRecharge) {
+  if (r.status === "cancelled")
+    return fill(m.cancelled, { note: r.cancelNote ?? "" });
+  return r.note ?? "—";
+}
 
 /**
- * Institute OS maintenance charge (Phase 57, ADR-0062): the owner sees the fixed monthly amount, what it covers, what
- * is paid separately, this month's status and earlier months. Read only: payments are recorded by the provider.
+ * Institute OS maintenance recharge (Phase 57.1, ADR-0062 amended): the owner sees how long the system is paid for, what a
+ * recharge costs, how to pay and past recharges. Read only: recharges are recorded by the provider. While the admin
+ * site is blocked this is the only admin page that opens; other staff see a short "ask the owner" note.
  */
 export default async function MaintenancePage() {
+  const member = await requireMember({ nextPath: "/admin/maintenance" });
+  if (!can(member, "maintenance.view")) {
+    const status = await getRequestMaintenance();
+    if (status?.state === "blocked")
+      return (
+        <div className="flex max-w-2xl flex-col gap-3">
+          <h1 className="text-2xl font-semibold">{m.title}</h1>
+          <Alert variant="error">
+            <p>{m.blockedStaff}</p>
+            <p lang="hi">{m.blockedStaffHi}</p>
+          </Alert>
+        </div>
+      );
+  }
   const access = await requirePermission("maintenance.view");
   const view = await getMaintenanceView(getDb(), access);
   const env = getEnv();
-  const current = view.current;
+  const { status } = view;
+  const values = {
+    date: status.validUntil ? formatDay(status.validUntil) : "",
+    days: String(status.daysLeft ?? ""),
+    blocks: status.graceUntil ? formatDay(addDays(status.graceUntil, 1)) : "",
+  };
   const th = "border-b border-slate-300 px-2 py-2 text-left font-medium";
   const td = "border-b border-slate-200 px-2 py-2";
+  const ended = status.state === "grace" || status.state === "blocked";
   return (
     <div className="flex max-w-3xl flex-col gap-8">
       <div className="flex flex-col gap-1">
@@ -60,45 +97,87 @@ export default async function MaintenancePage() {
       </div>
 
       <section
-        aria-labelledby="fee"
+        aria-labelledby="status"
         className="flex flex-col gap-2 rounded-lg border border-slate-300 p-5"
       >
-        <h2 id="fee" className="sr-only">
+        <h2 id="status" className="sr-only">
           {m.title}
         </h2>
-        <p className="text-4xl font-semibold">
+        <div className="flex flex-wrap items-center gap-3">
+          <span
+            className={`rounded-full px-3 py-1 text-sm font-medium ${badge[status.state]}`}
+          >
+            {m.state[status.state]}
+          </span>
+          {status.state === "active" || status.state === "ending_soon" ? (
+            <span className="text-lg font-medium">
+              {fill(
+                status.daysLeft === 1 ? m.validTillOne : m.validTill,
+                values,
+              )}
+            </span>
+          ) : null}
+        </div>
+        {status.state === "not_started" ? (
+          <p className="text-slate-700">{m.notStarted}</p>
+        ) : null}
+        {status.state === "grace" ? (
+          <>
+            <p className="text-slate-800">{fill(m.endedOn, values)}</p>
+            <p lang="hi" className="text-slate-800">
+              {fill(m.endedOnHi, values)}
+            </p>
+          </>
+        ) : null}
+        {status.state === "blocked" ? (
+          <>
+            <p className="text-slate-800">{fill(m.blockedSince, values)}</p>
+            <p lang="hi" className="text-slate-800">
+              {fill(m.blockedSinceHi, values)}
+            </p>
+          </>
+        ) : null}
+        <p className="mt-2 text-3xl font-semibold">
           {formatPaise(view.feePaise)}{" "}
           <span className="text-base font-normal text-slate-700">
             {m.perMonth}
           </span>
         </p>
-        <p className="text-sm text-slate-700">
-          {fill(m.fixed, { day: String(MAINTENANCE_DUE_DAY) })}
-        </p>
-        <div className="mt-2 flex flex-wrap items-center gap-3">
-          <span className="font-medium">
-            {m.thisMonth}: {monthLabel(current.month)}
-          </span>
-          <span
-            className={`rounded-full px-3 py-1 text-sm font-medium ${badgeOf(current)}`}
-          >
-            {statusWord(current)}
-          </span>
-        </div>
-        <p className="text-sm text-slate-700">
-          {current.status === "paid"
-            ? fill(m.paidOnRef, {
-                date: formatDay(current.paidOn!),
-                ref: current.reference ?? "",
-              })
-            : current.status === "waived"
-              ? fill(m.waivedNote, { note: current.note ?? "" })
-              : fill(m.dueBy, { date: formatDay(current.dueOn) })}
-        </p>
+        <p className="text-sm text-slate-700">{m.anyMonths}</p>
+        <p className="text-sm text-slate-700">{m.stacking}</p>
+        <p className="text-sm text-slate-700">{m.graceRule}</p>
       </section>
 
-      {current.status === "due" ? (
-        <Alert variant={current.overdue ? "warning" : "info"}>
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-semibold">{m.plans}</h2>
+        <ul className="grid gap-3 sm:grid-cols-4">
+          {PLAN_MONTHS.map((months) => (
+            <li
+              key={months}
+              className="flex flex-col gap-1 rounded-md border border-slate-300 p-3"
+            >
+              <span className="font-medium">{monthsText(months)}</span>
+              <span className="font-mono text-lg">
+                {formatPaise(rechargePricePaise(months))}
+              </span>
+              {env.MAINTENANCE_UPI_ID ? (
+                <a
+                  className="text-sm font-medium text-sky-800 underline"
+                  href={upiLink(
+                    env.MAINTENANCE_UPI_ID,
+                    env.MAINTENANCE_PAYEE_NAME,
+                    months,
+                  )}
+                >
+                  {fill(m.payNow, {
+                    amount: formatPaise(rechargePricePaise(months)),
+                  })}
+                </a>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+        <Alert variant={ended ? "warning" : "info"}>
           <p className="font-medium">{m.howToPay}</p>
           <p>
             {env.MAINTENANCE_UPI_ID
@@ -111,7 +190,7 @@ export default async function MaintenancePage() {
               : m.payAsk}
           </p>
         </Alert>
-      ) : null}
+      </section>
 
       <div className="grid gap-6 sm:grid-cols-2">
         <section className="flex flex-col gap-2">
@@ -134,40 +213,39 @@ export default async function MaintenancePage() {
 
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">{m.history}</h2>
-        {view.history.length ? (
+        {view.recharges.length ? (
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-sm">
               <thead>
                 <tr>
-                  <th className={th}>{m.col.month}</th>
+                  <th className={th}>{m.col.period}</th>
+                  <th className={`${th} text-right`}>{m.col.months}</th>
                   <th className={`${th} text-right`}>{m.col.amount}</th>
-                  <th className={th}>{m.col.status}</th>
                   <th className={th}>{m.col.paidOn}</th>
                   <th className={th}>{m.col.reference}</th>
                   <th className={th}>{m.col.note}</th>
                 </tr>
               </thead>
               <tbody>
-                {view.history.map((row) => (
-                  <tr key={row.month}>
-                    <td className={td}>{monthLabel(row.month)}</td>
+                {view.recharges.map((r) => (
+                  <tr
+                    key={r.id}
+                    className={
+                      r.status === "cancelled" ? "text-slate-500" : undefined
+                    }
+                  >
+                    <td className={td}>
+                      {formatDay(r.startsOn)} – {formatDay(r.endsOn)}
+                    </td>
+                    <td className={`${td} text-right`}>{r.months}</td>
                     <td className={`${td} text-right font-mono`}>
-                      {formatPaise(row.amountPaise)}
+                      {r.kind === "free" ? m.free : formatPaise(r.amountPaise)}
                     </td>
                     <td className={td}>
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-xs font-medium ${badgeOf(row)}`}
-                      >
-                        {statusWord(row)}
-                      </span>
+                      {r.paidOn ? formatDay(r.paidOn) : "—"}
                     </td>
-                    <td className={td}>
-                      {row.paidOn ? formatDay(row.paidOn) : "—"}
-                    </td>
-                    <td className={`${td} font-mono`}>
-                      {row.reference ?? "—"}
-                    </td>
-                    <td className={td}>{row.note ?? "—"}</td>
+                    <td className={`${td} font-mono`}>{r.reference ?? "—"}</td>
+                    <td className={td}>{noteOf(r)}</td>
                   </tr>
                 ))}
               </tbody>

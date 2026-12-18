@@ -1,18 +1,19 @@
-# Maintenance charge
+# Maintenance recharge
 
 ## What it does
 
-Shows what your institute pays Institute OS each month: a fixed ₹1,111, due by the 10th. It covers the server, your own database, daily encrypted backups, updates and support. WhatsApp messages, AI usage, your domain and online payment fees are paid separately, directly by the institute.
+Shows how long Institute OS is paid for. It works like a phone recharge: pay in advance for any 1 to 12 months at ₹1,111 a month. It covers the server, your own database, daily encrypted backups, updates and support. WhatsApp messages, AI usage, your domain and online payment fees are paid separately, directly by the institute.
 
 ## Steps
 
-1. Open the Maintenance page to see this month's status and earlier months.
-2. Pay by UPI to the details shown, and send the UPI reference to Institute OS support.
-3. Once recorded, the month shows as Paid with the date and reference.
+1. Open the Maintenance page to see "Valid till" and the days left.
+2. Pay by UPI for the months you want and send the UPI reference to Institute OS support.
+3. Once recorded, the new recharge adds on after the current one ends, so recharging early loses no days.
+4. In the last 7 days you see a reminder on every admin page. After the last day there are 7 days of grace; after that only this page opens until you recharge. Parent and student portals keep working and no data is deleted.
 
 ## Who can do it
 
-maintenance.view (the owner). Only Institute OS records a payment; nobody at the institute can mark a month paid.
+maintenance.view (the owner). Only Institute OS records a recharge; nobody at the institute can add one.
 
 ## Related settings
 

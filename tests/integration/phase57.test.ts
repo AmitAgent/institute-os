@@ -12,21 +12,24 @@ import type { AccessContext } from "@/modules/identity-access/policy";
 import { AccessDeniedError } from "@/modules/identity-access/policy";
 import { ensureRoleTemplates } from "@/modules/identity-access/role-sync";
 import {
+  addDays,
+  cancelLatestRecharge,
+  getMaintenanceStatus,
   getMaintenanceView,
-  MAINTENANCE_FEE_PAISE,
   MaintenanceInputError,
-  recordMaintenance,
+  rechargeEndsOn,
+  recordRecharge,
 } from "@/modules/maintenance";
 import { institutionToday } from "@/modules/staff";
 
 /**
- * Phase 57 (ADR-0062): the fixed ₹1,111 maintenance charge. The owner reads it, nobody else; only the provider's
- * script records a month; the database keeps every month and refuses a paid month without date and reference.
+ * Phase 57.1 (ADR-0062, amended): the maintenance recharge, prepaid like a phone recharge. The owner reads it, nobody else; only
+ * the provider's script records or cancels one; recharges stack; the database keeps every recharge and its price.
  */
 const adminUrl = process.env.DATABASE_URL;
 if (!adminUrl)
   throw new Error("DATABASE_URL is required for integration tests");
-const testDbName = `institute_os_p57_${process.pid}_${Date.now()}`;
+const testDbName = `institute_os_p571_${process.pid}_${Date.now()}`;
 const testUrl = (() => {
   const url = new URL(adminUrl);
   url.pathname = `/${testDbName}`;
@@ -45,7 +48,7 @@ const ids = {} as Record<string, string>;
 let owner: AccessContext;
 let ownerBeta: AccessContext;
 let principal: AccessContext;
-let month = "";
+let today = "";
 
 async function sql<T = Record<string, unknown>>(
   text: string,
@@ -114,7 +117,7 @@ beforeAll(async () => {
   owner = await contextOf(ownerId, ids.alpha);
   ownerBeta = await contextOf(ownerBetaId, ids.beta);
   principal = await contextOf(principalId, ids.alpha);
-  month = (await institutionToday(handle.db, ids.alpha)).slice(0, 7);
+  today = await institutionToday(handle.db, ids.alpha);
 }, 180_000);
 
 afterAll(async () => {
@@ -125,18 +128,15 @@ afterAll(async () => {
   await admin.end();
 });
 
-describe("Phase 57: maintenance charge", () => {
-  it("is a fixed ₹1,111 a month, due by the 10th, even before anything is recorded", async () => {
-    expect(MAINTENANCE_FEE_PAISE).toBe(111_100);
+describe("Phase 57.1: maintenance recharge", () => {
+  it("starts as not started: nothing recorded, nothing blocked", async () => {
     const view = await getMaintenanceView(handle.db, owner);
     expect(view.feePaise).toBe(111_100);
-    expect(view.current).toMatchObject({
-      month,
-      amountPaise: 111_100,
-      status: "due",
-      dueOn: `${month}-10`,
+    expect(view.status).toMatchObject({
+      state: "not_started",
+      validUntil: null,
     });
-    expect(view.history).toEqual([]);
+    expect(view.recharges).toEqual([]);
   });
 
   it("is the owner's alone: a principal is refused", async () => {
@@ -145,84 +145,159 @@ describe("Phase 57: maintenance charge", () => {
     ).rejects.toBeInstanceOf(AccessDeniedError);
   });
 
-  it("records a paid month only with a date and reference, audit-logged as the provider's script", async () => {
+  it("a paid recharge needs a date and reference, costs months × ₹1,111, starts today, and is audit-logged as the provider's script", async () => {
     await expect(
-      recordMaintenance(handle.db, {
+      recordRecharge(handle.db, {
         tenantId: ids.alpha!,
-        month,
-        status: "paid",
-        paidOn: `${month}-05`,
+        months: 3,
+        kind: "paid",
+        paidOn: today,
       }),
     ).rejects.toBeInstanceOf(MaintenanceInputError);
-    const paid = await recordMaintenance(handle.db, {
+    for (const months of [0, 13, 2.5])
+      await expect(
+        recordRecharge(handle.db, {
+          tenantId: ids.alpha!,
+          months,
+          kind: "paid",
+          paidOn: today,
+          reference: "UTR1",
+        }),
+      ).rejects.toBeInstanceOf(MaintenanceInputError);
+    const { recharge, status } = await recordRecharge(handle.db, {
       tenantId: ids.alpha!,
-      month,
-      status: "paid",
-      paidOn: `${month}-05`,
+      months: 3,
+      kind: "paid",
+      paidOn: today,
       reference: "UTR123456",
     });
-    expect(paid).toMatchObject({ status: "paid", amountPaise: 111_100 });
-    const view = await getMaintenanceView(handle.db, owner);
-    expect(view.current).toMatchObject({
-      status: "paid",
-      paidOn: `${month}-05`,
-      reference: "UTR123456",
-      overdue: false,
+    expect(recharge).toMatchObject({
+      months: 3,
+      amountPaise: 333_300,
+      startsOn: today,
+      endsOn: rechargeEndsOn(today, 3),
     });
+    expect(status.state).toBe("active");
     const [log] = await sql<{ source: string; actor_user_id: string | null }>(
-      "select source, actor_user_id from audit_logs where action = 'maintenance.recorded' and tenant_id = $1",
+      "select source, actor_user_id from audit_logs where action = 'maintenance.recharged' and tenant_id = $1",
       [ids.alpha],
     );
     expect(log).toEqual({ source: "script", actor_user_id: null });
   });
 
-  it("keeps earlier months as history, overdue when unpaid past the 10th, waived only with a reason", async () => {
-    await recordMaintenance(handle.db, {
-      tenantId: ids.alpha!,
-      month: "2026-01",
-      status: "due",
-    });
+  it("a second recharge adds on after the first ends; a free one needs a reason", async () => {
+    const firstEnd = rechargeEndsOn(today, 3);
     await expect(
-      recordMaintenance(handle.db, {
+      recordRecharge(handle.db, {
         tenantId: ids.alpha!,
-        month: "2026-02",
-        status: "waived",
+        months: 1,
+        kind: "free",
       }),
     ).rejects.toBeInstanceOf(MaintenanceInputError);
-    await recordMaintenance(handle.db, {
+    const { recharge } = await recordRecharge(handle.db, {
       tenantId: ids.alpha!,
-      month: "2026-02",
-      status: "waived",
-      note: "First institute",
+      months: 1,
+      kind: "free",
+      note: "Diwali gift",
+    });
+    expect(recharge).toMatchObject({
+      amountPaise: 0,
+      startsOn: addDays(firstEnd, 1),
+      endsOn: rechargeEndsOn(addDays(firstEnd, 1), 1),
     });
     const view = await getMaintenanceView(handle.db, owner);
-    expect(view.history.map((h) => [h.month, h.status, h.overdue])).toEqual([
-      ["2026-02", "waived", false],
-      ["2026-01", "due", true],
+    expect(view.status.validUntil).toBe(recharge.endsOn);
+    expect(view.recharges.map((r) => r.kind)).toEqual(["free", "paid"]);
+  });
+
+  it("cancels only the latest recharge, keeping it in history", async () => {
+    await expect(
+      cancelLatestRecharge(handle.db, { tenantId: ids.alpha!, note: " " }),
+    ).rejects.toBeInstanceOf(MaintenanceInputError);
+    const { recharge, status } = await cancelLatestRecharge(handle.db, {
+      tenantId: ids.alpha!,
+      note: "Recorded by mistake",
+    });
+    expect(recharge).toMatchObject({ kind: "free", status: "cancelled" });
+    expect(status.validUntil).toBe(rechargeEndsOn(today, 3));
+    const view = await getMaintenanceView(handle.db, owner);
+    expect(view.recharges.map((r) => r.status)).toEqual([
+      "cancelled",
+      "active",
     ]);
   });
 
   it("never crosses institutes", async () => {
     const beta = await getMaintenanceView(handle.db, ownerBeta);
-    expect(beta.current.status).toBe("due");
-    expect(beta.history).toEqual([]);
+    expect(beta.status.state).toBe("not_started");
+    expect(beta.recharges).toEqual([]);
   });
 
-  it("the database keeps every month and refuses an inconsistent row", async () => {
+  it("an ended recharge gives 7 days of grace, then blocks; a recharge then starts today", async () => {
+    const insert = (startsOn: string) =>
+      sql(
+        "insert into maintenance_recharges (tenant_id, months, kind, amount_paise, starts_on, ends_on, note) values ($1, 1, 'free', 0, $2, $3, 'old')",
+        [ids.beta, startsOn, rechargeEndsOn(startsOn, 1)],
+      );
+    // Started 33 days ago for 1 month: ended 3 to 6 days ago, so within grace.
+    await insert(addDays(today, -33));
+    expect((await getMaintenanceStatus(handle.db, ids.beta!)).state).toBe(
+      "grace",
+    );
+    await sql(
+      "update maintenance_recharges set status = 'cancelled', cancel_note = 'test' where tenant_id = $1",
+      [ids.beta],
+    );
+    await insert(addDays(today, -60));
+    expect((await getMaintenanceStatus(handle.db, ids.beta!)).state).toBe(
+      "blocked",
+    );
+    const { recharge, status } = await recordRecharge(handle.db, {
+      tenantId: ids.beta!,
+      months: 1,
+      kind: "paid",
+      paidOn: today,
+      reference: "UTR9",
+    });
+    expect(recharge.startsOn).toBe(today);
+    expect(status.state).toBe("active");
+  });
+
+  it("the database keeps every recharge, its price and its dates", async () => {
     await expect(
-      sql("delete from maintenance_charges where tenant_id = $1", [ids.alpha]),
+      sql("delete from maintenance_recharges where tenant_id = $1", [
+        ids.alpha,
+      ]),
     ).rejects.toThrow(/kept/);
     await expect(
       sql(
-        "insert into maintenance_charges (tenant_id, period_month, amount_paise, status, paid_on) values ($1, '2026-03-01', 111100, 'paid', '2026-03-04')",
+        "update maintenance_recharges set amount_paise = 1 where tenant_id = $1",
         [ids.alpha],
       ),
-    ).rejects.toThrow(/maintenance_charges_paid_valid/);
+    ).rejects.toThrow(/kept/);
     await expect(
       sql(
-        "insert into maintenance_charges (tenant_id, period_month, amount_paise) values ($1, '2026-03-15', 111100)",
+        "update maintenance_recharges set status = 'active', cancel_note = null where tenant_id = $1 and status = 'cancelled'",
         [ids.alpha],
       ),
-    ).rejects.toThrow(/maintenance_charges_month_valid/);
+    ).rejects.toThrow(/kept/);
+    await expect(
+      sql(
+        "insert into maintenance_recharges (tenant_id, months, kind, amount_paise, starts_on, ends_on, paid_on, reference) values ($1, 2, 'paid', 111100, '2027-01-01', '2027-02-28', '2027-01-01', 'X')",
+        [ids.alpha],
+      ),
+    ).rejects.toThrow(/maintenance_recharges_amount_valid/);
+    await expect(
+      sql(
+        "insert into maintenance_recharges (tenant_id, months, kind, amount_paise, starts_on, ends_on, paid_on, reference) values ($1, 1, 'paid', 111100, '2027-01-01', '2027-03-01', '2027-01-01', 'X')",
+        [ids.alpha],
+      ),
+    ).rejects.toThrow(/maintenance_recharges_dates_valid/);
+    await expect(
+      sql(
+        "insert into maintenance_recharges (tenant_id, months, kind, amount_paise, starts_on, ends_on) values ($1, 1, 'paid', 111100, '2027-01-01', '2027-01-31')",
+        [ids.alpha],
+      ),
+    ).rejects.toThrow(/maintenance_recharges_paid_valid/);
   });
 });

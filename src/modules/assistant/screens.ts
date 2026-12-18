@@ -172,8 +172,8 @@ export const SCREENS: readonly Screen[] = [
   s(
     "maintenance",
     "/admin/maintenance",
-    "Maintenance charge",
-    "मेंटेनेंस शुल्क",
+    "Maintenance recharge",
+    "मेंटेनेंस रिचार्ज",
     "maintenance.view",
     "maintenance",
   ),
