@@ -11,3 +11,13 @@ export {
   replyToMyRequest,
 } from "@/modules/family-desk/requests";
 export * from "./pay";
+// A family's parent–teacher meetings (Phase 51): the guardian and children come from the session.
+export {
+  bookMyMeeting,
+  cancelMyMeeting,
+  listMyMeetings,
+  type FamilyBooking,
+  type FamilyMeetingDay,
+  type FamilyTeacher,
+} from "@/modules/meetings/family";
+export { formatMeetingDay } from "@/modules/meetings/slots";

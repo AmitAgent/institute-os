@@ -36,6 +36,8 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
       "reports.view",
       "complaints.read",
       "complaints.manage",
+      "ptm.attend",
+      "ptm.manage",
       "leave.request",
       "leave.decide",
       "staff_attendance.mark",
@@ -125,6 +127,8 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
     permissions: [
       "complaints.read",
       "complaints.manage",
+      "ptm.attend",
+      "ptm.manage",
       "leave.request",
       "leave.decide",
       "staff_attendance.mark",
@@ -156,6 +160,7 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
     description:
       "Classes and attendance. Limited to assigned classes once they exist (Phase 12-13).",
     permissions: [
+      "ptm.attend",
       "leave.request",
       "portal.admin.access",
       "academics.read",
