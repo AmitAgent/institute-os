@@ -168,8 +168,9 @@ Builds on: mark sheet workflow (`submitMarkSheet`, `approveMarkSheet`, `publishM
 - [x] On approval, list affected timetable slots and attendance groups; assign a substitute per slot.
 - [x] Substitute gets dated, group-limited rights only (`TEACHER_ASSIGNMENT_KINDS` value `substitute` with start and
       end), ending automatically.
-- [ ] Notify affected teachers (and parents or students, by preference) when a published schedule changes.
-      Done for teachers: a task for the substitute. Parents and students: not yet (needs a WhatsApp template and Phase 47).
+- [x] Notify affected teachers (and parents or students, by preference) when a published schedule changes.
+      Teachers: a task for the substitute. Students and parents: “Class changes this week” in the portals; guardians
+      who allow notices get a `class_cover` message when the office presses “Tell parents” (Phase 50, ADR-0058).
 - [x] Permissions `leave.request`, `leave.decide`, `staff_attendance.mark`.
 - [x] Tests: substitute limited to covered groups and dates; rejected leave grants nothing; overlaps refused.
 
@@ -236,7 +237,7 @@ Builds on: mark sheet workflow (`submitMarkSheet`, `approveMarkSheet`, `publishM
 
 - [ ] Meta WhatsApp Business account and a verified institute number.
 - [ ] Approved templates: `payment_receipt` (with PDF), `absence_alert`, `result_available`, `result_corrected`,
-      `notice` (optional).
+      `class_cover`, `notice` (optional).
 - [ ] WhatsApp driver variables set on the server; one test message to a staff number.
 - [ ] Guardian consent captured at admission; check provider charges and messaging windows.
 

@@ -449,6 +449,13 @@
       "when": 1797504744243,
       "tag": "0063_online_payments",
       "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1797525856945,
+      "tag": "0064_class_cover_notices",
+      "breakpoints": true
     }
   ]
 }

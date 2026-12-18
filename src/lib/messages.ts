@@ -1871,6 +1871,10 @@ export const messages = {
     ],
     with: "with {name}",
     room: "room {name}",
+    changesHeading: "Class changes this week",
+    changesIntro:
+      "These periods are taken by another teacher on the days shown. The rest of the timetable stays the same.",
+    changeBy: "taken by {name}",
     homeworkTitle: "Homework and notes",
     homeworkIntro:
       "Homework, resources, and notes and quizzes from live classes, for your classes and batches.",
@@ -2106,6 +2110,15 @@ export const messages = {
       leave: "Leave",
     },
     attendanceLink: "Staff attendance",
+    tellParents: "Tell parents",
+    toldParents:
+      "Queued: {queued} messages. Not sent: {skipped}. Already queued before: {already}.",
+    tellParentsHint:
+      "Sends each guardian of this class who allows notices: “{preview}” The absent teacher and the reason are never mentioned.",
+    tellParentsOff:
+      "Messages to parents about class cover are off. The owner can turn on “Class taken by a substitute” in Messages.",
+    coverMessages:
+      "Messages: {queued} queued, {sent} sent, {delivered} delivered, {failed} failed, {not_sent} not sent.",
   },
   moneyOut: {
     refundsHeading: "Refunds",
@@ -2938,6 +2951,7 @@ export const messages = {
       reminder: "Fee reminders",
       result: "Results available",
       result_corrected: "Corrected results available",
+      class_cover: "Class taken by a substitute",
     },
     channels: { whatsapp: "WhatsApp", email: "Email" },
     absenceHint:
@@ -2951,6 +2965,8 @@ export const messages = {
         "Button: a teacher or the office presses “Send WhatsApp to parents” on the register",
       auto: "Automatic: queued as soon as the register is submitted (the button still works)",
     },
+    classCoverHint:
+      "Off until you choose. Sent only when someone presses “Tell parents” on a leave's cover page, to guardians who allow notices. Needs an approved WhatsApp template.",
     reminderHint:
       "Also needs the owner's approval of the reminder wording before anything is sent.",
     quietHeading: "Institute quiet hours",

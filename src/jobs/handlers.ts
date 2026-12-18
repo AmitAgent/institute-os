@@ -2,6 +2,7 @@ import "server-only";
 import { getEmail } from "@/integrations/email";
 import { getWhatsApp } from "@/integrations/whatsapp";
 import { absenceHandler } from "@/modules/notifications/absence-job";
+import { coverHandler } from "@/modules/notifications/cover-job";
 import { receiptHandler } from "@/modules/notifications/receipt-job";
 import { resultHandler } from "@/modules/notifications/result-job";
 import { reminderHandler } from "@/modules/notifications/reminders";
@@ -26,5 +27,7 @@ export function jobHandlers(): JobHandlers {
     "result.email": resultHandler(providers),
     "result_corrected.whatsapp": resultHandler(providers),
     "result_corrected.email": resultHandler(providers),
+    "class_cover.whatsapp": coverHandler(providers),
+    "class_cover.email": coverHandler(providers),
   };
 }

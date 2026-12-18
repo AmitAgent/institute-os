@@ -4,6 +4,10 @@ import {
   timetableForGroups,
   type TimetablePeriod,
 } from "@/modules/student-portal/timetable";
+import {
+  classChangesForGroups,
+  type ClassChange,
+} from "@/modules/student-portal/cover";
 import { z } from "zod";
 import { schema, type Database } from "@/lib/db";
 import type {
@@ -362,7 +366,11 @@ export async function getMyChildTimetable(
   db: Database,
   context: AccessContext,
   studentId: string,
-): Promise<{ fullName: string; periods: TimetablePeriod[] } | null> {
+): Promise<{
+  fullName: string;
+  periods: TimetablePeriod[];
+  changes: ClassChange[];
+} | null> {
   const child = await getMyChild(db, context, studentId);
   if (!child) return null;
   const groups = await groupsOfEnrollments(
@@ -375,5 +383,6 @@ export async function getMyChildTimetable(
   return {
     fullName: child.fullName,
     periods: await timetableForGroups(db, context.tenantId, groups),
+    changes: await classChangesForGroups(db, context.tenantId, groups),
   };
 }

@@ -1,4 +1,5 @@
 import { messages } from "@/lib/messages";
+import type { ClassChange } from "@/modules/student-portal/cover";
 import type { TimetablePeriod } from "@/modules/student-portal/timetable";
 
 const m = messages.studentPortal;
@@ -47,3 +48,42 @@ export function PeriodList({ periods }: { periods: TimetablePeriod[] }) {
     </ul>
   );
 }
+
+/** Periods a substitute takes in the next days (Phase 50). Nothing when there are none. */
+export function ClassChanges({ changes }: { changes: ClassChange[] }) {
+  if (changes.length === 0) return null;
+  return (
+    <section
+      aria-labelledby="class-changes"
+      className="flex flex-col gap-2 rounded-md border border-amber-400 bg-amber-50 p-4"
+    >
+      <h2 id="class-changes" className="text-lg font-semibold">
+        {m.changesHeading}
+      </h2>
+      <p className="text-sm text-slate-700">{m.changesIntro}</p>
+      <ul className="flex flex-col gap-2">
+        {changes.map((c, i) => (
+          <li key={i}>
+            <p className="font-medium">
+              {m.weekdays[c.weekday]} {formatDay(c.day)} · {c.startsAt}–
+              {c.endsAt} · {c.subjectName ?? c.groupName}
+            </p>
+            <p className="text-sm text-slate-700">
+              {c.groupName} · {m.changeBy.replace("{name}", c.substituteName)}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+const formatDay = (day: string) => {
+  const [y, mo, d] = day.split("-").map(Number);
+  if (!y || !mo || !d) return day;
+  return new Intl.DateTimeFormat("en-IN", {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(y, mo - 1, d)));
+};

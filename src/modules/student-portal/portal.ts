@@ -12,6 +12,7 @@ import {
   publishedResultsFor,
   type ChildResults,
 } from "@/modules/parent-portal/results";
+import { classChangesForGroups, type ClassChange } from "./cover";
 import { whoAmI } from "./me";
 import { timetableForGroups, type TimetablePeriod } from "./timetable";
 
@@ -26,6 +27,16 @@ export async function myTimetable(
   const me = await whoAmI(db, context);
   if (!me) return null;
   return timetableForGroups(db, context.tenantId, me.groups);
+}
+
+/** Periods a substitute takes in the next 7 days (Phase 50), or null when the sign-in is not linked to a student. */
+export async function myClassChanges(
+  db: Database,
+  context: AccessContext,
+): Promise<ClassChange[] | null> {
+  const me = await whoAmI(db, context);
+  if (!me) return null;
+  return classChangesForGroups(db, context.tenantId, me.groups);
 }
 
 export async function myLearning(
