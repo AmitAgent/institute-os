@@ -129,6 +129,10 @@ Phase 07 added the four `branches.*` and `programs.*` rows (see ADR-0006). Phase
 | `complaints.manage`             | ✓     | ✓         |            |                     | ✓                  |         |        |         |
 | `reports.view`                  | ✓     | ✓         |            |                     |                    |         |        |         |
 | `reports.export`                | ✓     |           |            |                     |                    |         |        |         |
+| `assistant.use`                 | ✓     | ✓         |            |                     |                    |         |        |         |
+| `assistant.manage`              | ✓     |           |            |                     |                    |         |        |         |
+| `ptm.attend`                    | ✓     | ✓         |            |                     | ✓                  | ✓       |        |         |
+| `ptm.manage`                    | ✓     | ✓         |            |                     | ✓                  |         |        |         |
 | `leave.request`                 | ✓     | ✓         | ✓          | ✓                   | ✓                  | ✓       |        |         |
 | `leave.decide`                  | ✓     | ✓         |            |                     | ✓                  |         |        |         |
 | `staff_attendance.mark`         | ✓     | ✓         |            |                     | ✓                  |         |        |         |

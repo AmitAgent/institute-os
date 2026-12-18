@@ -309,7 +309,7 @@ describe("payments (Phase 17A.1)", () => {
     const body = source.slice(
       source.indexOf("export async function recordPayment"),
     );
-    expect(body.slice(0, 300)).toContain('assertCan(context, "fees.collect")');
+    expect(body.slice(0, 420)).toContain('assertCan(context, "fees.collect")');
     expect(body).toMatch(
       /onConflictDoNothing\(\{ target: \[pay\.tenantId, pay\.idempotencyKey\] \}\)/,
     );

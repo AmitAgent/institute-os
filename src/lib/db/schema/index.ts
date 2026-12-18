@@ -33,3 +33,7 @@ export * from "./carryon-autopilot";
 export * from "./report-cards";
 export * from "./money-out";
 export * from "./family-desk";
+export * from "./assistant";
+export * from "./online-payments";
+export * from "./class-cover";
+export * from "./meetings";

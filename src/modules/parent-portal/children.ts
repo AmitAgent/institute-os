@@ -4,6 +4,10 @@ import {
   timetableForGroups,
   type TimetablePeriod,
 } from "@/modules/student-portal/timetable";
+import {
+  classChangesForGroups,
+  type ClassChange,
+} from "@/modules/student-portal/cover";
 import { z } from "zod";
 import { schema, type Database } from "@/lib/db";
 import type {
@@ -194,6 +198,7 @@ async function visibleEnrollments(
 export const PARENT_INVOICE_LIMIT = 24;
 
 export type ChildInvoice = {
+  invoiceId: string;
   invoiceNumber: string;
   period: string;
   dueOn: string;
@@ -243,6 +248,7 @@ export async function getMyChildFees(
   for (const enrollment of child.enrollments) {
     const rows = await db
       .select({
+        invoiceId: inv.id,
         invoiceNumber: inv.invoiceNumber,
         periodMonth: inv.periodMonth,
         dueOn: inv.dueOn,
@@ -267,6 +273,7 @@ export async function getMyChildFees(
       const paidPaise = toPaise(r.paid);
       const outstandingPaise = totalPaise - paidPaise;
       return {
+        invoiceId: r.invoiceId,
         invoiceNumber: r.invoiceNumber,
         period: r.periodMonth.slice(0, 7),
         dueOn: r.dueOn,
@@ -359,7 +366,11 @@ export async function getMyChildTimetable(
   db: Database,
   context: AccessContext,
   studentId: string,
-): Promise<{ fullName: string; periods: TimetablePeriod[] } | null> {
+): Promise<{
+  fullName: string;
+  periods: TimetablePeriod[];
+  changes: ClassChange[];
+} | null> {
   const child = await getMyChild(db, context, studentId);
   if (!child) return null;
   const groups = await groupsOfEnrollments(
@@ -372,5 +383,6 @@ export async function getMyChildTimetable(
   return {
     fullName: child.fullName,
     periods: await timetableForGroups(db, context.tenantId, groups),
+    changes: await classChangesForGroups(db, context.tenantId, groups),
   };
 }

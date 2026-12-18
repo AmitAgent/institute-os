@@ -56,21 +56,27 @@ function Select({
   );
 }
 
-const methodOptions = (): Option[] =>
-  (Object.keys(m.methods) as (keyof typeof m.methods)[]).map((k) => ({
-    value: k,
-    label: m.methods[k],
-  }));
+/** `online` (back through the payment gateway) only for a refund of an online payment (Phase 49). */
+const methodOptions = (online = false): Option[] =>
+  (Object.keys(m.methods) as (keyof typeof m.methods)[])
+    .filter((k) => k !== "online" || online)
+    .map((k) => ({
+      value: k,
+      label: m.methods[k],
+    }));
 
 /** Ask for a refund from one payment. */
 export function RefundForm({
   action,
   paymentId,
   today,
+  online = false,
 }: {
   action: FormAction;
   paymentId: string;
   today: string;
+  /** The payment was made online: offer (and default to) a refund through the gateway. */
+  online?: boolean;
 }) {
   return (
     <ActionForm
@@ -95,8 +101,12 @@ export function RefundForm({
           <Select
             label={m.refundMethod}
             name="method"
-            options={methodOptions()}
-            defaultValue={fieldValue(state, "method", "cash")}
+            options={methodOptions(online)}
+            defaultValue={fieldValue(
+              state,
+              "method",
+              online ? "online" : "cash",
+            )}
             error={fieldError(state, "method")}
           />
           <FormField

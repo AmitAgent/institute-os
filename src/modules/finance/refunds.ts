@@ -7,10 +7,7 @@ import {
   type AdjustmentKind,
   type RefundStatus,
 } from "@/lib/db/schema/money-out";
-import {
-  MONEY_OUT_METHODS,
-  type MoneyOutMethod,
-} from "@/lib/db/schema/finance";
+import { REFUND_METHODS, type RefundMethod } from "@/lib/db/schema/finance";
 import { writeAuditLog } from "@/modules/audit";
 import { auditBase, branchVisibility } from "@/modules/academics-school/shared";
 import {
@@ -21,6 +18,7 @@ import {
 } from "@/modules/identity-access/policy";
 import { constraintOf, FinanceNotFoundError } from "./errors";
 import { todayInInstitute } from "./invoices";
+import { queueGatewayRefundTx } from "./online";
 import { amountSchema, idSchema } from "./validators";
 
 /**
@@ -45,7 +43,8 @@ export class MoneyOutError extends Error {
       | "payment_reversed"
       | "invoice_cancelled"
       | "state"
-      | "self_decision",
+      | "self_decision"
+      | "not_online",
   ) {
     super(
       {
@@ -60,6 +59,8 @@ export class MoneyOutError extends Error {
         state: "This was already decided.",
         self_decision:
           "Someone other than the person who asked for the refund must decide it.",
+        not_online:
+          "Only a payment made online can be refunded through the payment gateway.",
       }[reason],
     );
     this.name = "MoneyOutError";
@@ -88,13 +89,14 @@ export const refundSchema = z
   .object({
     paymentId: idSchema,
     amount: amountSchema,
-    method: z.enum(MONEY_OUT_METHODS, "Choose how the money is paid back."),
+    method: z.enum(REFUND_METHODS, "Choose how the money is paid back."),
     reference: optionalText(100),
     paidOn: daySchema,
     reason: reasonSchema,
   })
   .superRefine((v, ctx) => {
-    if (v.method !== "cash" && !v.reference)
+    // An online refund goes back through the gateway to the payment it came from; its reference is that payment's.
+    if (v.method !== "cash" && v.method !== "online" && !v.reference)
       ctx.addIssue({
         code: "custom",
         path: ["reference"],
@@ -120,6 +122,8 @@ export async function requestRefund(
         id: pay.id,
         feeAccountId: pay.feeAccountId,
         branchId: pay.branchId,
+        method: pay.method,
+        reference: pay.reference,
       })
       .from(pay)
       .where(
@@ -128,6 +132,10 @@ export async function requestRefund(
       .for("update");
     if (!payment || !canAccessBranch(context, payment.branchId))
       throw new FinanceNotFoundError("payment");
+    if (data.method === "online" && payment.method !== "online")
+      throw new MoneyOutError("not_online");
+    const reference =
+      data.method === "online" ? payment.reference : (data.reference ?? null);
     let row: { id: string } | undefined;
     try {
       [row] = await tx
@@ -139,7 +147,7 @@ export async function requestRefund(
           branchId: payment.branchId,
           amountPaise: data.amount,
           method: data.method,
-          reference: data.reference ?? null,
+          reference,
           paidOn,
           reason: data.reason,
           requestedByUserId: context.userId,
@@ -208,6 +216,15 @@ export async function decideRefund(
         decisionNote: note,
       })
       .where(eq(ref.id, row.id));
+    // Phase 49: an approved online refund is queued for the gateway in this same transaction (the outbox).
+    if (status === "approved" && row.method === "online")
+      await queueGatewayRefundTx(tx, {
+        tenantId: context.tenantId,
+        refundId: row.id,
+        paymentId: row.paymentId,
+        amountPaise: row.amountPaise,
+        reference: row.reference!,
+      });
     await writeAuditLog(tx, {
       ...auditBase(context),
       action: status === "approved" ? "refund.approved" : "refund.rejected",
@@ -258,7 +275,7 @@ export type RefundView = {
   feeAccountId: string;
   studentName: string;
   amountPaise: number;
-  method: MoneyOutMethod;
+  method: RefundMethod;
   reference: string | null;
   paidOn: string;
   reason: string;
@@ -321,7 +338,7 @@ async function loadRefunds(
     .limit(limit);
   return rows.map((r) => ({
     ...r,
-    method: r.method as MoneyOutMethod,
+    method: r.method as RefundMethod,
     status: r.status as RefundStatus,
   }));
 }

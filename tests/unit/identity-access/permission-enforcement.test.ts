@@ -22,6 +22,8 @@ const ROUTE_ALLOW_LIST: Record<string, string> = {
     "The host's cron runs background jobs (ADR-0032). No session: it proves itself with CRON_SECRET (constant-time bearer check) and answers only counts; 404 when no secret is set.",
   "src/app/api/webhooks/whatsapp/route.ts":
     "WhatsApp provider status updates (ADR-0032). No session: every POST must carry a valid X-Hub-Signature-256 HMAC of the raw body (constant time, checked before parsing); GET echoes the challenge only for the verify token. 404 when not configured.",
+  "src/app/api/webhooks/payments/route.ts":
+    "Payment gateway webhooks (Phase 49, ADR-0057). No session: every POST must carry a valid HMAC of the raw body (X-Razorpay-Signature, constant time, checked before parsing); each event applies once. 404 when no gateway is configured.",
   "src/app/api/cron/carryon/route.ts":
     "The host's cron runs CarryON background work (ADR-0039, ADR-0042). Same rule as the jobs cron: CRON_SECRET bearer check in constant time, counts only, 404 without a secret.",
   "src/app/api/carryon/mock-upload/[sessionId]/route.ts":

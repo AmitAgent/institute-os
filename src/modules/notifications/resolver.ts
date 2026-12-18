@@ -30,6 +30,7 @@ export const EVENT_AREA: Record<NotificationEvent, GuardianAccessArea> = {
   absence_corrected: "attendance",
   result: "results",
   result_corrected: "results",
+  class_cover: "notices",
 };
 
 /**
@@ -49,6 +50,8 @@ export const EVENT_CHANNEL_DEFAULTS: Record<
   // Phase 40: a result message is only ever sent after a member distributes it (or turns automatic sending on).
   result: { whatsapp: true, email: false },
   result_corrected: { whatsapp: true, email: false },
+  // Phase 50: off until the institute chooses, and only ever sent when a member presses the button.
+  class_cover: { whatsapp: false, email: false },
 };
 
 export type SkipReason =

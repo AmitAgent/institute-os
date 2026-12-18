@@ -80,12 +80,14 @@ const METHOD_LABELS = {
   cash: m.methodCash,
   upi: m.methodUpi,
   bank_transfer: m.methodBankTransfer,
+  online: m.methodOnline,
 } as const;
 
 export function paymentMethodLabel(method: keyof typeof METHOD_LABELS): string {
   return METHOD_LABELS[method];
 }
 
+/** What staff may choose when recording money; `online` comes only from the gateway (Phase 49). */
 export const paymentMethodOptions = (
-  Object.keys(METHOD_LABELS) as (keyof typeof METHOD_LABELS)[]
+  ["cash", "upi", "bank_transfer"] as const
 ).map((value) => ({ value, label: METHOD_LABELS[value] }));

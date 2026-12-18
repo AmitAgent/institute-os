@@ -32,8 +32,10 @@ export const messages = {
     approvals: "Approvals",
     leave: "Leave",
     requests: "Requests",
+    meetings: "Meetings",
     commandCentre: "Command Centre",
     reports: "Reports",
+    assistant: "Assistant",
     carryon: "AI CarryON",
   },
   states: {
@@ -1194,6 +1196,7 @@ export const messages = {
     methodCash: "Cash",
     methodUpi: "UPI",
     methodBankTransfer: "Bank transfer",
+    methodOnline: "Online (gateway)",
     colReceived: "Received on",
     colMethod: "Method",
     colAllocated: "Allocated",
@@ -1808,6 +1811,40 @@ export const messages = {
     approvalsPending: "Approvals pending now",
     none: "Nothing in this period.",
   },
+  assistant: {
+    title: "Assistant",
+    intro:
+      "Ask about attendance, absent students, pending fees, collections, exam results, approvals or overdue tasks, in Hindi or English. Answers use only what you may already see, with a link to the screen they come from.",
+    label: "Your question",
+    hint: "For example: “आज कितने बच्चे absent हैं?”, “किसकी फीस बाकी है?”, “इस महीने कितनी फीस आई?”",
+    ask: "Ask",
+    asking: "Thinking…",
+    you: "You asked",
+    privacy:
+      "Only your question is sent to the AI provider, never the institute's records. Questions and answers are not saved.",
+    errors: {
+      no_budget:
+        "The assistant is off: the owner has not set a monthly budget yet.",
+      over_budget:
+        "This month's assistant budget is used up. The owner can raise it on this page.",
+      provider_off: "The AI provider is not set up on this server.",
+      provider_failed: "The AI provider did not answer. Try again in a minute.",
+      question: "Ask in one to 500 characters.",
+    },
+    confirmHeading: "Needs your confirmation",
+    taskHeading: "Create this task",
+    budgetHeading: "Budget and usage",
+    budgetIntro:
+      "A monthly limit in US dollars for the assistant alone (separate from AI CarryON). Each question is checked against it before anything is sent. 0 turns the assistant off.",
+    budgetLabel: "Monthly limit (US dollars)",
+    budgetSave: "Save budget",
+    budgetSaving: "Saving…",
+    budgetSaved: "Budget saved.",
+    usageLine:
+      "This month: {calls} questions, {spent} of {limit} US dollars spent.",
+    usageNoBudget: "No budget set: the assistant is off.",
+    toolsUsed: "Tools used this month",
+  },
   studentPortal: {
     homeTitle: "Hello, {name}",
     homeIntro:
@@ -1835,6 +1872,10 @@ export const messages = {
     ],
     with: "with {name}",
     room: "room {name}",
+    changesHeading: "Class changes this week",
+    changesIntro:
+      "These periods are taken by another teacher on the days shown. The rest of the timetable stays the same.",
+    changeBy: "taken by {name}",
     homeworkTitle: "Homework and notes",
     homeworkIntro:
       "Homework, resources, and notes and quizzes from live classes, for your classes and batches.",
@@ -1853,6 +1894,100 @@ export const messages = {
     adminRevoked: "Student-portal login removed.",
     childTimetable: "Timetable",
     childTimetableTitle: "Timetable: {name}",
+  },
+  meetings: {
+    staffTitle: "Parent–teacher meetings",
+    staffIntro:
+      "Set up a meeting day, choose the teachers and their hours, then open it: families book a time with their child's teachers in the portal until the day before. Tell families with a notice.",
+    teacherIntro:
+      "The meeting days you sit on, with the families who booked you. Record how each meeting went on the day.",
+    none: "No meeting days yet.",
+    newDay: "New meeting day",
+    createDay: "Create the day",
+    saveDay: "Save",
+    saving: "Saving…",
+    branch: "Branch",
+    titleLabel: "Title",
+    heldOn: "Date",
+    slotMinutes: "Minutes per meeting",
+    noteLabel: "Note for families (optional)",
+    noteHint: "Where to come and what to bring. Families see it in the portal.",
+    teachers: "Teachers",
+    booked: "Booked",
+    youSit: "You sit",
+    back: "Back to meeting days",
+    created: "Meeting day created. Now add the teachers.",
+    saved: "Saved.",
+    statuses: {
+      draft: "Draft",
+      open: "Open for booking",
+      closed: "Booking closed",
+      cancelled: "Cancelled",
+    } as Record<"draft" | "open" | "closed" | "cancelled", string>,
+    open: "Open for booking",
+    reopen: "Reopen booking",
+    close: "Close booking",
+    cancelDay: "Cancel this day",
+    cancelHint:
+      "Cancelling is final. Bookings are kept and families see the day as cancelled; tell them with a notice.",
+    statusChanged: "Done.",
+    draftHint:
+      "Families cannot see this day yet. Add the teachers, then open it for booking.",
+    noticeLink: "Write a notice to families",
+    editHeading: "Day details",
+    scheduleFixed:
+      "The date and minutes per meeting are fixed now that families can see the day.",
+    addTeacher: "Add a teacher",
+    teacher: "Teacher",
+    from: "From",
+    to: "To",
+    room: "Room (optional)",
+    openToAll: "Any family in the branch may book (principal, counsellor)",
+    openToAllBadge: "Open to all families",
+    add: "Add",
+    added: "Teacher added.",
+    noChoices:
+      "Everyone who works in this branch on this day is already added.",
+    hours: "Hours",
+    saveHours: "Save hours",
+    remove: "Remove",
+    removed: "Teacher removed.",
+    free: "Free",
+    bookedBy: "booked by",
+    bookedByOffice: "booked by the office",
+    cancelled: "Cancelled bookings",
+    cancelBooking: "Cancel booking",
+    bookingCancelled: "Booking cancelled.",
+    bookForFamily: "Book for a family",
+    bookForFamilyHint:
+      "For a family that called or came in. The same rules apply: one of the child's teachers, unless the teacher is open to all.",
+    child: "Child",
+    time: "Time",
+    book: "Book",
+    bookedOk: "Booked.",
+    outcome: "How did it go?",
+    attended: "Met",
+    noShow: "Did not come",
+    outcomeNote: "Note for staff (optional; families never see it)",
+    saveOutcome: "Save",
+    outcomes: {
+      booked: "Booked",
+      cancelled: "Cancelled",
+      attended: "Met",
+      no_show: "Did not come",
+    } as Record<"booked" | "cancelled" | "attended" | "no_show", string>,
+    parentTitle: "Parent–teacher meetings",
+    parentIntro:
+      "Book a time with your child's teachers. You can book or cancel until the day before the meeting.",
+    parentNone: "No meeting days are open for your children right now.",
+    bookingClosed: "Booking is closed for this day.",
+    dayCancelled: "This meeting day was cancelled.",
+    noTeachers: "None of this child's teachers are sitting on this day.",
+    noFreeTimes: "No free times left.",
+    yourMeeting: "Your meeting:",
+    yourMeetings: "Your meetings",
+    noMeetings: "You have not booked any meetings.",
+    cancelMine: "Cancel",
   },
   familyDesk: {
     saving: "Saving…",
@@ -2070,6 +2205,15 @@ export const messages = {
       leave: "Leave",
     },
     attendanceLink: "Staff attendance",
+    tellParents: "Tell parents",
+    toldParents:
+      "Queued: {queued} messages. Not sent: {skipped}. Already queued before: {already}.",
+    tellParentsHint:
+      "Sends each guardian of this class who allows notices: “{preview}” The absent teacher and the reason are never mentioned.",
+    tellParentsOff:
+      "Messages to parents about class cover are off. The owner can turn on “Class taken by a substitute” in Messages.",
+    coverMessages:
+      "Messages: {queued} queued, {sent} sent, {delivered} delivered, {failed} failed, {not_sent} not sent.",
   },
   moneyOut: {
     refundsHeading: "Refunds",
@@ -2142,6 +2286,7 @@ export const messages = {
       upi: "UPI",
       bank_transfer: "Bank transfer",
       cheque: "Cheque",
+      online: "Online (gateway)",
     },
     cashbookTitle: "Cashbook",
     cashbookIntro:
@@ -2631,6 +2776,76 @@ export const messages = {
     until: "until {date}",
     expiredOn: "Expired {date}",
   },
+  onlineAdmin: {
+    link: "Online payments",
+    title: "Online payments",
+    intro:
+      "Payments parents made through the payment gateway, refunds sent back through it, and the monthly match with the gateway's settlements to the bank.",
+    off: "The payment gateway is off, so parents are not offered online payment. See docs/development/online-payments.md to switch it on (test mode first).",
+    testMode: "Test mode: no real money moves.",
+    intentsHeading: "Recent payment attempts",
+    noIntents: "No online payment attempts yet.",
+    statuses: { created: "Started", paid: "Paid", expired: "Not completed" },
+    colStudent: "Student",
+    colInvoice: "Invoice",
+    colAmount: "Amount",
+    colStatus: "Status",
+    colWhen: "Started",
+    colGateway: "Gateway payment",
+    refundsHeading: "Refunds through the gateway",
+    noRefunds: "No refunds through the gateway yet.",
+    refundStatuses: {
+      pending: "Waiting to send",
+      sending: "Sending: check the gateway",
+      sent: "Sent to the gateway",
+      processed: "Paid back",
+      failed: "Failed",
+    },
+    requeue: "Send again",
+    requeueing: "Sending…",
+    stuckHint:
+      "“Sending” for more than a few minutes: check the payment on the gateway's dashboard first. Send again only if no refund is there.",
+    reconHeading: "Settlement reconciliation",
+    reconMonth: "Month",
+    reconShow: "Show",
+    reconTotals:
+      "Received {received} · settled {settled} · gateway fees and tax {fees} · not settled yet {pending} · amount differences {diff}",
+    reconUnknown:
+      "The gateway also settled {count} payments that were not started here. Check them on the gateway's dashboard.",
+    reconError: "The gateway's settlement report could not be read ({code}).",
+    colReceived: "Received",
+    colSettled: "Settled",
+    colFee: "Fee + tax",
+    notSettled: "Not yet",
+    reversed: "Reversed",
+  },
+  onlinePay: {
+    payOnline: "Pay {amount} online",
+    title: "Pay fees online",
+    intro:
+      "Pay by UPI, card or net banking through the institute's payment gateway. The amount is what this invoice still owes; the receipt is sent the same way as at the counter.",
+    invoiceLabel: "Invoice",
+    invoice: "{invoice} · {student}",
+    amount: "Amount",
+    payNow: "Pay {amount}",
+    starting: "Opening the payment window…",
+    testMode:
+      "Test mode: no real money moves. Use the gateway's test UPI id or card.",
+    mockPay: "Complete test payment",
+    paid: "Payment received. Thank you: your receipt is ready.",
+    openReceipt: "Open receipt",
+    processing:
+      "Your payment is being confirmed by the bank. It will show here within a few minutes; do not pay again.",
+    failed:
+      "The payment did not go through. Nothing was charged; you can try again.",
+    review:
+      "We received your payment and the office will check it. You do not need to pay again.",
+    cancelled: "The payment window was closed. Nothing was charged.",
+    nothingDue: "This invoice has nothing left to pay.",
+    back: "Back to {student}",
+    unavailable:
+      "Online payment is not available yet. Please pay at the office.",
+  },
   parentPortal: {
     reportCards: "Report cards",
     downloadReportCard: "Download {title} (PDF)",
@@ -2831,6 +3046,7 @@ export const messages = {
       reminder: "Fee reminders",
       result: "Results available",
       result_corrected: "Corrected results available",
+      class_cover: "Class taken by a substitute",
     },
     channels: { whatsapp: "WhatsApp", email: "Email" },
     absenceHint:
@@ -2844,6 +3060,8 @@ export const messages = {
         "Button: a teacher or the office presses “Send WhatsApp to parents” on the register",
       auto: "Automatic: queued as soon as the register is submitted (the button still works)",
     },
+    classCoverHint:
+      "Off until you choose. Sent only when someone presses “Tell parents” on a leave's cover page, to guardians who allow notices. Needs an approved WhatsApp template.",
     reminderHint:
       "Also needs the owner's approval of the reminder wording before anything is sent.",
     quietHeading: "Institute quiet hours",

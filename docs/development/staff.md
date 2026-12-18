@@ -54,3 +54,16 @@ await canTeachGroup(db, context, { batchId, subjectId });
 
 Rules: never create a `substitute` assignment except through `assignSubstitute`; a substitute counts only while its
 leave is approved; never pre-fill attendance from leave.
+
+## Phase 50: class changes for parents and students (ADR-0058)
+
+| Where                                    | What                                                              |
+| ---------------------------------------- | ----------------------------------------------------------------- |
+| `src/lib/db/schema/class-cover.ts`       | `class_cover_notices` (one row per guardian, channel and key)     |
+| `drizzle/0064_class_cover_notices.sql`   | Table, `class_cover` event, identity and no-delete guard          |
+| `src/modules/staff/cover-notices.ts`     | `sendCoverNotices` (the Tell parents button), summaries, template |
+| `src/modules/notifications/cover-job.ts` | Job handler; gives up on ended or past covers                     |
+| `src/modules/student-portal/cover.ts`    | `classChangesForGroups`: covered periods for the next 7 days      |
+
+Rules: the message and the portals name the substitute, never the absent teacher or the reason; nothing is sent
+without the button; `class_cover` stays off until the owner turns it on in Messages.

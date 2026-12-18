@@ -52,10 +52,13 @@ export function CreateTaskForm({
   action,
   staff,
   branches,
+  initial,
 }: {
   action: FormAction;
   staff: Option[];
   branches: Option[];
+  /** Phase 48: a task the assistant prepared, shown for the person to check and confirm. */
+  initial?: { title?: string; dueOn?: string };
 }) {
   return (
     <ActionForm
@@ -71,7 +74,7 @@ export function CreateTaskForm({
             name="title"
             required
             maxLength={200}
-            defaultValue={fieldValue(state, "title", "")}
+            defaultValue={fieldValue(state, "title", initial?.title ?? "")}
             error={fieldError(state, "title")}
           />
           <label className="flex flex-col gap-1">
@@ -104,7 +107,7 @@ export function CreateTaskForm({
               label={m.fieldDue}
               name="dueOn"
               type="date"
-              defaultValue={fieldValue(state, "dueOn", "")}
+              defaultValue={fieldValue(state, "dueOn", initial?.dueOn ?? "")}
               error={fieldError(state, "dueOn")}
             />
             <Select

@@ -15,3 +15,4 @@ export type {
   StaffInput,
   TeacherAssignmentInput,
 } from "./validators";
+export * from "./cover-notices";

@@ -374,6 +374,7 @@ const settings = (switches: { result: boolean; corrected?: boolean }) =>
         whatsapp: switches.corrected ?? switches.result,
         email: false,
       },
+      class_cover: { whatsapp: false, email: false },
     },
   });
 

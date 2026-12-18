@@ -10,3 +10,4 @@ export * from "./reminders";
 export * from "./history";
 export * from "./absence-job";
 export * from "./result-job";
+export * from "./cover-job";

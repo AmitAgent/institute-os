@@ -14,11 +14,13 @@ import {
   archiveLeaveType,
   assignSubstitute,
   cancelLeave,
+  CoverNoticeError,
   createLeaveType,
   decideLeave,
   LeaveError,
   markStaffAttendance,
   requestLeave,
+  sendCoverNotices,
 } from "@/modules/staff";
 import { formText } from "@/modules/students/form-data";
 import { safeErrorSummary } from "@/modules/admissions/safe-log";
@@ -36,7 +38,7 @@ function failure(error: unknown, form: FormData): FormState {
     return failureState(error, form);
   const values: Record<string, string> = {};
   for (const [k, v] of form.entries()) if (typeof v === "string") values[k] = v;
-  if (error instanceof LeaveError)
+  if (error instanceof LeaveError || error instanceof CoverNoticeError)
     return { status: "error", message: error.message, fieldErrors: {}, values };
   console.error("[leave] unexpected error", safeErrorSummary(error));
   return {
@@ -165,4 +167,28 @@ export async function markStaffAttendanceAction(
     return failure(error, form);
   }
   return done(m.save);
+}
+
+/** "Tell parents" for one substitute assignment (Phase 50): queues class cover messages. */
+export async function tellParentsAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("leave.decide");
+  let result;
+  try {
+    result = await sendCoverNotices(
+      getDb(),
+      access,
+      text(form, "assignmentId"),
+    );
+  } catch (error) {
+    return failure(error, form);
+  }
+  return done(
+    m.toldParents
+      .replace("{queued}", String(result.queued))
+      .replace("{skipped}", String(result.skipped))
+      .replace("{already}", String(result.already)),
+  );
 }

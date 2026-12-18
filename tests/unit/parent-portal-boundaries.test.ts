@@ -26,6 +26,8 @@ const ALLOWED = new Set([
   "@/modules/students/form-data",
   // Phase 46 request actions: turning a service error into a form message. No data access.
   "@/modules/family-desk/action-errors",
+  // Phase 51 meeting actions: the same, for meeting errors. No data access.
+  "@/modules/meetings/action-errors",
 ]);
 
 describe("parent portal boundaries (Phase 19A.2)", () => {
