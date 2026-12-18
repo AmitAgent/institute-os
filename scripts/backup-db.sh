@@ -20,7 +20,7 @@ REMOTE="${BACKUP_REMOTE:-}"
 
 # sha256sum on Linux, shasum -a 256 on macOS.
 sha256() { if command -v sha256sum >/dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi | awk '{print $1}'; }
-for tool in pg_dump age; do
+for tool in pg_dump psql age; do
   command -v "$tool" >/dev/null || { echo "missing tool: $tool" >&2; exit 2; }
 done
 [[ "$BACKUP_AGE_RECIPIENT" == age1* ]] || { echo "BACKUP_AGE_RECIPIENT must be an age public key (age1...)" >&2; exit 2; }
@@ -37,6 +37,16 @@ failed=0
 for url in $BACKUP_DATABASE_URLS; do
   name="$(db_name "$url")"
   [[ "$name" =~ ^[A-Za-z0-9_-]+$ ]] || { echo "skip: unexpected database name" >&2; failed=1; continue; }
+  # pg_dump must have the same major version as the server: a newer pg_dump writes settings an older server cannot
+  # restore (for example `transaction_timeout` from PostgreSQL 17+ into a 16 server).
+  server_major="$(psql "$url" -qAtX -c 'show server_version_num' 2>/dev/null | cut -c1-2 || true)"
+  client_major="$(pg_dump --version | grep -oE '[0-9]+' | head -1)"
+  if [[ -z "$server_major" ]]; then echo "cannot reach $name" >&2; failed=1; continue; fi
+  if [[ "$server_major" != "$client_major" ]]; then
+    echo "version mismatch for $name: server is PostgreSQL $server_major, pg_dump is $client_major." >&2
+    echo "  Use pg_dump $server_major (macOS: brew install postgresql@$server_major and put its bin first in PATH)." >&2
+    failed=1; continue
+  fi
   out="$LOCAL_DIR/$kind/${name}__${stamp}.dump.age"
   tmp="$out.partial"
   echo "[$(date -u +%FT%TZ)] backing up $name ($kind)"

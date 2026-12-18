@@ -18,6 +18,9 @@ Decision: ADR-0061. Keep this file short and true; update the "last good drill" 
      age --version
      ```
      Test once on the server that `echo test | age -r "$BACKUP_AGE_RECIPIENT" > /dev/null` works.
+     **The PostgreSQL client tools must have the same major version as the server** (for example 16 with 16). The
+     scripts check this and stop with a clear message. On macOS: `brew install postgresql@16` and put
+     `/opt/homebrew/opt/postgresql@16/bin` first in `PATH`; on Ubuntu install `postgresql-client-16`.
 2. **Make the backup key pair on the owner's laptop, never on the server:**
    ```bash
    age-keygen -o institute-os-backup.key

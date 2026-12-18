@@ -17,6 +17,15 @@ umask 077
 sha256() { if command -v sha256sum >/dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi | awk '{print $1}'; }
 for tool in age pg_restore psql; do command -v "$tool" >/dev/null || { echo "missing tool: $tool" >&2; exit 2; }; done
 
+# pg_restore must have the same major version as the drill server (see backup-db.sh).
+drill_major="$(psql "$DRILL_ADMIN_URL" -qAtX -c 'show server_version_num' | cut -c1-2)"
+restore_major="$(pg_restore --version | grep -oE '[0-9]+' | head -1)"
+if [[ "$drill_major" != "$restore_major" ]]; then
+  echo "version mismatch: drill server is PostgreSQL $drill_major, pg_restore is $restore_major." >&2
+  echo "  Use pg_restore $drill_major (macOS: brew install postgresql@$drill_major and put its bin first in PATH)." >&2
+  exit 2
+fi
+
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
