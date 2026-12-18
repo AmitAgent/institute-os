@@ -385,6 +385,56 @@ nothing changes without Sir confirming on the normal form.** Write ADR-0060 (bui
 - [x] The request sent to the provider is checked in tests to contain no names, phones, amounts or ids from the
       database.
 
+## Phase 53 — Backups and restore drill (before any real student data goes live)
+
+Data safety comes before new features (ADR-0061). If the app fails we restart it; if the database leaks or is lost,
+families and institutes are hurt. Runbook: `docs/operations/backup-and-restore.md`.
+
+- [x] `scripts/backup-db.sh`: nightly `pg_dump` of every database, encrypted with `age` to a public key while it is
+      written (no plain dump on disk), SHA-256 file, 30 daily and 12 monthly copies, off-site upload with `rclone`,
+      non-zero exit on any failure so cron can alert.
+- [x] `scripts/restore-drill.sh`: on the owner's machine, download the newest backups, check the SHA-256, decrypt,
+      restore into a throwaway database, print row counts and the newest audit entry, drop it.
+- [ ] Generate the backup key pair on the owner's laptop; private key in a password manager and on paper.
+- [ ] Off-site bucket in a separate account with two-factor login; `rclone` remote `backup`; immutable uploads.
+- [ ] Read-only `backup_reader` role; cron at 02:30 with a failure alert to the owner.
+- [ ] First restore drill passes; record its date in the runbook; repeat monthly.
+- [ ] Point-in-time recovery (WAL archiving or a managed database with PITR) before the third paying institute.
+
+## Phase 54 — Database hardening
+
+- [ ] Database reachable only from the app (localhost or private network); firewall blocks 5432; admin over SSH.
+- [ ] `sslmode=verify-full` whenever app and database are on different machines; HTTPS on every institute domain.
+- [ ] Separate roles: `app_rw` (rows only, no DDL), `migrator` (owner, deploys only), `backup_reader` (read-only).
+      `npm run db:migrate` uses `MIGRATION_DATABASE_URL`; the running app never holds the owner password.
+- [ ] Secrets only in the host's environment; rotation steps for `AUTH_SECRET`, `CARRYON_TOKEN_KEY`, database and
+      provider keys written in the runbook.
+- [ ] Two-factor login on hosting, database provider, backup storage, domain registrar, GitHub and owner email.
+- [ ] Bulk exports (CSV of students, guardians, payments) audit-logged with who, when and how many rows.
+
+## Phase 55 — One database per institute
+
+- [ ] Control database: institutes, domains, database name, status. Per-institute PostgreSQL database and role that
+      can connect only to its own database.
+- [ ] Request routing: host → institute (ADR-0003) → that institute's connection pool (bounded, idle pools closed);
+      services keep calling `getDb()`. `tenant_id` columns stay as defence in depth.
+- [ ] `npm run db:migrate` runs every institute database in turn and stops on the first failure; status per database.
+- [ ] Background jobs and cron loop over institute databases.
+- [ ] `npm run institute:create` (database, role, migrations, owner, domain) and `institute:export` (full dump for an
+      institute that leaves).
+- [ ] Backups and restore drill per institute database (scripts already accept many URLs).
+- [ ] Tests: a request for institute A can never open institute B's database; a missing or suspended institute gets
+      no connection.
+
+## Phase 56 — Second locks and alerts
+
+- [ ] PostgreSQL Row-Level Security on every tenant table, keyed on `app.tenant_id` set per transaction; the app role
+      cannot bypass it. Tests prove a query without the setting returns nothing.
+- [ ] Two-factor login for owner and admin accounts in the app.
+- [ ] Alerts to the owner for unusual activity: bulk export, many failed sign-ins, sign-in from a new device at night.
+- [ ] Retention and deletion: what is kept after an institute leaves, for how long, and how it is erased (with
+      legal advice on the DPDP Act).
+
 ## Setup — real WhatsApp sending (before Phases 39 and 40 go live)
 
 - [ ] Meta WhatsApp Business account and a verified institute number.
