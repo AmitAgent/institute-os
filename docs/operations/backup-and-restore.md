@@ -2,7 +2,7 @@
 
 Decision: ADR-0061. Keep this file short and true; update the "last good drill" line every month.
 
-**Last good restore drill:** _not yet run_
+**Last good restore drill:** 2026-12-18 (local dev database, PostgreSQL 16, age post-quantum key)
 
 ## One-time setup
 
