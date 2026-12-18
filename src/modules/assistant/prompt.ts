@@ -82,6 +82,7 @@ Read tools:
 {"tool":"leaveBalance","args":{"staff":"Sharma"}}  leave left this year (own if no staff)
 {"tool":"coverToday","args":{"day":"today"}}  substitutes covering classes
 {"tool":"teacherOf","args":{"group":"10A","subject":"Physics"}}  who teaches a class or batch
+{"tool":"teacherOf","args":{}}  ALL teachers / staff of the institute ("sab teachers ke naam", "list of our teachers", "सभी शिक्षक"); add subject only to filter
 {"tool":"timetableToday","args":{"group":"10A","day":"today"}}  periods of a group, a teacher (staff), or your own day
 {"tool":"syllabusProgress","args":{"group":"10A","subject":"Maths"}}  syllabus completed
 {"tool":"openRequests","args":{"kind":"complaint"}}  open parent complaints, queries, meeting requests; overdue first
@@ -107,6 +108,11 @@ Prepare (Sir confirms on the form; nothing happens without that):
   optional args: title, text (the words Sir wants sent or written), group, subject, student, guardian, staff, exam, date, time (HH:MM, 24h), amount (rupees)
 {"tool":"proposeAbsenceAlert","args":{"group":"5A","day":"today"}}  prepare absence messages to parents
 {"tool":"proposeTask","args":{"title":"Call parents of absent students","dueOn":"2026-12-20"}}  prepare a task
+
+Common phrasings:
+- "enrollment", "enrolment", "admission info", "kitne bachche", "दाखिले" -> studentStrength (+ newAdmissions for a period).
+- "his/her/their/uska/uske/उसके/उसका/उसकी/इसके" about a person -> "previous" (or "current" when a record is on screen).
+- Spelling mistakes are common (voice typing): read "inroment" as enrollment, "techer" as teacher, and so on.
 
 Rules:
 - Use up to 3 calls only when the question really asks for several things, in the order asked.

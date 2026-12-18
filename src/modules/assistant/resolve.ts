@@ -173,6 +173,51 @@ export function nameScore(said: string, name: string): 0 | 1 | 2 {
     : 1;
 }
 
+/**
+ * A close-but-not-exact spelling (“Rahool” for “Rahul”, “Sumitt” for “Sumit”): every word Sir said is within one
+ * letter (two for long words) of a different word of the name. Used only when nothing matched, as “did you mean”.
+ */
+export function nearName(said: string, name: string): boolean {
+  const plain = (s: string) =>
+    romanise(s)
+      .toLowerCase()
+      .split(/[\s.\-–/()']+/)
+      .map((w) => w.replace(/[^a-z]/g, ""))
+      .filter(Boolean);
+  const want = plain(said);
+  const have = plain(name);
+  if (!want.length || !have.length) return false;
+  const used = new Set<number>();
+  for (const w of want) {
+    const limit = w.length >= 7 ? 2 : w.length >= 3 ? 1 : 0;
+    const i = have.findIndex(
+      (h, j) =>
+        !used.has(j) &&
+        (levenshtein(w, h) <= limit ||
+          (limit > 0 && soundKey(w) === soundKey(h))),
+    );
+    if (i < 0) return false;
+    used.add(i);
+  }
+  return true;
+}
+
+function levenshtein(a: string, b: string): number {
+  if (a === b) return 0;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++)
+      cur[j] = Math.min(
+        prev[j]! + 1,
+        cur[j - 1]! + 1,
+        prev[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1),
+      );
+    prev = cur;
+  }
+  return prev[b.length]!;
+}
+
 /** Digits only, the last ten (Indian mobile numbers with or without +91). */
 export function phoneKey(text: string): string | null {
   const digits = text.replace(/\D/g, "");
@@ -208,8 +253,17 @@ function choose<T extends { label: string; score: 1 | 2 }>(
   env: ToolEnv,
   toPick: (x: T) => PickTarget,
   notFound: string,
+  near: () => PickTarget[] = () => [],
 ): T {
-  if (found.length === 0) throw new Refusal(fill(notFound, { name: said }));
+  if (found.length === 0) {
+    const close = near();
+    if (close.length)
+      throw new PickNeeded(
+        fill(env.t.didYouMean, { name: said }),
+        close.slice(0, 8),
+      );
+    throw new Refusal(fill(notFound, { name: said }));
+  }
   const exact = found.filter((f) => f.score === 2);
   const pool = exact.length ? exact : found;
   if (pool.length === 1) return pool[0]!;
@@ -221,6 +275,18 @@ function choose<T extends { label: string; score: 1 | 2 }>(
 
 const needAgain = (env: ToolEnv, what: keyof ToolEnv["t"]["slotNames"]) =>
   new Refusal(fill(env.t.askAgain, { what: env.t.slotNames[what] }));
+
+/** “Which student?” with a real first name from this institute as the example. */
+async function askForStudent(env: ToolEnv): Promise<Refusal> {
+  const rows = await env.db.execute<{ full_name: string }>(sql`
+    select s.full_name from students s
+    where s.tenant_id = ${env.context.tenantId} and ${visibleStudent(env.context, sql`s.id`)}
+    order by s.created_at desc limit 1`);
+  const example = rows.rows[0]?.full_name?.trim().split(/\s+/)[0];
+  return example
+    ? new Refusal(fill(env.t.askAgainStudent, { example }))
+    : needAgain(env, "student");
+}
 
 // ------------------------------------------------------------------ students
 
@@ -257,8 +323,9 @@ export async function resolveStudent(
     found = await studentOfScreen(env);
     if (!found) throw needAgain(env, "student");
   } else if (said === "previous") {
-    found = env.slots.student ?? null;
-    if (!found) throw needAgain(env, "student");
+    // “उसके पापा का नंबर?”: the student asked about before, else the one on Sir's screen.
+    found = env.slots.student ?? (await studentOfScreen(env));
+    if (!found) throw await askForStudent(env);
   } else {
     const t = env.context.tenantId;
     const phone = phoneKey(said);
@@ -326,6 +393,12 @@ export async function resolveStudent(
       env,
       (m) => ({ kind: "student", id: m.id, label: m.label }),
       env.t.studentNotFound,
+      () =>
+        phone
+          ? []
+          : rows.rows
+              .filter((r) => nearName(said, r.full_name))
+              .map((r) => ({ kind: "student", id: r.id, label: label(r) })),
     );
     found = { id: one.id, label: one.name };
   }
@@ -391,6 +464,16 @@ export async function resolveGuardian(
     env,
     (m) => ({ kind: "guardian", id: m.id, label: m.label }),
     env.t.guardianNotFound,
+    () =>
+      phone
+        ? []
+        : rows.rows
+            .filter((r) => nearName(said, r.full_name))
+            .map((r) => ({
+              kind: "guardian",
+              id: r.id,
+              label: [r.full_name, r.children].filter(Boolean).join(" · "),
+            })),
   );
   env.slots.guardian = { id: one.id, label: one.name };
   return env.slots.guardian;
@@ -435,6 +518,18 @@ export async function resolveStaff(
     env,
     (m) => ({ kind: "staff", id: m.id, label: m.label }),
     env.t.staffNotFound,
+    () =>
+      current
+        ? []
+        : rows.rows
+            .filter((r) => nearName(said, r.full_name))
+            .map((r) => ({
+              kind: "staff",
+              id: r.id,
+              label: [r.full_name, r.subject_expertise]
+                .filter(Boolean)
+                .join(" · "),
+            })),
   );
   env.slots.staff = { id: one.id, label: one.name };
   return env.slots.staff;

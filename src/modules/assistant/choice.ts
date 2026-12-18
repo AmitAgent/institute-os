@@ -331,7 +331,7 @@ export const callSchema = z.discriminatedUnion("tool", [
   call("coverToday", opt({ day: day.optional() })),
   call(
     "teacherOf",
-    z.strictObject({ group: groupName, subject: words(80).optional() }),
+    opt({ group: groupName.optional(), subject: words(80).optional() }),
   ),
   // Timetable and teaching
   call(

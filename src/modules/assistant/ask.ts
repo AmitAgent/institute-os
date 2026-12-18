@@ -41,6 +41,7 @@ import {
   type AssistantSettingsView,
 } from "./settings";
 import { cleanSummary, summaryRequest } from "./ai-summary";
+import { examplesFor, fallbackCalls, normaliseQuestion } from "./fallback";
 import { textFor } from "./text";
 import { runCall } from "./tools";
 import { AssistantError, runAssistantModel } from "./usage";
@@ -193,7 +194,7 @@ export async function askAssistant(
     db,
     context,
     assistantRequest(
-      q,
+      normaliseQuestion(q),
       env.today,
       screen?.screen.key ?? null,
       filledSlots(slots),
@@ -207,10 +208,13 @@ export async function askAssistant(
   await keepRecentQuestion(db, context, settings, q);
   const chosen = choice as Choice | null;
   if (!chosen || !("calls" in chosen)) {
+    // The model let it fall through: try the fixed keyword rules before saying "I don't know".
+    const fallback = fallbackCalls(q);
+    if (fallback.length) return runCalls(env, fallback, key, provider);
     const t = textFor(language);
     return {
       ...plainAnswer(language, "unknown", t.unknown),
-      examples: t.examples,
+      examples: await examplesFor(env, t.examples),
       canRequest: settings.collectRequests,
     };
   }

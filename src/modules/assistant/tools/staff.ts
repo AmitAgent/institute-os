@@ -196,6 +196,7 @@ export async function teacherOf(
   call: CallOf<"teacherOf">,
 ): Promise<AssistantPart> {
   const { t } = env;
+  if (!call.args.group) return allTeachers(env, call);
   const group = await resolveGroup(env, call.args.group);
   const list = await listTeacherAssignments(
     env.db,
@@ -226,6 +227,51 @@ export async function teacherOf(
       "batchId" in group
         ? screenLink(env, "batch", { batchId: group.batchId })
         : screenLink(env, "section", { sectionId: group.sectionId }),
+  });
+}
+
+/** "Sab teachers ke naam": every active staff member in the person's branches, optionally one subject's. */
+async function allTeachers(
+  env: ToolEnv,
+  call: CallOf<"teacherOf">,
+): Promise<AssistantPart> {
+  const { t } = env;
+  if (!can(env.context, "staff.read")) throw new AccessDeniedError();
+  const subject = call.args.subject?.trim();
+  const pattern = subject
+    ? `%${subject.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
+    : null;
+  const rows = await env.db.execute<{
+    id: string;
+    full_name: string;
+    subject_expertise: string | null;
+    branch: string | null;
+  }>(sql`
+    select st.id, st.full_name, st.subject_expertise, b.name as branch
+    from staff st
+    left join branches b on b.tenant_id = st.tenant_id and b.id = st.home_branch_id
+    where st.tenant_id = ${env.context.tenantId} and st.archived_at is null
+      and st.employment_status = 'active'
+      and ${branchIn(env.context, sql`st.home_branch_id`)}
+      ${pattern ? sql`and st.subject_expertise ilike ${pattern}` : sql``}
+    order by st.full_name
+    limit 200`);
+  const list = rows.rows;
+  if (list.length === 1)
+    env.slots.staff = { id: list[0]!.id, label: list[0]!.full_name };
+  return part(call.tool, {
+    title: fill(t.teachersAllTitle, { count: list.length }),
+    lines: list.length ? [] : [t.teachersAllNone],
+    table: table(
+      [t.col.teacher, t.col.subject, t.col.branch],
+      list.map((r) => [
+        { text: r.full_name, href: `/admin/staff/${r.id}` },
+        r.subject_expertise ?? "—",
+        r.branch ?? "—",
+      ]),
+    ),
+    source: screenLink(env, "staff-list"),
+    facts: { teachers: list.length },
   });
 }
 

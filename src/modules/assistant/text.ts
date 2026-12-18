@@ -16,6 +16,8 @@ const en = {
     "इस महीने की फीस रिपोर्ट दो",
     "कल सुबह 10 बजे Physics की live class schedule करनी है",
     "Who teaches Maths in 9B?",
+    "Hamare sab teachers ke naam batao",
+    "Is mahine kitne admission hue?",
     "ये page कैसे काम करता है?",
     "अभी कौन सी setting करनी चाहिए?",
     "Open admission enquiries",
@@ -26,6 +28,9 @@ const en = {
   pickExpired: "That list has expired. Please ask again.",
   pickOne: "More than one match for “{name}”. Tap the one you mean:",
   askAgain: "Which {what} do you mean? Please say the name.",
+  askAgainStudent:
+    "Which student do you mean? Say a name first (for example “{example} ki fees”), then ask “उसके पापा का नंबर?”.",
+  didYouMean: "No exact match for “{name}”. Did you mean:",
   slotNames: {
     student: "student",
     guardian: "parent",
@@ -35,11 +40,10 @@ const en = {
     period: "period",
   },
   studentNotFound:
-    "I couldn't find a student called “{name}” that you may see.",
+    "No student named “{name}” in your branches. Check the spelling, or try the admission number or a parent's phone.",
   guardianNotFound:
-    "I couldn't find a parent called “{name}” that you may see.",
-  staffNotFound:
-    "I couldn't find a staff member called “{name}” that you may see.",
+    "No parent named “{name}” in your branches. Check the spelling, or try their phone number.",
+  staffNotFound: "No staff member named “{name}” in your branches.",
   groupNotFound:
     "I couldn't find a class or batch called “{name}” that you may see.",
   examNotFound: "I couldn't find an exam called “{name}”.",
@@ -355,6 +359,8 @@ const en = {
   noSubstitute: "No substitute yet",
   teachersOfTitle: "Teachers of {group}",
   teachersNone: "No teacher is assigned.",
+  teachersAllTitle: "All teachers and staff ({count})",
+  teachersAllNone: "No staff added yet.",
   timetableTitle: "Timetable: {who}, {day}",
   timetableLine: "{count} periods.",
   timetableNone: "No published periods that day.",
@@ -604,6 +610,9 @@ const hi: AnswerText = {
   pickExpired: "वह सूची पुरानी हो गई। कृपया फिर से पूछें।",
   pickOne: "“{name}” से एक से ज़्यादा मिले। जिसकी बात है उसे टैप करें:",
   askAgain: "कौन सा {what}? कृपया नाम बताइए।",
+  askAgainStudent:
+    "किस विद्यार्थी की बात है? पहले नाम बताइए (जैसे “{example} की फीस”), फिर “उसके पापा का नंबर?” पूछें।",
+  didYouMean: "“{name}” ठीक-ठीक नहीं मिला। क्या आपका मतलब:",
   slotNames: {
     student: "विद्यार्थी",
     guardian: "अभिभावक",
@@ -612,9 +621,11 @@ const hi: AnswerText = {
     staff: "स्टाफ सदस्य",
     period: "समय",
   },
-  studentNotFound: "“{name}” नाम का कोई विद्यार्थी नहीं मिला जिसे आप देख सकें।",
-  guardianNotFound: "“{name}” नाम के कोई अभिभावक नहीं मिले जिन्हें आप देख सकें।",
-  staffNotFound: "“{name}” नाम का कोई स्टाफ सदस्य नहीं मिला जिसे आप देख सकें।",
+  studentNotFound:
+    "आपकी शाखाओं में “{name}” नाम का कोई विद्यार्थी नहीं है। spelling जाँचें, या admission number / अभिभावक का फ़ोन बताइए।",
+  guardianNotFound:
+    "आपकी शाखाओं में “{name}” नाम के कोई अभिभावक नहीं हैं। spelling जाँचें या फ़ोन नंबर बताइए।",
+  staffNotFound: "आपकी शाखाओं में “{name}” नाम का कोई स्टाफ सदस्य नहीं है।",
   groupNotFound: "“{name}” नाम की कोई कक्षा या बैच नहीं मिला जिसे आप देख सकें।",
   examNotFound: "“{name}” नाम की कोई परीक्षा नहीं मिली।",
   branchNotFound: "“{name}” नाम की एक शाखा नहीं मिली।",
@@ -906,6 +917,8 @@ const hi: AnswerText = {
   noSubstitute: "अभी substitute नहीं",
   teachersOfTitle: "{group} के शिक्षक",
   teachersNone: "कोई शिक्षक assign नहीं है।",
+  teachersAllTitle: "सभी शिक्षक और स्टाफ ({count})",
+  teachersAllNone: "अभी कोई स्टाफ नहीं जोड़ा गया।",
   timetableTitle: "समय-सारणी: {who}, {day}",
   timetableLine: "{count} periods।",
   timetableNone: "उस दिन कोई प्रकाशित period नहीं।",

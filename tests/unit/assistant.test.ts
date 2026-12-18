@@ -4,6 +4,11 @@ import { describe, expect, it } from "vitest";
 import { ASSISTANT_TOOL_NAMES } from "@/lib/db/schema/assistant";
 import { messages } from "@/lib/messages";
 import { quickQuestionsFor } from "@/components/assistant/quick-questions";
+import {
+  editDistance,
+  fallbackCalls,
+  normaliseQuestion,
+} from "@/modules/assistant/fallback";
 import { cleanSummary, summaryRequest } from "@/modules/assistant/ai-summary";
 import {
   ACTION_KEYS,
@@ -14,7 +19,12 @@ import {
 } from "@/modules/assistant/choice";
 import { HELP_DIR, parseHelp, readHelp } from "@/modules/assistant/help";
 import { validConversation } from "@/modules/assistant/memory";
-import { nameScore, phoneKey, soundKey } from "@/modules/assistant/resolve";
+import {
+  nameScore,
+  nearName,
+  phoneKey,
+  soundKey,
+} from "@/modules/assistant/resolve";
 import {
   matchScreen,
   SCREEN_KEYS,
@@ -366,5 +376,50 @@ describe("quick questions", () => {
       "/admin/students/0b6c2f6e-6a43-4d8e-9a7c-3f1d2e4b5a69",
     );
     expect(one.slice(0, 2)).toEqual([c.profile, c.family]);
+  });
+});
+
+describe("assistant 52.1: teachers, typos, near names, follow-ups", () => {
+  it("lists all teachers when no group is given", () => {
+    expect(parseChoice('{"tool":"teacherOf","args":{}}')).toEqual({
+      calls: [{ tool: "teacherOf", args: {} }],
+    });
+    expect(SYSTEM_PROMPT).toContain("ALL teachers");
+  });
+
+  it("fixes misspelt keywords but leaves names and Devanagari alone", () => {
+    expect(normaliseQuestion("can get information that inroment")).toBe(
+      "can get information that enrollment",
+    );
+    expect(normaliseQuestion("list of techers")).toBe("list of teachers");
+    expect(normaliseQuestion("Rahul ki fees")).toBe("Rahul ki fees");
+    expect(normaliseQuestion("उसके पापा का नंबर?")).toBe("उसके पापा का नंबर?");
+  });
+
+  it("routes everyday questions the model let fall through", () => {
+    expect(fallbackCalls("tell me name of our all teacher")).toEqual([
+      { tool: "teacherOf", args: {} },
+    ]);
+    expect(fallbackCalls("सभी शिक्षक के नाम")).toEqual([
+      { tool: "teacherOf", args: {} },
+    ]);
+    expect(
+      fallbackCalls("can get information that inroment").map((c) => c.tool),
+    ).toEqual(["studentStrength", "newAdmissions"]);
+    expect(fallbackCalls("what is the weather")).toEqual([]);
+    expect(normaliseQuestion("weather")).toBe("weather");
+  });
+
+  it("offers close spellings, never unrelated names", () => {
+    expect(nearName("Rahool", "Rahul Sharma")).toBe(true);
+    expect(nearName("राहुल", "Rahul Verma")).toBe(true);
+    expect(nearName("Sumitt", "Sumit Kumar")).toBe(true);
+    expect(nearName("Rahul", "Rohit Sharma")).toBe(false);
+    expect(nearName("Priya", "Rahul Sharma")).toBe(false);
+  });
+
+  it("measures edits", () => {
+    expect(editDistance("inroment", "enrollment")).toBe(3);
+    expect(editDistance("techer", "teacher")).toBe(1);
   });
 });
