@@ -13,6 +13,8 @@ umask 077
 
 : "${BACKUP_AGE_KEY_FILE:?set BACKUP_AGE_KEY_FILE}"
 : "${DRILL_ADMIN_URL:?set DRILL_ADMIN_URL}"
+# sha256sum on Linux, shasum -a 256 on macOS.
+sha256() { if command -v sha256sum >/dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi | awk '{print $1}'; }
 for tool in age pg_restore psql; do command -v "$tool" >/dev/null || { echo "missing tool: $tool" >&2; exit 2; }; done
 
 work="$(mktemp -d)"
@@ -25,7 +27,7 @@ if [[ -n "${BACKUP_REMOTE:-}" ]]; then
   fetch() { rclone copyto "$BACKUP_REMOTE/daily/$1" "$work/$1"; rclone copyto "$BACKUP_REMOTE/daily/$1.sha256" "$work/$1.sha256"; }
 else
   : "${BACKUP_LOCAL_DIR:?set BACKUP_REMOTE or BACKUP_LOCAL_DIR}"
-  listing="$(find "$BACKUP_LOCAL_DIR/daily" -maxdepth 1 -name '*.dump.age' -printf '%f\n' | sort -r)"
+  listing="$(for f in "$BACKUP_LOCAL_DIR"/daily/*.dump.age; do [[ -e "$f" ]] && basename "$f"; done | sort -r)"
   fetch() { cp "$BACKUP_LOCAL_DIR/daily/$1" "$BACKUP_LOCAL_DIR/daily/$1.sha256" "$work/"; }
 fi
 [[ -n "$listing" ]] || { echo "no backups found" >&2; exit 1; }
@@ -36,7 +38,7 @@ for name in $(echo "$listing" | sed 's/__.*//' | sort -u); do
   file="$(echo "$listing" | grep "^${name}__" | head -1)"
   echo "== $name: $file"
   fetch "$file"
-  if [[ "$(sha256sum "$work/$file" | awk '{print $1}')" != "$(cat "$work/$file.sha256")" ]]; then
+  if [[ "$(sha256 "$work/$file")" != "$(cat "$work/$file.sha256")" ]]; then
     echo "   checksum MISMATCH" >&2; failed=1; continue
   fi
   age --decrypt --identity "$BACKUP_AGE_KEY_FILE" --output "$work/$name.dump" "$work/$file"

@@ -8,8 +8,16 @@ Decision: ADR-0061. Keep this file short and true; update the "last good drill" 
 
 1. Install tools on the server and on the owner's laptop: `pg_dump`/`pg_restore`/`psql` (same major version as the
    server), `age`, and `rclone`.
-   - Ubuntu: `sudo apt install postgresql-client age rclone`
    - macOS: `brew install libpq age rclone`
+   - Ubuntu: `sudo apt install postgresql-client rclone`, and **age 1.3 or newer from its GitHub releases**, because
+     the apt package is older and cannot encrypt to post-quantum keys (`age1pq1...`), which `age-keygen` 1.4 makes by
+     default:
+     ```bash
+     curl -fsSL -o /tmp/age.tgz https://github.com/FiloSottile/age/releases/latest/download/age-v1.4.0-linux-amd64.tar.gz
+     sudo tar -xzf /tmp/age.tgz -C /usr/local/bin --strip-components=1 age/age age/age-keygen
+     age --version
+     ```
+     Test once on the server that `echo test | age -r "$BACKUP_AGE_RECIPIENT" > /dev/null` works.
 2. **Make the backup key pair on the owner's laptop, never on the server:**
    ```bash
    age-keygen -o institute-os-backup.key

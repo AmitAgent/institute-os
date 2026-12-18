@@ -18,6 +18,8 @@ LOCAL_DIR="${BACKUP_LOCAL_DIR:-/var/backups/institute-os}"
 KEEP_DAILY="${BACKUP_KEEP_DAILY:-30}"
 REMOTE="${BACKUP_REMOTE:-}"
 
+# sha256sum on Linux, shasum -a 256 on macOS.
+sha256() { if command -v sha256sum >/dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi | awk '{print $1}'; }
 for tool in pg_dump age; do
   command -v "$tool" >/dev/null || { echo "missing tool: $tool" >&2; exit 2; }
 done
@@ -43,7 +45,7 @@ for url in $BACKUP_DATABASE_URLS; do
       | age --encrypt --recipient "$BACKUP_AGE_RECIPIENT" --output "$tmp"; then
     [[ -s "$tmp" ]] || { echo "empty backup for $name" >&2; rm -f "$tmp"; failed=1; continue; }
     mv "$tmp" "$out"
-    sha256sum "$out" | awk '{print $1}' > "$out.sha256"
+    sha256 "$out" > "$out.sha256"
     echo "  wrote $(basename "$out") ($(du -h "$out" | cut -f1))"
     if [[ -n "$REMOTE" ]]; then
       rclone copyto --immutable "$out" "$REMOTE/$kind/$(basename "$out")"
