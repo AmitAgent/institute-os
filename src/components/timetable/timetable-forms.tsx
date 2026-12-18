@@ -132,6 +132,7 @@ export function SlotForm({
   subjects,
   teachers,
   rooms,
+  initial = {},
 }: {
   action: FormAction;
   group: string;
@@ -139,7 +140,15 @@ export function SlotForm({
   subjects: Option[];
   teachers: Option[];
   rooms: Option[];
+  /** Phase 52: day, start time and subject name the assistant filled in. */
+  initial?: { weekday?: string; startsAt?: string; subject?: string };
 }) {
+  const subjectId =
+    subjects.find(
+      (s) =>
+        initial.subject &&
+        s.label.toLowerCase() === initial.subject.toLowerCase(),
+    )?.value ?? "";
   const days = m.weekdays
     .slice(1)
     .map((label, i) => ({ value: String(i + 1), label }));
@@ -157,7 +166,11 @@ export function SlotForm({
             label={m.weekday}
             name="weekday"
             options={days}
-            value={fieldValue(state, "weekday", "1")}
+            value={fieldValue(
+              state,
+              "weekday",
+              /^[1-7]$/.test(initial.weekday ?? "") ? initial.weekday! : "1",
+            )}
             error={fieldError(state, "weekday")}
           />
           <NativeSelect
@@ -174,7 +187,11 @@ export function SlotForm({
               label={m.startsAt}
               name="startsAt"
               type="time"
-              defaultValue={fieldValue(state, "startsAt", "")}
+              defaultValue={fieldValue(
+                state,
+                "startsAt",
+                initial.startsAt ?? "",
+              )}
               error={fieldError(state, "startsAt")}
             />
             <FormField
@@ -191,7 +208,7 @@ export function SlotForm({
             required={false}
             options={subjects}
             placeholder={m.noSubject}
-            value={fieldValue(state, "subjectId", "")}
+            value={fieldValue(state, "subjectId", subjectId)}
             error={fieldError(state, "subjectId")}
           />
           <NativeSelect

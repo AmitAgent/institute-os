@@ -7,7 +7,14 @@ import {
   askAssistant,
   AssistantError,
   AssistantQuestionError,
+  clearMyRecentQuestions,
+  clearQuestionRequests,
+  pickAssistant,
+  QuestionRequestsOffError,
+  requestQuestion,
   setAssistantBudget,
+  setAssistantSettings,
+  validConversation,
   type AssistantAnswer,
 } from "@/modules/assistant";
 import { requirePermission } from "@/modules/identity-access/context";
@@ -20,26 +27,79 @@ export type AskState =
   | { status: "answered"; question: string; answer: AssistantAnswer }
   | { status: "error"; question: string; message: string };
 
-/** Asks the assistant (Phase 48). The service checks `assistant.use`, the budget and every tool's own permission. */
+const text = (form: FormData, key: string) => {
+  const raw = form.get(key);
+  return typeof raw === "string" ? raw : "";
+};
+
+function failed(question: string, error: unknown): AskState {
+  if (error instanceof AssistantQuestionError)
+    return { status: "error", question, message: m.errors.question };
+  if (error instanceof AssistantError)
+    return { status: "error", question, message: m.errors[error.code] };
+  // Log the kind only: never the question.
+  console.error("assistant_failed", (error as Error)?.name ?? "unknown");
+  return { status: "error", question, message: m.errors.provider_failed };
+}
+
+/**
+ * Asks the assistant (Phases 48 and 52). The service checks `assistant.use`, the budget and every tool's own
+ * permission. The page path is used only to find the screen's fixed key; the conversation id keys follow-up memory.
+ */
 export async function askAssistantAction(
   _previous: AskState,
   form: FormData,
 ): Promise<AskState> {
   const access = await requirePermission("assistant.use");
-  const raw = form.get("question");
-  const question = typeof raw === "string" ? raw : "";
+  const question = text(form, "question");
   try {
-    const answer = await askAssistant(getDb(), access, question);
+    const answer = await askAssistant(getDb(), access, question, undefined, {
+      pathname: text(form, "pathname").slice(0, 300) || null,
+      conversationId: validConversation(text(form, "conversationId")),
+    });
     return { status: "answered", question, answer };
   } catch (error) {
-    if (error instanceof AssistantQuestionError)
-      return { status: "error", question, message: m.errors.question };
-    if (error instanceof AssistantError)
-      return { status: "error", question, message: m.errors[error.code] };
-    // Log the kind only: never the question.
-    console.error("assistant_failed", (error as Error)?.name ?? "unknown");
-    return { status: "error", question, message: m.errors.provider_failed };
+    return failed(question, error);
   }
+}
+
+/** A name tapped in a pick list: runs the same question for it, with no new model call. */
+export async function pickAssistantAction(
+  conversationId: string,
+  token: string,
+  label: string,
+): Promise<AskState> {
+  const access = await requirePermission("assistant.use");
+  const conversation = validConversation(conversationId);
+  const question = label.slice(0, 200);
+  if (!conversation || !/^[a-z0-9]{8,16}$/.test(token))
+    return { status: "error", question, message: m.errors.provider_failed };
+  try {
+    const answer = await pickAssistant(getDb(), access, conversation, token);
+    return { status: "answered", question, answer };
+  } catch (error) {
+    return failed(question, error);
+  }
+}
+
+/** “Request this question” (when the owner allows it): the text only. */
+export async function requestQuestionAction(
+  question: string,
+): Promise<{ ok: boolean }> {
+  const access = await requirePermission("assistant.use");
+  try {
+    await requestQuestion(getDb(), access, question);
+    return { ok: true };
+  } catch (error) {
+    if (error instanceof QuestionRequestsOffError) return { ok: false };
+    throw error;
+  }
+}
+
+export async function clearMyRecentAction(): Promise<void> {
+  const access = await requirePermission("assistant.use");
+  await clearMyRecentQuestions(getDb(), access);
+  revalidatePath("/admin/assistant");
 }
 
 export async function setAssistantBudgetAction(
@@ -47,23 +107,41 @@ export async function setAssistantBudgetAction(
   form: FormData,
 ): Promise<FormState> {
   const access = await requirePermission("assistant.manage");
-  const raw = form.get("usd");
+  const raw = text(form, "usd");
   try {
-    await setAssistantBudget(
-      getDb(),
-      access,
-      typeof raw === "string" ? raw : "",
-    );
+    await setAssistantBudget(getDb(), access, raw);
   } catch (error) {
     if (error instanceof ZodError)
       return {
         status: "error",
         message: error.issues[0]?.message ?? m.budgetLabel,
         fieldErrors: { usd: error.issues[0]?.message ?? "" },
-        values: { usd: typeof raw === "string" ? raw : "" },
+        values: { usd: raw },
       };
     throw error;
   }
   revalidatePath("/admin/assistant");
   return successState(m.budgetSaved);
+}
+
+export async function setAssistantSettingsAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("assistant.manage");
+  const on = (key: string) => form.get(key) === "on";
+  await setAssistantSettings(getDb(), access, {
+    openDirectly: on("openDirectly"),
+    aiSummary: on("aiSummary"),
+    keepRecent: on("keepRecent"),
+    collectRequests: on("collectRequests"),
+  });
+  revalidatePath("/admin/assistant");
+  return successState(m.settingsSaved);
+}
+
+export async function clearQuestionRequestsAction(): Promise<void> {
+  const access = await requirePermission("assistant.manage");
+  await clearQuestionRequests(getDb(), access);
+  revalidatePath("/admin/assistant");
 }

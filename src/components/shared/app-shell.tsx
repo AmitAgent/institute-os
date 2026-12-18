@@ -13,6 +13,7 @@ export function AppShell({
   tenant,
   nav,
   portals = [],
+  assistant = null,
   children,
 }: {
   role: Role;
@@ -21,6 +22,8 @@ export function AppShell({
   nav?: NavItem[];
   /** Other portals the signed-in person may open (portal switcher). */
   portals?: { role: Role; href: string }[];
+  /** “Ask Assistant” (Phase 52): shown in the header for people who may use it. */
+  assistant?: ReactNode;
   children: ReactNode;
 }) {
   const { branding, settings } = tenant;
@@ -63,6 +66,7 @@ export function AppShell({
             <p className="hidden text-sm sm:block">
               {messages.experiences[role]}
             </p>
+            {assistant}
             {role !== "public" ? <SignOutButton /> : null}
           </div>
         </div>

@@ -292,7 +292,22 @@ export const PERMISSIONS = {
   "assistant.manage": {
     module: "assistant",
     description:
-      "Set the assistant's monthly AI budget and see its usage (owner only).",
+      "Set the assistant's monthly AI budget and switches, and see its usage (owner only).",
+  },
+  "assistant.contacts": {
+    module: "assistant",
+    description:
+      "See phone numbers in assistant answers and tap to call (owner by default). Without it the assistant names people but shows no numbers.",
+  },
+  "ptm.attend": {
+    module: "ptm",
+    description:
+      "See your own parent–teacher meetings and record how each one went.",
+  },
+  "ptm.manage": {
+    module: "ptm",
+    description:
+      "Set up parent–teacher meeting days in your branches: teachers, hours, booking for a family and outcomes.",
   },
   "approvals.decide": {
     module: "approvals",
@@ -418,6 +433,8 @@ export const ADMIN_SECTION_PERMISSIONS: Readonly<
   carryon: "carryon.read",
   leave: "leave.request",
   requests: "complaints.read",
+  // Phase 51: teachers see the days they sit on; ptm.manage roles hold ptm.attend too.
+  meetings: "ptm.attend",
   "command-centre": "reports.view",
   reports: "reports.view",
   assistant: "assistant.use",

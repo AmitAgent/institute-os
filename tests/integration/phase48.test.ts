@@ -35,6 +35,7 @@ import {
   setAssistantBudget,
   SYSTEM_PROMPT,
 } from "@/modules/assistant";
+import type { AssistantAnswer, Cell } from "@/modules/assistant/answer";
 import {
   openAttendanceSession,
   shiftDay,
@@ -146,9 +147,21 @@ async function enrol(name: string, sectionId: string) {
   await placeEnrollmentInSection(handle.db, owner, { enrollmentId, sectionId });
   return enrollmentId;
 }
-const ask = (context: AccessContext, question: string, reply: string) => {
+/** Phase 52 answers are a list of parts; these Phase 48 checks look at the first (and only) one. */
+const flat = (answer: AssistantAnswer) => {
+  const first = answer.parts[0];
+  const text = (cell: Cell) => (typeof cell === "string" ? cell : cell.text);
+  return {
+    ...answer,
+    lines: first?.lines ?? [],
+    rows: first?.table?.rows.map((row) => row.map(text).join(" · ")) ?? [],
+    link: first?.source ?? null,
+    proposal: first?.proposal ?? null,
+  };
+};
+const ask = async (context: AccessContext, question: string, reply: string) => {
   model.answerNext(reply);
-  return askAssistant(handle.db, context, question, model);
+  return flat(await askAssistant(handle.db, context, question, model));
 };
 
 beforeAll(async () => {

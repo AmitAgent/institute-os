@@ -87,12 +87,16 @@ export default async function StudentDetailPage({
   searchParams,
 }: {
   params: Promise<{ studentId: string }>;
-  searchParams: Promise<{ find?: string }>;
+  searchParams: Promise<{ find?: string; batch?: string }>;
 }) {
   const access = await requirePermission("students.read");
   const tenant = await requireTenant();
   const { studentId } = await params;
-  const find = parseSearch((await searchParams).find);
+  const query = await searchParams;
+  const find = parseSearch(query.find);
+  const chosenBatch = /^[0-9a-f-]{36}$/i.test(query.batch ?? "")
+    ? query.batch!
+    : "";
   let student;
   try {
     student = await getStudent(getDb(), access, studentId);
@@ -330,6 +334,7 @@ export default async function StudentDetailPage({
                 />
               ) : (
                 <BatchesBlock
+                  chosen={chosenBatch}
                   enrollmentId={enrollment.id}
                   active={enrollment.status === "active"}
                   canChange={canPlace}
@@ -706,12 +711,14 @@ function BatchesBlock({
   canChange,
   timeZone,
   info,
+  chosen,
 }: {
   enrollmentId: string;
   active: boolean;
   canChange: boolean;
   timeZone: string;
   info: BatchInfo | undefined;
+  chosen: string;
 }) {
   const assignments = info?.assignments ?? [];
   const options = (info?.options ?? []).map((option) => ({
@@ -804,6 +811,7 @@ function BatchesBlock({
                 action={assignBatchAction}
                 enrollmentId={enrollmentId}
                 batches={options}
+                chosen={chosen}
               />
             </div>
           </details>

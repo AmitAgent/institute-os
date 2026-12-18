@@ -43,11 +43,14 @@ export async function LiveSection({
   project,
   canManage,
   timeZone,
+  when = "",
 }: {
   access: AccessContext;
   project: ProjectDetail;
   canManage: boolean;
   timeZone: string;
+  /** Phase 52: the time the assistant filled in (local, datetime-local shape). */
+  when?: string;
 }) {
   const db = getDb();
   const [broadcasts, youtube, thumbnails] = await Promise.all([
@@ -78,10 +81,12 @@ export async function LiveSection({
   const hidden = active
     ? { projectId: project.id, broadcastId: active.id }
     : null;
-  const defaultWhen = dateToZonedInput(
-    new Date(Math.ceil((Date.now() + 3600_000) / 900_000) * 900_000),
-    timeZone,
-  );
+  const defaultWhen =
+    when ||
+    dateToZonedInput(
+      new Date(Math.ceil((Date.now() + 3600_000) / 900_000) * 900_000),
+      timeZone,
+    );
 
   return (
     <section

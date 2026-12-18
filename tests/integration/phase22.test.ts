@@ -56,6 +56,7 @@ import {
   createExamination,
   createGradeScale,
   getExamination,
+  listExamSetupOptions,
   listExaminations,
   listGradeScales,
   removePaper,
@@ -457,6 +458,12 @@ describe("grade scales and examination setup (22A.1)", () => {
     await expect(
       sql("update grade_scales set pass_percent = 50 where id = $1", [id]),
     ).rejects.toMatchObject({ constraint: "grade_scales_in_use_frozen" });
+  });
+
+  it("lists the classes and batches an exam can be set for (the new-exam form)", async () => {
+    const options = await listExamSetupOptions(handle.db, owner);
+    const batch = options.batches.find((b) => b.value === ids.evening);
+    expect(batch?.label).toMatch(/ · .+ \(.+\)$/);
   });
 
   it("sets up a school exam for a class and a coaching test for a batch, each with its own format", async () => {

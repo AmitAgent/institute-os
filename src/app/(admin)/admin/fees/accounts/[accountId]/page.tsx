@@ -9,6 +9,7 @@ import { ConcessionForm } from "@/components/finance/concession-forms";
 import { ReasonButtonForm } from "@/components/finance/money-forms";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
+import { prefillAmount, type SearchParams } from "@/lib/prefill";
 import { messages } from "@/lib/messages";
 import {
   formatPaise,
@@ -37,9 +38,12 @@ const m = messages.fees;
 
 export default async function FeeAccountPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ accountId: string }>;
+  searchParams: SearchParams;
 }) {
+  const prefilledAmount = prefillAmount(await searchParams, "amount");
   const access = await requirePermission("fees.read");
   const { accountId } = await params;
   const db = getDb();
@@ -125,6 +129,7 @@ export default async function FeeAccountPage({
             idempotencyKey={randomUUID()}
             methods={paymentMethodOptions}
             today={today}
+            amount={prefilledAmount}
           />
         </section>
       ) : null}

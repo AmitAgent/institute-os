@@ -42,3 +42,40 @@ export function AssistantBudgetForm({
     </ActionForm>
   );
 }
+
+/** The owner's assistant switches (Phase 52). Every switch starts off; the server audits each change. */
+export function AssistantSettingsForm({
+  action,
+  values,
+}: {
+  action: FormAction;
+  values: Record<keyof typeof m.settings, boolean>;
+}) {
+  return (
+    <ActionForm
+      action={action}
+      submitLabel={m.settingsSave}
+      pendingLabel={m.settingsSaving}
+      className="flex max-w-2xl flex-col gap-3"
+    >
+      {() => (
+        <fieldset className="flex flex-col gap-3">
+          <legend className="sr-only">{m.settingsHeading}</legend>
+          {(Object.keys(m.settings) as (keyof typeof m.settings)[]).map(
+            (key) => (
+              <label key={key} className="flex min-h-11 items-start gap-3">
+                <input
+                  type="checkbox"
+                  name={key}
+                  defaultChecked={values[key]}
+                  className="mt-1 h-5 w-5"
+                />
+                <span>{m.settings[key]}</span>
+              </label>
+            ),
+          )}
+        </fieldset>
+      )}
+    </ActionForm>
+  );
+}

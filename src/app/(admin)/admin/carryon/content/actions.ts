@@ -84,7 +84,13 @@ export async function createProjectAction(
     return carryonFailure(error, form);
   }
   revalidatePath(base);
-  redirect(`${base}/${id}`);
+  // Phase 52: a live class the assistant prepared keeps its time for the schedule form on the project page.
+  const when = formText(form, "when") ?? "";
+  redirect(
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(when)
+      ? `${base}/${id}?when=${encodeURIComponent(when)}`
+      : `${base}/${id}`,
+  );
 }
 
 export async function updateProjectAction(

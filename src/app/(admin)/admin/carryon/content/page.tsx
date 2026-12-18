@@ -3,6 +3,7 @@ import { NewProjectForm } from "@/components/carryon/content-forms";
 import { Alert } from "@/components/ui/alert";
 import { Table } from "@/components/ui/table";
 import { getDb } from "@/lib/db";
+import { prefillDateTime, prefillText, type SearchParams } from "@/lib/prefill";
 import { messages } from "@/lib/messages";
 import {
   formatWhen,
@@ -21,7 +22,12 @@ export const dynamic = "force-dynamic";
 const m = messages.carryon.content;
 
 /** Content projects (Phase 31B): the list and a new-project form. */
-export default async function ContentProjectsPage() {
+export default async function ContentProjectsPage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
+  const query = await searchParams;
   const access = await requirePermission("carryon.read");
   const timeZone = (await requireTenant()).settings.timezone;
   const db = getDb();
@@ -92,6 +98,13 @@ export default async function ContentProjectsPage() {
             action={createProjectAction}
             allowedTypes={allowedTypes}
             defaultLanguage={branding?.defaultLanguage ?? "en"}
+            prefill={{
+              type: prefillText(query, "type", 20),
+              topic: prefillText(query, "topic", 200),
+              classLabel: prefillText(query, "class", 80),
+              subject: prefillText(query, "subject", 80),
+              when: prefillDateTime(query, "when"),
+            }}
           />
         </section>
       ) : null}

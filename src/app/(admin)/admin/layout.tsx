@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { AssistantPanel } from "@/components/assistant/assistant-panel";
 import { AppShell } from "@/components/shared/app-shell";
 import { redirect } from "next/navigation";
 import {
@@ -11,6 +12,14 @@ import {
   visibleNav,
 } from "@/modules/identity-access/navigation-access";
 import { requireTenant } from "@/modules/tenancy/current";
+import { getDb } from "@/lib/db";
+import { listMyRecentQuestions } from "@/modules/assistant";
+import {
+  askAssistantAction,
+  pickAssistantAction,
+  requestQuestionAction,
+} from "./assistant/actions";
+import { sendAbsenceAlertsAction } from "./attendance/actions";
 
 export default async function AdminLayout({
   children,
@@ -26,12 +35,28 @@ export default async function AdminLayout({
   }
   const access = await requirePermission("portal.admin.access");
   const tenant = await requireTenant();
+  // Phase 52: “Ask Assistant” on every admin screen, for those who may use it.
+  const assistant = can(access, "assistant.use") ? (
+    <AssistantPanel
+      askAction={askAssistantAction}
+      pickAction={pickAssistantAction}
+      requestAction={requestQuestionAction}
+      alertAction={
+        can(access, "attendance.notify") ? sendAbsenceAlertsAction : null
+      }
+      taskAction={null}
+      staff={[]}
+      branches={[]}
+      recent={await listMyRecentQuestions(getDb(), access)}
+    />
+  ) : null;
   return (
     <AppShell
       role="admin"
       tenant={tenant}
       nav={visibleNav("admin", access)}
       portals={otherPortals("admin", access)}
+      assistant={assistant}
     >
       {children}
     </AppShell>

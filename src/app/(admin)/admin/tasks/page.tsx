@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CreateTaskForm } from "@/components/tasks/task-forms";
 import { Table } from "@/components/ui/table";
 import { getDb } from "@/lib/db";
+import { prefillDate, prefillText, type SearchParams } from "@/lib/prefill";
 import { messages } from "@/lib/messages";
 import { requirePermission } from "@/modules/identity-access/context";
 import { can } from "@/modules/identity-access/policy";
@@ -48,7 +49,12 @@ function TaskTable({ tasks, caption }: { tasks: TaskView[]; caption: string }) {
 }
 
 /** Tasks (Phase 27A.1): my tasks for everyone; all tasks in my branches and a new-task form for managers. */
-export default async function TasksPage() {
+export default async function TasksPage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
+  const query = await searchParams;
   const access = await requirePermission("portal.admin.access");
   const db = getDb();
   const canManage = can(access, "tasks.manage");
@@ -94,6 +100,10 @@ export default async function TasksPage() {
                 label: s.name,
               }))}
               branches={branches.map((b) => ({ value: b.id, label: b.name }))}
+              initial={{
+                title: prefillText(query, "title", 200),
+                dueOn: prefillDate(query, "due"),
+              }}
             />
           </section>
         </>

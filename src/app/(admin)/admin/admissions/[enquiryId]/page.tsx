@@ -7,6 +7,7 @@ import { ActivityForm, FollowupForm } from "@/components/family-desk/forms";
 import { Alert } from "@/components/ui/alert";
 import { ENQUIRY_STATUSES } from "@/lib/db/schema/admissions";
 import { getDb } from "@/lib/db";
+import { prefillDate, type SearchParams } from "@/lib/prefill";
 import { messages } from "@/lib/messages";
 import { EnquiryNotFoundError } from "@/modules/admissions/errors";
 import { STATUS_LABELS, formatReceived } from "@/modules/admissions/format";
@@ -29,9 +30,12 @@ const telHref = (phone: string) => `tel:${phone.replace(/[^0-9+]/g, "")}`;
 
 export default async function EnquiryDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ enquiryId: string }>;
+  searchParams: SearchParams;
 }) {
+  const followupOn = prefillDate(await searchParams, "followup");
   const access = await requirePermission("admissions.read");
   const tenant = await requireTenant();
   const { enquiryId } = await params;
@@ -146,7 +150,7 @@ export default async function EnquiryDetailPage({
                 label: p.name,
               }))}
               assignedMembershipId={followup.assignedMembershipId}
-              dueOn={followup.dueOn}
+              dueOn={followupOn || followup.dueOn}
             />
             <h3 className="font-semibold">{d.logHeading}</h3>
             <ActivityForm action={logActivityAction} enquiryId={enquiry.id} />

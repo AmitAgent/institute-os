@@ -1,10 +1,13 @@
 import { sql } from "drizzle-orm";
 import {
   bigint,
+  boolean,
   check,
   index,
   integer,
+  jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uuid,
@@ -14,10 +17,12 @@ import { users } from "./identity";
 import { tenantIdColumn, tenants } from "./tenancy";
 
 /**
- * AI Institute Assistant (Phase 48, ADR-0056). Kept apart from CarryON: its own budget and its own usage log. The log
- * holds counts, cost and the names of the tools used, never the question or the answer.
+ * AI Institute Assistant (Phase 48, ADR-0056; Sir's personal assistant, Phase 52, ADR-0060). Kept apart from CarryON:
+ * its own budget and its own usage log. The log holds counts, cost and the names of the tools used, never the question
+ * or the answer.
  */
 export const ASSISTANT_TOOL_NAMES = [
+  // Phase 48
   "attendanceSummary",
   "absentStudents",
   "pendingFees",
@@ -27,6 +32,65 @@ export const ASSISTANT_TOOL_NAMES = [
   "overdueTasks",
   "proposeAbsenceAlert",
   "proposeTask",
+  // Phase 52: open, explain, suggest, report, prepare
+  "openScreen",
+  "explainFeature",
+  "suggestSettings",
+  "whatCanYouDo",
+  "runReport",
+  "prepareAction",
+  // Students and families
+  "studentProfile",
+  "guardianContact",
+  "studentStrength",
+  "newAdmissions",
+  "batchRoster",
+  "batchSeats",
+  // Admissions
+  "enquiryList",
+  "dueFollowups",
+  "applicationsPending",
+  "admissionsFunnel",
+  // Fees and money
+  "studentFees",
+  "feeDefaulters",
+  "collectionsByMethod",
+  "outstandingByBranchProgram",
+  "concessionsActive",
+  "refundsPending",
+  "expenses",
+  "cashbookToday",
+  "moneyInOut",
+  "onlinePayments",
+  // Attendance
+  "studentAttendance",
+  "lowAttendance",
+  "missingRegisters",
+  "groupAttendanceTrend",
+  // Exams and results
+  "studentResult",
+  "studentTrend",
+  "toppers",
+  "marksPending",
+  "resultsUnpublished",
+  "reportCardsPending",
+  // Staff
+  "staffToday",
+  "staffContact",
+  "leaveBalance",
+  "coverToday",
+  "teacherOf",
+  // Timetable and teaching
+  "timetableToday",
+  "syllabusProgress",
+  // Parents and communication
+  "openRequests",
+  "familyHistory",
+  "noticesRecent",
+  "messageFailures",
+  // Owner summary
+  "todaySummary",
+  "monthSummary",
 ] as const;
 export type AssistantToolName = (typeof ASSISTANT_TOOL_NAMES)[number];
 
@@ -122,6 +186,107 @@ export const assistantUsage = pgTable(
     check(
       "assistant_usage_completion_valid",
       sql`(${t.status} = 'reserved') = (${t.completedAt} IS NULL) AND (${t.status} <> 'blocked' OR ${t.costMicroUsd} = 0)`,
+    ),
+  ],
+);
+
+/**
+ * The owner's switches (Phase 52, ADR-0060). No row = every switch off. Audited when changed.
+ * - `openDirectly`: “Open” answers go straight to the screen (never for money, results or messages to parents).
+ * - `aiSummary`: a short summary written by the model from counts and totals only, marked “AI summary”.
+ * - `keepRecent`: keep each member's last 20 questions (text only) for re-asking; they can be cleared.
+ * - `collectRequests`: a “request this question” button records unanswered questions for the developer.
+ */
+export const assistantSettings = pgTable("assistant_settings", {
+  tenantId: uuid("tenant_id")
+    .primaryKey()
+    .references(() => tenants.id),
+  openDirectly: boolean("open_directly").notNull().default(false),
+  aiSummary: boolean("ai_summary").notNull().default(false),
+  keepRecent: boolean("keep_recent").notNull().default(false),
+  collectRequests: boolean("collect_requests").notNull().default(false),
+  updatedByUserId: uuid("updated_by_user_id")
+    .notNull()
+    .references(() => users.id),
+  createdAt: createdAtColumn(),
+  updatedAt: updatedAtColumn(),
+});
+
+/**
+ * Follow-up memory (Phase 52, ADR-0060): the last student, guardian, group, exam, staff member and period one member
+ * asked about in one conversation, for 30 minutes. Server only: the model is told which slots are filled, never what
+ * is in them. Keyed by institute, member and conversation, so it never crosses users or institutes.
+ */
+export const assistantContext = pgTable(
+  "assistant_context",
+  {
+    tenantId: tenantIdColumn(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    conversationId: uuid("conversation_id").notNull(),
+    slots: jsonb("slots")
+      .notNull()
+      .default(sql`'{}'::jsonb`),
+    expiresAt: timestamp("expires_at", {
+      withTimezone: true,
+      mode: "date",
+      precision: 3,
+    }).notNull(),
+    updatedAt: updatedAtColumn(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.tenantId, t.userId, t.conversationId] }),
+    index("assistant_context_expiry_idx").on(t.expiresAt),
+    check(
+      "assistant_context_slots_valid",
+      sql`jsonb_typeof(${t.slots}) = 'object' AND pg_column_size(${t.slots}) <= 16384`,
+    ),
+  ],
+);
+
+/** A member's last questions (text only), when the owner keeps them (Phase 52). At most 20 per member. */
+export const assistantRecentQuestions = pgTable(
+  "assistant_recent_questions",
+  {
+    id: idColumn(),
+    tenantId: tenantIdColumn(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    question: text("question").notNull(),
+    createdAt: createdAtColumn(),
+  },
+  (t) => [
+    index("assistant_recent_questions_user_idx").on(
+      t.tenantId,
+      t.userId,
+      t.createdAt,
+    ),
+    check(
+      "assistant_recent_questions_text_valid",
+      sql`char_length(${t.question}) BETWEEN 1 AND 500`,
+    ),
+  ],
+);
+
+/**
+ * Questions no tool could answer, sent with “request this question” when the owner allows it (Phase 52). Text only:
+ * who asked is not kept. Read by the developer to plan new tools; the owner can clear them.
+ */
+export const assistantQuestionRequests = pgTable(
+  "assistant_question_requests",
+  {
+    id: idColumn(),
+    tenantId: tenantIdColumn(),
+    question: text("question").notNull(),
+    createdAt: createdAtColumn(),
+  },
+  (t) => [
+    index("assistant_question_requests_tenant_idx").on(t.tenantId, t.createdAt),
+    check(
+      "assistant_question_requests_text_valid",
+      sql`char_length(${t.question}) BETWEEN 1 AND 500`,
     ),
   ],
 );
