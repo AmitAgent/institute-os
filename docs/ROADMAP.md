@@ -233,6 +233,17 @@ Builds on: mark sheet workflow (`submitMarkSheet`, `approveMarkSheet`, `publishM
 - [x] Refunds through the audited refund path; settlement reconciliation report.
 - [x] `payment_intents` (invoice, amount, order id, status, expiry); keys only from the environment; test mode first.
 
+## Phase 51 — Parent–teacher meeting scheduling
+
+- [x] Meeting days per branch: date, minutes per meeting, a note for families; draft → open → closed, or cancelled.
+- [x] Teachers' sittings with hours and room; "open to all families" for a principal or counsellor.
+- [x] Parents book a free time with their child's own teachers in the portal until the day before, and cancel.
+- [x] No double booking: one meeting per slot and per child and teacher, none at the same time (also under races).
+- [x] Staff book for a family that phoned; teachers see only their own meetings and record met / did not come with a
+      staff-only note.
+- [x] Permissions `ptm.attend`, `ptm.manage`; ADR-0059.
+- [x] Tests: only the child's teachers; one family never sees another's booking; booking window; frozen history.
+
 ## Setup — real WhatsApp sending (before Phases 39 and 40 go live)
 
 - [ ] Meta WhatsApp Business account and a verified institute number.
@@ -245,7 +256,7 @@ Builds on: mark sheet workflow (`submitMarkSheet`, `approveMarkSheet`, `publishM
 
 - [ ] Early-warning indicators for attendance or marks, with visible evidence and human review.
 - [ ] Digital certificates and student ID cards.
-- [ ] Parent–teacher meeting scheduling.
+- [x] Parent–teacher meeting scheduling → Phase 51.
 - [ ] Inventory and maintenance tracking.
 - [ ] Visitor entry and authorised student pickup records.
 - [ ] Assistant report summaries (daily and monthly) built on Phase 45 reports.
@@ -275,6 +286,7 @@ teacher performance scores, microservices.
 9. Phase 47 · student portal
 10. Phase 48 · AI Institute Assistant
 11. Phase 49 · payment gateway
+12. Phase 51 · parent–teacher meetings
 
 Run the WhatsApp setup in parallel as soon as the institute agrees.
 

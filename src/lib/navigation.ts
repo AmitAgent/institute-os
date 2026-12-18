@@ -50,6 +50,7 @@ const SECTIONS: Record<Role, Section[]> = {
     { slug: "tasks", label: n.tasks },
     { slug: "messages", label: n.messages },
     { slug: "requests", label: n.requests },
+    { slug: "meetings", label: n.meetings },
     { slug: "approvals", label: n.approvals },
     { slug: "carryon", label: n.carryon },
   ],
@@ -60,6 +61,7 @@ const SECTIONS: Record<Role, Section[]> = {
     { slug: "homework", label: n.homework },
     { slug: "results", label: n.results },
     { slug: "requests", label: n.requests },
+    { slug: "meetings", label: n.meetings },
   ],
   student: [
     { slug: "timetable", label: n.timetable },
