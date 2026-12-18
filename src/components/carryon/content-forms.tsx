@@ -90,11 +90,21 @@ export function NewProjectForm({
   action,
   allowedTypes,
   defaultLanguage,
+  prefill,
 }: {
   action: FormAction;
   allowedTypes: LessonValues["contentType"][];
   defaultLanguage: "en" | "hi";
+  /** Phase 52: what the assistant filled in from Sir's words; checked again by the server on save. */
+  prefill?: {
+    type: string;
+    topic: string;
+    classLabel: string;
+    subject: string;
+    when: string;
+  };
 }) {
+  const type = allowedTypes.find((t) => t === prefill?.type);
   return (
     <ActionForm
       action={action}
@@ -103,20 +113,25 @@ export function NewProjectForm({
       className="flex max-w-2xl flex-col gap-4"
     >
       {(state) => (
-        <LessonFields
-          state={state}
-          withType
-          allowedTypes={allowedTypes}
-          current={{
-            contentType: allowedTypes[0] ?? "long_form",
-            topic: "",
-            classLabel: null,
-            subject: null,
-            chapter: null,
-            language: defaultLanguage,
-            notes: null,
-          }}
-        />
+        <>
+          {prefill?.when ? (
+            <input type="hidden" name="when" value={prefill.when} />
+          ) : null}
+          <LessonFields
+            state={state}
+            withType
+            allowedTypes={allowedTypes}
+            current={{
+              contentType: type ?? allowedTypes[0] ?? "long_form",
+              topic: prefill?.topic ?? "",
+              classLabel: prefill?.classLabel || null,
+              subject: prefill?.subject || null,
+              chapter: null,
+              language: defaultLanguage,
+              notes: null,
+            }}
+          />
+        </>
       )}
     </ActionForm>
   );

@@ -292,7 +292,12 @@ export const PERMISSIONS = {
   "assistant.manage": {
     module: "assistant",
     description:
-      "Set the assistant's monthly AI budget and see its usage (owner only).",
+      "Set the assistant's monthly AI budget and switches, and see its usage (owner only).",
+  },
+  "assistant.contacts": {
+    module: "assistant",
+    description:
+      "See phone numbers in assistant answers and tap to call (owner by default). Without it the assistant names people but shows no numbers.",
   },
   "ptm.attend": {
     module: "ptm",

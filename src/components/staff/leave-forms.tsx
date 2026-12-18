@@ -78,12 +78,15 @@ export function LeaveRequestForm({
   types,
   staff,
   today,
+  initial = {},
 }: {
   action: FormAction;
   types: Option[];
   /** Colleagues a decider may ask for; empty for your own only. */
   staff: Option[];
   today: string;
+  /** Phase 52: what the assistant filled in (staff, dates). */
+  initial?: { staffId?: string; startsOn?: string; endsOn?: string };
 }) {
   return (
     <ActionForm
@@ -99,7 +102,13 @@ export function LeaveRequestForm({
               label={messages.nav.staff}
               name="staffId"
               options={staff}
-              defaultValue={fieldValue(state, "staffId", "")}
+              defaultValue={fieldValue(
+                state,
+                "staffId",
+                staff.some((s) => s.value === initial.staffId)
+                  ? initial.staffId!
+                  : "",
+              )}
             />
           ) : null}
           <Select
@@ -113,14 +122,18 @@ export function LeaveRequestForm({
             name="startsOn"
             type="date"
             required
-            defaultValue={fieldValue(state, "startsOn", today)}
+            defaultValue={fieldValue(
+              state,
+              "startsOn",
+              initial.startsOn || today,
+            )}
             error={fieldError(state, "startsOn")}
           />
           <FormField
             label={m.endsOn}
             name="endsOn"
             type="date"
-            defaultValue={fieldValue(state, "endsOn", "")}
+            defaultValue={fieldValue(state, "endsOn", initial.endsOn ?? "")}
             error={fieldError(state, "endsOn")}
           />
           <label className="flex min-h-11 items-center gap-3">

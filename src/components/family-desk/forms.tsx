@@ -283,11 +283,14 @@ export function ReplyForm({
   requestId,
   allowInternal,
   hint,
+  draft = "",
 }: {
   action: FormAction;
   requestId: string;
   allowInternal?: boolean;
   hint?: string;
+  /** Phase 52: a reply the assistant drafted from Sir's words, sent only when Sir presses Send. */
+  draft?: string;
 }) {
   return (
     <ActionForm
@@ -306,7 +309,7 @@ export function ReplyForm({
             required
             maxLength={3000}
             defaultValue={
-              state.status === "success" ? "" : fieldValue(state, "body", "")
+              state.status === "success" ? "" : fieldValue(state, "body", draft)
             }
             error={fieldError(state, "body")}
           />

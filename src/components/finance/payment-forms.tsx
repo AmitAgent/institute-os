@@ -23,12 +23,15 @@ export function RecordPaymentForm({
   idempotencyKey,
   methods,
   today,
+  amount = "",
 }: {
   action: FormAction;
   feeAccountId: string;
   idempotencyKey: string;
   methods: Option[];
   today: string;
+  /** Phase 52: the amount Sir said to the assistant; still checked and confirmed here. */
+  amount?: string;
 }) {
   const methodId = useId();
   return (
@@ -52,7 +55,7 @@ export function RecordPaymentForm({
               autoComplete="off"
               required
               maxLength={20}
-              defaultValue={fieldValue(state, "amount", "")}
+              defaultValue={fieldValue(state, "amount", amount)}
               error={fieldError(state, "amount")}
             />
             <div className="flex flex-col gap-1">

@@ -23,11 +23,14 @@ export function BatchChoiceForm({
   enrollmentId,
   fromBatchId,
   batches,
+  chosen = "",
 }: {
   action: FormAction;
   enrollmentId: string;
   fromBatchId?: string;
   batches: Option[];
+  /** Phase 52: the batch the assistant picked, if it is one of the choices. */
+  chosen?: string;
 }) {
   const selectId = useId();
   const moving = fromBatchId !== undefined;
@@ -56,7 +59,11 @@ export function BatchChoiceForm({
               id={selectId}
               name={name}
               required
-              defaultValue={fieldValue(state, name, "")}
+              defaultValue={fieldValue(
+                state,
+                name,
+                batches.some((b) => b.value === chosen) ? chosen : "",
+              )}
               aria-invalid={fieldError(state, name) ? true : undefined}
               className="min-h-11 rounded-md border border-slate-500 bg-white px-3 text-base text-slate-900"
             >

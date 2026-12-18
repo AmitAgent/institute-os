@@ -1,15 +1,32 @@
-import { AssistantBudgetForm } from "@/components/assistant/budget-form";
 import { AssistantChat } from "@/components/assistant/assistant-chat";
+import {
+  AssistantBudgetForm,
+  AssistantSettingsForm,
+} from "@/components/assistant/budget-form";
+import { Button } from "@/components/ui/button";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
-import { getAssistantUsage } from "@/modules/assistant";
+import {
+  getAssistantUsage,
+  listMyRecentQuestions,
+  listQuestionRequests,
+  loadAssistantSettings,
+} from "@/modules/assistant";
 import { requirePermission } from "@/modules/identity-access/context";
 import { can, hasAllBranches } from "@/modules/identity-access/policy";
 import { listBranches } from "@/modules/organisation/service";
 import { assignableStaff } from "@/modules/tasks-approvals";
 import { sendAbsenceAlertsAction } from "../attendance/actions";
 import { createTaskAction } from "../tasks/actions";
-import { askAssistantAction, setAssistantBudgetAction } from "./actions";
+import {
+  askAssistantAction,
+  clearMyRecentAction,
+  clearQuestionRequestsAction,
+  pickAssistantAction,
+  requestQuestionAction,
+  setAssistantBudgetAction,
+  setAssistantSettingsAction,
+} from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -17,8 +34,9 @@ const m = messages.assistant;
 const usd = (micro: number) => (micro / 1_000_000).toFixed(2);
 
 /**
- * The AI Institute Assistant (Phase 48, ADR-0056): questions in Hindi or English, answered from the existing services
- * with the person's own access. The owner sets the monthly budget here and sees usage (never what was asked).
+ * Sir's personal assistant (Phase 48 ADR-0056, Phase 52 ADR-0060): questions in Hindi, English or Hinglish, answered
+ * from the existing services with the person's own access. The owner sets the monthly budget and the switches here
+ * and sees usage (never what was asked).
  */
 export default async function AssistantPage() {
   const access = await requirePermission("assistant.use");
@@ -30,10 +48,13 @@ export default async function AssistantPage() {
         can(access, "branches.read") ? listBranches(db, access) : [],
       ])
     : [[], []];
-  const usage =
-    can(access, "assistant.manage") && hasAllBranches(access)
-      ? await getAssistantUsage(db, access)
-      : null;
+  const owner = can(access, "assistant.manage") && hasAllBranches(access);
+  const [usage, settings, requests, recent] = await Promise.all([
+    owner ? getAssistantUsage(db, access) : null,
+    loadAssistantSettings(db, access.tenantId),
+    owner ? listQuestionRequests(db, access) : [],
+    listMyRecentQuestions(db, access),
+  ]);
   return (
     <div className="flex max-w-3xl flex-col gap-8">
       <div className="flex flex-col gap-1">
@@ -43,11 +64,23 @@ export default async function AssistantPage() {
       </div>
       <AssistantChat
         askAction={askAssistantAction}
-        alertAction={sendAbsenceAlertsAction}
+        pickAction={pickAssistantAction}
+        requestAction={requestQuestionAction}
+        alertAction={
+          can(access, "attendance.notify") ? sendAbsenceAlertsAction : null
+        }
         taskAction={canTask ? createTaskAction : null}
         staff={staff.map((s) => ({ value: s.membershipId, label: s.name }))}
         branches={branches.map((b) => ({ value: b.id, label: b.name }))}
+        recent={recent}
       />
+      {recent.length ? (
+        <form action={clearMyRecentAction}>
+          <Button type="submit" variant="secondary">
+            {m.clearRecent}
+          </Button>
+        </form>
+      ) : null}
       {usage ? (
         <section
           aria-labelledby="budget-heading"
@@ -81,6 +114,40 @@ export default async function AssistantPage() {
             action={setAssistantBudgetAction}
             usd={usage.limitMicroUsd === null ? "" : usd(usage.limitMicroUsd)}
           />
+        </section>
+      ) : null}
+      {owner ? (
+        <section
+          aria-labelledby="switches-heading"
+          className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+        >
+          <h2 id="switches-heading" className="text-xl font-semibold">
+            {m.settingsHeading}
+          </h2>
+          <p className="text-slate-700">{m.settingsIntro}</p>
+          <AssistantSettingsForm
+            action={setAssistantSettingsAction}
+            values={settings}
+          />
+          <h3 className="mt-4 font-medium">{m.requestsHeading}</h3>
+          {requests.length ? (
+            <>
+              <ul className="list-disc pl-6">
+                {requests.map((r, i) => (
+                  <li key={i} className="text-wrap-name">
+                    {r.question}
+                  </li>
+                ))}
+              </ul>
+              <form action={clearQuestionRequestsAction}>
+                <Button type="submit" variant="secondary">
+                  {m.requestsClear}
+                </Button>
+              </form>
+            </>
+          ) : (
+            <p>{m.requestsNone}</p>
+          )}
         </section>
       ) : null}
     </div>

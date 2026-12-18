@@ -7,6 +7,7 @@ import {
   ResolveForm,
 } from "@/components/family-desk/forms";
 import { getDb } from "@/lib/db";
+import { prefillText, type SearchParams } from "@/lib/prefill";
 import { messages } from "@/lib/messages";
 import { getFamilyRequest } from "@/modules/family-desk";
 import { requirePermission } from "@/modules/identity-access/context";
@@ -26,9 +27,12 @@ const m = messages.familyDesk;
 /** One family request with its whole history (Phase 46). */
 export default async function FamilyRequestPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ requestId: string }>;
+  searchParams: SearchParams;
 }) {
+  const draft = prefillText(await searchParams, "reply", 3000);
   const access = await requirePermission("complaints.read");
   const { requestId } = await params;
   const [request, tenant] = await Promise.all([
@@ -108,6 +112,7 @@ export default async function FamilyRequestPage({
             action={staffReplyAction}
             requestId={request.id}
             allowInternal
+            draft={draft}
           />
         ) : null}
       </section>

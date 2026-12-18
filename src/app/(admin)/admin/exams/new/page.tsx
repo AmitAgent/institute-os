@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ExamForm } from "@/components/exams/exam-forms";
 import { getDb } from "@/lib/db";
+import { prefillDate, prefillText, type SearchParams } from "@/lib/prefill";
 import { messages } from "@/lib/messages";
 import {
   examCategoryChoices,
@@ -14,7 +15,12 @@ export const dynamic = "force-dynamic";
 
 const m = messages.exams;
 
-export default async function NewExamPage() {
+export default async function NewExamPage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
+  const query = await searchParams;
   const access = await requirePermission("exams.manage");
   const db = getDb();
   const [targets, scales] = await Promise.all([
@@ -43,9 +49,9 @@ export default async function NewExamPage() {
         targets={targets}
         initial={{
           category: "",
-          name: "",
+          name: prefillText(query, "name", 120),
           gradeScaleId: scales[0]?.id ?? "",
-          startsOn: "",
+          startsOn: prefillDate(query, "starts"),
           endsOn: "",
         }}
       />

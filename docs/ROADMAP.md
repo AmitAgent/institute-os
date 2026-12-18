@@ -33,6 +33,8 @@ quizzes, Shorts, weekly AutoPilot.
 - [ ] Database enforces the rules (CHECK constraints, guard triggers); each migration has a `drizzle/down/` file;
       bump the count in `tests/integration/migrations.test.ts`.
 - [ ] One ADR per phase in `docs/decisions/` and a section in `docs/development/<area>.md`.
+- [ ] Every new admin page gets a screen key in `src/modules/assistant/screens.ts`, and every new feature its help
+      articles in `src/modules/assistant/help/` (Hindi and English), so the assistant can open and explain it.
 - [ ] Unit tests for rules, integration tests for services, including tenant isolation and wrong-role refusal.
 - [ ] Parents see only children with a verified link; no real data in seeds; no personal data in logs.
 - [ ] Provider sending (WhatsApp, email) always through the outbox and background jobs, never inside a web request.
@@ -255,132 +257,132 @@ nothing changes without Sir confirming on the normal form.** Write ADR-0060 (bui
 
 ### Ask Assistant on every page
 
-- [ ] An “Ask Assistant” button on every admin screen (header and a floating button on phones) for `assistant.use`
+- [x] An “Ask Assistant” button on every admin screen (header and a floating button on phones) for `assistant.use`
       holders. It opens a side panel; the answer, links and proposal cards work the same as on the Assistant page.
-- [ ] The panel knows which screen Sir is on as a fixed screen key (for example `live-class-schedule`,
+- [x] The panel knows which screen Sir is on as a fixed screen key (for example `live-class-schedule`,
       `fee-account`, `attendance-register`), never the data on it. “ये page कैसे काम करता है?” and “यहाँ क्या करूँ?”
       answer for that screen. When the screen shows one record (a student, a batch, an exam), the server may use it
       as the “current” student, batch or exam; the model only sends `"student":"current"`.
-- [ ] Every screen in the app has a screen key in one registry (`src/modules/assistant/screens.ts`): key, Hindi and
+- [x] Every screen in the app has a screen key in one registry (`src/modules/assistant/screens.ts`): key, Hindi and
       English name, path, permission. A test fails if a page has no key.
 
 ### Open any page (“redirect me”)
 
-- [ ] `openScreen` tool: the model picks a screen key from the registry plus optional filters (period, branch,
+- [x] `openScreen` tool: the model picks a screen key from the registry plus optional filters (period, branch,
       program, batch, student); the server checks the permission and returns the link with filters filled in. A “ले
       चलो / Go” button opens it; an owner setting can open it straight away. Screens Sir may not open are refused.
-- [ ] Works for every area, for example: live class pre-schedule, YouTube channel, AutoPilot, fee structures,
+- [x] Works for every area, for example: live class pre-schedule, YouTube channel, AutoPilot, fee structures,
       record payment, attendance register, mark entry, result publishing, notices, Messages settings, staff leave,
       timetable, admissions enquiries, Command Centre, reports, Assistant budget.
 
 ### Explain features and suggest settings
 
-- [ ] `explainFeature` tool: the model picks a topic key (or the current screen); the server returns a fixed help
+- [x] `explainFeature` tool: the model picks a topic key (or the current screen); the server returns a fixed help
       article in Hindi or English: what it does, steps, who can do it, related settings, with links. Help articles
       live in the repo (`src/modules/assistant/help/<key>.hi.md` and `.en.md`) and are written by people, not by the
       model, so they are never made up. Every new phase adds its help articles (add this to the phase rules).
-- [ ] `suggestSettings` tool (“अभी क्या setting करनी चाहिए?”): the server checks the real setup and time of day and
+- [x] `suggestSettings` tool (“अभी क्या setting करनी चाहिए?”): the server checks the real setup and time of day and
       returns a checklist with links, for example: WhatsApp templates not linked or not approved, fee reminders not
       approved, absence messages off, quiet hours, Assistant budget at 0, no live class scheduled this week, registers
       not taken by 11:00, marks waiting for approval, results ready to publish, YouTube not connected, backups not run.
-- [ ] `whatCanYouDo` tool: lists what the Assistant can do on the current screen and overall, with example questions.
+- [x] `whatCanYouDo` tool: lists what the Assistant can do on the current screen and overall, with example questions.
 
 ### Reports on request
 
-- [ ] `runReport` tool: the model picks a report key and period (and optional branch, program, batch); the server
+- [x] `runReport` tool: the model picks a report key and period (and optional branch, program, batch); the server
       opens the existing report with those filters and offers its CSV or PDF export. Covers the Phase 45 owner report,
       collections, outstanding, defaulters, expenses and cashbook, attendance, admissions funnel, results analysis,
       staff attendance and leave, online payments, message delivery.
-- [ ] Short answers are shown in the panel as well (totals and the top 10 rows); the full report is one tap away.
+- [x] Short answers are shown in the panel as well (totals and the top 10 rows); the full report is one tap away.
 
 ### Do things (prepared by the Assistant, confirmed by Sir)
 
-- [ ] `prepareAction` tool: the model picks an action key and bounded arguments; the server opens the existing form
+- [x] `prepareAction` tool: the model picks an action key and bounded arguments; the server opens the existing form
       for that action with the fields filled in, and Sir checks and confirms there. The form's own service checks
       permission, branch and state again. Actions: schedule a live class (title, batch, date, time; “कल सुबह 10 बजे
       Physics की live class”), create a task, enquiry follow-up, notice draft, reply to a parent request, absence
       message to parents, fee reminder for one family, record a payment, give leave or a substitute, add a student to
       a batch, add a timetable slot, create an exam or paper, publish results.
-- [ ] Money, results and messages to parents always need the confirm screen, even if a “go straight there” setting
+- [x] Money, results and messages to parents always need the confirm screen, even if a “go straight there” setting
       is on. Nothing is deleted from the Assistant.
-- [ ] When an argument is missing (“live class schedule करो” without a time), the form opens with what is known and
+- [x] When an argument is missing (“live class schedule करो” without a time), the form opens with what is known and
       the Assistant says what is still needed; it never guesses dates, amounts or people.
 
 ### How it works
 
-- [ ] Up to 3 tool calls per question (“आज absent कौन है और उनकी फीस कितनी बाकी है?”): the model returns a JSON
+- [x] Up to 3 tool calls per question (“आज absent कौन है और उनकी फीस कितनी बाकी है?”): the model returns a JSON
       list of at most 3 choices; the server runs them in order and shows one combined answer. Still strict schemas,
       bounded arguments, no ids or SQL from the model.
-- [ ] Find people and groups by what Sir says: student by name, admission number or guardian phone; guardian by name
+- [x] Find people and groups by what Sir says: student by name, admission number or guardian phone; guardian by name
       or phone; staff by name; batch, course, class and section by name (the Phase 48 matcher extended). Hindi and
       English spellings both match (“राहुल” and “Rahul”). Several matches → a pick list, never a guess.
-- [ ] Follow-up questions in the same conversation (“उसके पापा का नंबर?”, “और पिछले महीने?”): the server keeps the
+- [x] Follow-up questions in the same conversation (“उसके पापा का नंबर?”, “और पिछले महीने?”): the server keeps the
       last student, guardian, batch, exam and period for 30 minutes on the server only; the model can only send
       `"student":"previous"` and similar, never the stored values.
-- [ ] Answers as cards and tables, up to 20 rows with “show all” linking to the full screen or its CSV export, and
+- [x] Answers as cards and tables, up to 20 rows with “show all” linking to the full screen or its CSV export, and
       always the screen the numbers come from. Hindi when the question is in Devanagari, as today.
-- [ ] “I don't know” is honest: a question no tool covers is answered with the list of things Sir can ask, plus a
+- [x] “I don't know” is honest: a question no tool covers is answered with the list of things Sir can ask, plus a
       “request this question” button that records the question text for the developer (owner choice, off by default).
 
 ### Answer questions with real data (each tool calls the existing service with the asker's own access)
 
-- [ ] Students and families: `studentProfile` (class or batch, enrollments, guardians, fee balance, attendance % this
+- [x] Students and families: `studentProfile` (class or batch, enrollments, guardians, fee balance, attendance % this
       month, last result, open requests), `guardianContact` (names and phones, verified status), `studentStrength`
       (by branch, program, batch, class), `newAdmissions` (period), `batchRoster`, `batchSeats` (capacity, seats
       free).
-- [ ] Admissions: `enquiryList` (status, period, source; “admission enquiry list”), `dueFollowups` (today, overdue,
+- [x] Admissions: `enquiryList` (status, period, source; “admission enquiry list”), `dueFollowups` (today, overdue,
       by owner), `applicationsPending`, `admissionsFunnel` (enquiries → applications → admitted, period).
-- [ ] Fees and money: `studentFees` (invoices, paid, balance, last payments, receipts), `feeDefaulters` (top N by
+- [x] Fees and money: `studentFees` (invoices, paid, balance, last payments, receipts), `feeDefaulters` (top N by
       amount or days overdue, per batch or branch), `collectionsByMethod`, `outstandingByBranchProgram`,
       `concessionsActive`, `refundsPending`, `expenses` (period, category), `cashbookToday`, `moneyInOut` (month),
       `onlinePayments` (period, settlement).
-- [ ] Attendance: `studentAttendance` (student, period, %), `lowAttendance` (below a % over the last N days),
+- [x] Attendance: `studentAttendance` (student, period, %), `lowAttendance` (below a % over the last N days),
       `missingRegisters` (today), `groupAttendanceTrend` (batch or section, last 4 weeks).
-- [ ] Exams and results: `studentResult` (student, exam), `studentTrend`, `toppers` (exam, batch), `marksPending`
+- [x] Exams and results: `studentResult` (student, exam), `studentTrend`, `toppers` (exam, batch), `marksPending`
       (sheets not submitted or not approved), `resultsUnpublished`, `reportCardsPending`.
-- [ ] Staff: `staffToday` (present, absent, on leave), `staffContact`, `leaveBalance`, `coverToday` (substitutes),
+- [x] Staff: `staffToday` (present, absent, on leave), `staffContact`, `leaveBalance`, `coverToday` (substitutes),
       `teacherOf` (who teaches a batch or subject).
-- [ ] Timetable and teaching: `timetableToday` (whole institute, a batch or a teacher), `syllabusProgress` (batch,
+- [x] Timetable and teaching: `timetableToday` (whole institute, a batch or a teacher), `syllabusProgress` (batch,
       subject).
-- [ ] Parents and communication: `openRequests` (complaints, queries, meetings; overdue first), `familyHistory`
+- [x] Parents and communication: `openRequests` (complaints, queries, meetings; overdue first), `familyHistory`
       (one family), `noticesRecent`, `messageFailures` (WhatsApp and email that failed or were skipped, with reason).
-- [ ] Owner summary: `todaySummary` and `monthSummary` built on Phase 45 `dashboardToday` and `ownerReport`
+- [x] Owner summary: `todaySummary` and `monthSummary` built on Phase 45 `dashboardToday` and `ownerReport`
       (“आज का पूरा हाल बताओ”): admissions, fees in and due, attendance, staff, results, open requests, overdue tasks.
 
 ### Privacy, permissions and cost
 
-- [ ] Every tool checks the same permission as its screen (`fees.read`, `attendance.review`, `students.read`, …) and
+- [x] Every tool checks the same permission as its screen (`fees.read`, `attendance.review`, `students.read`, …) and
       the asker's branches. Contact details (phones, addresses) need a new `assistant.contacts` permission, owner by
       default. A teacher with `assistant.use` still gets only their own groups.
-- [ ] The model still receives only instructions, today's date, the question, the current screen key and the names
+- [x] The model still receives only instructions, today's date, the question, the current screen key and the names
       of follow-up slots; never names, phones, amounts or results. Tap-to-call shows a number only with
       `assistant.contacts`. Usage log as today: tokens, cost and tool names, no content.
-- [ ] Optional, owner switch, off by default: a short spoken-style summary written by the model from **numbers only**
+- [x] Optional, owner switch, off by default: a short spoken-style summary written by the model from **numbers only**
       (counts and totals, no names, phones or student data), shown under the server's own answer and marked “AI
       summary”. If unsure, leave this off.
-- [ ] Questions and answers are not stored. Optional owner switch: keep the last 20 questions (text only, the owner
+- [x] Questions and answers are not stored. Optional owner switch: keep the last 20 questions (text only, the owner
       can clear them) for quick re-asking.
-- [ ] Budget: multi-tool questions use one model call; the worst case still has to fit the monthly limit.
+- [x] Budget: multi-tool questions use one model call; the worst case still has to fit the monthly limit.
 
 ### Sir's phone
 
-- [ ] The panel and the Assistant page work well on a phone: large text box, quick-question chips that change with
+- [x] The panel and the Assistant page work well on a phone: large text box, quick-question chips that change with
       the screen (“आज absent”, “फीस बाकी”, “आज का हाल”, “live class schedule करो”, “ये कैसे काम करता है?”), tables
       that scroll sideways, tap-to-call on phone numbers.
-- [ ] Voice question using the browser's own speech-to-text (Hindi and English), only if the browser supports it;
+- [x] Voice question using the browser's own speech-to-text (Hindi and English), only if the browser supports it;
       the audio never goes to the institute's server or the model.
 
 ### Tests
 
-- [ ] One test per tool: right numbers, permission refused for a member without access, branch scoping, Hindi and
+- [x] One test per tool: right numbers, permission refused for a member without access, branch scoping, Hindi and
       English answers.
-- [ ] Screens and help: every page has a screen key and a Hindi and English help article; `openScreen` refuses screens
+- [x] Screens and help: every page has a screen key and a Hindi and English help article; `openScreen` refuses screens
       without permission; `prepareAction` never saves anything by itself (only the confirmed form does).
-- [ ] Multi-tool and follow-up: at most 3 tools; “previous” without a stored value asks again; stored context expires
+- [x] Multi-tool and follow-up: at most 3 tools; “previous” without a stored value asks again; stored context expires
       after 30 minutes and never crosses users or institutes.
-- [ ] Prompt-injection set grows: asking for SQL, other institutes, other users' data, raw phone lists or to
+- [x] Prompt-injection set grows: asking for SQL, other institutes, other users' data, raw phone lists or to
       “ignore the rules” all end in `none` or a refusal.
-- [ ] The request sent to the provider is checked in tests to contain no names, phones, amounts or ids from the
+- [x] The request sent to the provider is checked in tests to contain no names, phones, amounts or ids from the
       database.
 
 ## Setup — real WhatsApp sending (before Phases 39 and 40 go live)

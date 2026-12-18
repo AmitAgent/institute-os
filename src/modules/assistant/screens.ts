@@ -1,0 +1,1070 @@
+import type { PermissionKey } from "@/modules/identity-access/permissions";
+
+/**
+ * Every admin screen, by a fixed key (Phase 52, ADR-0060). The assistant panel tells the server which screen Sir is
+ * on by its path; the server turns it into one of these keys, and only the KEY goes to the model, never the data on
+ * the screen. `openScreen` picks a key and the server fills in the link. A unit test fails if an admin page has no
+ * entry here, or if a help topic has no Hindi and English article.
+ *
+ * - `path`: the page's route, with `[param]` segments exactly as in `src/app/(admin)`.
+ * - `permission`: what the page itself requires (`requirePermission`), checked again before any link is offered.
+ * - `record`: what the `[param]` holds, so the screen's record can be the "current" student, batch, exam, ….
+ * - `filters`: the query parameters the page reads, so a link can carry a period, branch, ….
+ * - `help`: the help article (`help/<topic>.hi.md` and `.en.md`).
+ */
+export type RecordKind =
+  | "student"
+  | "guardian"
+  | "staff"
+  | "batch"
+  | "section"
+  | "exam"
+  | "enrollment"
+  | "enquiry"
+  | "request"
+  | "feeAccount"
+  | "other";
+
+export type ScreenFilter =
+  | "from"
+  | "to"
+  | "day"
+  | "month"
+  | "period"
+  | "branch"
+  | "program"
+  | "section"
+  | "batch"
+  | "exam"
+  | "q"
+  | "status"
+  | "show";
+
+export type HelpTopic =
+  | "dashboard"
+  | "command-centre"
+  | "reports"
+  | "assistant"
+  | "enquiries"
+  | "applications"
+  | "branches-programs"
+  | "school-structure"
+  | "coaching-structure"
+  | "public-site"
+  | "students"
+  | "guardians"
+  | "staff"
+  | "leave"
+  | "staff-attendance"
+  | "attendance"
+  | "exams-setup"
+  | "marks"
+  | "results-publishing"
+  | "result-messages"
+  | "report-cards"
+  | "exam-analysis"
+  | "notices"
+  | "homework"
+  | "timetable"
+  | "syllabus"
+  | "fee-structures"
+  | "invoices"
+  | "payments"
+  | "fee-accounts"
+  | "fee-reports"
+  | "refunds"
+  | "expenses-cashbook"
+  | "online-payments"
+  | "tasks"
+  | "approvals"
+  | "messages-settings"
+  | "message-history"
+  | "requests"
+  | "meetings"
+  | "carryon"
+  | "youtube"
+  | "live-classes"
+  | "content-projects"
+  | "autopilot"
+  | "access";
+
+export type Screen = {
+  key: string;
+  path: string;
+  en: string;
+  hi: string;
+  permission: PermissionKey;
+  help: HelpTopic;
+  record?: Partial<Record<string, RecordKind>>;
+  filters?: readonly ScreenFilter[];
+};
+
+const s = (
+  key: string,
+  path: string,
+  en: string,
+  hi: string,
+  permission: PermissionKey,
+  help: HelpTopic,
+  extra: Pick<Screen, "record" | "filters"> = {},
+): Screen => ({ key, path, en, hi, permission, help, ...extra });
+
+const admin = "portal.admin.access" as const;
+
+export const SCREENS: readonly Screen[] = [
+  s("dashboard", "/admin", "Dashboard", "डैशबोर्ड", admin, "dashboard", {
+    filters: ["from", "to", "branch", "program"],
+  }),
+  s(
+    "admin-section",
+    "/admin/[section]",
+    "Section",
+    "सेक्शन",
+    admin,
+    "dashboard",
+    {
+      record: { section: "other" },
+    },
+  ),
+  s(
+    "command-centre",
+    "/admin/command-centre",
+    "Command Centre",
+    "कमांड सेंटर",
+    "reports.view",
+    "command-centre",
+    {
+      filters: ["branch", "program"],
+    },
+  ),
+  s(
+    "owner-reports",
+    "/admin/reports",
+    "Owner reports",
+    "मालिक रिपोर्ट",
+    "reports.view",
+    "reports",
+    {
+      filters: [
+        "period",
+        "day",
+        "month",
+        "branch",
+        "program",
+        "section",
+        "batch",
+      ],
+    },
+  ),
+  s(
+    "assistant",
+    "/admin/assistant",
+    "Assistant",
+    "असिस्टेंट",
+    "assistant.use",
+    "assistant",
+  ),
+
+  // Admissions
+  s(
+    "enquiries",
+    "/admin/admissions",
+    "Admission enquiries",
+    "एडमिशन पूछताछ",
+    "admissions.read",
+    "enquiries",
+    {
+      filters: ["status"],
+    },
+  ),
+  s(
+    "enquiry",
+    "/admin/admissions/[enquiryId]",
+    "Enquiry",
+    "पूछताछ",
+    "admissions.read",
+    "enquiries",
+    {
+      record: { enquiryId: "enquiry" },
+    },
+  ),
+  s(
+    "applications",
+    "/admin/admissions/applications",
+    "Applications",
+    "आवेदन",
+    "admissions.read",
+    "applications",
+    {
+      filters: ["status"],
+    },
+  ),
+  s(
+    "application-new",
+    "/admin/admissions/applications/new",
+    "New application",
+    "नया आवेदन",
+    "admissions.manage",
+    "applications",
+  ),
+  s(
+    "application",
+    "/admin/admissions/applications/[applicationId]",
+    "Application",
+    "आवेदन",
+    "admissions.read",
+    "applications",
+    {
+      record: { applicationId: "other" },
+    },
+  ),
+
+  // Organisation
+  s(
+    "branches",
+    "/admin/branches",
+    "Branches",
+    "शाखाएँ",
+    "branches.read",
+    "branches-programs",
+  ),
+  s(
+    "branch",
+    "/admin/branches/[branchId]",
+    "Branch",
+    "शाखा",
+    "branches.read",
+    "branches-programs",
+    {
+      record: { branchId: "other" },
+    },
+  ),
+  s(
+    "programs",
+    "/admin/programs",
+    "Programs",
+    "प्रोग्राम",
+    "programs.read",
+    "branches-programs",
+  ),
+  s(
+    "program",
+    "/admin/programs/[programId]",
+    "Program",
+    "प्रोग्राम",
+    "programs.read",
+    "branches-programs",
+    {
+      record: { programId: "other" },
+    },
+  ),
+  s(
+    "public-site",
+    "/admin/public-site",
+    "Public website",
+    "वेबसाइट",
+    "public_site.manage",
+    "public-site",
+  ),
+
+  // Academics
+  s(
+    "academics",
+    "/admin/academics",
+    "Academics",
+    "अकादमिक",
+    "academics.read",
+    "school-structure",
+  ),
+  s(
+    "classes",
+    "/admin/academics/classes",
+    "Classes",
+    "कक्षाएँ",
+    "academics.read",
+    "school-structure",
+  ),
+  s(
+    "class",
+    "/admin/academics/classes/[classId]",
+    "Class",
+    "कक्षा",
+    "academics.read",
+    "school-structure",
+    {
+      record: { classId: "other" },
+    },
+  ),
+  s(
+    "section",
+    "/admin/academics/sections/[sectionId]",
+    "Section",
+    "सेक्शन",
+    "academics.read",
+    "school-structure",
+    {
+      record: { sectionId: "section" },
+    },
+  ),
+  s(
+    "academic-year",
+    "/admin/academics/years/[yearId]",
+    "Academic year",
+    "शैक्षणिक वर्ष",
+    "academics.read",
+    "school-structure",
+    {
+      record: { yearId: "other" },
+    },
+  ),
+  s(
+    "subjects",
+    "/admin/academics/subjects",
+    "Subjects",
+    "विषय",
+    "academics.read",
+    "school-structure",
+  ),
+  s(
+    "subject",
+    "/admin/academics/subjects/[subjectId]",
+    "Subject",
+    "विषय",
+    "academics.read",
+    "school-structure",
+    {
+      record: { subjectId: "other" },
+    },
+  ),
+  s(
+    "coaching",
+    "/admin/academics/coaching",
+    "Courses and batches",
+    "कोर्स और बैच",
+    "academics.read",
+    "coaching-structure",
+  ),
+  s(
+    "course",
+    "/admin/academics/coaching/courses/[courseId]",
+    "Course",
+    "कोर्स",
+    "academics.read",
+    "coaching-structure",
+    {
+      record: { courseId: "other" },
+    },
+  ),
+  s(
+    "batch",
+    "/admin/academics/coaching/batches/[batchId]",
+    "Batch",
+    "बैच",
+    "academics.read",
+    "coaching-structure",
+    {
+      record: { batchId: "batch" },
+    },
+  ),
+
+  // People
+  s(
+    "students",
+    "/admin/students",
+    "Students",
+    "विद्यार्थी",
+    "students.read",
+    "students",
+    { filters: ["q"] },
+  ),
+  s(
+    "student-new",
+    "/admin/students/new",
+    "New student",
+    "नया विद्यार्थी",
+    "students.manage",
+    "students",
+  ),
+  s(
+    "student",
+    "/admin/students/[studentId]",
+    "Student",
+    "विद्यार्थी",
+    "students.read",
+    "students",
+    {
+      record: { studentId: "student" },
+    },
+  ),
+  s(
+    "guardians",
+    "/admin/guardians",
+    "Guardians",
+    "अभिभावक",
+    "guardians.read",
+    "guardians",
+    { filters: ["q"] },
+  ),
+  s(
+    "guardian-new",
+    "/admin/guardians/new",
+    "New guardian",
+    "नया अभिभावक",
+    "guardians.manage",
+    "guardians",
+  ),
+  s(
+    "guardian",
+    "/admin/guardians/[guardianId]",
+    "Guardian",
+    "अभिभावक",
+    "guardians.read",
+    "guardians",
+    {
+      record: { guardianId: "guardian" },
+    },
+  ),
+  s("staff-list", "/admin/staff", "Staff", "स्टाफ", "staff.read", "staff", {
+    filters: ["q"],
+  }),
+  s(
+    "staff-new",
+    "/admin/staff/new",
+    "New staff member",
+    "नया स्टाफ",
+    "staff.manage",
+    "staff",
+  ),
+  s(
+    "staff-member",
+    "/admin/staff/[staffId]",
+    "Staff member",
+    "स्टाफ सदस्य",
+    admin,
+    "staff",
+    {
+      record: { staffId: "staff" },
+    },
+  ),
+  s(
+    "staff-me",
+    "/admin/staff/me",
+    "My staff profile",
+    "मेरी स्टाफ प्रोफ़ाइल",
+    admin,
+    "staff",
+  ),
+  s("leave", "/admin/leave", "Leave", "छुट्टी", "leave.request", "leave"),
+  s(
+    "leave-request",
+    "/admin/leave/[leaveId]",
+    "Leave and cover",
+    "छुट्टी और substitute",
+    "leave.decide",
+    "leave",
+    {
+      record: { leaveId: "other" },
+    },
+  ),
+  s(
+    "staff-attendance",
+    "/admin/leave/attendance",
+    "Staff attendance",
+    "स्टाफ हाज़िरी",
+    "staff_attendance.mark",
+    "staff-attendance",
+    {
+      filters: ["day"],
+    },
+  ),
+
+  // Attendance
+  s(
+    "attendance",
+    "/admin/attendance",
+    "Attendance",
+    "हाज़िरी",
+    "attendance.read",
+    "attendance",
+    {
+      filters: ["from", "to", "branch"],
+    },
+  ),
+  s(
+    "attendance-register",
+    "/admin/attendance/sessions/[sessionId]",
+    "Attendance register",
+    "हाज़िरी रजिस्टर",
+    "attendance.read",
+    "attendance",
+    {
+      record: { sessionId: "other" },
+    },
+  ),
+
+  // Exams
+  s("exams", "/admin/exams", "Exams", "परीक्षाएँ", "exams.read", "exams-setup"),
+  s(
+    "exam-new",
+    "/admin/exams/new",
+    "New exam",
+    "नई परीक्षा",
+    "exams.manage",
+    "exams-setup",
+  ),
+  s(
+    "exam",
+    "/admin/exams/[examId]",
+    "Exam",
+    "परीक्षा",
+    "exams.read",
+    "exams-setup",
+    {
+      record: { examId: "exam" },
+    },
+  ),
+  s(
+    "exam-results",
+    "/admin/exams/[examId]/results",
+    "Exam results",
+    "परीक्षा परिणाम",
+    "exams.read",
+    "results-publishing",
+    {
+      record: { examId: "exam" },
+    },
+  ),
+  s(
+    "result-distribution",
+    "/admin/exams/[examId]/distribution/[batchId]",
+    "Result messages",
+    "परिणाम संदेश",
+    "exams.read",
+    "result-messages",
+    {
+      record: { examId: "exam", batchId: "other" },
+    },
+  ),
+  s(
+    "mark-sheet",
+    "/admin/exams/sheets/[sheetId]",
+    "Mark entry",
+    "अंक प्रविष्टि",
+    "exams.read",
+    "marks",
+    {
+      record: { sheetId: "other" },
+    },
+  ),
+  s(
+    "exam-analysis",
+    "/admin/exams/analysis",
+    "Result analysis",
+    "परिणाम विश्लेषण",
+    "exams.read",
+    "exam-analysis",
+    {
+      filters: ["exam"],
+    },
+  ),
+  s(
+    "student-trend",
+    "/admin/exams/analysis/student/[enrollmentId]",
+    "Student result trend",
+    "विद्यार्थी परिणाम ट्रेंड",
+    "exams.read",
+    "exam-analysis",
+    {
+      record: { enrollmentId: "enrollment" },
+    },
+  ),
+  s(
+    "result-publishing",
+    "/admin/exams/distribute",
+    "Send results to parents",
+    "अभिभावकों को परिणाम भेजें",
+    "exams.distribute",
+    "result-messages",
+    {
+      filters: ["branch", "program"],
+    },
+  ),
+  s(
+    "report-cards",
+    "/admin/exams/report-cards",
+    "Report cards",
+    "रिपोर्ट कार्ड",
+    "exams.read",
+    "report-cards",
+  ),
+  s(
+    "report-card-view",
+    "/admin/exams/report-cards/view",
+    "Report card",
+    "रिपोर्ट कार्ड",
+    "exams.read",
+    "report-cards",
+  ),
+  s(
+    "result-settings",
+    "/admin/exams/settings",
+    "Result message settings",
+    "परिणाम संदेश सेटिंग",
+    "exams.configure_notifications",
+    "result-messages",
+  ),
+
+  // Communication
+  s("notices", "/admin/notices", "Notices", "सूचनाएँ", "notices.read", "notices"),
+  s(
+    "notice-new",
+    "/admin/notices/new",
+    "New notice",
+    "नई सूचना",
+    "notices.manage",
+    "notices",
+  ),
+  s(
+    "notice",
+    "/admin/notices/[noticeId]",
+    "Notice",
+    "सूचना",
+    "notices.read",
+    "notices",
+    {
+      record: { noticeId: "other" },
+    },
+  ),
+  s(
+    "homework",
+    "/admin/homework",
+    "Homework and resources",
+    "होमवर्क",
+    "homework.read",
+    "homework",
+  ),
+  s(
+    "homework-new",
+    "/admin/homework/new",
+    "New homework",
+    "नया होमवर्क",
+    "homework.read",
+    "homework",
+  ),
+  s(
+    "homework-item",
+    "/admin/homework/[itemId]",
+    "Homework",
+    "होमवर्क",
+    "homework.read",
+    "homework",
+    {
+      record: { itemId: "other" },
+    },
+  ),
+  s(
+    "messages-settings",
+    "/admin/messages",
+    "Messages settings",
+    "मैसेज सेटिंग",
+    "messages.read",
+    "messages-settings",
+  ),
+  s(
+    "message-history",
+    "/admin/messages/history",
+    "Message history",
+    "मैसेज इतिहास",
+    "messages.read",
+    "message-history",
+    {
+      filters: ["show"],
+    },
+  ),
+  s(
+    "requests",
+    "/admin/requests",
+    "Parent requests",
+    "अभिभावक अनुरोध",
+    "complaints.read",
+    "requests",
+    {
+      filters: ["show"],
+    },
+  ),
+  s(
+    "request",
+    "/admin/requests/[requestId]",
+    "Parent request",
+    "अभिभावक अनुरोध",
+    "complaints.read",
+    "requests",
+    {
+      record: { requestId: "request" },
+    },
+  ),
+  s(
+    "family-history",
+    "/admin/requests/family/[guardianId]",
+    "Family history",
+    "परिवार का इतिहास",
+    "guardians.read",
+    "requests",
+    {
+      record: { guardianId: "guardian" },
+    },
+  ),
+  s(
+    "meetings",
+    "/admin/meetings",
+    "Parent–teacher meetings",
+    "अभिभावक-शिक्षक मीटिंग",
+    "ptm.attend",
+    "meetings",
+  ),
+  s(
+    "meeting-day",
+    "/admin/meetings/[dayId]",
+    "Meeting day",
+    "मीटिंग का दिन",
+    "ptm.attend",
+    "meetings",
+    {
+      record: { dayId: "other" },
+    },
+  ),
+
+  // Timetable
+  s(
+    "timetable",
+    "/admin/timetable",
+    "Timetable",
+    "समय-सारणी",
+    "timetable.read",
+    "timetable",
+  ),
+  s(
+    "group-timetable",
+    "/admin/timetable/[groupKey]",
+    "Class timetable",
+    "कक्षा की समय-सारणी",
+    "timetable.read",
+    "timetable",
+    {
+      record: { groupKey: "other" },
+    },
+  ),
+  s(
+    "syllabus-progress",
+    "/admin/timetable/[groupKey]/progress",
+    "Syllabus progress",
+    "सिलेबस प्रगति",
+    "timetable.read",
+    "syllabus",
+    {
+      record: { groupKey: "other" },
+    },
+  ),
+  s(
+    "syllabus",
+    "/admin/timetable/syllabus",
+    "Syllabus units",
+    "सिलेबस",
+    "syllabus.manage",
+    "syllabus",
+  ),
+
+  // Fees and money
+  s(
+    "fee-structures",
+    "/admin/fees",
+    "Fee structures",
+    "फीस ढाँचा",
+    "fees.read",
+    "fee-structures",
+  ),
+  s(
+    "fee-structure-new",
+    "/admin/fees/structures/new",
+    "New fee structure",
+    "नया फीस ढाँचा",
+    "fees.configure",
+    "fee-structures",
+  ),
+  s(
+    "fee-structure",
+    "/admin/fees/structures/[structureId]",
+    "Fee structure",
+    "फीस ढाँचा",
+    "fees.read",
+    "fee-structures",
+    {
+      record: { structureId: "other" },
+    },
+  ),
+  s(
+    "fee-head",
+    "/admin/fees/heads/[headId]",
+    "Fee head",
+    "फीस मद",
+    "fees.read",
+    "fee-structures",
+    {
+      record: { headId: "other" },
+    },
+  ),
+  s(
+    "fee-account",
+    "/admin/fees/accounts/[accountId]",
+    "Fee account",
+    "फीस खाता",
+    "fees.read",
+    "fee-accounts",
+    {
+      record: { accountId: "feeAccount" },
+    },
+  ),
+  s(
+    "invoices",
+    "/admin/fees/invoices",
+    "Invoices",
+    "बिल",
+    "fees.read",
+    "invoices",
+    {
+      filters: ["month", "status"],
+    },
+  ),
+  s(
+    "invoice",
+    "/admin/fees/invoices/[invoiceId]",
+    "Invoice",
+    "बिल",
+    "fees.read",
+    "invoices",
+    {
+      record: { invoiceId: "other" },
+    },
+  ),
+  s(
+    "payments",
+    "/admin/fees/payments",
+    "Payments",
+    "भुगतान",
+    "fees.read",
+    "payments",
+  ),
+  s(
+    "payment",
+    "/admin/fees/payments/[paymentId]",
+    "Payment",
+    "भुगतान",
+    "fees.read",
+    "payments",
+    {
+      record: { paymentId: "other" },
+    },
+  ),
+  s(
+    "fee-reports",
+    "/admin/fees/reports",
+    "Fee reports",
+    "फीस रिपोर्ट",
+    "fees.read",
+    "fee-reports",
+    {
+      filters: ["from", "to"],
+    },
+  ),
+  s(
+    "refunds",
+    "/admin/fees/refunds",
+    "Refunds",
+    "रिफंड",
+    "fees.read",
+    "refunds",
+  ),
+  s(
+    "expenses",
+    "/admin/fees/expenses",
+    "Expenses",
+    "खर्च",
+    "expenses.read",
+    "expenses-cashbook",
+    {
+      filters: ["from", "to"],
+    },
+  ),
+  s(
+    "cashbook",
+    "/admin/fees/cashbook",
+    "Cashbook",
+    "कैशबुक",
+    "expenses.read",
+    "expenses-cashbook",
+    {
+      filters: ["from", "to"],
+    },
+  ),
+  s(
+    "online-payments",
+    "/admin/fees/online",
+    "Online payments",
+    "ऑनलाइन भुगतान",
+    "fees.read",
+    "online-payments",
+    {
+      filters: ["month"],
+    },
+  ),
+
+  // Work
+  s("tasks", "/admin/tasks", "Tasks", "काम", admin, "tasks"),
+  s("task", "/admin/tasks/[taskId]", "Task", "काम", admin, "tasks", {
+    record: { taskId: "other" },
+  }),
+  s(
+    "access-grants",
+    "/admin/tasks/access",
+    "Temporary access",
+    "अस्थायी पहुँच",
+    "roles.manage",
+    "access",
+  ),
+  s("approvals", "/admin/approvals", "Approvals", "अनुमोदन", admin, "approvals"),
+
+  // AI CarryON
+  s(
+    "carryon",
+    "/admin/carryon",
+    "AI CarryON",
+    "AI CarryON",
+    "carryon.read",
+    "carryon",
+  ),
+  s(
+    "youtube-channel",
+    "/admin/carryon/youtube",
+    "YouTube channel",
+    "YouTube चैनल",
+    "carryon.read",
+    "youtube",
+  ),
+  s(
+    "live-classes",
+    "/admin/carryon/live",
+    "Live classes",
+    "लाइव क्लास",
+    "carryon.read",
+    "live-classes",
+  ),
+  s(
+    "content-projects",
+    "/admin/carryon/content",
+    "Videos and live class planning",
+    "वीडियो और लाइव क्लास योजना",
+    "carryon.read",
+    "content-projects",
+  ),
+  s(
+    "content-project",
+    "/admin/carryon/content/[projectId]",
+    "Video or live class",
+    "वीडियो या लाइव क्लास",
+    "carryon.read",
+    "content-projects",
+    {
+      record: { projectId: "other" },
+    },
+  ),
+  s(
+    "live-chat",
+    "/admin/carryon/content/[projectId]/chat/[sessionId]",
+    "Live chat",
+    "लाइव चैट",
+    "carryon.read",
+    "live-classes",
+    {
+      record: { projectId: "other", sessionId: "other" },
+    },
+  ),
+  s(
+    "autopilot",
+    "/admin/carryon/autopilot",
+    "AutoPilot",
+    "AutoPilot",
+    "carryon.read",
+    "autopilot",
+  ),
+];
+
+export const SCREEN_KEYS = SCREENS.map((x) => x.key);
+const byKey = new Map(SCREENS.map((x) => [x.key, x]));
+
+export function screenByKey(key: string): Screen | null {
+  return byKey.get(key) ?? null;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Segments of a route pattern, e.g. ["admin", "students", "[studentId]"]. */
+const segmentsOf = (path: string) => path.split("/").filter(Boolean);
+
+export type ScreenMatch = {
+  screen: Screen;
+  /** The record ids in the path, by kind; only uuids are kept. */
+  records: Partial<Record<RecordKind, string>>;
+};
+
+/**
+ * The screen for a browser path (the panel sends `location.pathname`), or null. A literal segment beats a `[param]`,
+ * so `/admin/students/new` is the "new student" screen and not a student called "new".
+ */
+export function matchScreen(pathname: string): ScreenMatch | null {
+  const parts = segmentsOf(pathname.split(/[?#]/)[0] ?? "");
+  let best: { match: ScreenMatch; literals: number } | null = null;
+  for (const screen of SCREENS) {
+    const pattern = segmentsOf(screen.path);
+    if (pattern.length !== parts.length) continue;
+    const records: ScreenMatch["records"] = {};
+    let literals = 0;
+    let ok = true;
+    for (let i = 0; i < pattern.length && ok; i++) {
+      const p = pattern[i]!;
+      const v = decodeURIComponent(parts[i]!);
+      if (p.startsWith("[")) {
+        const kind = screen.record?.[p.slice(1, -1)];
+        if (kind && kind !== "other" && UUID.test(v)) records[kind] = v;
+      } else if (p === v) literals++;
+      else ok = false;
+    }
+    if (ok && (!best || literals > best.literals))
+      best = { match: { screen, records }, literals };
+  }
+  return best?.match ?? null;
+}
+
+/** The link for a screen with its `[param]` segments filled in, or null when a needed id is missing. */
+export function screenHref(
+  screen: Screen,
+  ids: Partial<Record<string, string>>,
+  filters: Partial<Record<ScreenFilter, string>> = {},
+): string | null {
+  const path = segmentsOf(screen.path).map((p) => {
+    if (!p.startsWith("[")) return p;
+    const value = ids[p.slice(1, -1)];
+    return value ? encodeURIComponent(value) : null;
+  });
+  if (path.some((p) => p === null)) return null;
+  const query = new URLSearchParams();
+  for (const f of screen.filters ?? []) {
+    const v = filters[f];
+    if (v) query.set(f, v);
+  }
+  const q = query.toString();
+  return `/${path.join("/")}${q ? `?${q}` : ""}`;
+}
+
+export function screenName(screen: Screen, language: "hi" | "en") {
+  return language === "hi" ? screen.hi : screen.en;
+}

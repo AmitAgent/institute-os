@@ -5,6 +5,7 @@ import { SlotList } from "@/components/timetable/slot-list";
 import { SlotForm } from "@/components/timetable/timetable-forms";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
+import { prefillText, type SearchParams } from "@/lib/prefill";
 import { messages } from "@/lib/messages";
 import { requirePermission } from "@/modules/identity-access/context";
 import {
@@ -31,9 +32,13 @@ const m = messages.timetablePlan;
  */
 export default async function GroupTimetablePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ groupKey: string }>;
+  searchParams: SearchParams;
 }) {
+  const query = await searchParams;
+  const start = prefillText(query, "start", 5);
   const access = await requirePermission("timetable.read");
   const key = decodeURIComponent((await params).groupKey);
   const group = parseTimetableGroupKey(key);
@@ -134,6 +139,11 @@ export default async function GroupTimetablePage({
               subjects={choices!.subjects}
               teachers={choices!.teachers}
               rooms={setup!.rooms}
+              initial={{
+                weekday: prefillText(query, "weekday", 1),
+                startsAt: /^\d{2}:\d{2}$/.test(start) ? start : "",
+                subject: prefillText(query, "subject", 80),
+              }}
             />
           </section>
         </>

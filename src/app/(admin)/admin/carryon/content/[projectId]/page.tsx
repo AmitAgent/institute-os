@@ -6,6 +6,7 @@ import {
   MetadataForm,
 } from "@/components/carryon/content-forms";
 import { getDb } from "@/lib/db";
+import { prefillDateTime, type SearchParams } from "@/lib/prefill";
 import { messages } from "@/lib/messages";
 import {
   formatWhen,
@@ -78,9 +79,12 @@ function VersionView({ v }: { v: MetadataVersion }) {
 /** One content project (Phase 31B): lesson details, AI draft, edit, review and approval, version history. */
 export default async function ContentProjectPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ projectId: string }>;
+  searchParams: SearchParams;
 }) {
+  const when = prefillDateTime(await searchParams, "when");
   const access = await requirePermission("carryon.read");
   const timeZone = (await requireTenant()).settings.timezone;
   const { projectId } = await params;
@@ -241,6 +245,7 @@ export default async function ContentProjectPage({
           project={project}
           canManage={canManage}
           timeZone={timeZone}
+          when={when}
         />
       )}
 

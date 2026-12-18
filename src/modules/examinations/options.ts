@@ -58,7 +58,7 @@ export async function listExamSetupOptions(
   const batches = await db
     .select({
       value: b.id,
-      label: sql<string>`${co.name} · ${b.name} || ' (' || ${br.name} || ')'`,
+      label: sql<string>`${co.name} || ' · ' || ${b.name} || ' (' || ${br.name} || ')'`,
     })
     .from(b)
     .innerJoin(co, and(eq(co.tenantId, b.tenantId), eq(co.id, b.courseId)))

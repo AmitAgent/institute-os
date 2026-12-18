@@ -6,6 +6,7 @@ import {
 } from "@/components/staff/leave-forms";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
+import { prefillDate, prefillText, type SearchParams } from "@/lib/prefill";
 import { messages } from "@/lib/messages";
 import { requirePermission } from "@/modules/identity-access/context";
 import { can } from "@/modules/identity-access/policy";
@@ -104,7 +105,12 @@ function LeaveCard({
 }
 
 /** Leave (Phase 44): today's mark, asking for leave, my leave, leave to decide and leave types. */
-export default async function LeavePage() {
+export default async function LeavePage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
+  const query = await searchParams;
   const access = await requirePermission("leave.request");
   const db = getDb();
   const decider = can(access, "leave.decide");
@@ -210,6 +216,11 @@ export default async function LeavePage() {
                 : []
             }
             today={today}
+            initial={{
+              staffId: prefillText(query, "staff", 36),
+              startsOn: prefillDate(query, "from"),
+              endsOn: prefillDate(query, "to"),
+            }}
           />
         </section>
       ) : null}
