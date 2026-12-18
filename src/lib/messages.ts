@@ -37,6 +37,7 @@ export const messages = {
     reports: "Reports",
     assistant: "Assistant",
     carryon: "AI CarryON",
+    maintenance: "Maintenance",
   },
   states: {
     loading: "Loading…",
@@ -4403,4 +4404,53 @@ export const messages = {
     },
   },
   footer: { poweredBy: "Powered by Institute OS" },
+  maintenance: {
+    title: "Maintenance charge",
+    titleHi: "मासिक मेंटेनेंस शुल्क",
+    intro:
+      "What your institute pays Institute OS each month to keep the system running. It is separate from your students' fees.",
+    perMonth: "per month",
+    fixed: "Fixed amount. Due by the {day}th of each month.",
+    thisMonth: "This month",
+    covers: "What it covers",
+    coversItems: [
+      "Server and your institute's own database",
+      "Encrypted daily backups and monthly restore checks",
+      "Updates, fixes and new features",
+      "Support on phone and WhatsApp",
+    ],
+    separate: "Paid separately, directly by the institute",
+    separateItems: [
+      "WhatsApp messages (to Meta, per message)",
+      "AI assistant and AI CarryON usage (within the limits you set)",
+      "Your own domain name, if you use one",
+      "Online payment gateway fees, if parents pay online",
+    ],
+    howToPay: "How to pay",
+    payUpi:
+      "Pay by UPI to {upi}{payee}. Send the UPI reference on WhatsApp; it shows here once recorded.",
+    payAsk:
+      "Ask Institute OS support for payment details. A payment shows here once it is recorded.",
+    onlyProvider:
+      "Only Institute OS records a payment, so this page always shows what was actually received.",
+    history: "Earlier months",
+    noHistory: "No earlier months recorded yet.",
+    col: {
+      month: "Month",
+      amount: "Amount",
+      status: "Status",
+      paidOn: "Paid on",
+      reference: "Reference",
+      note: "Note",
+    },
+    status: {
+      due: "Due",
+      overdue: "Overdue",
+      paid: "Paid",
+      waived: "Waived",
+    },
+    dueBy: "Due by {date}",
+    paidOnRef: "Paid on {date} · ref {ref}",
+    waivedNote: "Waived: {note}",
+  },
 } as const;

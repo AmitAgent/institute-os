@@ -120,6 +120,18 @@ const serverEnvSchema = z
      * test only); `grok` uses xAI with the settings below. Paid service: every call is billed and counted against the
      * institute's AI budget at the prices given here. Never commit a real key.
      */
+    /**
+     * Where institutes pay the Institute OS maintenance charge (Phase 57, ADR-0062): shown on the owner's
+     * Maintenance page. Optional; without it the page asks the owner to contact the provider.
+     */
+    MAINTENANCE_UPI_ID: z
+      .string()
+      .regex(
+        /^[A-Za-z0-9.\-_]{2,256}@[A-Za-z]{2,64}$/,
+        "must be a UPI id like name@bank",
+      )
+      .optional(),
+    MAINTENANCE_PAYEE_NAME: z.string().trim().min(1).max(100).optional(),
     AI_TEXT_DRIVER: z.enum(["off", "mock", "grok"]).default("off"),
     XAI_API_KEY: z.string().min(20, "looks too short").optional(),
     XAI_MODEL: z

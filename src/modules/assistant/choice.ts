@@ -115,6 +115,7 @@ export const HELP_TOPICS = [
   "content-projects",
   "autopilot",
   "access",
+  "maintenance",
 ] as const satisfies readonly HelpTopic[];
 
 export const REPORT_KEYS = [

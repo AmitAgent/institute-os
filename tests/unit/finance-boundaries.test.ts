@@ -34,6 +34,9 @@ describe("fee rules are data, not code", () => {
     const offenders = walk("src")
       .filter((f) => /\.(ts|tsx)$/.test(f))
       .filter((f) => !f.endsWith("modules/finance/money.ts"))
+      // The Institute OS maintenance charge (ADR-0062) is the provider's fixed price to the institute, not one of the
+      // institute's fee rules, so it is the one amount allowed in code.
+      .filter((f) => !/maintenance/.test(f))
       .filter((f) => /₹\s?\d|amountPaise:\s*\d|Rs\.?\s?\d/.test(read(f)));
     expect(offenders).toEqual([]);
   });

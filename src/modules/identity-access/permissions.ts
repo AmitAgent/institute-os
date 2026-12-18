@@ -299,6 +299,11 @@ export const PERMISSIONS = {
     description:
       "See phone numbers in assistant answers and tap to call (owner by default). Without it the assistant names people but shows no numbers.",
   },
+  "maintenance.view": {
+    module: "maintenance",
+    description:
+      "See the monthly Institute OS maintenance charge, what it covers and which months are paid (owner only).",
+  },
   "ptm.attend": {
     module: "ptm",
     description:
@@ -438,4 +443,5 @@ export const ADMIN_SECTION_PERMISSIONS: Readonly<
   "command-centre": "reports.view",
   reports: "reports.view",
   assistant: "assistant.use",
+  maintenance: "maintenance.view",
 };

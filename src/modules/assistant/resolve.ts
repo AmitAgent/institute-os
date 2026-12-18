@@ -276,17 +276,8 @@ function choose<T extends { label: string; score: 1 | 2 }>(
 const needAgain = (env: ToolEnv, what: keyof ToolEnv["t"]["slotNames"]) =>
   new Refusal(fill(env.t.askAgain, { what: env.t.slotNames[what] }));
 
-/** “Which student?” with a real first name from this institute as the example. */
-async function askForStudent(env: ToolEnv): Promise<Refusal> {
-  const rows = await env.db.execute<{ full_name: string }>(sql`
-    select s.full_name from students s
-    where s.tenant_id = ${env.context.tenantId} and ${visibleStudent(env.context, sql`s.id`)}
-    order by s.created_at desc limit 1`);
-  const example = rows.rows[0]?.full_name?.trim().split(/\s+/)[0];
-  return example
-    ? new Refusal(fill(env.t.askAgainStudent, { example }))
-    : needAgain(env, "student");
-}
+/** “Which student?” with how to ask. Never a real name: it could be the student someone else asked about. */
+const askForStudent = (env: ToolEnv) => new Refusal(env.t.askAgainStudent);
 
 // ------------------------------------------------------------------ students
 
@@ -325,7 +316,7 @@ export async function resolveStudent(
   } else if (said === "previous") {
     // “उसके पापा का नंबर?”: the student asked about before, else the one on Sir's screen.
     found = env.slots.student ?? (await studentOfScreen(env));
-    if (!found) throw await askForStudent(env);
+    if (!found) throw askForStudent(env);
   } else {
     const t = env.context.tenantId;
     const phone = phoneKey(said);

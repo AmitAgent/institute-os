@@ -153,6 +153,7 @@ describe("clean database rebuild", () => {
         "leave_requests",
         "leave_types",
         "lesson_progress",
+        "maintenance_charges",
         "mark_corrections",
         "mark_sheets",
         "marks",
@@ -223,7 +224,7 @@ describe("clean database rebuild", () => {
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(67);
+      expect(applied.rows[0].n).toBe(68);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );
@@ -777,6 +778,7 @@ describe("conventions", () => {
       "0064_class_cover_notices",
       "0065_parent_teacher_meetings",
       "0066_assistant_everywhere",
+      "0067_maintenance_charges",
     ]
       .reverse()
       .map((name) => readFileSync(`drizzle/down/${name}.down.sql`, "utf8"));

@@ -86,7 +86,8 @@ export type HelpTopic =
   | "live-classes"
   | "content-projects"
   | "autopilot"
-  | "access";
+  | "access"
+  | "maintenance";
 
 export type Screen = {
   key: string;
@@ -163,6 +164,14 @@ export const SCREENS: readonly Screen[] = [
     "असिस्टेंट",
     "assistant.use",
     "assistant",
+  ),
+  s(
+    "maintenance",
+    "/admin/maintenance",
+    "Maintenance charge",
+    "मेंटेनेंस शुल्क",
+    "maintenance.view",
+    "maintenance",
   ),
 
   // Admissions

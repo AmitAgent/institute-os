@@ -470,6 +470,13 @@
       "when": 1797588999707,
       "tag": "0066_assistant_everywhere",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1797616567717,
+      "tag": "0067_maintenance_charges",
+      "breakpoints": true
     }
   ]
 }

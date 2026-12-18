@@ -23,7 +23,8 @@
     "create-owner": "tsx scripts/create-owner.ts",
     "access": "tsx scripts/manage-access.ts",
     "check:boundary": "tsx scripts/carryon-boundary.ts",
-    "worker:render": "tsx worker/main.ts"
+    "worker:render": "tsx worker/main.ts",
+    "maintenance": "tsx scripts/maintenance.ts"
   },
   "dependencies": {
     "better-auth": "1.7.29",

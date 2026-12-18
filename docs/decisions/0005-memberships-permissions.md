@@ -132,6 +132,7 @@ Phase 07 added the four `branches.*` and `programs.*` rows (see ADR-0006). Phase
 | `assistant.use`                 | ✓     | ✓         |            |                     |                    |         |        |         |
 | `assistant.manage`              | ✓     |           |            |                     |                    |         |        |         |
 | `assistant.contacts`            | ✓     |           |            |                     |                    |         |        |         |
+| `maintenance.view`              | ✓     |           |            |                     |                    |         |        |         |
 | `ptm.attend`                    | ✓     | ✓         |            |                     | ✓                  | ✓       |        |         |
 | `ptm.manage`                    | ✓     | ✓         |            |                     | ✓                  |         |        |         |
 | `leave.request`                 | ✓     | ✓         | ✓          | ✓                   | ✓                  | ✓       |        |         |

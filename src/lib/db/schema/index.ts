@@ -37,3 +37,4 @@ export * from "./assistant";
 export * from "./online-payments";
 export * from "./class-cover";
 export * from "./meetings";
+export * from "./maintenance";

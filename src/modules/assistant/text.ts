@@ -29,7 +29,7 @@ const en = {
   pickOne: "More than one match for “{name}”. Tap the one you mean:",
   askAgain: "Which {what} do you mean? Please say the name.",
   askAgainStudent:
-    "Which student do you mean? Say a name first (for example “{example} ki fees”), then ask “उसके पापा का नंबर?”.",
+    "Which student do you mean? Ask with the name first (for example “<name> ki fees kitni baaki hai?”), then “उसके पापा का नंबर?” works.",
   didYouMean: "No exact match for “{name}”. Did you mean:",
   slotNames: {
     student: "student",
@@ -611,7 +611,7 @@ const hi: AnswerText = {
   pickOne: "“{name}” से एक से ज़्यादा मिले। जिसकी बात है उसे टैप करें:",
   askAgain: "कौन सा {what}? कृपया नाम बताइए।",
   askAgainStudent:
-    "किस विद्यार्थी की बात है? पहले नाम बताइए (जैसे “{example} की फीस”), फिर “उसके पापा का नंबर?” पूछें।",
+    "किस विद्यार्थी की बात है? पहले नाम के साथ पूछें (जैसे “<नाम> की फीस कितनी बाकी है?”), फिर “उसके पापा का नंबर?” पूछें।",
   didYouMean: "“{name}” ठीक-ठीक नहीं मिला। क्या आपका मतलब:",
   slotNames: {
     student: "विद्यार्थी",

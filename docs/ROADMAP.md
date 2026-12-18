@@ -435,6 +435,20 @@ families and institutes are hurt. Runbook: `docs/operations/backup-and-restore.m
 - [ ] Retention and deletion: what is kept after an institute leaves, for how long, and how it is erased (with
       legal advice on the DPDP Act).
 
+## Phase 57 — Institute OS maintenance charge (₹1,111 a month)
+
+ADR-0062. The owner sees the fixed monthly charge to Institute OS; only the provider records payments.
+
+- [x] `maintenance_charges` table (migration 0067): one row per institute per month, due / paid / waived, CHECKs
+      for a paid month's date and reference and a waived month's note, no deletes.
+- [x] Owner-only `maintenance.view`; `/admin/maintenance` page: ₹1,111 a month due by the 10th, this month's status
+      (overdue after the 10th), what it covers, what is paid separately, how to pay, earlier months.
+- [x] `npm run maintenance` for the provider: `--list`, `--paid --reference [--paid-on]`, `--waive --note`, `--due`;
+      audit-logged as a script.
+- [x] Screen key and Hindi/English help so the assistant can open and explain it; unit and integration tests.
+- [ ] Set `MAINTENANCE_UPI_ID` and `MAINTENANCE_PAYEE_NAME` on the server.
+- [ ] Later: a reminder to the owner a few days before the 10th; online payment of the charge.
+
 ## Setup — real WhatsApp sending (before Phases 39 and 40 go live)
 
 - [ ] Meta WhatsApp Business account and a verified institute number.
