@@ -40,3 +40,4 @@ export * from "./meetings";
 export * from "./maintenance";
 export * from "./operations";
 export * from "./lessons";
+export * from "./curriculum";

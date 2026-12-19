@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   AddConceptsForm,
+  AttachReferenceForm,
   ButtonForm,
   ConfirmLessonForm,
   CorrectLessonForm,
@@ -12,13 +13,19 @@ import {
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
+import {
+  attachableReferences,
+  lessonReferences,
+} from "@/modules/education/curriculum";
 import { getLessonRecord } from "@/modules/education/lessons";
 import { requirePermission } from "@/modules/identity-access/context";
 import { isFeatureEnabled } from "@/modules/operations/feature-flags";
 import {
   addConceptsAction,
+  attachReferenceAction,
   confirmLessonAction,
   correctLessonAction,
+  detachReferenceAction,
   removeConceptAction,
   reviewConceptAction,
   reviewLessonAction,
@@ -47,10 +54,19 @@ export default async function LessonRecordPage({
   const db = getDb();
   const view = await getLessonRecord(db, access, (await params).recordId);
   if (!view) notFound();
-  const [on, ai] = await Promise.all([
+  const [on, ai, conceptsOn, attached] = await Promise.all([
     isFeatureEnabled(db, access.tenantId, "education.lessons"),
     isFeatureEnabled(db, access.tenantId, "education.ai"),
+    isFeatureEnabled(db, access.tenantId, "education.concepts"),
+    lessonReferences(db, access.tenantId, view.id),
   ]);
+  const attachable =
+    view.mine && conceptsOn
+      ? (await attachableReferences(db, access, view.subjectId)).map((r) => ({
+          value: r.id,
+          label: r.pages ? `${r.title} (${r.pages})` : r.title,
+        }))
+      : [];
   const draft = view.status === "draft";
   const edit = view.mine && on;
   const units = view.units.map((u) => ({ value: u.id, label: u.title }));
@@ -149,6 +165,52 @@ export default async function LessonRecordPage({
                 </div>
                 {c.description ? (
                   <p className="text-sm text-slate-700">{c.description}</p>
+                ) : null}
+                {(attached.get(c.id) ?? []).length ? (
+                  <ul
+                    aria-label={m.references}
+                    className="flex flex-col gap-1 text-sm"
+                  >
+                    {(attached.get(c.id) ?? []).map((a) => (
+                      <li
+                        key={a.id}
+                        className="flex flex-wrap items-center gap-2"
+                      >
+                        <Link
+                          href={`/admin/concepts/references/${a.referenceId}`}
+                          className="underline"
+                        >
+                          {a.title}
+                        </Link>
+                        {a.pages ? <span>{a.pages}</span> : null}
+                        {view.mine && conceptsOn ? (
+                          <ButtonForm
+                            action={detachReferenceAction}
+                            label={m.detach}
+                            pending={m.saving}
+                            values={{ recordId: view.id, attachmentId: a.id }}
+                          />
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                {view.mine && conceptsOn && c.reviewStatus === "accepted" ? (
+                  <details>
+                    <summary className="min-h-11 cursor-pointer py-2 text-sm underline">
+                      {m.attach}
+                    </summary>
+                    {attachable.length ? (
+                      <AttachReferenceForm
+                        action={attachReferenceAction}
+                        recordId={view.id}
+                        lessonConceptId={c.id}
+                        references={attachable}
+                      />
+                    ) : (
+                      <p className="text-sm text-slate-700">{m.noReferences}</p>
+                    )}
+                  </details>
                 ) : null}
                 {edit && draft && c.reviewStatus === "pending" ? (
                   <ReviewConceptForm

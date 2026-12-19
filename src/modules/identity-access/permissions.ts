@@ -319,6 +319,26 @@ export const PERMISSIONS = {
     description:
       "Mark a confirmed lesson record in your branches as seen, with a comment. Never changes what the teacher recorded.",
   },
+  "concepts.read": {
+    module: "concepts",
+    description:
+      "Read the institute's concepts with their objectives, prerequisites and the published resource references.",
+  },
+  "concepts.edit": {
+    module: "concepts",
+    description:
+      "Add and review objectives and prerequisites of concepts (teachers: subjects they teach; others: their branches).",
+  },
+  "references.manage": {
+    module: "references",
+    description:
+      "Add resource references (textbook pages, worksheets, videos, notes), publish and archive your own.",
+  },
+  "references.authorise": {
+    module: "references",
+    description:
+      "Record on what terms the institute may use a reference (owned, publisher licence, open licence), which AI processing needs.",
+  },
   "features.manage": {
     module: "features",
     description:
@@ -466,6 +486,7 @@ export const ADMIN_SECTION_PERMISSIONS: Readonly<
   maintenance: "maintenance.view",
   features: "features.manage",
   lessons: "lessons.read",
+  concepts: "concepts.read",
 };
 
 /** Sections that also open with another permission (Phase 59: teachers record lessons without reading everyone's). */

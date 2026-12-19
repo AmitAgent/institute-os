@@ -1412,7 +1412,8 @@ export async function getLessonCoverage(
     objectives: string;
   }>(sql`
     select k.id, k.title, max(r.taught_on)::text as last, count(distinct r.id)::text as times,
-      '0' as objectives
+      (select count(*) from learning_objectives o where o.tenant_id = k.tenant_id and o.concept_id = k.id
+        and o.status = 'reviewed')::text as objectives
     from lesson_concepts x
     join lesson_records r on r.tenant_id = x.tenant_id and r.id = x.record_id and r.version = x.record_version
     join concepts k on k.tenant_id = x.tenant_id and k.id = x.concept_id

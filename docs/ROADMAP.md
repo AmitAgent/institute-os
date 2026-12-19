@@ -541,19 +541,20 @@ Builds on: `timetable_slots`, `syllabus_units`, `lesson_progress`, `canTeachGrou
 
 ## Phase 60 — Concepts, objectives, prerequisites and resource references (vision Phase C, part 1)
 
-- [ ] `learning_objectives` (concept, measurable statement, expected evidence type, status) and
+- [x] `learning_objectives` (concept, measurable statement, expected evidence type, status) and
       `concept_prerequisites` (concept, prerequisite concept, relation); a prerequisite cycle is refused by the
       service and a database check.
-- [ ] `resource_references` (institute, kind textbook / worksheet / video / teacher_note, title, board, edition,
+- [x] `resource_references` (institute, kind textbook / worksheet / video / teacher_note, title, board, edition,
       page range, link to `learning_items` or a stored file, `authorised_use`: institute_owned / publisher_licence /
       open_licence / teacher_authored, note). A reference to a book never stores the book's text.
-- [ ] A teacher attaches an optional reference to a lesson concept; lessons work fully without any textbook.
-- [ ] Documents may be processed (for example to draft activities) only when `authorised_use` is set and the owner
+- [x] A teacher attaches an optional reference to a lesson concept; lessons work fully without any textbook.
+- [x] Documents may be processed (for example to draft activities) only when `authorised_use` is set and the owner
       has allowed it; otherwise the action is refused with the reason.
-- [ ] Objectives and prerequisites reviewed by a teacher before use; coverage page shows concepts without an
+- [x] Objectives and prerequisites reviewed by a teacher before use; coverage page shows concepts without an
       objective.
-- [ ] Tests: cycle refused · unauthorised resource refused for AI use · references scoped to the institute ·
+- [x] Tests: cycle refused · unauthorised resource refused for AI use · references scoped to the institute ·
       published references frozen like `learning_items`.
+- [x] ADR-0065, migration 0070, screens `/admin/concepts` and `/admin/concepts/references`, help topic `concepts`.
 
 ## Phase 61 — Teacher-reviewed learning activities (vision Phase C, part 2)
 

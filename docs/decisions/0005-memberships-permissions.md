@@ -137,6 +137,10 @@ Phase 07 added the four `branches.*` and `programs.*` rows (see ADR-0006). Phase
 | `lessons.record`                | ✓     |           |            |                     |                    | ✓       |        |         |
 | `lessons.read`                  | ✓     | ✓         |            |                     | ✓                  |         |        |         |
 | `lessons.review`                | ✓     | ✓         |            |                     | ✓                  |         |        |         |
+| `concepts.read`                 | ✓     | ✓         |            |                     | ✓                  | ✓       |        |         |
+| `concepts.edit`                 | ✓     | ✓         |            |                     | ✓                  | ✓       |        |         |
+| `references.manage`             | ✓     | ✓         |            |                     | ✓                  | ✓       |        |         |
+| `references.authorise`          | ✓     | ✓         |            |                     |                    |         |        |         |
 | `ptm.attend`                    | ✓     | ✓         |            |                     | ✓                  | ✓       |        |         |
 | `ptm.manage`                    | ✓     | ✓         |            |                     | ✓                  |         |        |         |
 | `leave.request`                 | ✓     | ✓         | ✓          | ✓                   | ✓                  | ✓       |        |         |

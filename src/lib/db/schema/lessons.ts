@@ -344,6 +344,7 @@ export const lessonConcepts = pgTable(
 
 export const EDUCATION_AI_PURPOSES = [
   "structure_note",
+  "suggest_objectives",
   "draft_activity",
 ] as const;
 export type EducationAiPurpose = (typeof EDUCATION_AI_PURPOSES)[number];
@@ -408,7 +409,7 @@ export const educationAiUsage = pgTable(
     index("education_ai_usage_month_idx").on(t.tenantId, t.createdAt),
     check(
       "education_ai_usage_purpose_valid",
-      sql`${t.purpose} IN ('structure_note', 'draft_activity')`,
+      sql`${t.purpose} IN ('structure_note', 'suggest_objectives', 'draft_activity')`,
     ),
     check(
       "education_ai_usage_status_valid",

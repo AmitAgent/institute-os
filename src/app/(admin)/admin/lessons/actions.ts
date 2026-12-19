@@ -15,6 +15,10 @@ import {
   structureLessonNote,
   updateLessonDraft,
 } from "@/modules/education/lessons";
+import {
+  attachReference,
+  detachReference,
+} from "@/modules/education/curriculum";
 import { requirePermission } from "@/modules/identity-access/context";
 import { screenFailureState } from "@/modules/operations/failure";
 import {
@@ -211,4 +215,35 @@ export async function reviewLessonAction(
   }
   refresh(id);
   return successState(m.reviewSaved);
+}
+
+export async function attachReferenceAction(
+  _p: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("lessons.record");
+  try {
+    await attachReference(getDb(), access, text(form, "lessonConceptId"), {
+      referenceId: text(form, "referenceId"),
+      pages: text(form, "pages"),
+    });
+  } catch (error) {
+    return screenFailureState(error, form);
+  }
+  refresh(text(form, "recordId"));
+  return successState(m.attached);
+}
+
+export async function detachReferenceAction(
+  _p: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("lessons.record");
+  try {
+    await detachReference(getDb(), access, text(form, "attachmentId"));
+  } catch (error) {
+    return screenFailureState(error, form);
+  }
+  refresh(text(form, "recordId"));
+  return successState(m.draftSaved);
 }

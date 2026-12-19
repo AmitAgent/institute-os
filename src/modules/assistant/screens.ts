@@ -89,7 +89,8 @@ export type HelpTopic =
   | "access"
   | "maintenance"
   | "features"
-  | "lessons";
+  | "lessons"
+  | "concepts";
 
 export type Screen = {
   key: string;
@@ -808,6 +809,41 @@ export const SCREENS: readonly Screen[] = [
     admin,
     "lessons",
     { record: { groupKey: "other", subjectId: "other" } },
+  ),
+  // Phase 60: concepts, objectives, prerequisites, references
+  s(
+    "concepts",
+    "/admin/concepts",
+    "Concepts",
+    "अवधारणाएँ",
+    "concepts.read",
+    "concepts",
+  ),
+  s(
+    "concept-detail",
+    "/admin/concepts/[conceptId]",
+    "Concept",
+    "अवधारणा",
+    "concepts.read",
+    "concepts",
+    { record: { conceptId: "other" } },
+  ),
+  s(
+    "references",
+    "/admin/concepts/references",
+    "Resource references",
+    "संदर्भ सामग्री",
+    "concepts.read",
+    "concepts",
+  ),
+  s(
+    "reference-detail",
+    "/admin/concepts/references/[referenceId]",
+    "Resource reference",
+    "संदर्भ",
+    "concepts.read",
+    "concepts",
+    { record: { referenceId: "other" } },
   ),
   s(
     "syllabus-progress",

@@ -532,3 +532,48 @@ export function ReviewLessonForm({
     </ActionForm>
   );
 }
+
+/** Attach a published reference (and optional pages) to an accepted concept (Phase 60). */
+export function AttachReferenceForm({
+  action,
+  recordId,
+  lessonConceptId,
+  references,
+}: {
+  action: FormAction;
+  recordId: string;
+  lessonConceptId: string;
+  references: { value: string; label: string }[];
+}) {
+  return (
+    <ActionForm
+      action={action}
+      submitLabel={m.attach}
+      pendingLabel={m.attaching}
+      variant="secondary"
+      className="flex flex-col gap-2"
+    >
+      {(state) => (
+        <>
+          <input type="hidden" name="recordId" value={recordId} />
+          <input type="hidden" name="lessonConceptId" value={lessonConceptId} />
+          <NativeSelect
+            label={m.referenceChoose}
+            name="referenceId"
+            options={references}
+            value={fieldValue(state, "referenceId", "")}
+            placeholder="—"
+            error={fieldError(state, "referenceId")}
+          />
+          <FormField
+            label={m.referencePages}
+            name="pages"
+            maxLength={60}
+            defaultValue={fieldValue(state, "pages", "")}
+            error={fieldError(state, "pages")}
+          />
+        </>
+      )}
+    </ActionForm>
+  );
+}
