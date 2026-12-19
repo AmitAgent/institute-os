@@ -498,6 +498,13 @@
       "when": 1797662906612,
       "tag": "0070_curriculum",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1797663958141,
+      "tag": "0071_learning_activities",
+      "breakpoints": true
     }
   ]
 }

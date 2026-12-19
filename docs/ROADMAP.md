@@ -561,23 +561,25 @@ Builds on: `timetable_slots`, `syllabus_units`, `lesson_progress`, `canTeachGrou
 Builds on: Phase 36 (AI drafts only from approved sources, unsourced claims dropped), `learning_items`,
 `resource_assignments`, receipt PDF fonts.
 
-- [ ] `activity_templates` (reusable per type) and `learning_activities` (concept or objective, type explanation /
+- [x] `activity_templates` (reusable per type) and `learning_activities` (concept or objective, type explanation /
       worked_example / guided_practice / question_set / visual / offline_worksheet, age band, language, content
       validated against a per-type schema, status `draft | teacher_approved | published | archived`, source,
       reviewed by).
-- [ ] Age bands set per institute (for example primary, middle, secondary, senior secondary); question types allowed
+- [x] Age bands set per institute (for example primary, middle, secondary, senior secondary); question types allowed
       per band are a configuration table, not code.
-- [ ] AI drafts an activity from approved lesson concepts, objectives and authorised references only; statements that
+- [x] AI drafts an activity from approved lesson concepts, objectives and authorised references only; statements that
       cannot be traced to those inputs are dropped, as in Phase 36.
-- [ ] Every question carries an expected answer or rubric and constructive feedback text, reviewed by the teacher;
+- [x] Every question carries an expected answer or rubric and constructive feedback text, reviewed by the teacher;
       feedback names the mistake and the next step, never “wrong” alone.
-- [ ] Printable worksheet PDF and a text-only low-bandwidth rendering for every activity (Hindi fonts included).
-- [ ] Publishing to sections or batches reuses the `resource_assignments` pattern; published content is frozen by
+- [x] Printable worksheet PDF and a text-only low-bandwidth rendering for every activity (Hindi fonts included).
+- [x] Publishing to sections or batches reuses the `resource_assignments` pattern; published content is frozen by
       database trigger; archive only.
-- [ ] Teacher preview as a student of the chosen age band before publishing.
-- [ ] Tests: unapproved never visible to students · wrong band refused · draft traceable to its inputs · model
+- [x] Teacher preview as a student of the chosen age band before publishing.
+- [x] Tests: unapproved never visible to students · wrong band refused · draft traceable to its inputs · model
       request contains no student data · frozen after publish.
 - [ ] Exit: one complete learning experience works reliably for one defined concept (a recorded manual run).
+      Template: `docs/manual-tests/phase-61-learning-experience.md`.
+- [x] ADR-0066, migration 0071, screens `/admin/activities` and `/admin/activities/bands`, help topic `activities`.
 
 ## Phase 62 — Student practice and constructive feedback (vision Phase C, part 3)
 

@@ -74,10 +74,14 @@ describe("clean database rebuild", () => {
         "absence_alerts",
         "academic_years",
         "accounts",
+        "activity_assignments",
+        "activity_templates",
         "admission_applications",
         "admission_documents",
         "admission_enquiries",
         "admission_number_counters",
+        "age_band_question_types",
+        "age_bands",
         "ai_budgets",
         "ai_usage_logs",
         "app_meta",
@@ -151,9 +155,11 @@ describe("clean database rebuild", () => {
         "gateway_refunds",
         "grade_scale_bands",
         "grade_scales",
+        "group_age_bands",
         "guardian_notification_preferences",
         "guardians",
         "institute_feature_flags",
+        "learning_activities",
         "learning_items",
         "learning_objectives",
         "leave_requests",
@@ -236,7 +242,7 @@ describe("clean database rebuild", () => {
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(71);
+      expect(applied.rows[0].n).toBe(72);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );
@@ -794,6 +800,7 @@ describe("conventions", () => {
       "0068_go_live_gate",
       "0069_lesson_records",
       "0070_curriculum",
+      "0071_learning_activities",
     ]
       .reverse()
       .map((name) => readFileSync(`drizzle/down/${name}.down.sql`, "utf8"));

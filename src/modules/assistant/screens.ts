@@ -90,7 +90,8 @@ export type HelpTopic =
   | "maintenance"
   | "features"
   | "lessons"
-  | "concepts";
+  | "concepts"
+  | "activities";
 
 export type Screen = {
   key: string;
@@ -844,6 +845,49 @@ export const SCREENS: readonly Screen[] = [
     "concepts.read",
     "concepts",
     { record: { referenceId: "other" } },
+  ),
+  // Phase 61: learning activities
+  s(
+    "activities",
+    "/admin/activities",
+    "Activities",
+    "गतिविधियाँ",
+    admin,
+    "activities",
+  ),
+  s(
+    "activity-new",
+    "/admin/activities/new",
+    "New activity",
+    "नई गतिविधि",
+    "activities.manage",
+    "activities",
+  ),
+  s(
+    "activity-detail",
+    "/admin/activities/[activityId]",
+    "Activity",
+    "गतिविधि",
+    admin,
+    "activities",
+    { record: { activityId: "other" } },
+  ),
+  s(
+    "activity-preview",
+    "/admin/activities/[activityId]/preview",
+    "Activity preview",
+    "गतिविधि पूर्वावलोकन",
+    admin,
+    "activities",
+    { record: { activityId: "other" } },
+  ),
+  s(
+    "age-bands",
+    "/admin/activities/bands",
+    "Age bands",
+    "आयु वर्ग",
+    "activities.configure",
+    "activities",
   ),
   s(
     "syllabus-progress",

@@ -138,7 +138,7 @@ function guardMessage(error: unknown): string | null {
 
 // ---------------------------------------------------------------- scope
 
-type LoadedConcept = {
+export type LoadedConcept = {
   id: string;
   title: string;
   description: string;
@@ -148,7 +148,7 @@ type LoadedConcept = {
   branchId: string;
 };
 
-async function loadConcept(
+export async function loadConcept(
   db: DbExecutor,
   tenantId: string,
   conceptId: string,
@@ -189,7 +189,7 @@ function mayReadConcept(context: AccessContext, concept: LoadedConcept) {
 }
 
 /** A teacher of the subject (any of its classes or batches, today), or a syllabus manager of the branch. */
-async function mayEditConcept(
+export async function mayEditConcept(
   db: DbExecutor,
   context: AccessContext,
   concept: LoadedConcept,

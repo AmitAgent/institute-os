@@ -33,8 +33,23 @@ member.
 - Screens: `/admin/concepts`, `/admin/concepts/[conceptId]`, `/admin/concepts/references`,
   `/admin/concepts/references/[referenceId]`; attaching from the lesson page.
 
+## Learning activities (Phase 61)
+
+- Tables: `age_bands`, `age_band_question_types`, `group_age_bands`, `activity_templates`, `learning_activities`,
+  `activity_assignments` (migration 0071). Triggers: published only from teacher-approved and with a class; frozen
+  once published; assignments only to a class of the same band and program; nothing deleted.
+- Content and text format: `activity-content.ts` (pure; unit-tested). `parseActivityText` / `activityText` round-trip;
+  `studentContent` strips answers, rubrics, feedback and sources; `keepTraceable` drops uncited items.
+- Services (`activities.ts`): bands (`addSuggestedBands`, `createAgeBand`, `setBandQuestionTypes`, `setGroupBand`),
+  `createActivity`, `updateActivity`, `approveActivity`, `assignActivity`, `unassignActivity`, `publishActivity`,
+  `archiveActivity`, `draftActivity` (AI), `createTemplate`, `getActivity`, `previewActivity`,
+  `listActivitiesForGroups` (students). PDF: `activity-pdf.ts`.
+- Screens: `/admin/activities`, `/admin/activities/new`, `/admin/activities/[activityId]` (+ `/preview`,
+  `/worksheet`, `/text`), `/admin/activities/bands`; students: Homework page.
+
 ## Tests
 
 - `tests/integration/education-setup.ts` builds the shared world (two institutes, classes, teachers, a student,
   today's periods; switches off).
-- `tests/integration/phase59.test.ts`, `tests/integration/phase60.test.ts`, `tests/unit/education.test.ts`.
+- `tests/integration/phase59.test.ts`, `tests/integration/phase60.test.ts`, `tests/integration/phase61.test.ts`,
+  `tests/unit/education.test.ts`, `tests/unit/education-activities.test.ts`.

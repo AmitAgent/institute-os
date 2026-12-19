@@ -339,6 +339,16 @@ export const PERMISSIONS = {
     description:
       "Record on what terms the institute may use a reference (owned, publisher licence, open licence), which AI processing needs.",
   },
+  "activities.manage": {
+    module: "activities",
+    description:
+      "Make, approve and publish learning activities for concepts you may edit, to classes and batches of the right age band.",
+  },
+  "activities.configure": {
+    module: "activities",
+    description:
+      "Set the institute's age bands, the question types each band allows and the age band of each class or batch.",
+  },
   "features.manage": {
     module: "features",
     description:
@@ -487,9 +497,11 @@ export const ADMIN_SECTION_PERMISSIONS: Readonly<
   features: "features.manage",
   lessons: "lessons.read",
   concepts: "concepts.read",
+  activities: "activities.manage",
 };
 
 /** Sections that also open with another permission (Phase 59: teachers record lessons without reading everyone's). */
 export const ADMIN_SECTION_ALSO: Readonly<Record<string, PermissionKey[]>> = {
   lessons: ["lessons.record"],
+  activities: ["activities.configure"],
 };
