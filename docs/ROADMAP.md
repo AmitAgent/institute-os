@@ -496,17 +496,21 @@ adds what is missing.
 
 - [ ] Phases 53 to 56 open boxes done or consciously deferred in writing: restore drill repeated, database roles,
       per-institute database, row-level security, two-factor for owner and admin.
-- [ ] Monitoring and alerts: error tracking, uptime check on the app and the background worker, queue depth and
-      failed-job alerts to the owner and the provider.
-- [ ] `docs/operations/incident-response.md`: who is called, how an incident is recorded, how families are told,
+- [x] Monitoring and alerts in code (ADR-0063): `/api/health` (anonymous ok; detailed with the cron bearer),
+      heartbeats from the job runner and render worker, `npm run ops:check` (queue depth, late and failed jobs,
+      abandoned renders; exit 1 on alert), scrubbed `onRequestError` log lines, owner's health panel.
+- [ ] Set up on the server: uptime check, `ops:check` cron mail, log alert (`docs/operations/monitoring.md`).
+- [x] `docs/operations/incident-response.md`: who is called, how an incident is recorded, how families are told,
       first-hour steps for a data leak, a lost database and a provider outage.
-- [ ] `docs/operations/data-ownership.md` and `institute-onboarding.md`: the institute owns its data, what the
+- [x] `docs/operations/data-ownership.md` and `institute-onboarding.md`: the institute owns its data, what the
       provider can see, what happens when an institute leaves (export, then erasure after the agreed period).
-- [ ] Feature flag table `institute_feature_flags` (institute, key, enabled, changed by the actual member, changed at)
-      with an owner-only screen; every education phase below reads it.
+- [x] Feature flag table `institute_feature_flags` (institute, key, enabled, changed by the actual member, changed at)
+      with an owner-only screen; every education phase below reads it. (migration 0068, `/admin/features`)
 - [ ] Manual checks on a real phone and a desktop for Phases 16 to 57, recorded in `docs/manual-tests/`; the open
       “Gate G1” items in `docs/implementation/STATUS.md` closed or listed as accepted risks.
 - [ ] Baseline measurements taken **before** rollout (see “Before switching anything on”), stored for Phase 65.
+      Template: `docs/operations/baseline-measurements.md`; checklist: `docs/manual-tests/go-live-checklist.md`;
+      deferrals proposed in ADR-0063; sign lines in `STATUS.md`.
 - [ ] Exit: owner and provider sign the gate in `STATUS.md`: safe, stable, controlled use with real institute data.
 
 ## Phase 59 — Teacher daily lesson record (vision Phase B)
@@ -514,65 +518,68 @@ adds what is missing.
 Builds on: `timetable_slots`, `syllabus_units`, `lesson_progress`, `canTeachGroup`, substitute assignments
 (Phase 44), Command Centre (Phase 45).
 
-- [ ] Tables `lesson_records` (teacher, group = section **or** batch, subject, `taught_on`, optional
+- [x] Tables `lesson_records` (teacher, group = section **or** batch, subject, `taught_on`, optional
       `timetable_slot_id`, optional `syllabus_unit_id`, `original_note` exactly as typed, language, status
       `draft | confirmed | corrected`) and `lesson_concepts` (record, concept title, short description, sort order,
       `source` teacher / ai_draft, `review_status`). Corrections keep earlier versions.
-- [ ] Entry in about 30 seconds on a phone: today's slots listed, class and subject pre-filled, one text box in
+- [x] Entry in about 30 seconds on a phone: today's slots listed, class and subject pre-filled, one text box in
       Hindi, English or Hinglish. Browser speech-to-text only when supported; audio never reaches the server.
-- [ ] Optional “Structure my note” (AI): proposes topics and concepts from the teacher's note; the teacher confirms,
+- [x] Optional “Structure my note” (AI): proposes topics and concepts from the teacher's note; the teacher confirms,
       edits or removes each one. The original note is always kept next to the structured version.
-- [ ] Confirming a lesson may offer to move the syllabus unit to in progress or completed **through the existing
+- [x] Confirming a lesson may offer to move the syllabus unit to in progress or completed **through the existing
       `lesson_progress` service**, after an explicit tick; never silently.
-- [ ] Coverage view per section or batch and subject: units taught, planned, not yet touched, dates, against
+- [x] Coverage view per section or batch and subject: units taught, planned, not yet touched, dates, against
       `syllabus_units`. Lesson history with search and corrections.
-- [ ] A teacher records only for their own groups; a substitute only for covered slots and dates.
-- [ ] Command Centre tile “lessons not recorded today” by teacher (counts only; no performance score).
-- [ ] Permissions `lessons.record` (own groups), `lessons.review`, `lessons.read`; screen keys and Hindi/English help;
+- [x] A teacher records only for their own groups; a substitute only for covered slots and dates.
+- [x] Command Centre tile “lessons not recorded today” by teacher (counts only; no performance score).
+- [x] Permissions `lessons.record` (own groups), `lessons.review`, `lessons.read`; screen keys and Hindi/English help;
       Assistant tools `lessonsToday` and `coverageSummary` with the asker's own access.
-- [ ] ADR-0063 and `docs/development/lessons.md`.
-- [ ] Tests: wrong group refused · substitute dates · tenant isolation · AI concepts never saved without review ·
+- [x] ADR-0064 and `docs/development/lessons.md` (ADR-0063 went to the go-live gate). Migration 0069.
+- [x] Tests: wrong group refused · substitute dates · tenant isolation · AI concepts never saved without review ·
       correction keeps history · `lesson_progress` changes only on the explicit tick.
 - [ ] Exit: teachers can record lessons quickly and trust the resulting record (measured entry time, Phase 65).
 
 ## Phase 60 — Concepts, objectives, prerequisites and resource references (vision Phase C, part 1)
 
-- [ ] `learning_objectives` (concept, measurable statement, expected evidence type, status) and
+- [x] `learning_objectives` (concept, measurable statement, expected evidence type, status) and
       `concept_prerequisites` (concept, prerequisite concept, relation); a prerequisite cycle is refused by the
       service and a database check.
-- [ ] `resource_references` (institute, kind textbook / worksheet / video / teacher_note, title, board, edition,
+- [x] `resource_references` (institute, kind textbook / worksheet / video / teacher_note, title, board, edition,
       page range, link to `learning_items` or a stored file, `authorised_use`: institute_owned / publisher_licence /
       open_licence / teacher_authored, note). A reference to a book never stores the book's text.
-- [ ] A teacher attaches an optional reference to a lesson concept; lessons work fully without any textbook.
-- [ ] Documents may be processed (for example to draft activities) only when `authorised_use` is set and the owner
+- [x] A teacher attaches an optional reference to a lesson concept; lessons work fully without any textbook.
+- [x] Documents may be processed (for example to draft activities) only when `authorised_use` is set and the owner
       has allowed it; otherwise the action is refused with the reason.
-- [ ] Objectives and prerequisites reviewed by a teacher before use; coverage page shows concepts without an
+- [x] Objectives and prerequisites reviewed by a teacher before use; coverage page shows concepts without an
       objective.
-- [ ] Tests: cycle refused · unauthorised resource refused for AI use · references scoped to the institute ·
+- [x] Tests: cycle refused · unauthorised resource refused for AI use · references scoped to the institute ·
       published references frozen like `learning_items`.
+- [x] ADR-0065, migration 0070, screens `/admin/concepts` and `/admin/concepts/references`, help topic `concepts`.
 
 ## Phase 61 — Teacher-reviewed learning activities (vision Phase C, part 2)
 
 Builds on: Phase 36 (AI drafts only from approved sources, unsourced claims dropped), `learning_items`,
 `resource_assignments`, receipt PDF fonts.
 
-- [ ] `activity_templates` (reusable per type) and `learning_activities` (concept or objective, type explanation /
+- [x] `activity_templates` (reusable per type) and `learning_activities` (concept or objective, type explanation /
       worked_example / guided_practice / question_set / visual / offline_worksheet, age band, language, content
       validated against a per-type schema, status `draft | teacher_approved | published | archived`, source,
       reviewed by).
-- [ ] Age bands set per institute (for example primary, middle, secondary, senior secondary); question types allowed
+- [x] Age bands set per institute (for example primary, middle, secondary, senior secondary); question types allowed
       per band are a configuration table, not code.
-- [ ] AI drafts an activity from approved lesson concepts, objectives and authorised references only; statements that
+- [x] AI drafts an activity from approved lesson concepts, objectives and authorised references only; statements that
       cannot be traced to those inputs are dropped, as in Phase 36.
-- [ ] Every question carries an expected answer or rubric and constructive feedback text, reviewed by the teacher;
+- [x] Every question carries an expected answer or rubric and constructive feedback text, reviewed by the teacher;
       feedback names the mistake and the next step, never “wrong” alone.
-- [ ] Printable worksheet PDF and a text-only low-bandwidth rendering for every activity (Hindi fonts included).
-- [ ] Publishing to sections or batches reuses the `resource_assignments` pattern; published content is frozen by
+- [x] Printable worksheet PDF and a text-only low-bandwidth rendering for every activity (Hindi fonts included).
+- [x] Publishing to sections or batches reuses the `resource_assignments` pattern; published content is frozen by
       database trigger; archive only.
-- [ ] Teacher preview as a student of the chosen age band before publishing.
-- [ ] Tests: unapproved never visible to students · wrong band refused · draft traceable to its inputs · model
+- [x] Teacher preview as a student of the chosen age band before publishing.
+- [x] Tests: unapproved never visible to students · wrong band refused · draft traceable to its inputs · model
       request contains no student data · frozen after publish.
 - [ ] Exit: one complete learning experience works reliably for one defined concept (a recorded manual run).
+      Template: `docs/manual-tests/phase-61-learning-experience.md`.
+- [x] ADR-0066, migration 0071, screens `/admin/activities` and `/admin/activities/bands`, help topic `activities`.
 
 ## Phase 62 — Student practice and constructive feedback (vision Phase C, part 3)
 

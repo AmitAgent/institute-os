@@ -83,6 +83,9 @@ export const ASSISTANT_TOOL_NAMES = [
   // Timetable and teaching
   "timetableToday",
   "syllabusProgress",
+  // Phase 59: lesson records
+  "lessonsToday",
+  "coverageSummary",
   // Parents and communication
   "openRequests",
   "familyHistory",

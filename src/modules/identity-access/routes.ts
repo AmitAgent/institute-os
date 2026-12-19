@@ -15,7 +15,16 @@ export const PROTECTED_PAGE_PREFIXES = ["/admin", "/parent", "/student"];
  * /api/cron and /api/webhooks (Phase 25, ADR-0032) carry no session: the cron route proves itself with CRON_SECRET and
  * the webhook with the provider's HMAC signature, both checked in constant time before anything is read.
  */
-export const PUBLIC_API_PREFIXES = ["/api/auth", "/api/cron", "/api/webhooks"];
+/**
+ * /api/health (Phase 58, ADR-0063) is for uptime checks: anonymous callers get only "ok" without touching the
+ * database; the detailed check needs the CRON_SECRET bearer.
+ */
+export const PUBLIC_API_PREFIXES = [
+  "/api/auth",
+  "/api/cron",
+  "/api/webhooks",
+  "/api/health",
+];
 
 /** Where a signed-in user without access to this institute or page is sent. Not a protected path. */
 export const NO_ACCESS_PATH = "/no-access";

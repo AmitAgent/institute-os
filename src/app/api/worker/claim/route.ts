@@ -1,5 +1,6 @@
 import { getDb } from "@/lib/db";
 import { claimRenderJob } from "@/modules/ai-carryon";
+import { recordHeartbeat } from "@/modules/operations/health";
 import { absolute, noStore, workerRefusal } from "../auth";
 
 export const dynamic = "force-dynamic";
@@ -13,6 +14,7 @@ export async function POST(request: Request) {
   const refused = workerRefusal(request);
   if (refused) return refused;
   const claim = await claimRenderJob(getDb());
+  await recordHeartbeat(getDb(), "worker.render", { claimed: claim ? 1 : 0 });
   if (!claim) return new Response(null, { status: 204, headers: noStore });
   return Response.json(
     {

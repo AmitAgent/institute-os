@@ -87,7 +87,11 @@ export type HelpTopic =
   | "content-projects"
   | "autopilot"
   | "access"
-  | "maintenance";
+  | "maintenance"
+  | "features"
+  | "lessons"
+  | "concepts"
+  | "activities";
 
 export type Screen = {
   key: string;
@@ -172,6 +176,14 @@ export const SCREENS: readonly Screen[] = [
     "मेंटेनेंस शुल्क",
     "maintenance.view",
     "maintenance",
+  ),
+  s(
+    "features",
+    "/admin/features",
+    "Features and system health",
+    "फ़ीचर और सिस्टम की स्थिति",
+    "features.manage",
+    "features",
   ),
 
   // Admissions
@@ -762,6 +774,120 @@ export const SCREENS: readonly Screen[] = [
     {
       record: { groupKey: "other" },
     },
+  ),
+  // Phase 59: lesson records
+  s("lessons", "/admin/lessons", "Lessons", "पाठ", admin, "lessons"),
+  s(
+    "lesson-new",
+    "/admin/lessons/new",
+    "Record a lesson",
+    "पाठ दर्ज करें",
+    "lessons.record",
+    "lessons",
+  ),
+  s(
+    "lesson-detail",
+    "/admin/lessons/[recordId]",
+    "Lesson record",
+    "पाठ रिकॉर्ड",
+    admin,
+    "lessons",
+    { record: { recordId: "other" } },
+  ),
+  s(
+    "lesson-coverage",
+    "/admin/lessons/coverage",
+    "Lesson coverage",
+    "पाठ कवरेज",
+    admin,
+    "lessons",
+  ),
+  s(
+    "lesson-coverage-detail",
+    "/admin/lessons/coverage/[groupKey]/[subjectId]",
+    "Lesson coverage of a subject",
+    "विषय का पाठ कवरेज",
+    admin,
+    "lessons",
+    { record: { groupKey: "other", subjectId: "other" } },
+  ),
+  // Phase 60: concepts, objectives, prerequisites, references
+  s(
+    "concepts",
+    "/admin/concepts",
+    "Concepts",
+    "अवधारणाएँ",
+    "concepts.read",
+    "concepts",
+  ),
+  s(
+    "concept-detail",
+    "/admin/concepts/[conceptId]",
+    "Concept",
+    "अवधारणा",
+    "concepts.read",
+    "concepts",
+    { record: { conceptId: "other" } },
+  ),
+  s(
+    "references",
+    "/admin/concepts/references",
+    "Resource references",
+    "संदर्भ सामग्री",
+    "concepts.read",
+    "concepts",
+  ),
+  s(
+    "reference-detail",
+    "/admin/concepts/references/[referenceId]",
+    "Resource reference",
+    "संदर्भ",
+    "concepts.read",
+    "concepts",
+    { record: { referenceId: "other" } },
+  ),
+  // Phase 61: learning activities
+  s(
+    "activities",
+    "/admin/activities",
+    "Activities",
+    "गतिविधियाँ",
+    admin,
+    "activities",
+  ),
+  s(
+    "activity-new",
+    "/admin/activities/new",
+    "New activity",
+    "नई गतिविधि",
+    "activities.manage",
+    "activities",
+  ),
+  s(
+    "activity-detail",
+    "/admin/activities/[activityId]",
+    "Activity",
+    "गतिविधि",
+    admin,
+    "activities",
+    { record: { activityId: "other" } },
+  ),
+  s(
+    "activity-preview",
+    "/admin/activities/[activityId]/preview",
+    "Activity preview",
+    "गतिविधि पूर्वावलोकन",
+    admin,
+    "activities",
+    { record: { activityId: "other" } },
+  ),
+  s(
+    "age-bands",
+    "/admin/activities/bands",
+    "Age bands",
+    "आयु वर्ग",
+    "activities.configure",
+    "activities",
   ),
   s(
     "syllabus-progress",

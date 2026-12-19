@@ -1,5 +1,9 @@
 import type { StorageAdapter } from "@/integrations/storage/types";
 import type { Database } from "@/lib/db";
+import {
+  listActivitiesForGroups,
+  type StudentActivity,
+} from "@/modules/education/activities-student";
 import { guardianCardFileId } from "@/modules/examinations/report-cards";
 import { signedFileLink } from "@/modules/files/files";
 import type { AccessContext } from "@/modules/identity-access/policy";
@@ -46,6 +50,16 @@ export async function myLearning(
   const me = await whoAmI(db, context);
   if (!me) return null;
   return listLearningForGroups(db, context.tenantId, me.groups);
+}
+
+/** Published learning activities for the student's own groups, without answers or feedback (Phase 61). */
+export async function myActivities(
+  db: Database,
+  context: AccessContext,
+): Promise<StudentActivity[] | null> {
+  const me = await whoAmI(db, context);
+  if (!me) return null;
+  return listActivitiesForGroups(db, context.tenantId, me.groups);
 }
 
 export async function myLearningFile(

@@ -74,10 +74,14 @@ describe("clean database rebuild", () => {
         "absence_alerts",
         "academic_years",
         "accounts",
+        "activity_assignments",
+        "activity_templates",
         "admission_applications",
         "admission_documents",
         "admission_enquiries",
         "admission_number_counters",
+        "age_band_question_types",
+        "age_bands",
         "ai_budgets",
         "ai_usage_logs",
         "app_meta",
@@ -121,6 +125,10 @@ describe("clean database rebuild", () => {
         "coaching_batches",
         "coaching_course_subjects",
         "coaching_courses",
+        "concept_prerequisites",
+        "concepts",
+        "education_ai_budgets",
+        "education_ai_usage",
         "enquiry_activities",
         "enquiry_followups",
         "enrollment_batch_assignments",
@@ -147,12 +155,20 @@ describe("clean database rebuild", () => {
         "gateway_refunds",
         "grade_scale_bands",
         "grade_scales",
+        "group_age_bands",
         "guardian_notification_preferences",
         "guardians",
+        "institute_feature_flags",
+        "learning_activities",
         "learning_items",
+        "learning_objectives",
         "leave_requests",
         "leave_types",
+        "lesson_concept_references",
+        "lesson_concepts",
         "lesson_progress",
+        "lesson_record_versions",
+        "lesson_records",
         "maintenance_charges",
         "mark_corrections",
         "mark_sheets",
@@ -165,6 +181,7 @@ describe("clean database rebuild", () => {
         "notification_jobs",
         "notification_opt_outs",
         "notification_settings",
+        "ops_heartbeats",
         "payment_allocation_reversals",
         "payment_allocations",
         "payment_intents",
@@ -186,6 +203,7 @@ describe("clean database rebuild", () => {
         "report_card_templates",
         "report_cards",
         "resource_assignments",
+        "resource_references",
         "result_distribution_batches",
         "result_notification_deliveries",
         "result_notify_rules",
@@ -224,7 +242,7 @@ describe("clean database rebuild", () => {
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(68);
+      expect(applied.rows[0].n).toBe(72);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );
@@ -779,6 +797,10 @@ describe("conventions", () => {
       "0065_parent_teacher_meetings",
       "0066_assistant_everywhere",
       "0067_maintenance_charges",
+      "0068_go_live_gate",
+      "0069_lesson_records",
+      "0070_curriculum",
+      "0071_learning_activities",
     ]
       .reverse()
       .map((name) => readFileSync(`drizzle/down/${name}.down.sql`, "utf8"));

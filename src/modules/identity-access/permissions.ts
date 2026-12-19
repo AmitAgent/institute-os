@@ -304,6 +304,56 @@ export const PERMISSIONS = {
     description:
       "See the monthly Institute OS maintenance charge, what it covers and which months are paid (owner only).",
   },
+  "lessons.record": {
+    module: "lessons",
+    description:
+      "Record what you taught each day for the classes, batches and subjects you teach (or cover as a substitute), confirm and correct your own records.",
+  },
+  "lessons.read": {
+    module: "lessons",
+    description:
+      "Read every lesson record and the syllabus coverage of classes and batches in your branches.",
+  },
+  "lessons.review": {
+    module: "lessons",
+    description:
+      "Mark a confirmed lesson record in your branches as seen, with a comment. Never changes what the teacher recorded.",
+  },
+  "concepts.read": {
+    module: "concepts",
+    description:
+      "Read the institute's concepts with their objectives, prerequisites and the published resource references.",
+  },
+  "concepts.edit": {
+    module: "concepts",
+    description:
+      "Add and review objectives and prerequisites of concepts (teachers: subjects they teach; others: their branches).",
+  },
+  "references.manage": {
+    module: "references",
+    description:
+      "Add resource references (textbook pages, worksheets, videos, notes), publish and archive your own.",
+  },
+  "references.authorise": {
+    module: "references",
+    description:
+      "Record on what terms the institute may use a reference (owned, publisher licence, open licence), which AI processing needs.",
+  },
+  "activities.manage": {
+    module: "activities",
+    description:
+      "Make, approve and publish learning activities for concepts you may edit, to classes and batches of the right age band.",
+  },
+  "activities.configure": {
+    module: "activities",
+    description:
+      "Set the institute's age bands, the question types each band allows and the age band of each class or batch.",
+  },
+  "features.manage": {
+    module: "features",
+    description:
+      "Switch institute features (such as the education features) on or off, see the system's health and set the education AI budget (owner only).",
+  },
   "ptm.attend": {
     module: "ptm",
     description:
@@ -444,4 +494,14 @@ export const ADMIN_SECTION_PERMISSIONS: Readonly<
   reports: "reports.view",
   assistant: "assistant.use",
   maintenance: "maintenance.view",
+  features: "features.manage",
+  lessons: "lessons.read",
+  concepts: "concepts.read",
+  activities: "activities.manage",
+};
+
+/** Sections that also open with another permission (Phase 59: teachers record lessons without reading everyone's). */
+export const ADMIN_SECTION_ALSO: Readonly<Record<string, PermissionKey[]>> = {
+  lessons: ["lessons.record"],
+  activities: ["activities.configure"],
 };

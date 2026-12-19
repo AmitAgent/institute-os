@@ -13,6 +13,7 @@ import {
 vi.mock("server-only", () => ({}));
 import { MockTextProvider } from "@/integrations/ai-providers/mock";
 import { createDb, type DbHandle } from "@/lib/db";
+import { setFeatureFlag } from "@/modules/operations/feature-flags";
 import {
   createAcademicYear,
   createSchoolClass,
@@ -300,6 +301,11 @@ beforeAll(async () => {
     { fullName: "Guardian of Aarav Kumar", phone: "9000010003" },
     { studentId: ids.aarav, details: { relationshipType: "father" } },
   );
+  // Phase 59: the lesson tools answer only with the daily lesson record switched on.
+  await setFeatureFlag(handle.db, owner, {
+    key: "education.lessons",
+    enabled: true,
+  });
 }, 180_000);
 
 afterAll(async () => {
@@ -694,6 +700,8 @@ const SAMPLE: Record<string, Record<string, unknown>> = {
   teacherOf: { group: "7A" },
   timetableToday: { group: "7A" },
   syllabusProgress: { group: "7A" },
+  lessonsToday: {},
+  coverageSummary: { group: "7A" },
   openRequests: {},
   familyHistory: { student: "Aarav Kumar" },
   noticesRecent: {},

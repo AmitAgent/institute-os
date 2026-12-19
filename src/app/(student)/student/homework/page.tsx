@@ -1,9 +1,10 @@
+import { ActivityContentView } from "@/components/education/activity-view";
 import { Alert } from "@/components/ui/alert";
 import { EmptyState } from "@/components/ui/states";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { requirePermission } from "@/modules/identity-access/context";
-import { myLearning } from "@/modules/student-portal";
+import { myActivities, myLearning } from "@/modules/student-portal";
 import { formatDate } from "@/modules/students/format";
 import { requireTenant } from "@/modules/tenancy/current";
 
@@ -12,11 +13,15 @@ export const dynamic = "force-dynamic";
 const m = messages.studentPortal;
 const p = messages.parentPortal;
 
-/** Homework, resources and published live-class notes and quizzes for the student's own groups (Phase 47). */
+/**
+ * Homework, resources and published live-class notes and quizzes for the student's own groups (Phase 47), and
+ * published learning activities without answers (Phase 61).
+ */
 export default async function StudentHomeworkPage() {
   const access = await requirePermission("portal.student.access");
-  const [items, tenant] = await Promise.all([
+  const [items, activities, tenant] = await Promise.all([
     myLearning(getDb(), access),
+    myActivities(getDb(), access),
     requireTenant(),
   ]);
   const zone = tenant.settings.timezone;
@@ -70,6 +75,42 @@ export default async function StudentHomeworkPage() {
           ))}
         </ul>
       )}
+      {activities?.length ? (
+        <section aria-labelledby="practice" className="flex flex-col gap-3">
+          <h2 id="practice" className="text-xl font-semibold">
+            {m.activitiesHeading}
+          </h2>
+          <ul className="flex flex-col gap-3">
+            {activities.map((a) => (
+              <li key={a.id}>
+                <article className="flex flex-col gap-2 rounded-md border border-slate-300 p-4">
+                  <h3 className="text-wrap-name text-lg font-semibold">
+                    {a.title}
+                  </h3>
+                  <p className="text-sm text-slate-700">
+                    {m.activitiesMeta
+                      .replace("{subject}", a.subjectName)
+                      .replace("{concept}", a.conceptTitle)}
+                  </p>
+                  <ActivityContentView
+                    content={a.content}
+                    answers={false}
+                    lang="hi"
+                  />
+                  <details>
+                    <summary className="min-h-11 cursor-pointer py-2 underline">
+                      {m.activitiesText}
+                    </summary>
+                    <pre className="whitespace-pre-wrap font-sans text-sm">
+                      {a.text}
+                    </pre>
+                  </details>
+                </article>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </div>
   );
 }
