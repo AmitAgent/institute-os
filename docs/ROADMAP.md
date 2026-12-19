@@ -3,7 +3,8 @@
 Everything below is **not built yet**. Tick a box only when the code is merged **and** its tests pass.
 Checked against `AmitAgent/institute-os` on 19 Dec 2026, after Phase 57 (ADR-0062, migration 0067). Phase, migration
 and ADR numbers are suggestions: take the next free ones. Phases 58 to 66 are the education layer described in
-`docs/vision/education-impact.md`.
+`docs/vision/education-impact.md`; Phases 67 to 73 are the learning continuity work described in
+`docs/vision/student-learning-continuity.md`.
 
 This file replaces `FUTURE-FEATURES.md` and includes the requirements of
 `EXAM_RESULT_PUBLISHING_AND_PARENT_NOTIFICATIONS.md` (result publishing, parent notifications and Appendix A,
@@ -664,6 +665,173 @@ Builds on: Phase 51 (meetings), Phase 46 (family communication history), the not
       configuration only.
 - [ ] Exit: another institute adopts the product without a custom rewrite or constant founder intervention.
 
+## Learning continuity — Phases 67 to 73
+
+Source: `docs/vision/student-learning-continuity.md` (Student Learning Continuity & Growth Experience; its phases 0
+to 6 map to the phases below). It extends the education layer (Phases 58 to 66) and the attendance register, and is
+additive: no rewrite of attendance or of the absence messages. Phase 67 can start at any time. Phases 68 to 73 start
+after Phases 59, 62 and 63 exist, because they reuse `lesson_records`, `student_attempts`, `assessment_evidence`,
+`teacher_observations` and `learning_recommendations` instead of creating second copies. Where a table named here is
+created earlier, extend it. ADR numbers 0072 onwards and migrations from the next free number are suggestions.
+
+### Rules every continuity phase (67 to 73) also follows
+
+All the education rules above apply, plus:
+
+- [ ] **Attendance stays fast.** Marking present or absent must not get meaningfully slower: card data comes from one
+      batched read per register, loads after the register is usable, and a failure of the card never blocks marking.
+- [ ] **Absence messages unchanged.** The Phase 39 absence flow (`absence_mode`, idempotency keys, delivery states) is
+      covered by regression tests before anything near it changes, and by the same tests after.
+- [ ] **Distinct statuses, never merged:** not assigned · pending · submitted · reviewed · excused · not attempted ·
+      not recorded · demonstrated difficulty. Missing digital activity is shown as “not recorded”, never as “did not
+      learn”.
+- [ ] **Every record shows its source:** student-submitted, teacher observation, automatically checked, teacher
+      entered from paper, or AI suggestion. Teachers can correct or add context to any record; corrections keep the
+      earlier version.
+- [ ] **Growth, not comparison.** A student is compared only with their own earlier evidence. No class averages, ranks
+      or “weak / slow / gifted” labels anywhere in the card, history, profile, student view or parent view.
+- [ ] **No pressure mechanics.** No streaks, lost rewards, public leaderboards, speed-only rewards, notification
+      pressure, or compulsory screen time; an offline route exists wherever practical.
+- [ ] **Interests are voluntary context only.** Optional, editable, deletable by the student or guardian, never
+      required to unlock anything, never inferred from clicks, usage, voice, images or behaviour.
+- [ ] **Teacher notes stay internal.** Students and parents never see internal teacher notes or another child's data.
+- [ ] **Exit conditions are measured with real teachers**, not only by a merged pull request (vision §14).
+
+## Phase 67 — Protect attendance and absence messages (continuity Phase 0)
+
+- [ ] Audit and write down current behaviour: register flow (`src/modules/attendance`, the session page), roll-number
+      order or the institute's order, corrections, absence alerts (`absence-alerts.ts`), parent attendance views.
+      Output: `docs/development/attendance-contract.md` with the integration points the card will use.
+- [ ] Regression tests that fail if behaviour changes: marking and submitting a register · corrections with reasons ·
+      absent only triggers a message · `off` / `button` / `auto` modes · idempotent resend · opted-out and
+      unverified guardians skipped · teacher limited to own groups · tenant isolation.
+- [ ] Baseline measurement stored for Phase 73: median time to take attendance per group size, on a phone and on a
+      desktop, from real use or a timed manual run.
+- [ ] Git checkpoint tag and a confirmed backup restore (Phase 53) before Phase 68 starts.
+- [ ] Exit: attendance and absence messages are documented and protected by tests; rollback is understood.
+
+## Phase 68 — Attendance student card (continuity Phase 1)
+
+- [ ] Concise card per student inside the existing register, in the existing order: name, roll number, class and
+      section, today's status, and only **reliable existing** facts at first: last lesson taught to this group
+      (Phase 59), homework status, short teacher observation if one exists.
+- [ ] One batched read for the whole register; card content loads after the list is interactive; large classes
+      (60+), slow networks and phones tested. Server-side check that every student shown belongs to a group the
+      member may take.
+- [ ] Card shows statuses as separate labels (see rules); no suggestion appears unless it cites its evidence; no
+      score, rank or label.
+- [ ] “Open full view” link to the student's learning history (Phase 69). Keyboard and screen-reader use tested.
+- [ ] Setting `attendance_card` per institute (`off` default, `compact`, `detailed`), via the Phase 58 flag table.
+- [ ] Tests: card failure leaves marking working · another group's student never returned · absence message flow
+      unchanged (Phase 67 suite) · timing within the Phase 67 baseline.
+- [ ] Exit: teachers complete attendance without a meaningful increase in time (measured against the baseline), and
+      existing behaviour still works.
+
+## Phase 69 — Student activity history (continuity Phase 2)
+
+Today homework is assigned through `learning_items` but there is no student submission record: audit first, then add
+only what is missing.
+
+- [ ] `student_activity_records` (enrollment, kind class_activity / homework / practice / reading / project,
+      reference to the lesson, activity or `learning_items` row, status from the list in the rules, source, status
+      changed by the actual member or student, excused reason) reusing `student_attempts` (Phase 62) for practice
+      rather than duplicating it.
+- [ ] Homework flow completed: student or guardian marks submitted (note, optional file via the private files
+      module), or the teacher records paper work; teacher marks reviewed or excused with a short comment.
+- [ ] Chronological history page per student with dates and statuses, filtered by subject and period, showing what
+      changed “since the previous relevant class” for that teacher and subject.
+- [ ] Teachers add or correct observations (`teacher_observations`, Phase 63) with context such as “worked on paper”;
+      corrections keep history.
+- [ ] Permission `students.learning_history` limited to the member's groups; owner and principal see all branches
+      they hold.
+- [ ] Parent and student views show their own child's or own history only, without internal notes.
+- [ ] Tests: statuses never merged · missing record shown as “not recorded” · excused is not a failure · enrollment
+      scoping for school and coaching · tenant isolation · audit of sensitive reads.
+- [ ] Exit: teachers can reliably understand what is recorded since the previous relevant class or review point.
+
+## Phase 70 — Evidence-based Student Growth Profile (continuity Phase 3)
+
+- [ ] Stage rubrics as configuration, edited with teachers: for example nursery to UKG, classes 1 to 2, 3 to 5, 6 to
+      8, 9 to 10 (`growth_rubrics`, `growth_dimensions`); dimensions only where evidence supports them
+      (understanding, application, reasoning, expression, curiosity, persistence, collaboration, growth over time).
+- [ ] `growth_snapshots` (student, period, summary text, dimension notes, evidence references, status draft /
+      teacher_confirmed, corrected by): a time-bounded profile, rebuilt on request, never a single score.
+- [ ] Early years: observations, conversations and work samples only; no numeric score and no rank for nursery to
+      UKG (enforced by the rubric configuration and tested).
+- [ ] Every indicator links to the work or observation behind it; a teacher can correct or add context; the
+      corrected view is the one shown.
+- [ ] Descriptive milestones (“can now identify an arrow”, “explained the idea without help”) preferred to numbers;
+      sincere and specific, never automatic praise for every action.
+- [ ] Profile compares a student only with their own earlier snapshots; no class view, no rank, no permanent label.
+- [ ] Student and parent views are separate, plain-language, and show only teacher-confirmed content.
+- [ ] Tests: unconfirmed content never visible to families · early-years rubric has no numeric field · missing
+      evidence shows “not enough evidence yet” · profile never uses another student's data · audit of changes.
+- [ ] Exit: teachers can explain what each indicator means and what evidence supports it.
+
+## Phase 71 — Adaptive support suggestions (continuity Phase 4)
+
+Builds on: activity templates (Phase 61), concepts and prerequisites (Phase 60), recommendations (Phase 63).
+
+- [ ] `support_paths` per concept: an ordered, teacher-authored or teacher-reviewed sequence (check the prerequisite,
+      concrete or visual example, worked example, similar question with less support, later an unfamiliar
+      application), each step pointing to an approved activity.
+- [ ] Suggestion cites its evidence and reasoning and is shown to the teacher with Accept / Edit / Reject; the
+      outcome is stored (`accepted | edited | rejected`) and, later, whether the next evidence improved.
+- [ ] Before suggesting a path the system lists what else could explain a wrong answer (language, wording, access,
+      task design) and the teacher can mark it as the reason.
+- [ ] Adapt the activity to the concept or prerequisite, never to the child's identity; a student is never kept at an
+      easier level automatically; a suitable challenge is offered when evidence shows readiness.
+- [ ] Non-AI fallback: with AI off or over budget, the teacher still sees the path steps and template library.
+- [ ] No automatic high-stakes decision: marks, promotion, placement and discipline are out of reach of this code
+      (tests assert there is no write path to them).
+- [ ] Tests: unreviewed suggestion never reaches a student · outcome recorded · AI budget hard stop leaves the
+      fallback working · model request has no student data.
+- [ ] Exit: suggestions are relevant, reviewable and age-appropriate, and make no automatic high-stakes decision.
+
+## Phase 72 — Student experience and motivation (continuity Phase 5)
+
+- [ ] Choice: the student sees two or three suitable activities for a concept (different forms: story, puzzle,
+      hands-on, explain-it-yourself) and picks one; the teacher can restrict choices.
+- [ ] Optional creative activities (draw, build, make, explain to a friend) with an offline route and a way for the
+      teacher to record the result.
+- [ ] Voluntary interests: a student or guardian may add or delete interests; used only to vary examples, rotated so
+      no theme repeats; nothing is withheld without them; never inferred.
+- [ ] Age-appropriate reflection prompts (“what was easy, what was tricky”), voluntary, visible to the student and
+      the teacher who reviews, never graded.
+- [ ] Feedback wording from the reviewed bank: specific praise, a next step, no shame; retry always allowed.
+- [ ] Notification rules for students and parents: none that pressure; frequency caps; quiet hours; no streak or
+      “you missed” messages.
+- [ ] A “pressure review” checklist run before each release: nothing that creates pressure, confusion, boredom or
+      shame stays; findings written in the ADR.
+- [ ] Co-design sessions with students and teachers recorded in `docs/manual-tests/`; tests with different devices
+      and access needs (low vision, slow phone, shared phone).
+- [ ] Tests: interests optional and deletable · a student cannot see teacher notes or others' records · no streak or
+      ranking field exists in the schema · offline alternative present for every published activity.
+- [ ] Exit: students use it comfortably, understand the feedback, and come back because the learning is worthwhile,
+      not from fear of a penalty (observed and reported, not assumed).
+
+## Phase 73 — Parent continuity and impact evaluation (continuity Phase 6)
+
+Builds on: weekly parent note (Phase 64), notification centre (Phase 26), impact evaluation (Phase 65).
+
+- [ ] Parent update types chosen by the institute (for example fortnightly “progress and how to help”, a milestone
+      note) with a per-guardian frequency cap, consent and language; opt-out per type; nothing sent without
+      teacher-confirmed content.
+- [ ] Wording never presents a tentative AI interpretation as fact; no scores against other children; practical
+      support suggestions only.
+- [ ] Absence messages unchanged: the Phase 67 suite runs in the release checklist for this phase.
+- [ ] `parent_communication_records` (guardian, type, content version, queued by, delivery status) built on the
+      existing outbox and `notification_jobs`, not a second queue.
+- [ ] Review screen: consent, access, delivery results and message frequency per institute and month.
+- [ ] Evaluation (extends Phase 65): attendance time against the Phase 67 baseline; whether the card was useful;
+      student experience asked in age-appropriate ways without pressure to answer positively; learning with a baseline,
+      an immediate check and a delayed check; parent usefulness; reliability, support load and running cost. Early
+      years use observation, not numeric mastery. Limits stated in the report.
+- [ ] Do not expand to more institutes until the report is written and its improvement plan is done.
+- [ ] Tests: frequency cap · opted-out guardians skipped · one family never sees another's content · report uses
+      recorded numbers only.
+- [ ] Exit: parent communication is useful and respectful, and the pilot has credible evidence of value.
+
 ## Setup — real WhatsApp sending (before Phases 39 and 40 go live)
 
 - [ ] Meta WhatsApp Business account and a verified institute number.
@@ -683,7 +851,8 @@ Builds on: Phase 51 (meetings), Phase 46 (family communication history), the not
 
 Not planned: facial recognition, RFID hardware, native mobile apps, autonomous high-impact AI decisions, automated
 teacher performance scores, student rankings shown to children, labels about a child's emotions, ability or
-personality, AI that replaces the teacher's judgement, microservices.
+personality, AI that replaces the teacher's judgement, streaks or lost rewards, public leaderboards, compulsory
+screen time, covert monitoring or emotion recognition, microservices.
 
 ## Before switching anything on at the institute
 
@@ -720,7 +889,15 @@ personality, AI that replaces the teacher's judgement, microservices.
 21. Phase 65 · impact validation pilot
 22. Phase 66 · repeatability and growth
 
-Phases 53 to 56 (data safety) come before any real student data; Phase 58 closes them. Run the WhatsApp setup in
+23. Phase 67 · protect attendance and absence messages (can start earlier)
+24. Phase 68 · attendance student card
+25. Phase 69 · student activity history
+26. Phase 70 · Student Growth Profile
+27. Phase 71 · adaptive support suggestions
+28. Phase 72 · student experience and motivation
+29. Phase 73 · parent continuity and impact evaluation
+
+Phases 68 to 73 start after Phases 59, 62 and 63. Phases 53 to 56 (data safety) come before any real student data; Phase 58 closes them. Run the WhatsApp setup in
 parallel as soon as the institute agrees.
 
 ## Demo script lines to keep as “planned” until built
