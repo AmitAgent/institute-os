@@ -39,6 +39,25 @@ Next smallest task: review and merge PR #63; then Gate G1, a real Google project
 Do not do yet: real AI or YouTube credentials before Gate G1. Auto-publishing (needs a new ADR).
 ```
 
+## Go-live gate (Phase 58, ADR-0063)
+
+Nothing in Phases 59 to 66 is switched on for real students until both lines below are signed. The education
+features are built behind switches that are off by default (Features page).
+
+- [ ] Phases 53 to 56: open items done, or accepted in writing in ADR-0063 (“Open items consciously deferred”).
+- [ ] Monitoring set up on the server: uptime check, `ops:check` cron mail, log alert (`docs/operations/monitoring.md`).
+- [ ] Manual checks done on a real phone and a desktop (`docs/manual-tests/go-live-checklist.md`); Gate G1 items
+      closed or listed below as accepted risks.
+- [ ] Baseline measurements taken (`docs/operations/baseline-measurements.md`).
+- [ ] Incident response contacts filled in the institute's printed copy (`docs/operations/incident-response.md`).
+- [ ] Data ownership agreed (`docs/operations/data-ownership.md`).
+
+Accepted risks: (none yet)
+
+Signed — owner: ______________________ date: __________
+
+Signed — provider: ___________________ date: __________
+
 ## Phase log
 
 | Phase | Status             | Commit           | Date       | Notes                                                                               |

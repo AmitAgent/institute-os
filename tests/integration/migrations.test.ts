@@ -149,6 +149,7 @@ describe("clean database rebuild", () => {
         "grade_scales",
         "guardian_notification_preferences",
         "guardians",
+        "institute_feature_flags",
         "learning_items",
         "leave_requests",
         "leave_types",
@@ -165,6 +166,7 @@ describe("clean database rebuild", () => {
         "notification_jobs",
         "notification_opt_outs",
         "notification_settings",
+        "ops_heartbeats",
         "payment_allocation_reversals",
         "payment_allocations",
         "payment_intents",
@@ -224,7 +226,7 @@ describe("clean database rebuild", () => {
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(68);
+      expect(applied.rows[0].n).toBe(69);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );
@@ -779,6 +781,7 @@ describe("conventions", () => {
       "0065_parent_teacher_meetings",
       "0066_assistant_everywhere",
       "0067_maintenance_charges",
+      "0068_go_live_gate",
     ]
       .reverse()
       .map((name) => readFileSync(`drizzle/down/${name}.down.sql`, "utf8"));

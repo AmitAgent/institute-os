@@ -7,6 +7,7 @@ import { runJobs } from "@/jobs/runner";
 import { sweepPendingAutoDistributions } from "@/modules/examinations/distribution";
 import { sendGatewayRefunds } from "@/modules/finance/online";
 import { queueRemindersForApprovedInstitutes } from "@/modules/notifications/reminders";
+import { recordHeartbeat } from "@/modules/operations/health";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -44,6 +45,11 @@ export async function POST(request: Request) {
   const summary = await runJobs(getDb(), jobHandlers(), {
     limit: 25,
     budgetMs: 20_000,
+  });
+  // Monitoring (Phase 58): `npm run ops:check` alerts when this stops arriving.
+  await recordHeartbeat(getDb(), "cron.jobs", {
+    remindersQueued,
+    resultsQueued,
   });
   return Response.json(
     { ...summary, remindersQueued, resultsQueued, gatewayRefunds },

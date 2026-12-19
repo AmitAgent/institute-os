@@ -38,3 +38,4 @@ export * from "./online-payments";
 export * from "./class-cover";
 export * from "./meetings";
 export * from "./maintenance";
+export * from "./operations";

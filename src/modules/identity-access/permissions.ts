@@ -304,6 +304,11 @@ export const PERMISSIONS = {
     description:
       "See the monthly Institute OS maintenance charge, what it covers and which months are paid (owner only).",
   },
+  "features.manage": {
+    module: "features",
+    description:
+      "Switch institute features (such as the education features) on or off, see the system's health and set the education AI budget (owner only).",
+  },
   "ptm.attend": {
     module: "ptm",
     description:
@@ -444,4 +449,5 @@ export const ADMIN_SECTION_PERMISSIONS: Readonly<
   reports: "reports.view",
   assistant: "assistant.use",
   maintenance: "maintenance.view",
+  features: "features.manage",
 };

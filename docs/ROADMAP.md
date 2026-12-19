@@ -496,17 +496,21 @@ adds what is missing.
 
 - [ ] Phases 53 to 56 open boxes done or consciously deferred in writing: restore drill repeated, database roles,
       per-institute database, row-level security, two-factor for owner and admin.
-- [ ] Monitoring and alerts: error tracking, uptime check on the app and the background worker, queue depth and
-      failed-job alerts to the owner and the provider.
-- [ ] `docs/operations/incident-response.md`: who is called, how an incident is recorded, how families are told,
+- [x] Monitoring and alerts in code (ADR-0063): `/api/health` (anonymous ok; detailed with the cron bearer),
+      heartbeats from the job runner and render worker, `npm run ops:check` (queue depth, late and failed jobs,
+      abandoned renders; exit 1 on alert), scrubbed `onRequestError` log lines, owner's health panel.
+- [ ] Set up on the server: uptime check, `ops:check` cron mail, log alert (`docs/operations/monitoring.md`).
+- [x] `docs/operations/incident-response.md`: who is called, how an incident is recorded, how families are told,
       first-hour steps for a data leak, a lost database and a provider outage.
-- [ ] `docs/operations/data-ownership.md` and `institute-onboarding.md`: the institute owns its data, what the
+- [x] `docs/operations/data-ownership.md` and `institute-onboarding.md`: the institute owns its data, what the
       provider can see, what happens when an institute leaves (export, then erasure after the agreed period).
-- [ ] Feature flag table `institute_feature_flags` (institute, key, enabled, changed by the actual member, changed at)
-      with an owner-only screen; every education phase below reads it.
+- [x] Feature flag table `institute_feature_flags` (institute, key, enabled, changed by the actual member, changed at)
+      with an owner-only screen; every education phase below reads it. (migration 0068, `/admin/features`)
 - [ ] Manual checks on a real phone and a desktop for Phases 16 to 57, recorded in `docs/manual-tests/`; the open
       “Gate G1” items in `docs/implementation/STATUS.md` closed or listed as accepted risks.
 - [ ] Baseline measurements taken **before** rollout (see “Before switching anything on”), stored for Phase 65.
+      Template: `docs/operations/baseline-measurements.md`; checklist: `docs/manual-tests/go-live-checklist.md`;
+      deferrals proposed in ADR-0063; sign lines in `STATUS.md`.
 - [ ] Exit: owner and provider sign the gate in `STATUS.md`: safe, stable, controlled use with real institute data.
 
 ## Phase 59 — Teacher daily lesson record (vision Phase B)

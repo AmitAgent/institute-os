@@ -24,7 +24,8 @@
     "access": "tsx scripts/manage-access.ts",
     "check:boundary": "tsx scripts/carryon-boundary.ts",
     "worker:render": "tsx worker/main.ts",
-    "maintenance": "tsx scripts/maintenance.ts"
+    "maintenance": "tsx scripts/maintenance.ts",
+    "ops:check": "tsx scripts/ops-check.ts"
   },
   "dependencies": {
     "better-auth": "1.7.29",

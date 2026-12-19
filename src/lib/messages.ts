@@ -38,6 +38,10 @@ export const messages = {
     assistant: "Assistant",
     carryon: "AI CarryON",
     maintenance: "Maintenance",
+    features: "Features",
+    lessons: "Lessons",
+    concepts: "Concepts",
+    activities: "Activities",
   },
   states: {
     loading: "Loading…",
@@ -4452,5 +4456,65 @@ export const messages = {
     dueBy: "Due by {date}",
     paidOnRef: "Paid on {date} · ref {ref}",
     waivedNote: "Waived: {note}",
+  },
+  features: {
+    title: "Features and system health",
+    intro:
+      "Switch the newer features on for your institute when you are ready. A feature that is off is hidden and takes no new entries; nothing already recorded is lost.",
+    healthHeading: "System health",
+    healthOk: "Background jobs are running and no message is stuck.",
+    lastRun: "Background jobs last ran {minutes} minutes ago.",
+    neverRun: "Background jobs have not run on this server yet.",
+    queue:
+      "Messages waiting too long: {overdue} · failed in the last 24 hours: {failed}",
+    flagsHeading: "Features",
+    on: "On",
+    off: "Off",
+    switchOn: "Switch on",
+    switchOff: "Switch off",
+    switching: "Saving…",
+    switchedOn: "Switched on.",
+    switchedOff: "Switched off.",
+    needs: "Needs “{base}” on first.",
+    changedBy: "Changed by {name} on {date}",
+    neverChanged: "Never switched on.",
+    gateWarning:
+      "Before using these with real students, the go-live gate in the status document must be signed by the owner and Institute OS (Phase 58).",
+    flags: {
+      "education.lessons": {
+        name: "Daily lesson record",
+        about:
+          "Teachers record in about 30 seconds what they taught today. Coverage per class and subject, and a Command Centre count of lessons not recorded.",
+      },
+      "education.ai": {
+        name: "AI help for teachers",
+        about:
+          "“Structure my note” and AI drafts of activities. A teacher reviews everything before it is used. Uses the education AI budget below; never sees student names, phones or marks.",
+      },
+      "education.concepts": {
+        name: "Concepts, objectives and references",
+        about:
+          "Learning objectives, prerequisites between concepts, and references to textbooks, worksheets and videos (pages only, never a book's text).",
+      },
+      "education.resource_processing": {
+        name: "Allow AI to use authorised documents",
+        about:
+          "Lets AI drafting use short excerpts of worksheets and teacher notes whose authorised use is recorded. Textbooks are only ever referenced by page.",
+      },
+      "education.activities": {
+        name: "Learning activities",
+        about:
+          "Teacher-reviewed explanations, worked examples, practice and worksheets for a concept, published to classes and batches of the right age band.",
+      },
+    },
+    budgetHeading: "Education AI budget",
+    budgetIntro:
+      "A monthly limit for AI help to teachers, kept apart from the assistant's and AI CarryON's. When it is used up, AI help stops for the month; recording lessons and writing activities by hand keep working.",
+    budgetNone: "No budget set: AI help is not used.",
+    budgetLine: "Spent this month: {spent} of {limit} · {calls} uses",
+    budgetLabel: "Monthly limit (US dollars)",
+    budgetSave: "Save budget",
+    budgetSaving: "Saving…",
+    budgetSaved: "Budget saved.",
   },
 } as const;
