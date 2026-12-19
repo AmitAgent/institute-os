@@ -88,7 +88,8 @@ export type HelpTopic =
   | "autopilot"
   | "access"
   | "maintenance"
-  | "features";
+  | "features"
+  | "lessons";
 
 export type Screen = {
   key: string;
@@ -771,6 +772,42 @@ export const SCREENS: readonly Screen[] = [
     {
       record: { groupKey: "other" },
     },
+  ),
+  // Phase 59: lesson records
+  s("lessons", "/admin/lessons", "Lessons", "पाठ", admin, "lessons"),
+  s(
+    "lesson-new",
+    "/admin/lessons/new",
+    "Record a lesson",
+    "पाठ दर्ज करें",
+    "lessons.record",
+    "lessons",
+  ),
+  s(
+    "lesson-detail",
+    "/admin/lessons/[recordId]",
+    "Lesson record",
+    "पाठ रिकॉर्ड",
+    admin,
+    "lessons",
+    { record: { recordId: "other" } },
+  ),
+  s(
+    "lesson-coverage",
+    "/admin/lessons/coverage",
+    "Lesson coverage",
+    "पाठ कवरेज",
+    admin,
+    "lessons",
+  ),
+  s(
+    "lesson-coverage-detail",
+    "/admin/lessons/coverage/[groupKey]/[subjectId]",
+    "Lesson coverage of a subject",
+    "विषय का पाठ कवरेज",
+    admin,
+    "lessons",
+    { record: { groupKey: "other", subjectId: "other" } },
   ),
   s(
     "syllabus-progress",

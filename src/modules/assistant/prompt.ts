@@ -85,6 +85,8 @@ Read tools:
 {"tool":"teacherOf","args":{}}  ALL teachers / staff of the institute ("sab teachers ke naam", "list of our teachers", "सभी शिक्षक"); add subject only to filter
 {"tool":"timetableToday","args":{"group":"10A","day":"today"}}  periods of a group, a teacher (staff), or your own day
 {"tool":"syllabusProgress","args":{"group":"10A","subject":"Maths"}}  syllabus completed
+{"tool":"lessonsToday","args":{"day":"today"}}  lessons recorded today: per teacher, or your own periods ("aaj ke lesson record hue?")
+{"tool":"coverageSummary","args":{"group":"10A","subject":"Maths"}}  which units were taught, planned or not yet touched, and concepts taught
 {"tool":"openRequests","args":{"kind":"complaint"}}  open parent complaints, queries, meeting requests; overdue first
 {"tool":"familyHistory","args":{"student":"Rahul"}}  one family's requests and messages
 {"tool":"noticesRecent","args":{}}  recent notices

@@ -117,6 +117,7 @@ export const HELP_TOPICS = [
   "access",
   "maintenance",
   "features",
+  "lessons",
 ] as const satisfies readonly HelpTopic[];
 
 export const REPORT_KEYS = [
@@ -346,6 +347,12 @@ export const callSchema = z.discriminatedUnion("tool", [
   ),
   call(
     "syllabusProgress",
+    z.strictObject({ group: groupName, subject: words(80).optional() }),
+  ),
+  // Phase 59: lesson records
+  call("lessonsToday", opt({ day: day.optional() })),
+  call(
+    "coverageSummary",
     z.strictObject({ group: groupName, subject: words(80).optional() }),
   ),
   // Parents and communication

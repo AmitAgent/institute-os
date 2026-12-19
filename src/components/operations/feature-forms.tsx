@@ -1,8 +1,11 @@
 "use client";
 import {
   ActionForm,
+  fieldError,
+  fieldValue,
   type FormAction,
 } from "@/components/organisation/action-form";
+import { FormField } from "@/components/ui/form-field";
 import { messages } from "@/lib/messages";
 
 const m = messages.features;
@@ -27,6 +30,38 @@ export function FeatureToggleForm({
     >
       <input type="hidden" name="key" value={flagKey} />
       <input type="hidden" name="enabled" value={enabled ? "false" : "true"} />
+    </ActionForm>
+  );
+}
+
+/** The monthly education AI limit in US dollars. */
+export function EducationBudgetForm({
+  action,
+  usd,
+}: {
+  action: FormAction;
+  usd: string;
+}) {
+  return (
+    <ActionForm
+      action={action}
+      submitLabel={m.budgetSave}
+      pendingLabel={m.budgetSaving}
+      className="flex max-w-xs flex-col gap-2"
+    >
+      {(state) => (
+        <FormField
+          label={m.budgetLabel}
+          name="usd"
+          type="number"
+          min={0}
+          max={1000}
+          step="0.01"
+          inputMode="decimal"
+          defaultValue={fieldValue(state, "usd", usd)}
+          error={fieldError(state, "usd")}
+        />
+      )}
     </ActionForm>
   );
 }

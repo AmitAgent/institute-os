@@ -1,10 +1,14 @@
-import { FeatureToggleForm } from "@/components/operations/feature-forms";
+import {
+  EducationBudgetForm,
+  FeatureToggleForm,
+} from "@/components/operations/feature-forms";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { requirePermission } from "@/modules/identity-access/context";
 import { getInstituteHealth, listFeatureFlags } from "@/modules/operations";
-import { setFeatureAction } from "./actions";
+import { getEducationAiUsage } from "@/modules/education/ai";
+import { setEducationBudgetAction, setFeatureAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -25,10 +29,12 @@ const dateTime = (d: Date) =>
 export default async function FeaturesPage() {
   const access = await requirePermission("features.manage");
   const db = getDb();
-  const [flags, health] = await Promise.all([
+  const [flags, health, budget] = await Promise.all([
     listFeatureFlags(db, access),
     getInstituteHealth(db, access),
+    getEducationAiUsage(db, access),
   ]);
+  const usd = (micro: number) => `$${(micro / 1_000_000).toFixed(2)}`;
   const enabled = new Map(flags.map((f) => [f.key, f.enabled]));
   return (
     <div className="flex max-w-3xl flex-col gap-8">
@@ -114,6 +120,30 @@ export default async function FeaturesPage() {
             );
           })}
         </ul>
+      </section>
+
+      <section aria-labelledby="budget" className="flex flex-col gap-2">
+        <h2 id="budget" className="text-lg font-semibold">
+          {m.budgetHeading}
+        </h2>
+        <p className="text-sm text-slate-700">{m.budgetIntro}</p>
+        <p>
+          {budget.limitMicroUsd === null
+            ? m.budgetNone
+            : fill(m.budgetLine, {
+                spent: usd(budget.spentMicroUsd),
+                limit: usd(budget.limitMicroUsd),
+                calls: budget.calls,
+              })}
+        </p>
+        <EducationBudgetForm
+          action={setEducationBudgetAction}
+          usd={
+            budget.limitMicroUsd === null
+              ? "0"
+              : String(budget.limitMicroUsd / 1_000_000)
+          }
+        />
       </section>
     </div>
   );

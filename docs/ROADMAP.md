@@ -518,24 +518,24 @@ adds what is missing.
 Builds on: `timetable_slots`, `syllabus_units`, `lesson_progress`, `canTeachGroup`, substitute assignments
 (Phase 44), Command Centre (Phase 45).
 
-- [ ] Tables `lesson_records` (teacher, group = section **or** batch, subject, `taught_on`, optional
+- [x] Tables `lesson_records` (teacher, group = section **or** batch, subject, `taught_on`, optional
       `timetable_slot_id`, optional `syllabus_unit_id`, `original_note` exactly as typed, language, status
       `draft | confirmed | corrected`) and `lesson_concepts` (record, concept title, short description, sort order,
       `source` teacher / ai_draft, `review_status`). Corrections keep earlier versions.
-- [ ] Entry in about 30 seconds on a phone: today's slots listed, class and subject pre-filled, one text box in
+- [x] Entry in about 30 seconds on a phone: today's slots listed, class and subject pre-filled, one text box in
       Hindi, English or Hinglish. Browser speech-to-text only when supported; audio never reaches the server.
-- [ ] Optional “Structure my note” (AI): proposes topics and concepts from the teacher's note; the teacher confirms,
+- [x] Optional “Structure my note” (AI): proposes topics and concepts from the teacher's note; the teacher confirms,
       edits or removes each one. The original note is always kept next to the structured version.
-- [ ] Confirming a lesson may offer to move the syllabus unit to in progress or completed **through the existing
+- [x] Confirming a lesson may offer to move the syllabus unit to in progress or completed **through the existing
       `lesson_progress` service**, after an explicit tick; never silently.
-- [ ] Coverage view per section or batch and subject: units taught, planned, not yet touched, dates, against
+- [x] Coverage view per section or batch and subject: units taught, planned, not yet touched, dates, against
       `syllabus_units`. Lesson history with search and corrections.
-- [ ] A teacher records only for their own groups; a substitute only for covered slots and dates.
-- [ ] Command Centre tile “lessons not recorded today” by teacher (counts only; no performance score).
-- [ ] Permissions `lessons.record` (own groups), `lessons.review`, `lessons.read`; screen keys and Hindi/English help;
+- [x] A teacher records only for their own groups; a substitute only for covered slots and dates.
+- [x] Command Centre tile “lessons not recorded today” by teacher (counts only; no performance score).
+- [x] Permissions `lessons.record` (own groups), `lessons.review`, `lessons.read`; screen keys and Hindi/English help;
       Assistant tools `lessonsToday` and `coverageSummary` with the asker's own access.
-- [ ] ADR-0063 and `docs/development/lessons.md`.
-- [ ] Tests: wrong group refused · substitute dates · tenant isolation · AI concepts never saved without review ·
+- [x] ADR-0064 and `docs/development/lessons.md` (ADR-0063 went to the go-live gate). Migration 0069.
+- [x] Tests: wrong group refused · substitute dates · tenant isolation · AI concepts never saved without review ·
       correction keeps history · `lesson_progress` changes only on the explicit tick.
 - [ ] Exit: teachers can record lessons quickly and trust the resulting record (measured entry time, Phase 65).
 

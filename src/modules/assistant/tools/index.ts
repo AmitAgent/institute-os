@@ -16,6 +16,7 @@ import * as families from "./families";
 import * as money from "./money";
 import * as navigate from "./navigate";
 import * as people from "./people";
+import * as lessons from "./lessons";
 import * as staff from "./staff";
 import * as summary from "./summary";
 
@@ -130,6 +131,10 @@ async function dispatch(env: ToolEnv, call: ToolCall): Promise<AssistantPart> {
       return staff.timetableToday(env, call);
     case "syllabusProgress":
       return staff.syllabusProgress(env, call);
+    case "lessonsToday":
+      return lessons.lessonsToday(env, call);
+    case "coverageSummary":
+      return lessons.coverageSummary(env, call);
     case "openRequests":
       return families.openRequests(env, call);
     case "familyHistory":

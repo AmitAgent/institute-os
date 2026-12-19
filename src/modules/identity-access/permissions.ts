@@ -304,6 +304,21 @@ export const PERMISSIONS = {
     description:
       "See the monthly Institute OS maintenance charge, what it covers and which months are paid (owner only).",
   },
+  "lessons.record": {
+    module: "lessons",
+    description:
+      "Record what you taught each day for the classes, batches and subjects you teach (or cover as a substitute), confirm and correct your own records.",
+  },
+  "lessons.read": {
+    module: "lessons",
+    description:
+      "Read every lesson record and the syllabus coverage of classes and batches in your branches.",
+  },
+  "lessons.review": {
+    module: "lessons",
+    description:
+      "Mark a confirmed lesson record in your branches as seen, with a comment. Never changes what the teacher recorded.",
+  },
   "features.manage": {
     module: "features",
     description:
@@ -450,4 +465,10 @@ export const ADMIN_SECTION_PERMISSIONS: Readonly<
   assistant: "assistant.use",
   maintenance: "maintenance.view",
   features: "features.manage",
+  lessons: "lessons.read",
+};
+
+/** Sections that also open with another permission (Phase 59: teachers record lessons without reading everyone's). */
+export const ADMIN_SECTION_ALSO: Readonly<Record<string, PermissionKey[]>> = {
+  lessons: ["lessons.record"],
 };

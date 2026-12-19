@@ -484,6 +484,13 @@
       "when": 1797660859453,
       "tag": "0068_go_live_gate",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1797661328501,
+      "tag": "0069_lesson_records",
+      "breakpoints": true
     }
   ]
 }

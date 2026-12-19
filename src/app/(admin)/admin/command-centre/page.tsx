@@ -13,12 +13,14 @@ import {
   monthlyCollections,
   outstandingByBranchProgram,
 } from "@/modules/finance/reports";
+import { lessonsNotRecorded } from "@/modules/education/lessons";
 import { requirePermission } from "@/modules/identity-access/context";
 import { can, canAccessBranch } from "@/modules/identity-access/policy";
 import {
   admissionsFunnel,
   admissionsToday,
   attendanceByDay,
+  branchScopeSql,
   complaintsNow,
   dashboardFilterOptions,
   dashboardToday,
@@ -76,6 +78,7 @@ export default async function CommandCentrePage({
     results,
     work,
     timetable,
+    lessons,
   ] = await Promise.all([
     dashboardFilterOptions(db, access),
     missingRegisters(db, access, today, filter),
@@ -90,6 +93,9 @@ export default async function CommandCentrePage({
     resultsNow(db, access, today, filter),
     workMetrics(db, access, { branchId: filter.branchId }, today),
     timetableNow(db, access, today, filter),
+    lessonsNotRecorded(db, access, today, (column) =>
+      branchScopeSql(access, filter, column),
+    ),
   ]);
   const [attendanceTrend, daily, monthly, owed, strength, enrollments, funnel] =
     await Promise.all([
@@ -132,7 +138,8 @@ export default async function CommandCentrePage({
     complaints ||
     results ||
     showWork ||
-    timetable;
+    timetable ||
+    lessons;
 
   const marksByTeacher = new Map<string, NonNullable<typeof marks>>();
   for (const item of marks ?? []) {
@@ -374,6 +381,31 @@ export default async function CommandCentrePage({
                 <Metric label={m.overdueTasks} value={work.overdueTasks ?? 0} />
               </>
             ) : null}
+          </MetricCard>
+        ) : null}
+
+        {lessons ? (
+          <MetricCard
+            id="lessons"
+            heading={m.lessonsHeading}
+            period={now}
+            live
+            link={{ href: "/admin/lessons", label: m.lessonsLink }}
+          >
+            {lessons.length === 0 ? (
+              <Metric label={m.lessonsAllRecorded} value={0} />
+            ) : (
+              lessons.map((t) => (
+                <Metric
+                  key={t.teacherName}
+                  label={t.teacherName}
+                  value={t.expected - t.recorded}
+                  note={m.lessonsOf
+                    .replace("{recorded}", String(t.recorded))
+                    .replace("{expected}", String(t.expected))}
+                />
+              ))
+            )}
           </MetricCard>
         ) : null}
 
