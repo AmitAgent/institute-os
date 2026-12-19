@@ -1,8 +1,9 @@
 # Institute OS — Roadmap (not built yet)
 
 Everything below is **not built yet**. Tick a box only when the code is merged **and** its tests pass.
-Checked against `AmitAgent/institute-os` on 17 Dec 2026, after Phase 38 and the live chat auto-reply patch
-(ADR-0046, migration 0053). Phase, migration and ADR numbers are suggestions: take the next free ones.
+Checked against `AmitAgent/institute-os` on 19 Dec 2026, after Phase 57 (ADR-0062, migration 0067). Phase, migration
+and ADR numbers are suggestions: take the next free ones. Phases 58 to 66 are the education layer described in
+`docs/vision/education-impact.md`.
 
 This file replaces `FUTURE-FEATURES.md` and includes the requirements of
 `EXAM_RESULT_PUBLISHING_AND_PARENT_NOTIFICATIONS.md` (result publishing, parent notifications and Appendix A,
@@ -449,6 +450,220 @@ ADR-0062. The owner sees the fixed monthly charge to Institute OS; only the prov
 - [ ] Set `MAINTENANCE_UPI_ID` and `MAINTENANCE_PAYEE_NAME` on the server.
 - [ ] Later: a reminder to the owner a few days before the 10th; online payment of the charge.
 
+## Education layer — Phases 58 to 66
+
+Source: `docs/vision/education-impact.md` (Education Impact & Institute Enablement Vision; its phases A to F map to
+the phases below). Order matters: each phase has an exit condition, and the next one starts only when it is met.
+Reuse what exists (students, enrollments, sections, batches, subjects, `syllabus_units`, `lesson_progress`,
+`timetable_slots`, `learning_items`, `resource_assignments`, the student portal, CarryON learning drafts, the
+Assistant budget pattern). Do not create a second student, class, subject or teacher identity, and do not rewrite
+working parts to fit the vision's conceptual model. ADR numbers 0063 onwards and migrations 0068 onwards are
+suggestions: take the next free ones.
+
+### Rules every education phase (59 to 66) also follows
+
+- [ ] **Official record and AI suggestion stay apart.** AI output is stored with `source` (`teacher`, `ai_draft`) and
+      `review_status`; nothing AI-made reaches a student, a parent or an official table until a named teacher has
+      reviewed it. AI never writes marks, attendance, `lesson_progress` or fees.
+- [ ] **Evidence, not mind-reading.** The system records what a student did (attempts, checks, teacher observations)
+      and never infers emotion, intelligence, personality, learning disability, family background or "ability
+      labels". Insights name concepts and show their evidence; they never label a child.
+- [ ] **No ranking of children in front of children.** No public leaderboards, no ranks, no comparisons between
+      students in the student or parent views. Encouragement text comes from a fixed, reviewed bank.
+- [ ] **The model never sees student names, phones, marks or ids.** It receives concept text, approved resource
+      excerpts and bounded settings, as in ADR-0056 and ADR-0060. The request sent to the provider is checked in tests.
+- [ ] **Authorised resources only.** A textbook or paper is processed only when its `authorised_use` is recorded;
+      whole books are never copied; pages are referenced, not republished.
+- [ ] **Age-appropriate by construction.** Every activity has an age band and language; a student sees only activities
+      for their band and assigned group.
+- [ ] **Feature flags.** Each phase ships behind a per-institute flag (`education.<area>`), off by default, so a pilot
+      can start small and be switched off without losing records.
+- [ ] **Low bandwidth and offline alternative.** Every student-facing step saves as it goes, is safe to retry
+      (idempotency key), and has a printable alternative.
+- [ ] **Cost under control.** AI use is counted per institute with a monthly hard stop (same pattern as
+      `assistant_budgets` and the AutoPilot caps); a stop never breaks the non-AI workflow.
+- [ ] **Release gate** (vision §20) is ticked in the phase's ADR before merge: intended user completes the workflow,
+      allowed and forbidden roles tested, tenant isolation tested, mobile and low-bandwidth checked, accessibility
+      considered, monitoring and support steps written, AI content reviewed, the institute understands the cost.
+      Education features also check age suitability, objective alignment, accuracy, constructive feedback and
+      evidence of usefulness.
+
+## Phase 58 — Go-live gate (vision Phase A: trustworthy foundation)
+
+Nothing in Phases 59 to 66 starts on real student data until this gate is signed. Mostly closes open boxes above;
+adds what is missing.
+
+- [ ] Phases 53 to 56 open boxes done or consciously deferred in writing: restore drill repeated, database roles,
+      per-institute database, row-level security, two-factor for owner and admin.
+- [ ] Monitoring and alerts: error tracking, uptime check on the app and the background worker, queue depth and
+      failed-job alerts to the owner and the provider.
+- [ ] `docs/operations/incident-response.md`: who is called, how an incident is recorded, how families are told,
+      first-hour steps for a data leak, a lost database and a provider outage.
+- [ ] `docs/operations/data-ownership.md` and `institute-onboarding.md`: the institute owns its data, what the
+      provider can see, what happens when an institute leaves (export, then erasure after the agreed period).
+- [ ] Feature flag table `institute_feature_flags` (institute, key, enabled, changed by the actual member, changed at)
+      with an owner-only screen; every education phase below reads it.
+- [ ] Manual checks on a real phone and a desktop for Phases 16 to 57, recorded in `docs/manual-tests/`; the open
+      “Gate G1” items in `docs/implementation/STATUS.md` closed or listed as accepted risks.
+- [ ] Baseline measurements taken **before** rollout (see “Before switching anything on”), stored for Phase 65.
+- [ ] Exit: owner and provider sign the gate in `STATUS.md`: safe, stable, controlled use with real institute data.
+
+## Phase 59 — Teacher daily lesson record (vision Phase B)
+
+Builds on: `timetable_slots`, `syllabus_units`, `lesson_progress`, `canTeachGroup`, substitute assignments
+(Phase 44), Command Centre (Phase 45).
+
+- [ ] Tables `lesson_records` (teacher, group = section **or** batch, subject, `taught_on`, optional
+      `timetable_slot_id`, optional `syllabus_unit_id`, `original_note` exactly as typed, language, status
+      `draft | confirmed | corrected`) and `lesson_concepts` (record, concept title, short description, sort order,
+      `source` teacher / ai_draft, `review_status`). Corrections keep earlier versions.
+- [ ] Entry in about 30 seconds on a phone: today's slots listed, class and subject pre-filled, one text box in
+      Hindi, English or Hinglish. Browser speech-to-text only when supported; audio never reaches the server.
+- [ ] Optional “Structure my note” (AI): proposes topics and concepts from the teacher's note; the teacher confirms,
+      edits or removes each one. The original note is always kept next to the structured version.
+- [ ] Confirming a lesson may offer to move the syllabus unit to in progress or completed **through the existing
+      `lesson_progress` service**, after an explicit tick; never silently.
+- [ ] Coverage view per section or batch and subject: units taught, planned, not yet touched, dates, against
+      `syllabus_units`. Lesson history with search and corrections.
+- [ ] A teacher records only for their own groups; a substitute only for covered slots and dates.
+- [ ] Command Centre tile “lessons not recorded today” by teacher (counts only; no performance score).
+- [ ] Permissions `lessons.record` (own groups), `lessons.review`, `lessons.read`; screen keys and Hindi/English help;
+      Assistant tools `lessonsToday` and `coverageSummary` with the asker's own access.
+- [ ] ADR-0063 and `docs/development/lessons.md`.
+- [ ] Tests: wrong group refused · substitute dates · tenant isolation · AI concepts never saved without review ·
+      correction keeps history · `lesson_progress` changes only on the explicit tick.
+- [ ] Exit: teachers can record lessons quickly and trust the resulting record (measured entry time, Phase 65).
+
+## Phase 60 — Concepts, objectives, prerequisites and resource references (vision Phase C, part 1)
+
+- [ ] `learning_objectives` (concept, measurable statement, expected evidence type, status) and
+      `concept_prerequisites` (concept, prerequisite concept, relation); a prerequisite cycle is refused by the
+      service and a database check.
+- [ ] `resource_references` (institute, kind textbook / worksheet / video / teacher_note, title, board, edition,
+      page range, link to `learning_items` or a stored file, `authorised_use`: institute_owned / publisher_licence /
+      open_licence / teacher_authored, note). A reference to a book never stores the book's text.
+- [ ] A teacher attaches an optional reference to a lesson concept; lessons work fully without any textbook.
+- [ ] Documents may be processed (for example to draft activities) only when `authorised_use` is set and the owner
+      has allowed it; otherwise the action is refused with the reason.
+- [ ] Objectives and prerequisites reviewed by a teacher before use; coverage page shows concepts without an
+      objective.
+- [ ] Tests: cycle refused · unauthorised resource refused for AI use · references scoped to the institute ·
+      published references frozen like `learning_items`.
+
+## Phase 61 — Teacher-reviewed learning activities (vision Phase C, part 2)
+
+Builds on: Phase 36 (AI drafts only from approved sources, unsourced claims dropped), `learning_items`,
+`resource_assignments`, receipt PDF fonts.
+
+- [ ] `activity_templates` (reusable per type) and `learning_activities` (concept or objective, type explanation /
+      worked_example / guided_practice / question_set / visual / offline_worksheet, age band, language, content
+      validated against a per-type schema, status `draft | teacher_approved | published | archived`, source,
+      reviewed by).
+- [ ] Age bands set per institute (for example primary, middle, secondary, senior secondary); question types allowed
+      per band are a configuration table, not code.
+- [ ] AI drafts an activity from approved lesson concepts, objectives and authorised references only; statements that
+      cannot be traced to those inputs are dropped, as in Phase 36.
+- [ ] Every question carries an expected answer or rubric and constructive feedback text, reviewed by the teacher;
+      feedback names the mistake and the next step, never “wrong” alone.
+- [ ] Printable worksheet PDF and a text-only low-bandwidth rendering for every activity (Hindi fonts included).
+- [ ] Publishing to sections or batches reuses the `resource_assignments` pattern; published content is frozen by
+      database trigger; archive only.
+- [ ] Teacher preview as a student of the chosen age band before publishing.
+- [ ] Tests: unapproved never visible to students · wrong band refused · draft traceable to its inputs · model
+      request contains no student data · frozen after publish.
+- [ ] Exit: one complete learning experience works reliably for one defined concept (a recorded manual run).
+
+## Phase 62 — Student practice and constructive feedback (vision Phase C, part 3)
+
+Builds on: student portal (Phase 47), guardian login for young students (ADR-0055), notification precedence
+(ADR-0033).
+
+- [ ] `student_attempts` (enrollment, activity, response, started, submitted, idempotency key, source student /
+      guardian_helped / teacher_entered) and `attempt_feedback` (attempt, feedback text taken from the reviewed bank
+      or teacher-written, never free AI text to a child).
+- [ ] “Practise” in the student portal for the student's own groups: one question at a time, answer saved on every
+      step, safe to resume and retry on a weak connection, hints one at a time, no countdown by default.
+- [ ] Encouragement for effort and improvement from a fixed bank; no points race, no ranks, no streak shaming.
+- [ ] Offline path: print the worksheet, the teacher enters answers in bulk (`teacher_entered`), and the same
+      evidence is recorded.
+- [ ] Young students use the guardian's login and choose the child; the attempt records who was logged in.
+- [ ] Retention rule for attempts set per institute; deletion with the student's record policy (Phase 56).
+- [ ] Tests: student A never sees student B's attempts · enrollment scoping (school vs coaching) · retry gives one
+      attempt · feedback only from reviewed text · tenant isolation.
+
+## Phase 63 — Understanding evidence and teacher insights (vision Phase D)
+
+Replaces the “early-warning indicators” item in the later stage, with the same rule: visible evidence and human
+review.
+
+- [ ] `assessment_evidence` (student, concept, type practice / explanation_check / application_check /
+      delayed_retention / teacher_observation / published_test_mark, result, source reference, recorded at),
+      `teacher_observations` (teacher-authored, dated, concept optional), `misconception_summaries` (concept, group,
+      pattern, supporting evidence count, review status).
+- [ ] Explanation and application checks: short responses reviewed by the teacher; AI may suggest a rating but only
+      the teacher's confirmation is saved as evidence.
+- [ ] Delayed retention checks scheduled a configurable number of days after a concept is taught, by a background job.
+- [ ] Teacher page per group and concept: evidence counts, common mistakes, “may need help with this concept” list
+      showing **why** (the attempts behind it). Below a minimum amount of evidence the page says “not enough
+      evidence yet” instead of a conclusion.
+- [ ] `learning_recommendations` (suggested next step, evidence ids, reviewed by) with status proposed, accepted,
+      edited or dismissed; nothing reaches a student or parent before acceptance.
+- [ ] Published test marks and attendance appear only as context, never as a score for the child's “ability”. No
+      automated teacher performance scores.
+- [ ] Assistant tools `conceptInsights` and `studentConcepts`, permission-checked and branch-scoped.
+- [ ] Tests: minimum-evidence rule · no student names in the model request · dismissed recommendations stay dismissed
+      · a teacher sees only own groups · parents and students never see raw insights.
+- [ ] Exit: teachers receive actionable insights supported by student work (teacher feedback, Phase 65).
+
+## Phase 64 — Interventions and parent partnership (vision Phases D and §11)
+
+Builds on: Phase 51 (meetings), Phase 46 (family communication history), the notification outbox.
+
+- [ ] `intervention_records` (student or group, concept, action reteach / small_group / extra_practice /
+      parent_conversation / other, planned on, done on, outcome note, follow-up on, linked recommendation, actual
+      member) and a follow-up check that links back to new evidence.
+- [ ] Overdue follow-ups appear in the Command Centre and as tasks (Phase 27 engine).
+- [ ] Parent–teacher meeting page shows the teacher's evidence-based talking points for that child (staff view only).
+- [ ] Optional weekly parent note “what was taught and how to help at home”, built from confirmed lessons and
+      teacher-approved text; fixed templates, guardian language, no marks, no ranks, no comparisons; owner switch, off
+      by default; sent only through the outbox, honouring opt-outs and quiet hours.
+- [ ] Parent portal: a read-only “this week's learning” card for the guardian's verified children.
+- [ ] Tests: opted-out guardians skipped · one note per guardian and week · another family's child never shown ·
+      intervention history kept after correction.
+
+## Phase 65 — Impact validation pilot (vision Phase E)
+
+- [ ] `impact_evaluations` (design, cohort scope fixed before the start, measures, window, status) and
+      `impact_measurements` (evaluation, measure key, baseline or follow-up, value, source). Cohorts and measures
+      cannot be changed after the first follow-up entry without a recorded reason.
+- [ ] Measures from recorded data only: concept checks and delayed retention (learning); minutes to record a lesson,
+      parent follow-ups and report time (teacher and office); results of Phase 58's baseline (institute).
+- [ ] Teacher and student feedback forms; answers shown only in groups above a minimum size.
+- [ ] Reliability and workload review: uptime, failed jobs, support requests, AI cost per student per month.
+- [ ] Honest impact report page and PDF (owner only, audited): what improved, what did not, what is uncertain, known
+      limits of the comparison. The report cannot be saved with an empty “what did not improve” section.
+- [ ] Improvement plan checklist created from the report, with owners and dates.
+- [ ] Tests: report uses only recorded numbers · small groups suppressed · export audited · tenant isolation.
+- [ ] Exit: the institute and the project team can explain what improved, what did not and what remains uncertain.
+
+## Phase 66 — Repeatability and growth (vision Phase F)
+
+- [ ] `npm run institute:create` (Phase 55) also sets the education flags, boards, classes, subjects and languages
+      from configuration tables (for example CBSE, ICSE, state board), never from code.
+- [ ] Onboarding checklist screen for a new institute: import students, set up staff, timetable, syllabus, parent
+      channels, backups verified; each step links to its screen.
+- [ ] Cost monitoring screen: AI usage and cost per institute and month against the owner's cap, WhatsApp and gateway
+      charges shown as “paid separately” next to the maintenance charge page (ADR-0062).
+- [ ] Training and support: `docs/training/` with a 10-minute teacher guide, an owner guide, a parent guide, in Hindi
+      and English; in-app help articles for every education screen; a support request path recorded with the
+      institute.
+- [ ] Reusable, permission-aware resources: a teacher may mark their own material as shareable; shared items carry
+      their `authorised_use`; no student, parent or staff data is ever part of anything shared.
+- [ ] Second institute pilot checklist; a pilot ends with the Phase 65 report.
+- [ ] Tests: a shared resource never exposes tenant data · a new institute is created and onboarded by command and
+      configuration only.
+- [ ] Exit: another institute adopts the product without a custom rewrite or constant founder intervention.
+
 ## Setup — real WhatsApp sending (before Phases 39 and 40 go live)
 
 - [ ] Meta WhatsApp Business account and a verified institute number.
@@ -459,14 +674,16 @@ ADR-0062. The owner sees the fixed monthly charge to Institute OS; only the prov
 
 ## Later stage (only after the core works reliably)
 
-- [ ] Early-warning indicators for attendance or marks, with visible evidence and human review.
+- [ ] Early-warning indicators for attendance or marks, with visible evidence and human review. (Learning evidence:
+      Phase 63. Attendance and marks indicators stay here.)
 - [ ] Digital certificates and student ID cards.
 - [x] Parent–teacher meeting scheduling → Phase 51.
 - [ ] Inventory and maintenance tracking.
 - [ ] Visitor entry and authorised student pickup records.
 
 Not planned: facial recognition, RFID hardware, native mobile apps, autonomous high-impact AI decisions, automated
-teacher performance scores, microservices.
+teacher performance scores, student rankings shown to children, labels about a child's emotions, ability or
+personality, AI that replaces the teacher's judgement, microservices.
 
 ## Before switching anything on at the institute
 
@@ -493,7 +710,18 @@ teacher performance scores, microservices.
 12. Phase 51 · parent–teacher meetings
 13. Phase 52 · Sir's personal assistant
 
-Run the WhatsApp setup in parallel as soon as the institute agrees.
+14. Phase 58 · go-live gate (before any real student data and before Phase 59)
+15. Phase 59 · teacher daily lesson record
+16. Phase 60 · concepts, objectives, resource references
+17. Phase 61 · teacher-reviewed learning activities
+18. Phase 62 · student practice and feedback
+19. Phase 63 · understanding evidence and teacher insights
+20. Phase 64 · interventions and parent partnership
+21. Phase 65 · impact validation pilot
+22. Phase 66 · repeatability and growth
+
+Phases 53 to 56 (data safety) come before any real student data; Phase 58 closes them. Run the WhatsApp setup in
+parallel as soon as the institute agrees.
 
 ## Demo script lines to keep as “planned” until built
 
