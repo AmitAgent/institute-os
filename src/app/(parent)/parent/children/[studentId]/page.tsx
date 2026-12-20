@@ -155,6 +155,12 @@ export default async function ChildPage({
             child.fullName,
           )}
         </Link>
+        <Link
+          href={`/parent/children/${child.studentId}/practice`}
+          className="inline-flex min-h-11 items-center underline"
+        >
+          {messages.practice.childTitle.replace("{name}", child.fullName)}
+        </Link>
       </section>
 
       {child.permittedAccess.includes("results") ? (

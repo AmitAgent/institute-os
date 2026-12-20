@@ -11,3 +11,13 @@ export {
 } from "./portal";
 export { weekdayIn, type TimetablePeriod } from "./timetable";
 export { classChangesForGroups, type ClassChange } from "./cover";
+export {
+  askMyHint,
+  moveMyAttempt,
+  myAttempt,
+  myHandedInAttempts,
+  myPractice,
+  saveMyAnswer,
+  startMyPractice,
+  submitMyAttempt,
+} from "./practice";

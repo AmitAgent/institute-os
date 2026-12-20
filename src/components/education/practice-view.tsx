@@ -1,0 +1,304 @@
+import type {
+  PracticeAttemptView,
+  PracticeListItem,
+} from "@/modules/education/practice";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { messages } from "@/lib/messages";
+
+/**
+ * Student-facing practice screens (Phase 62, ADR-0067), shared by the student portal and the parent portal. Plain
+ * forms with no script: every step is a POST that saves, so a weak connection or a reload loses nothing. Nothing here
+ * shows points, ranks, timers or other children.
+ */
+const m = messages.practice;
+
+export type PracticeFormAction = (form: FormData) => void | Promise<void>;
+export type PracticeActions = {
+  start: PracticeFormAction;
+  save: PracticeFormAction;
+  hint: PracticeFormAction;
+  move: PracticeFormAction;
+  finish: PracticeFormAction;
+};
+
+const fmt = (text: string, values: Record<string, string | number>) =>
+  Object.entries(values).reduce(
+    (t, [k, v]) => t.replace(`{${k}}`, String(v)),
+    text,
+  );
+
+const hidden = (extra: Record<string, string>) =>
+  Object.entries(extra).map(([name, value]) => (
+    <input key={name} type="hidden" name={name} value={value} />
+  ));
+
+export function PracticeNotice({ code }: { code: string | null }) {
+  if (!code) return null;
+  const text = (m.notices as Record<string, string>)[code];
+  return text ? <Alert variant="warning">{text}</Alert> : null;
+}
+
+export function PracticeList({
+  items,
+  action,
+  extra = {},
+  basePath,
+  zone,
+  formatDate,
+}: {
+  items: PracticeListItem[];
+  action: PracticeFormAction;
+  extra?: Record<string, string>;
+  basePath: string;
+  zone: string;
+  formatDate: (date: Date, zone: string) => string;
+}) {
+  return (
+    <ul className="flex flex-col gap-3">
+      {items.map((item) => (
+        <li key={item.activityId}>
+          <article className="flex flex-col gap-2 rounded-md border border-slate-300 p-4">
+            <h2 className="text-wrap-name text-lg font-semibold">
+              {item.title}
+            </h2>
+            <p className="text-sm text-slate-700">
+              {fmt(m.meta, {
+                subject: item.subjectName,
+                concept: item.conceptTitle,
+              })}{" "}
+              · {fmt(m.questions, { count: item.questionCount })}
+            </p>
+            {item.submittedCount ? (
+              <p className="text-sm text-slate-700">
+                {fmt(m.handedIn, {
+                  count: item.submittedCount,
+                  date: item.lastSubmittedAt
+                    ? formatDate(item.lastSubmittedAt, zone)
+                    : "",
+                })}
+              </p>
+            ) : null}
+            <form action={action} className="flex flex-wrap gap-3">
+              {hidden(extra)}
+              <input type="hidden" name="activityId" value={item.activityId} />
+              <input type="hidden" name="key" value={crypto.randomUUID()} />
+              <Button type="submit">
+                {item.openAttemptId
+                  ? m.resume
+                  : item.submittedCount
+                    ? m.again
+                    : m.start}
+              </Button>
+              {item.submittedCount ? (
+                <a
+                  href={`${basePath}/activity/${item.activityId}`}
+                  className="inline-flex min-h-11 items-center underline"
+                >
+                  {m.readAgain}
+                </a>
+              ) : null}
+            </form>
+          </article>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function AnswerInput({ q }: { q: PracticeAttemptView["questions"][number] }) {
+  if (q.type === "true_false" || q.type === "multiple_choice") {
+    const options =
+      q.type === "true_false" ? [m.trueLabel, m.falseLabel] : q.options;
+    const values = q.type === "true_false" ? ["True", "False"] : q.options;
+    return (
+      <fieldset className="flex flex-col gap-1">
+        <legend className="sr-only">{m.yourAnswer}</legend>
+        {options.map((label, i) => (
+          <label
+            key={values[i]}
+            className="flex min-h-11 items-center gap-3 rounded-md border border-slate-300 px-3"
+          >
+            <input
+              type="radio"
+              name="response"
+              value={values[i]}
+              defaultChecked={
+                q.response.toLowerCase() === values[i]!.toLowerCase()
+              }
+            />
+            <span className="text-wrap-name">{label}</span>
+          </label>
+        ))}
+      </fieldset>
+    );
+  }
+  const long = q.type === "worked_problem" || q.type === "long_answer";
+  return (
+    <label className="flex flex-col gap-1">
+      <span className="text-sm font-medium">{m.yourAnswer}</span>
+      {long ? (
+        <textarea
+          name="response"
+          rows={6}
+          maxLength={1000}
+          defaultValue={q.response}
+          className="rounded-md border border-slate-500 p-2"
+        />
+      ) : (
+        <input
+          name="response"
+          maxLength={1000}
+          defaultValue={q.response}
+          className="min-h-11 rounded-md border border-slate-500 px-2"
+        />
+      )}
+    </label>
+  );
+}
+
+/** One question at a time with its feedback, hint, and move or finish buttons. */
+export function PracticeRunner({
+  attempt,
+  actions,
+  extra = {},
+  lang,
+}: {
+  attempt: PracticeAttemptView;
+  actions: PracticeActions;
+  extra?: Record<string, string>;
+  lang: string;
+}) {
+  const q = attempt.questions[attempt.currentIndex]!;
+  const last = attempt.currentIndex === attempt.questionCount - 1;
+  const base = { ...extra, attemptId: attempt.attemptId };
+  return (
+    <div className="flex flex-col gap-4" lang={lang}>
+      <p className="text-sm text-slate-700">
+        {fmt(m.question, {
+          n: q.index + 1,
+          total: attempt.questionCount,
+        })}
+      </p>
+      <p className="text-wrap-name whitespace-pre-line text-lg">{q.prompt}</p>
+      <form action={actions.save} className="flex flex-col gap-3">
+        {hidden({ ...base, index: String(q.index) })}
+        <AnswerInput q={q} />
+        <Button type="submit" className="self-start">
+          {m.saveAnswer}
+        </Button>
+      </form>
+      {q.hint ? (
+        <Alert variant="info" title={m.hintLabel}>
+          {q.hint}
+        </Alert>
+      ) : q.canAskHint ? (
+        <form action={actions.hint}>
+          {hidden({ ...base, index: String(q.index) })}
+          <Button type="submit" variant="secondary">
+            {m.hint}
+          </Button>
+        </form>
+      ) : null}
+      {q.outcome ? (
+        <div className="flex flex-col gap-2">
+          <p className="text-sm font-semibold">{m.outcomes[q.outcome]}</p>
+          {q.feedback.map((f) => (
+            <Alert
+              key={`${f.source}-${f.text}`}
+              variant={q.outcome === "understood" ? "success" : "info"}
+            >
+              {f.text}
+            </Alert>
+          ))}
+        </div>
+      ) : q.response ? null : (
+        <p className="text-sm text-slate-700">{m.skipNote}</p>
+      )}
+      <div className="flex flex-wrap gap-3">
+        {q.index > 0 ? (
+          <form action={actions.move}>
+            {hidden({ ...base, index: String(q.index - 1) })}
+            <Button type="submit" variant="secondary">
+              {m.previous}
+            </Button>
+          </form>
+        ) : null}
+        {last ? (
+          <form action={actions.finish}>
+            {hidden(base)}
+            <Button type="submit">{m.finish}</Button>
+          </form>
+        ) : (
+          <form action={actions.move}>
+            {hidden({ ...base, index: String(q.index + 1) })}
+            <Button type="submit">{m.next}</Button>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** After hand-in: the child's own answers with the feedback they were shown, and encouragement. */
+export function PracticeSummary({
+  attempt,
+  lang,
+}: {
+  attempt: PracticeAttemptView;
+  lang: string;
+}) {
+  const c = attempt.counts;
+  return (
+    <div className="flex flex-col gap-4" lang={lang}>
+      {attempt.encouragement ? (
+        <Alert variant="success">{attempt.encouragement}</Alert>
+      ) : null}
+      {attempt.teacherComment ? (
+        <Alert variant="info" title={m.teacherComment}>
+          {attempt.teacherComment}
+        </Alert>
+      ) : null}
+      <p className="text-sm text-slate-700">
+        {fmt(m.summaryCounts, {
+          understood: c.understood,
+          review: c.toReview,
+          again: c.notYet,
+          blank: c.unanswered,
+        })}
+      </p>
+      <ol className="flex flex-col gap-3">
+        {attempt.questions.map((q) => (
+          <li
+            key={q.index}
+            className="flex flex-col gap-1 rounded-md border border-slate-300 p-3"
+          >
+            <p className="text-wrap-name whitespace-pre-line font-medium">
+              {q.index + 1}. {q.prompt}
+            </p>
+            <p>
+              {m.yourAnswer}:{" "}
+              <span className="text-wrap-name">
+                {q.response || m.notAnswered}
+              </span>
+            </p>
+            {q.outcome ? (
+              <p className="text-sm font-semibold">{m.outcomes[q.outcome]}</p>
+            ) : null}
+            {q.feedback.map((f) => (
+              <p key={`${f.source}-${f.text}`} className="text-sm">
+                {f.text}
+              </p>
+            ))}
+            {q.expectedAnswer ? (
+              <p className="text-sm">
+                {m.expected}:{" "}
+                <span className="text-wrap-name">{q.expectedAnswer}</span>
+              </p>
+            ) : null}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}

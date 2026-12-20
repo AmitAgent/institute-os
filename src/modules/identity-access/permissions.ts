@@ -349,6 +349,16 @@ export const PERMISSIONS = {
     description:
       "Set the institute's age bands, the question types each band allows and the age band of each class or batch.",
   },
+  "practice.enter": {
+    module: "practice",
+    description:
+      "Type in the answers from printed worksheets for the classes and batches you teach, see who has practised, and write a comment on a child's attempt. Never changes what a child answered on screen.",
+  },
+  "practice.configure": {
+    module: "practice",
+    description:
+      "Set how long students' practice attempts are kept before they are erased.",
+  },
   "features.manage": {
     module: "features",
     description:
@@ -498,10 +508,12 @@ export const ADMIN_SECTION_PERMISSIONS: Readonly<
   lessons: "lessons.read",
   concepts: "concepts.read",
   activities: "activities.manage",
+  practice: "practice.enter",
 };
 
 /** Sections that also open with another permission (Phase 59: teachers record lessons without reading everyone's). */
 export const ADMIN_SECTION_ALSO: Readonly<Record<string, PermissionKey[]>> = {
   lessons: ["lessons.record"],
   activities: ["activities.configure"],
+  practice: ["practice.configure"],
 };
