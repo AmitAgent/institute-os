@@ -17,18 +17,29 @@ const [name = "hello_world", code = "en_US", ...params] = process.argv.slice(2);
 const template = { name, language: { code } };
 if (params.length) {
   template.components = [
-    { type: "body", parameters: params.map((text) => ({ type: "text", text })) },
+    {
+      type: "body",
+      parameters: params.map((text) => ({ type: "text", text })),
+    },
   ];
 }
 
-const res = await fetch(`https://graph.facebook.com/${VERSION}/${PHONE_ID}/messages`, {
-  method: "POST",
-  headers: {
-    Authorization: `Bearer ${TOKEN}`,
-    "Content-Type": "application/json",
+const res = await fetch(
+  `https://graph.facebook.com/${VERSION}/${PHONE_ID}/messages`,
+  {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${TOKEN}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      messaging_product: "whatsapp",
+      to: TO,
+      type: "template",
+      template,
+    }),
   },
-  body: JSON.stringify({ messaging_product: "whatsapp", to: TO, type: "template", template }),
-});
+);
 
 console.log("HTTP", res.status);
 console.log(JSON.stringify(await res.json(), null, 2));
