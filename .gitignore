@@ -158,3 +158,4 @@ vite.config.ts.timestamp-*
 
 # TypeScript / Next.js generated
 next-env.d.ts
+.DS_Store
