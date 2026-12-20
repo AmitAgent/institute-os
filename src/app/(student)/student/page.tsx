@@ -79,6 +79,12 @@ export default async function StudentHome() {
           {m.openHomework}
         </Link>
         <Link
+          href="/student/practice"
+          className="inline-flex min-h-11 items-center underline"
+        >
+          {messages.practice.title}
+        </Link>
+        <Link
           href="/student/results"
           className="inline-flex min-h-11 items-center underline"
         >

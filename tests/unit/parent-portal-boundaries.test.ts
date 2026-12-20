@@ -28,6 +28,8 @@ const ALLOWED = new Set([
   "@/modules/family-desk/action-errors",
   // Phase 51 meeting actions: the same, for meeting errors. No data access.
   "@/modules/meetings/action-errors",
+  // Phase 62 practice actions: turning a practice error into a short code. No data access.
+  "@/modules/education/practice-notices",
 ]);
 
 describe("parent portal boundaries (Phase 19A.2)", () => {

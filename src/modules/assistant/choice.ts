@@ -120,6 +120,7 @@ export const HELP_TOPICS = [
   "lessons",
   "concepts",
   "activities",
+  "practice",
 ] as const satisfies readonly HelpTopic[];
 
 export const REPORT_KEYS = [

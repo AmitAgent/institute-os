@@ -21,3 +21,4 @@ export {
   type FamilyTeacher,
 } from "@/modules/meetings/family";
 export { formatMeetingDay } from "@/modules/meetings/slots";
+export * from "./practice";

@@ -4,6 +4,7 @@ import { getEnv } from "@/lib/env";
 import { bearerMatches } from "@/jobs/auth";
 import { jobHandlers } from "@/jobs/handlers";
 import { runJobs } from "@/jobs/runner";
+import { purgeExpiredAttempts } from "@/modules/education/practice";
 import { sweepPendingAutoDistributions } from "@/modules/examinations/distribution";
 import { sendGatewayRefunds } from "@/modules/finance/online";
 import { queueRemindersForApprovedInstitutes } from "@/modules/notifications/reminders";
@@ -42,6 +43,8 @@ export async function POST(request: Request) {
       limit: 10,
     },
   );
+  // Practice attempts past each institute's retention rule (Phase 62); institutes with no rule keep everything.
+  const attemptsErased = await purgeExpiredAttempts(getDb());
   const summary = await runJobs(getDb(), jobHandlers(), {
     limit: 25,
     budgetMs: 20_000,
@@ -50,9 +53,16 @@ export async function POST(request: Request) {
   await recordHeartbeat(getDb(), "cron.jobs", {
     remindersQueued,
     resultsQueued,
+    attemptsErased,
   });
   return Response.json(
-    { ...summary, remindersQueued, resultsQueued, gatewayRefunds },
+    {
+      ...summary,
+      remindersQueued,
+      resultsQueued,
+      gatewayRefunds,
+      attemptsErased,
+    },
     { headers: noStore },
   );
 }

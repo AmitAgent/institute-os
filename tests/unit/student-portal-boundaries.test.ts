@@ -18,6 +18,8 @@ const ALLOWED = new Set([
   "@/modules/identity-access/navigation-access",
   "@/modules/tenancy/current",
   "@/modules/students/format",
+  // Phase 62 practice actions: turning a practice error into a short code. No data access.
+  "@/modules/education/practice-notices",
 ]);
 
 describe("student portal boundaries (Phase 47)", () => {
@@ -42,6 +44,18 @@ describe("student portal boundaries (Phase 47)", () => {
         /\.insert\(|\.update\(|\.delete\(|writeAuditLog/,
       );
     }
+  });
+
+  it("practice entry points start from the signed-in student and the module writes only through education/practice", () => {
+    const source = readFileSync(
+      "src/modules/student-portal/practice.ts",
+      "utf8",
+    );
+    const functions = source.split("export async function ").slice(1);
+    expect(functions.length).toBeGreaterThanOrEqual(8);
+    for (const fn of functions)
+      expect(fn).toMatch(/await whoAmI\(db, context\)/);
+    expect(source).toMatch(/from "@\/modules\/education\/practice"/);
   });
 
   it("every student-portal entry point starts from the signed-in student", () => {

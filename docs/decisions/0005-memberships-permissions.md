@@ -143,6 +143,8 @@ Phase 07 added the four `branches.*` and `programs.*` rows (see ADR-0006). Phase
 | `references.authorise`          | ✓     | ✓         |            |                     |                    |         |        |         |
 | `activities.manage`             | ✓     | ✓         |            |                     | ✓                  | ✓       |        |         |
 | `activities.configure`          | ✓     | ✓         |            |                     |                    |         |        |         |
+| `practice.enter`                | ✓     | ✓         |            |                     | ✓                  | ✓       |        |         |
+| `practice.configure`            | ✓     | ✓         |            |                     |                    |         |        |         |
 | `ptm.attend`                    | ✓     | ✓         |            |                     | ✓                  | ✓       |        |         |
 | `ptm.manage`                    | ✓     | ✓         |            |                     | ✓                  |         |        |         |
 | `leave.request`                 | ✓     | ✓         | ✓          | ✓                   | ✓                  | ✓       |        |         |

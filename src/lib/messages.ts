@@ -42,6 +42,7 @@ export const messages = {
     lessons: "Lessons",
     concepts: "Concepts",
     activities: "Activities",
+    practice: "Practice",
   },
   states: {
     loading: "Loading…",
@@ -4547,6 +4548,11 @@ export const messages = {
         about:
           "Teacher-reviewed explanations, worked examples, practice and worksheets for a concept, published to classes and batches of the right age band.",
       },
+      "education.practice": {
+        name: "Student practice",
+        about:
+          "Students (or a parent helping a young child) practise published question activities one question at a time, with kind feedback from the teacher's reviewed text. Teachers can type in answers from printed worksheets. No points, ranks or comparisons.",
+      },
     },
     budgetHeading: "Education AI budget",
     budgetIntro:
@@ -4688,6 +4694,95 @@ export const messages = {
     pages: "Pages {pages}",
     concepts: "Attached to concepts",
     frozen: "Published references cannot change. Archive it and add another.",
+  },
+  practice: {
+    title: "Practice",
+    intro:
+      "Questions from your teachers. Answer at your own pace: there is no timer, and you can stop and come back. Your teacher reads what you write.",
+    off: "Practice is not switched on yet.",
+    none: "No practice questions yet.",
+    notLinked: "This sign-in is not linked to a student yet.",
+    meta: "{subject} · {concept}",
+    questions: "{count} questions",
+    start: "Start",
+    resume: "Carry on",
+    again: "Practise again",
+    handedIn: "Handed in {count} time(s). Last: {date}.",
+    readAgain: "Read the last try",
+    question: "Question {n} of {total}",
+    yourAnswer: "Your answer",
+    saveAnswer: "Save my answer",
+    saving: "Saving…",
+    hint: "Show a hint",
+    hintLabel: "Hint",
+    next: "Next question",
+    previous: "Previous question",
+    finish: "Finish and hand in",
+    savedNote: "Your answer is saved.",
+    notAnswered: "Not answered yet.",
+    skipNote: "You can leave a question and come back to it.",
+    trueLabel: "True",
+    falseLabel: "False",
+    outcomes: {
+      understood: "Understood",
+      not_yet: "Not yet: look at it again",
+      teacher_to_review: "Your teacher will read this",
+    },
+    summaryTitle: "Your practice",
+    summaryCounts:
+      "Understood: {understood} · Your teacher will read: {review} · To look at again: {again} · Left blank: {blank}",
+    expected: "A good answer",
+    teacherComment: "From your teacher",
+    paperNote:
+      "Prefer paper? Ask your teacher for the printed worksheet; your teacher can type your answers in.",
+    textCopy: "Read the questions as plain text",
+    backToList: "All practice",
+    childTitle: "Practice: {name}",
+    childIntro:
+      "You can sit with {name} and help. Attempts are saved as made by you with your child.",
+    notices: {
+      missing: "That practice was not found, or is not available right now.",
+      handed: "That practice was already handed in.",
+      blank: "Answer at least one question before handing in.",
+      busy: "Please try again.",
+      answer:
+        "Check what was typed and try again. Answers can be up to 1000 characters; a teacher comment must say what went well or what to try next.",
+      off: "Practice is not switched on yet.",
+    },
+    adminTitle: "Practice",
+    adminIntro:
+      "Type in the answers from printed worksheets and see who has practised. Children are listed by name, never by results.",
+    adminOff:
+      "Student practice is switched off for your institute. The owner can switch it on under Features.",
+    adminNone: "No published activities with questions for your classes yet.",
+    adminSettings: "Retention",
+    entryTitle: "Enter answers: {title}",
+    entryIntro:
+      "Type each child's answers from the paper. Leave a child's row empty to skip them. Pressing Save twice does not enter anything twice.",
+    entrySave: "Save answers",
+    entryDone:
+      "{created} entered · {already} already entered · {blank} left empty.",
+    entryChild: "Child",
+    entryStatus: "Handed in",
+    entryNever: "Not yet",
+    entryLast:
+      "{count} time(s) · last {date} · understood {understood}, to read {review}, to look at again {again}",
+    sourceLabels: {
+      student: "on screen",
+      guardian_helped: "with a parent",
+      teacher_entered: "typed in by a teacher",
+    },
+    commentLabel: "Comment for the child (what went well, what to try next)",
+    commentSave: "Save comment",
+    commentSaved: "Comment saved.",
+    settingsTitle: "How long attempts are kept",
+    settingsIntro:
+      "Practice attempts are erased this many months after they were handed in. Leave it empty to keep them until the student's record is erased.",
+    settingsLabel: "Months (1 to 120)",
+    settingsSave: "Save",
+    settingsSaved: "Saved.",
+    settingsNone: "Kept until the student's record is erased.",
+    settingsCurrent: "Currently erased after {months} months.",
   },
   activities: {
     title: "Activities",

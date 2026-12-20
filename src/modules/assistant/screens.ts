@@ -91,7 +91,8 @@ export type HelpTopic =
   | "features"
   | "lessons"
   | "concepts"
-  | "activities";
+  | "activities"
+  | "practice";
 
 export type Screen = {
   key: string;
@@ -888,6 +889,32 @@ export const SCREENS: readonly Screen[] = [
     "आयु वर्ग",
     "activities.configure",
     "activities",
+  ),
+  // Phase 62: student practice
+  s(
+    "practice",
+    "/admin/practice",
+    "Practice",
+    "अभ्यास",
+    "practice.enter",
+    "practice",
+  ),
+  s(
+    "practice-entry",
+    "/admin/practice/[activityId]",
+    "Enter practice answers",
+    "अभ्यास के उत्तर दर्ज करें",
+    "practice.enter",
+    "practice",
+    { record: { activityId: "other" } },
+  ),
+  s(
+    "practice-settings",
+    "/admin/practice/settings",
+    "Practice retention",
+    "अभ्यास रिकॉर्ड की अवधि",
+    "practice.configure",
+    "practice",
   ),
   s(
     "syllabus-progress",

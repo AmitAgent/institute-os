@@ -512,6 +512,13 @@
       "when": 1797665918574,
       "tag": "0072_maintenance_recharges",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1797697433890,
+      "tag": "0073_student_practice",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,10 @@
 # Implementation status
 
+2026-12-20: Phase 62 (student practice and constructive feedback) built: ADR-0067, migration 0073, `education.practice`
+switch, student, parent and admin screens, retention purge in the cron job. Tests: unit and `phase62.test.ts` pass
+locally. Not done: manual run on a real phone (`docs/manual-tests/phase-62-practice.md`), the Phase 58 go-live gate, and
+Phase 56 deletion with the student's record. Next buildable: Phase 63 (understanding evidence) or Phase 67.
+
 Update this file at the end of every working session.
 
 ```text

@@ -603,18 +603,21 @@ Builds on: Phase 36 (AI drafts only from approved sources, unsourced claims drop
 Builds on: student portal (Phase 47), guardian login for young students (ADR-0055), notification precedence
 (ADR-0033).
 
-- [ ] `student_attempts` (enrollment, activity, response, started, submitted, idempotency key, source student /
+- [x] `student_attempts` (enrollment, activity, response, started, submitted, idempotency key, source student /
       guardian_helped / teacher_entered) and `attempt_feedback` (attempt, feedback text taken from the reviewed bank
       or teacher-written, never free AI text to a child).
-- [ ] “Practise” in the student portal for the student's own groups: one question at a time, answer saved on every
+- [x] “Practise” in the student portal for the student's own groups: one question at a time, answer saved on every
       step, safe to resume and retry on a weak connection, hints one at a time, no countdown by default.
-- [ ] Encouragement for effort and improvement from a fixed bank; no points race, no ranks, no streak shaming.
-- [ ] Offline path: print the worksheet, the teacher enters answers in bulk (`teacher_entered`), and the same
+- [x] Encouragement for effort and improvement from a fixed bank; no points race, no ranks, no streak shaming.
+- [x] Offline path: print the worksheet, the teacher enters answers in bulk (`teacher_entered`), and the same
       evidence is recorded.
-- [ ] Young students use the guardian's login and choose the child; the attempt records who was logged in.
-- [ ] Retention rule for attempts set per institute; deletion with the student's record policy (Phase 56).
-- [ ] Tests: student A never sees student B's attempts · enrollment scoping (school vs coaching) · retry gives one
+- [x] Young students use the guardian's login and choose the child; the attempt records who was logged in.
+- [x] Retention rule for attempts set per institute (months, erased by the cron job). Deletion with the student's record policy waits for Phase 56.
+- [x] Tests: student A never sees student B's attempts · enrollment scoping (school vs coaching) · retry gives one
       attempt · feedback only from reviewed text · tenant isolation.
+- [x] ADR-0067, migration 0073, screens `/student/practice`, `/parent/children/<id>/practice`, `/admin/practice`, help topic `practice`.
+- [ ] Exit: one child completes a practice on a real phone, resumes after a dropped connection, and a teacher types in a
+      printed worksheet (a recorded manual run). Template: `docs/manual-tests/phase-62-practice.md`.
 
 ## Phase 63 — Understanding evidence and teacher insights (vision Phase D)
 

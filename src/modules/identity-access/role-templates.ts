@@ -78,6 +78,8 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
       "references.authorise",
       "activities.manage",
       "activities.configure",
+      "practice.enter",
+      "practice.configure",
       "fees.read",
       "expenses.read",
       "messages.read",
@@ -166,6 +168,7 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
       "concepts.edit",
       "references.manage",
       "activities.manage",
+      "practice.enter",
     ],
   },
   {
@@ -193,6 +196,7 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
       "concepts.edit",
       "references.manage",
       "activities.manage",
+      "practice.enter",
     ],
   },
   {
