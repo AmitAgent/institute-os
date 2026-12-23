@@ -624,6 +624,13 @@
       "when": 1798053071500,
       "tag": "0088_security_alerts",
       "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1798053474776,
+      "tag": "0089_institute_departures",
+      "breakpoints": true
     }
   ]
 }

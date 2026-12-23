@@ -2,8 +2,11 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   check,
+  date,
+  integer,
   pgTable,
   text,
+  timestamp,
   unique,
   uuid,
 } from "drizzle-orm/pg-core";
@@ -177,3 +180,59 @@ export const tenantBranding = pgTable(
 export type TenantRow = typeof tenants.$inferSelect;
 export type TenantSettingsRow = typeof tenantSettings.$inferSelect;
 export type TenantBrandingRow = typeof tenantBranding.$inferSelect;
+
+/**
+ * An institute that is leaving (Phase 56, ADR-0084, `docs/operations/data-ownership.md`): when it asked, when its
+ * export was made, and the first day its data may be erased. Deleted with everything else at erasure.
+ */
+export const instituteDepartures = pgTable(
+  "institute_departures",
+  {
+    tenantId: uuid("tenant_id")
+      .primaryKey()
+      .references(() => tenants.id),
+    requestedOn: date("requested_on", { mode: "string" }).notNull(),
+    eraseAfter: date("erase_after", { mode: "string" }).notNull(),
+    exportedAt: timestamp("exported_at", {
+      withTimezone: true,
+      mode: "date",
+      precision: 3,
+    }),
+    exportManifestSha256: text("export_manifest_sha256"),
+    note: text("note").notNull(),
+    createdAt: createdAtColumn(),
+  },
+  (t) => [
+    check(
+      "institute_departures_valid",
+      sql`${t.eraseAfter} >= ${t.requestedOn} AND btrim(${t.note}) <> '' AND char_length(${t.note}) <= 500
+        AND ((${t.exportedAt} IS NULL) = (${t.exportManifestSha256} IS NULL))
+        AND (${t.exportManifestSha256} IS NULL OR ${t.exportManifestSha256} ~ '^[0-9a-f]{64}$')`,
+    ),
+  ],
+);
+
+/**
+ * The provider's ledger of erased institutes: proof that erasure happened, with counts only. No personal data and
+ * no foreign key, so it outlives the institute.
+ */
+export const erasedInstitutes = pgTable(
+  "erased_institutes",
+  {
+    id: idColumn(),
+    slug: text("slug").notNull(),
+    /** The id the institute had; not a reference (it no longer exists). */
+    formerTenantId: uuid("former_tenant_id").notNull(),
+    erasedAt: timestamp("erased_at", {
+      withTimezone: true,
+      mode: "date",
+      precision: 3,
+    }).notNull(),
+    tables: integer("tables").notNull(),
+    rows: integer("rows").notNull(),
+    files: integer("files").notNull(),
+    usersRemoved: integer("users_removed").notNull(),
+    note: text("note").notNull(),
+  },
+  (t) => [unique("erased_institutes_tenant_key").on(t.formerTenantId)],
+);
