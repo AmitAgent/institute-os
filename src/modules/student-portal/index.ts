@@ -21,3 +21,8 @@ export {
   startMyPractice,
   submitMyAttempt,
 } from "./practice";
+export {
+  myFeedbackForm,
+  myOpenFeedbackForms,
+  submitMyFeedback,
+} from "./feedback";

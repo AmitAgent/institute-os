@@ -7,6 +7,7 @@ import {
   listDueRetentionChecks,
   listInsightChoices,
 } from "@/modules/education/insights";
+import { openFormsFor } from "@/modules/education/impact";
 import { requirePermission } from "@/modules/identity-access/context";
 import { can } from "@/modules/identity-access/policy";
 import { isFeatureEnabled } from "@/modules/operations/feature-flags";
@@ -25,10 +26,14 @@ const conceptHref = (conceptId: string, groupKey: string) =>
 export default async function InsightsPage() {
   const access = await requirePermission("insights.read");
   const db = getDb();
-  const [on, choices, due] = await Promise.all([
+  const [on, choices, due, forms] = await Promise.all([
     isFeatureEnabled(db, access.tenantId, "education.insights"),
     listInsightChoices(db, access),
     listDueRetentionChecks(db, access),
+    // Phase 65: anonymous impact pilot forms for the classes this teacher has.
+    can(access, "impact.respond")
+      ? openFormsFor(db, access, "teacher")
+      : Promise.resolve([]),
   ]);
   return (
     <div className="flex max-w-3xl flex-col gap-6">
@@ -36,6 +41,23 @@ export default async function InsightsPage() {
         <h1 className="text-2xl font-semibold">{m.title}</h1>
         <p className="text-slate-700">{m.intro}</p>
       </div>
+      {forms.length ? (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-lg font-semibold">{messages.impact.waiting}</h2>
+          {forms.map((f) => (
+            <Link
+              key={f.id}
+              href={`/admin/impact/feedback/${f.id}`}
+              className="inline-flex min-h-11 items-center self-start underline"
+            >
+              {messages.impact.feedbackTitle.replace(
+                "{title}",
+                f.evaluationTitle,
+              )}
+            </Link>
+          ))}
+        </section>
+      ) : null}
       {can(access, "insights.configure") ? (
         <Link
           href="/admin/insights/settings"

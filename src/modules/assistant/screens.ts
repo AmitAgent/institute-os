@@ -94,7 +94,8 @@ export type HelpTopic =
   | "activities"
   | "practice"
   | "insights"
-  | "interventions";
+  | "interventions"
+  | "impact";
 
 export type Screen = {
   key: string;
@@ -996,6 +997,50 @@ export const SCREENS: readonly Screen[] = [
     "interventions.manage",
     "interventions",
     { record: { bookingId: "other" } },
+  ),
+  // Phase 65: impact validation pilot (owner only; teachers answer the anonymous form)
+  s(
+    "impact",
+    "/admin/impact",
+    "Impact pilot",
+    "प्रभाव की जाँच",
+    "impact.manage",
+    "impact",
+  ),
+  s(
+    "impact-new",
+    "/admin/impact/new",
+    "Set up an evaluation",
+    "मूल्यांकन बनाएँ",
+    "impact.manage",
+    "impact",
+  ),
+  s(
+    "impact-evaluation",
+    "/admin/impact/[evaluationId]",
+    "Evaluation",
+    "मूल्यांकन",
+    "impact.manage",
+    "impact",
+    { record: { evaluationId: "other" } },
+  ),
+  s(
+    "impact-report",
+    "/admin/impact/reports/[reportId]",
+    "Impact report",
+    "प्रभाव रिपोर्ट",
+    "impact.manage",
+    "impact",
+    { record: { reportId: "other" } },
+  ),
+  s(
+    "impact-feedback",
+    "/admin/impact/feedback/[formId]",
+    "Pilot feedback form",
+    "पायलट फ़ीडबैक फ़ॉर्म",
+    "impact.respond",
+    "impact",
+    { record: { formId: "other" } },
   ),
   s(
     "syllabus-progress",

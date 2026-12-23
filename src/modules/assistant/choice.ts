@@ -123,6 +123,7 @@ export const HELP_TOPICS = [
   "practice",
   "insights",
   "interventions",
+  "impact",
 ] as const satisfies readonly HelpTopic[];
 
 export const REPORT_KEYS = [

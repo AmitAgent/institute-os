@@ -670,18 +670,22 @@ Builds on: Phase 51 (meetings), Phase 46 (family communication history), the not
 
 ## Phase 65 — Impact validation pilot (vision Phase E)
 
-- [ ] `impact_evaluations` (design, cohort scope fixed before the start, measures, window, status) and
+- [x] `impact_evaluations` (design, cohort scope fixed before the start, measures, window, status) and
       `impact_measurements` (evaluation, measure key, baseline or follow-up, value, source). Cohorts and measures
       cannot be changed after the first follow-up entry without a recorded reason.
-- [ ] Measures from recorded data only: concept checks and delayed retention (learning); minutes to record a lesson,
+- [x] Measures from recorded data only: concept checks and delayed retention (learning); minutes to record a lesson,
       parent follow-ups and report time (teacher and office); results of Phase 58's baseline (institute).
-- [ ] Teacher and student feedback forms; answers shown only in groups above a minimum size.
-- [ ] Reliability and workload review: uptime, failed jobs, support requests, AI cost per student per month.
-- [ ] Honest impact report page and PDF (owner only, audited): what improved, what did not, what is uncertain, known
+- [x] Teacher and student feedback forms; answers shown only in groups above a minimum size.
+- [x] Reliability and workload review: uptime, failed jobs, support requests, AI cost per student per month.
+- [x] Honest impact report page and PDF (owner only, audited): what improved, what did not, what is uncertain, known
       limits of the comparison. The report cannot be saved with an empty “what did not improve” section.
-- [ ] Improvement plan checklist created from the report, with owners and dates.
-- [ ] Tests: report uses only recorded numbers · small groups suppressed · export audited · tenant isolation.
+- [x] Improvement plan checklist created from the report, with owners and dates.
+- [x] Tests: report uses only recorded numbers · small groups suppressed · export audited · tenant isolation.
+- [x] ADR-0070, migration 0076, screens `/admin/impact` (list, new, evaluation, report with PDF), teacher form
+      `/admin/impact/feedback/<id>`, student form `/student/feedback/<id>`, help topic `impact`, switch
+      `education.impact`.
 - [ ] Exit: the institute and the project team can explain what improved, what did not and what remains uncertain.
+      Template: `docs/manual-tests/phase-65-impact.md`; needs a real term after the baseline.
 
 ## Phase 66 — Repeatability and growth (vision Phase F)
 

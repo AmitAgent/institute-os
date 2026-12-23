@@ -379,6 +379,16 @@ export const PERMISSIONS = {
     description:
       "Plan and record what you did about a concept for a class, a small group or a child (reteach, small group, extra practice, a talk with the parents), follow it up against new evidence, and write “how to help at home” tips for the weekly parent note. Your classes, or your branches with syllabus management.",
   },
+  "impact.manage": {
+    module: "impact",
+    description:
+      "Run the impact pilot: set up evaluations (cohort and measures fixed before the start), record the numbers, open feedback forms, write the honest report and its improvement plan, and export it. Owner only.",
+  },
+  "impact.respond": {
+    module: "impact",
+    description:
+      "Answer the anonymous teacher feedback form of an impact pilot that covers a class or batch you teach.",
+  },
   "features.manage": {
     module: "features",
     description:
@@ -531,6 +541,7 @@ export const ADMIN_SECTION_PERMISSIONS: Readonly<
   practice: "practice.enter",
   insights: "insights.read",
   interventions: "interventions.manage",
+  impact: "impact.manage",
 };
 
 /** Sections that also open with another permission (Phase 59: teachers record lessons without reading everyone's). */

@@ -40,6 +40,8 @@ export const FEATURE_FLAG_KEYS = [
   "education.interventions",
   /** Phase 64: the weekly "what was taught and how to help at home" note to guardians and the parent portal card. */
   "education.parent_notes",
+  /** Phase 65: the impact validation pilot (evaluations, measurements, feedback forms, the honest report). */
+  "education.impact",
 ] as const;
 export type FeatureFlagKey = (typeof FEATURE_FLAG_KEYS)[number];
 

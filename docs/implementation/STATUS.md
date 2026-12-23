@@ -1,5 +1,10 @@
 # Implementation status
 
+2026-12-23: Phase 65 (impact validation pilot) built: ADR-0070, migration 0076, `education.impact` switch (owner only),
+`/admin/impact` screens with the report PDF, anonymous teacher and student forms with groups under 5 hidden, the
+improvement plan. Tests: unit and `phase65.test.ts` pass locally. Not done: a real pilot term after the Phase 58
+baseline (`docs/manual-tests/phase-65-impact.md`).
+
 2026-12-23: Phase 64 (interventions and parent partnership) built: ADR-0069, migration 0075, `education.interventions`
 and `education.parent_notes` switches, `/admin/interventions` screens, meeting talking points, Command Centre tile,
 overdue follow-up tasks and the weekend learning note from the cron job, parent portal card. Tests: unit and

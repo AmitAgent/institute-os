@@ -149,6 +149,8 @@ Phase 07 added the four `branches.*` and `programs.*` rows (see ADR-0006). Phase
 | `insights.record`               | ✓     | ✓         |            |                     | ✓                  | ✓       |        |         |
 | `insights.configure`            | ✓     | ✓         |            |                     |                    |         |        |         |
 | `interventions.manage`          | ✓     | ✓         |            |                     | ✓                  | ✓       |        |         |
+| `impact.manage`                 | ✓     |           |            |                     |                    |         |        |         |
+| `impact.respond`                | ✓     | ✓         |            |                     | ✓                  | ✓       |        |         |
 | `ptm.attend`                    | ✓     | ✓         |            |                     | ✓                  | ✓       |        |         |
 | `ptm.manage`                    | ✓     | ✓         |            |                     | ✓                  |         |        |         |
 | `leave.request`                 | ✓     | ✓         | ✓          | ✓                   | ✓                  | ✓       |        |         |
