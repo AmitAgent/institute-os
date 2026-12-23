@@ -26,6 +26,22 @@ browser, with synthetic data only. Tick, date and initial each line; note anythi
 | 19  | Every page above is usable at 360 px width, readable on slow 3G (Chrome throttling)     | [ ]   | [ ]     |           |
 | 20  | Keyboard only (desktop): every form above can be completed                              | —     | [ ]     |           |
 
+## Server data safety (Phases 53 and 54, on the real server)
+
+Runbooks: `docs/operations/backup-and-restore.md` and `docs/operations/database-security.md`.
+
+| #   | Check                                                                                                         | Done | Date / by |
+| --- | ------------------------------------------------------------------------------------------------------------- | ---- | --------- |
+| S1  | Backup key pair made on the owner's laptop; private key in the password manager and on paper                  | [ ]  |           |
+| S2  | Off-site bucket in a separate account with two-factor login; rclone remote `backup`; immutable uploads        | [ ]  |           |
+| S3  | `npm run db:roles` run; app uses `app_rw`, deploy uses `migrator`, backups use `backup_reader`                | [ ]  |           |
+| S4  | `scripts/backup-preflight.sh` all PASS; nightly cron at 02:30 with failure mail                               | [ ]  |           |
+| S5  | `npm run ops:check` on the server shows no `db_role_too_powerful`, `backup_missing` or `backup_stale`         | [ ]  |           |
+| S6  | First restore drill on the owner's laptop from the off-site copy; date written in the runbook                 | [ ]  |           |
+| S7  | Port 5432 closed from outside (`nc -zv <server> 5432` fails); `sslmode=verify-full` if the database is remote | [ ]  |           |
+| S8  | Two-factor login on hosting, database, backup storage, domain registrar, GitHub and owner email               | [ ]  |           |
+| S9  | Secrets only in the host's environment; rotation table read by the owner                                      | [ ]  |           |
+
 ## Gate G1 items from STATUS.md
 
 Each open item is either closed here (with the date) or copied to the go-live gate as an accepted risk.

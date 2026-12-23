@@ -69,7 +69,7 @@ export async function GET(request: Request) {
           rupees(d.inPaise - d.outPaise),
         ]),
       );
-      await auditExport(db, access, report, range);
+      await auditExport(db, access, report, range, book.days.length);
     } else if (report === "reconciliation") {
       const range = parseDayRange(input, today, 366);
       const method = url.searchParams.get("method") ?? "";
@@ -95,7 +95,13 @@ export async function GET(request: Request) {
           l.direction === "out" ? rupees(l.paise) : "",
         ]),
       );
-      await auditExport(db, access, report, { ...range, method });
+      await auditExport(
+        db,
+        access,
+        report,
+        { ...range, method },
+        rec.lines.length,
+      );
     } else if (report === "expenses") {
       const range = parseDayRange(input, today, 366);
       const rows = await listExpenses(db, access, range);
@@ -123,7 +129,7 @@ export async function GET(request: Request) {
           e.voided ? "yes" : "",
         ]),
       );
-      await auditExport(db, access, report, range);
+      await auditExport(db, access, report, range, rows.length);
     } else if (report === "money-out") {
       const range = parseMonthRange(input, today);
       const months = await monthlyMoneyOut(db, access, range);
@@ -137,7 +143,7 @@ export async function GET(request: Request) {
           rupees(r.expensesPaise),
         ]),
       );
-      await auditExport(db, access, report, range);
+      await auditExport(db, access, report, range, months.length);
     } else {
       return Response.json(
         { error: "not_found" },

@@ -1,18 +1,19 @@
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { createDb } from "../src/lib/db";
-import { parseEnv } from "../src/lib/env";
+import { migrationDatabaseUrl, parseEnv } from "../src/lib/env";
 import { syncAccessForAllTenants } from "../src/modules/identity-access/role-sync";
 import { loadLocalEnv } from "./lib/load-env";
 
 /**
  * Apply pending migrations from ./drizzle. Safe to run repeatedly and in any environment:
  * it only applies migrations that have not been recorded yet and never drops anything.
+ * Uses MIGRATION_DATABASE_URL (the `migrator` role, Phase 54) when set, else DATABASE_URL (local development).
  * It then syncs the code-defined permission catalogue and role templates (Phase 06), which only adds rows.
  */
 async function main() {
   loadLocalEnv();
-  const { DATABASE_URL } = parseEnv();
-  const { db, pool } = createDb(DATABASE_URL, { max: 1 });
+  // Phase 54 (ADR-0083): on servers the app's own role cannot change the schema, so migrations use the migrator.
+  const { db, pool } = createDb(migrationDatabaseUrl(parseEnv()), { max: 1 });
   try {
     await migrate(db, { migrationsFolder: "drizzle" });
     // Permission keys and role templates live in code. Copy them into the database (add-only, repeatable).

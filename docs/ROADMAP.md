@@ -397,22 +397,32 @@ families and institutes are hurt. Runbook: `docs/operations/backup-and-restore.m
       non-zero exit on any failure so cron can alert.
 - [x] `scripts/restore-drill.sh`: on the owner's machine, download the newest backups, check the SHA-256, decrypt,
       restore into a throwaway database, print row counts and the newest audit entry, drop it.
+- [x] `scripts/backup-preflight.sh`: checks tools and versions, public key only on the server, read-only role,
+      private local folder, off-site upload and failure mail (ADR-0083). `npm run ops:check` alerts `backup_missing`
+      or `backup_stale` (older than 26 hours) when `BACKUP_LOCAL_DIR` is set.
 - [ ] Generate the backup key pair on the owner's laptop; private key in a password manager and on paper.
 - [ ] Off-site bucket in a separate account with two-factor login; `rclone` remote `backup`; immutable uploads.
-- [ ] Read-only `backup_reader` role; cron at 02:30 with a failure alert to the owner.
+- [x] Read-only `backup_reader` role: made by `npm run db:roles` (Phase 54), including tables of later migrations.
+- [ ] On the server: `db:roles` and `backup-preflight.sh` run; cron at 02:30 with a failure alert to the owner
+      (go-live checklist S3–S5).
 - [ ] First restore drill passes; record its date in the runbook; repeat monthly.
 - [ ] Point-in-time recovery (WAL archiving or a managed database with PITR) before the third paying institute.
 
 ## Phase 54 — Database hardening
 
 - [ ] Database reachable only from the app (localhost or private network); firewall blocks 5432; admin over SSH.
-- [ ] `sslmode=verify-full` whenever app and database are on different machines; HTTPS on every institute domain.
-- [ ] Separate roles: `app_rw` (rows only, no DDL), `migrator` (owner, deploys only), `backup_reader` (read-only).
-      `npm run db:migrate` uses `MIGRATION_DATABASE_URL`; the running app never holds the owner password.
-- [ ] Secrets only in the host's environment; rotation steps for `AUTH_SECRET`, `CARRYON_TOKEN_KEY`, database and
-      provider keys written in the runbook.
-- [ ] Two-factor login on hosting, database provider, backup storage, domain registrar, GitHub and owner email.
-- [ ] Bulk exports (CSV of students, guardians, payments) audit-logged with who, when and how many rows.
+      Steps written in `docs/operations/database-security.md`; applied on the server: go-live checklist S7.
+- [x] `sslmode=verify-full` whenever app and database are on different machines (staging and production refuse a
+      remote database URL without it); HTTPS on every institute domain (`AUTH_BASE_URL` must be https).
+- [x] Separate roles: `app_rw` (rows only, no DDL, no audit edits), `migrator` (owner, deploys only), `backup_reader`
+      (read-only), made by `npm run db:roles`. `npm run db:migrate` uses `MIGRATION_DATABASE_URL` (required on
+      servers); `ops:check` alerts `db_role_too_powerful` if the app connects with more. Applied on the server: S3.
+- [x] Secrets only in the host's environment; rotation steps for `AUTH_SECRET`, `CARRYON_TOKEN_KEY`, database and
+      provider keys written in `docs/operations/database-security.md`.
+- [ ] Two-factor login on hosting, database provider, backup storage, domain registrar, GitHub and owner email
+      (go-live checklist S8).
+- [x] Bulk exports audit-logged with who, when and how many rows: fee and expense CSVs (rows added in Phase 54),
+      the owner report CSV and the report-card zip already did. There is no student or guardian CSV export.
 
 ## Phase 55 — One database per institute
 
