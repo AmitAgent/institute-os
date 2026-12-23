@@ -853,6 +853,7 @@ describe("conventions", () => {
       "0080_support_paths",
       "0081_student_experience",
       "0082_parent_updates",
+      "0083_early_warning",
     ]
       .reverse()
       .map((name) => readFileSync(`drizzle/down/${name}.down.sql`, "utf8"));

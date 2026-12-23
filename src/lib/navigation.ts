@@ -56,6 +56,7 @@ const SECTIONS: Record<Role, Section[]> = {
     { slug: "growth", label: n.growth },
     { slug: "support-paths", label: n.supportPaths },
     { slug: "parent-updates", label: n.parentUpdates },
+    { slug: "early-warning", label: n.earlyWarning },
     { slug: "onboarding", label: n.onboarding },
     { slug: "costs", label: n.costs },
     { slug: "support", label: n.support },

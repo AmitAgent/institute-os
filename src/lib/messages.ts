@@ -52,6 +52,7 @@ export const messages = {
     growth: "Growth profiles",
     supportPaths: "Support paths",
     parentUpdates: "Parent updates",
+    earlyWarning: "Early warnings",
   },
   states: {
     loading: "Loading…",
@@ -1424,6 +1425,57 @@ export const messages = {
     open: "Support suggestions",
     studentTitle: "Chosen for you by your teacher (find it in the list below)",
     studentChallenge: "a challenge",
+  },
+  earlyWarning: {
+    title: "Early warnings",
+    intro:
+      "Flags raised by fixed rules from submitted registers and published marks, each with its evidence. A person decides what to do; nothing happens automatically, and students and families never see these.",
+    off: "Early warnings are switched off. The owner can turn them on under Features.",
+    none: "Nothing to review.",
+    filters: { open: "To review", reviewed: "Reviewed", all: "All" },
+    kinds: {
+      attendance_low: "Attendance below the threshold",
+      consecutive_absences: "Absent several registers in a row",
+      marks_drop: "Lower than their own earlier exams",
+    },
+    statuses: {
+      open: "To review",
+      action_taken: "Action taken",
+      no_action: "No action needed",
+      dismissed: "Dismissed",
+    },
+    raisedOn: "Raised on {day}",
+    evidenceTitle: "Evidence",
+    attendanceEvidence:
+      "{from} to {to}: present {present}, late {late}, absent {absent}, leave {leave} (leave is not counted). Attended {percent}% of counted registers; the threshold is {threshold}%.",
+    absencesEvidence: "Absent on {dates} (threshold {threshold} in a row).",
+    marksEvidence:
+      "{exam} ({on}): {percent}%. Earlier: {earlier}. Down {drop} points (threshold {threshold}).",
+    reviewTitle: "What was done",
+    outcome: "Outcome",
+    outcomes: {
+      action_taken:
+        "Action taken (for example, spoke with the student or family)",
+      no_action: "No action needed (there is a known reason)",
+      dismissed: "Dismiss (the flag was wrong)",
+    },
+    note: "Note (required unless dismissing; staff only)",
+    save: "Save",
+    reviewed: "Reviewed: {status}. {note}",
+    scan: "Scan now",
+    scanned: "Raised {raised}; {open} already open.",
+    settingsLink: "Thresholds",
+    settingsTitle: "Early-warning thresholds",
+    settingsIntro:
+      "Flags are raised only from submitted registers and published marks. Leave never counts as absence. A student is compared only with their own earlier exams.",
+    attendanceDays: "Attendance window (days)",
+    attendanceBelowPercent: "Flag when attendance is below (%)",
+    minSessions: "Only after at least this many counted registers",
+    consecutiveAbsences: "Flag after this many absences in a row",
+    marksDropPercent:
+      "Flag when the latest exam is this many points below their own previous one or two",
+    saved: "Saved.",
+    openStudent: "Open the student",
   },
   parentUpdates: {
     title: "Parent updates",
@@ -4971,6 +5023,11 @@ export const messages = {
         name: "Parent updates",
         about:
           "Teachers write a short update about one child (progress and how to help, or a milestone) and confirm it before anything is sent. The institute chooses the types, how often a guardian may get each and the language; guardians can opt out of a type. A review page shows consent, delivery and frequency per month. No marks against other children, no ranks, nothing tentative presented as fact.",
+      },
+      "students.early_warning": {
+        name: "Early-warning indicators",
+        about:
+          "Fixed rules look at submitted registers and published marks and raise a flag when attendance falls below the institute's threshold, a student is absent several registers in a row, or their own exam percentage drops. Each flag shows its evidence; a teacher or reviewer records what was done. Leave is never counted as absence. No labels, ranks or class comparisons, nothing automatic, and nothing is shown to students or families.",
       },
       "students.growth": {
         name: "Student growth profile",

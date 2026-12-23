@@ -404,6 +404,15 @@ export const PERMISSIONS = {
     description:
       "Write, correct and confirm a student's growth profile from recorded evidence: teachers for students in a group they teach, others for their branches. Never a score or a rank.",
   },
+  "early_warning.review": {
+    module: "early_warning",
+    description:
+      "See early-warning flags (attendance, a drop in a student's own exam results) with their evidence and record what was done: teachers for students in a group they teach, reviewers for their branches. Never shown to students or families.",
+  },
+  "early_warning.manage": {
+    module: "early_warning",
+    description: "Set the early-warning thresholds and run a scan now.",
+  },
   "parent_updates.write": {
     module: "parent_updates",
     description:
@@ -585,6 +594,7 @@ export const ADMIN_SECTION_PERMISSIONS: Readonly<
   growth: "growth.record",
   "support-paths": "insights.read",
   "parent-updates": "parent_updates.write",
+  "early-warning": "early_warning.review",
   onboarding: "features.manage",
   costs: "maintenance.view",
   support: "support.request",

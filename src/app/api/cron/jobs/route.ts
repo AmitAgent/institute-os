@@ -12,6 +12,7 @@ import { sweepPendingAutoDistributions } from "@/modules/examinations/distributi
 import { sendGatewayRefunds } from "@/modules/finance/online";
 import { queueRemindersForApprovedInstitutes } from "@/modules/notifications/reminders";
 import { recordHeartbeat } from "@/modules/operations/health";
+import { scanAllInstitutes } from "@/modules/students/early-warning";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -53,6 +54,8 @@ export async function POST(request: Request) {
   // Overdue intervention follow-ups become tasks (Phase 64); weekend learning notes join the outbox (Phase 64).
   const followUpTasks = await raiseOverdueFollowUpTasks(getDb());
   const learningNotes = await queueWeeklyLearningNotes(getDb());
+  // Early-warning flags from registers and published marks, for a person to review (Phase 74).
+  const earlyWarnings = await scanAllInstitutes(getDb());
   const summary = await runJobs(getDb(), jobHandlers(), {
     limit: 25,
     budgetMs: 20_000,
@@ -65,6 +68,7 @@ export async function POST(request: Request) {
     retentionChecksDue,
     followUpTasks,
     learningNotesQueued: learningNotes.queued,
+    earlyWarnings,
   });
   return Response.json(
     {
@@ -76,6 +80,7 @@ export async function POST(request: Request) {
       retentionChecksDue,
       followUpTasks,
       learningNotes,
+      earlyWarnings,
     },
     { headers: noStore },
   );

@@ -104,7 +104,8 @@ export type HelpTopic =
   | "growth"
   | "support-paths"
   | "student-experience"
-  | "parent-updates";
+  | "parent-updates"
+  | "early-warning";
 
 export type Screen = {
   key: string;
@@ -1128,6 +1129,33 @@ export const SCREENS: readonly Screen[] = [
     "सहायता सुझाव",
     "insights.record",
     "support-paths",
+  ),
+  // Phase 74: early-warning indicators
+  s(
+    "early-warning",
+    "/admin/early-warning",
+    "Early warnings",
+    "शुरुआती चेतावनी",
+    "early_warning.review",
+    "early-warning",
+    { filters: ["status"] },
+  ),
+  s(
+    "early-warning-flag",
+    "/admin/early-warning/[flagId]",
+    "Early warning",
+    "शुरुआती चेतावनी",
+    "early_warning.review",
+    "early-warning",
+    { record: { flagId: "other" } },
+  ),
+  s(
+    "early-warning-settings",
+    "/admin/early-warning/settings",
+    "Early-warning thresholds",
+    "चेतावनी की सीमाएँ",
+    "early_warning.manage",
+    "early-warning",
   ),
   // Phase 73: parent updates
   s(

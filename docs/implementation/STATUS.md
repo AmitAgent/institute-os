@@ -1,5 +1,10 @@
 # Implementation status
 
+2026-12-23: Phase 74 (early-warning indicators) built: ADR-0079, migration 0083 (thresholds, flags with evidence that
+never change and are reviewed once), switch `students.early_warning`, permissions `early_warning.review` and
+`early_warning.manage`, the cron scan and "Scan now", list, flag and threshold pages. Tests: `phase74.test.ts`,
+`early-warning-rules.test.ts`. Not done: tuning the thresholds with the institute on real data (the exit).
+
 2026-12-23: Phase 73 (parent continuity and impact evaluation) built: ADR-0078, migration 0082 (update settings,
 opt-outs per type, teacher-confirmed updates frozen by the database, insert-only communication records on the outbox),
 event `parent_update`, switch `education.parent_updates`, permissions `parent_updates.write` and `parent_updates.manage`,

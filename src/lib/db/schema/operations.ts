@@ -57,6 +57,8 @@ export const FEATURE_FLAG_KEYS = [
   "education.experience",
   /** Phase 73: teacher-confirmed parent updates (progress, milestone) with caps, opt-outs and a review screen. */
   "education.parent_updates",
+  /** Phase 74: early-warning indicators from registers and published marks, reviewed by a person. */
+  "students.early_warning",
 ] as const;
 export type FeatureFlagKey = (typeof FEATURE_FLAG_KEYS)[number];
 

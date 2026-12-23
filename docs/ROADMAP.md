@@ -890,6 +890,67 @@ Builds on: weekly parent note (Phase 64), notification centre (Phase 26), impact
       review) and `/parent/updates`; help `parent-updates`.
 - [ ] Exit: parent communication is useful and respectful, and the pilot has credible evidence of value.
 
+## Operations and care — Phases 74 to 77
+
+Source: the "Later stage" list below, moved here as numbered phases on 2026-12-23. Each is additive, behind its own
+owner switch (off by default), and follows the education rules where children are concerned: evidence shown with every
+indicator, a person decides, nothing labels a child, and families see only their own child.
+
+## Phase 74 — Early-warning indicators for attendance and marks
+
+- [x] Institute thresholds (`early_warning_settings`): attendance window and percentage, consecutive absences, a drop
+      in the student's own exam percentage, minimum sessions. Defaults are cautious; the owner can change them.
+- [x] `early_warning_flags` raised by fixed rules from submitted registers and published marks only, each with its
+      evidence (dates and statuses, exams and percentages). "Leave" is excused and never counts as absence. A student
+      is compared only with their own earlier exams; no class averages or ranks.
+- [x] Human review: a teacher of the student's group (or a reviewer for the branch) records "action taken" or "no
+      action needed" with a note, or dismisses it. Nothing automatic follows: no message, no mark, no label.
+- [x] One open flag per student and kind; a reviewed flag is raised again only on new evidence after the review.
+- [x] Never shown to students or parents; staff list and review screens audited.
+- [x] Scan from the cron job and a "Scan now" button.
+- [x] Tests: rules (unit) · leave is not absence · draft registers and unpublished marks ignored · scope (another
+      class's teacher, accountant, other institute) · no portal path · no duplicate open flag.
+- [ ] Exit: reviewers find the flags fair and useful on real data, and false alarms are tuned out.
+- [x] ADR-0079, migration 0083; switch `students.early_warning`; permissions `early_warning.review` and
+      `early_warning.manage`; screens `/admin/early-warning` (list, flag, thresholds); help `early-warning`.
+
+## Phase 75 — Digital certificates and student ID cards
+
+- [ ] Certificates (bonafide, participation, achievement without rank, course completion): serial number per
+      institute, a short verification code, issued by a person with `certificates.manage`, PDF download; revoked with
+      a reason, never deleted or edited.
+- [ ] Public verification page by code: shows only the institute, the kind, the date, initials of the student and
+      whether it is valid. No other personal data.
+- [ ] Student ID cards: card number, valid until, printable PDF (name, admission number, class or batch, institute
+      contact; no guardian phone); reissuing replaces the previous card.
+- [ ] Parent portal: a linked guardian downloads their own child's certificates and current card.
+- [ ] Tests: serials unique and gapless per institute · revoked shows as revoked · verification leaks nothing else ·
+      another family cannot download · forbidden roles.
+- [ ] Exit: the office issues certificates and cards without a word processor, and a third party can verify one.
+
+## Phase 76 — Inventory and repair tracking
+
+- [ ] Items per branch (consumables and equipment) with a reorder level; stock changes only through insert-only
+      movements (received, issued, adjusted with a reason); stock never goes below zero (database rule).
+- [ ] Low-stock list; issue to a person or room recorded with who and when.
+- [ ] Repair requests: any staff member reports (location, optional item, description, urgency); a manager assigns,
+      progresses and closes with a note and an optional cost; history kept.
+- [ ] Tests: no negative stock · movements never change · branch scope · only managers change repair status.
+- [ ] Exit: the office stops keeping a separate stock register.
+
+## Phase 77 — Visitor entry and authorised student pickup
+
+- [ ] Visitor log per branch: name, phone, purpose, whom they meet, time in and out, badge number. Personal details
+      are erased after the institute's retention period (default 180 days) by the cron job; counts stay.
+- [ ] Authorised pickup people per student, added by the office or by a verified guardian in the portal, revocable,
+      optionally valid until a date.
+- [ ] Release at the gate: a person with `pickups.release` records who collected the child; only an active
+      authorised person or a verified guardian with an active link is accepted. A refused attempt is recorded too.
+- [ ] Guardians see their child's pickup history and manage their authorised people; never other children's.
+- [ ] Tests: release refused for an unknown or revoked person · revoked people stay in history · visitor details
+      erased after retention · tenant and branch isolation · another family cannot see or change anything.
+- [ ] Exit: every child leaves with a recorded, authorised person, and the gate staff find it quick enough on a phone.
+
 ## Setup — real WhatsApp sending (before Phases 39 and 40 go live)
 
 - [ ] Meta WhatsApp Business account and a verified institute number.
@@ -900,12 +961,11 @@ Builds on: weekly parent note (Phase 64), notification centre (Phase 26), impact
 
 ## Later stage (only after the core works reliably)
 
-- [ ] Early-warning indicators for attendance or marks, with visible evidence and human review. (Learning evidence:
-      Phase 63. Attendance and marks indicators stay here.)
-- [ ] Digital certificates and student ID cards.
+- [x] Early-warning indicators for attendance or marks, with visible evidence and human review → Phase 74.
+- [x] Digital certificates and student ID cards → Phase 75.
 - [x] Parent–teacher meeting scheduling → Phase 51.
-- [ ] Inventory and maintenance tracking.
-- [ ] Visitor entry and authorised student pickup records.
+- [x] Inventory and maintenance tracking → Phase 76.
+- [x] Visitor entry and authorised student pickup records → Phase 77.
 
 Not planned: facial recognition, RFID hardware, native mobile apps, autonomous high-impact AI decisions, automated
 teacher performance scores, student rankings shown to children, labels about a child's emotions, ability or
@@ -954,6 +1014,10 @@ screen time, covert monitoring or emotion recognition, microservices.
 27. Phase 71 · adaptive support suggestions
 28. Phase 72 · student experience and motivation
 29. Phase 73 · parent continuity and impact evaluation
+30. Phase 74 · early-warning indicators
+31. Phase 75 · certificates and ID cards
+32. Phase 76 · inventory and repairs
+33. Phase 77 · visitor entry and authorised pickup
 
 Phases 68 to 73 start after Phases 59, 62 and 63. Phases 53 to 56 (data safety) come before any real student data; Phase 58 closes them. Run the WhatsApp setup in
 parallel as soon as the institute agrees.
