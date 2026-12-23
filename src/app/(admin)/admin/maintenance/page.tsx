@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { RechargePayOnline } from "@/components/maintenance/recharge-pay-online";
 import { Alert } from "@/components/ui/alert";
+import { getMaintenanceGateway } from "@/integrations/payments";
 import { getDb } from "@/lib/db";
 import { getEnv } from "@/lib/env";
 import { messages } from "@/lib/messages";
@@ -17,6 +19,12 @@ import {
   type MaintenanceState,
   rechargePricePaise,
 } from "@/modules/maintenance";
+import { listRechargeOrders } from "@/modules/maintenance/online";
+import {
+  confirmRechargeAction,
+  mockRechargeAction,
+  startRechargeAction,
+} from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -78,6 +86,8 @@ export default async function MaintenancePage() {
   const access = await requirePermission("maintenance.view");
   const view = await getMaintenanceView(getDb(), access);
   const env = getEnv();
+  const online = getMaintenanceGateway().kind !== "off";
+  const orders = online ? await listRechargeOrders(getDb(), access) : [];
   const { status } = view;
   const values = {
     date: status.validUntil ? formatDay(status.validUntil) : "",
@@ -184,6 +194,40 @@ export default async function MaintenancePage() {
             </li>
           ))}
         </ul>
+        {online ? (
+          <div className="flex flex-col gap-2 rounded-lg border border-slate-300 p-4">
+            <h3 className="font-semibold">{m.online.title}</h3>
+            <p className="text-sm text-slate-700">{m.online.intro}</p>
+            <RechargePayOnline
+              priceOf={Object.fromEntries(
+                PLAN_MONTHS.map((n) => [n, rechargePricePaise(n)]),
+              )}
+              start={startRechargeAction}
+              confirm={confirmRechargeAction}
+              mockPay={mockRechargeAction}
+            />
+            {orders.length ? (
+              <details className="text-sm">
+                <summary className="min-h-11 cursor-pointer py-2">
+                  {m.online.recent}
+                </summary>
+                <ul className="flex flex-col gap-1">
+                  {orders.map((o) => (
+                    <li key={o.id}>
+                      {o.createdAt.toISOString().slice(0, 10)} ·{" "}
+                      {monthsText(o.months)} · {formatPaise(o.amountPaise)} ·{" "}
+                      {
+                        m.online.status[
+                          o.status as keyof typeof m.online.status
+                        ]
+                      }
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ) : null}
+          </div>
+        ) : null}
         <Alert variant={ended ? "warning" : "info"}>
           <p className="font-medium">{m.howToPay}</p>
           <p>

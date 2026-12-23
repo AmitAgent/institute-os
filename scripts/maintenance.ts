@@ -12,6 +12,7 @@ import {
   recordRecharge,
 } from "../src/modules/maintenance";
 import { todayInTimezone } from "../src/modules/academics-school/format";
+import { toWhatsAppNumber } from "../src/integrations/whatsapp/phone";
 import { loadLocalEnv } from "./lib/load-env";
 
 /**
@@ -23,11 +24,13 @@ import { loadLocalEnv } from "./lib/load-env";
  *   npm run maintenance -- --tenant <slug> --recharge 3 --reference UTR123456 [--paid-on 2026-12-19]
  *   npm run maintenance -- --tenant <slug> --free 1 --note "First month free"
  *   npm run maintenance -- --tenant <slug> --cancel-last --note "Wrong institute"     (undo the latest recharge)
+ *   npm run maintenance -- --tenant <slug> --owner-whatsapp 9876543210   (where the reminder 7 days and 1 day before
+ *                                                                        the end goes)
  *
  * `--tenant` may be left out locally (DEFAULT_TENANT_SLUG).
  */
 const usage =
-  "Usage: npm run maintenance -- --tenant <slug> (--list | --recharge <1-12> --reference <ref> [--paid-on YYYY-MM-DD] | --free <1-12> --note <why> | --cancel-last --note <why>)";
+  "Usage: npm run maintenance -- --tenant <slug> (--list | --recharge <1-12> --reference <ref> [--paid-on YYYY-MM-DD] | --free <1-12> --note <why> | --cancel-last --note <why> | --owner-whatsapp <phone>)";
 
 function describe(status: MaintenanceStatus) {
   if (!status.validUntil) return "not started (nothing is blocked)";
@@ -61,6 +64,7 @@ async function main() {
       "paid-on": { type: "string" },
       reference: { type: "string" },
       note: { type: "string" },
+      "owner-whatsapp": { type: "string" },
     },
   });
   const env = parseEnv();
@@ -71,6 +75,7 @@ async function main() {
     values.recharge !== undefined,
     values.free !== undefined,
     values["cancel-last"],
+    values["owner-whatsapp"] !== undefined,
   ].filter(Boolean).length;
   if (!slug || chosen !== 1) throw new MaintenanceInputError(usage);
 
@@ -98,6 +103,25 @@ async function main() {
         console.log(
           `  ${r.startsOn} → ${r.endsOn}  ${String(r.months).padStart(2)} mo  ${r.kind === "free" ? "free" : formatPaise(r.amountPaise)}  ${r.paidOn ?? ""}  ${r.reference ?? ""}  ${r.note ?? ""}${r.status === "cancelled" ? `  [CANCELLED: ${r.cancelNote}]` : ""}`,
         );
+      return;
+    }
+
+    if (values["owner-whatsapp"] !== undefined) {
+      const number = toWhatsAppNumber(values["owner-whatsapp"]);
+      if (!number)
+        throw new MaintenanceInputError(
+          "Give a mobile number, e.g. 9876543210 or +91 98765 43210.",
+        );
+      await db
+        .insert(schema.maintenanceContacts)
+        .values({ tenantId: tenant.id, whatsappNumber: number })
+        .onConflictDoUpdate({
+          target: schema.maintenanceContacts.tenantId,
+          set: { whatsappNumber: number },
+        });
+      console.log(
+        `${tenant.name}: recharge reminders go to WhatsApp ${number.slice(0, -4).replace(/\d/g, "•")}${number.slice(-4)}.`,
+      );
       return;
     }
 

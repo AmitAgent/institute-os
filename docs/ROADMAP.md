@@ -442,10 +442,14 @@ families and institutes are hurt. Runbook: `docs/operations/backup-and-restore.m
 
 - [ ] PostgreSQL Row-Level Security on every tenant table, keyed on `app.tenant_id` set per transaction; the app role
       cannot bypass it. Tests prove a query without the setting returns nothing.
-- [ ] Two-factor login for owner and admin accounts in the app.
-- [ ] Alerts to the owner for unusual activity: bulk export, many failed sign-ins, sign-in from a new device at night.
-- [ ] Retention and deletion: what is kept after an institute leaves, for how long, and how it is erased (with
-      legal advice on the DPDP Act).
+- [x] Two-factor login for owner and admin accounts in the app (ADR-0084: authenticator app and backup codes at
+      `/account/security`; switch `identity.two_factor_required` makes it compulsory for owner and principal;
+      provider reset `npm run access -- reset-two-factor`).
+- [x] Alerts to the owner for unusual activity: bulk export, many failed sign-ins, sign-in from a new device at night,
+      two-factor switched off (`/admin/security-alerts`, cron, acknowledge only).
+- [x] Retention and deletion: `institute:leave` (grace ≥ 30 days), `institute:export` (every row and file, with a
+      manifest), `institute:erase` (superuser, after grace and export; counts-only ledger). Legal advice on the DPDP
+      Act is still for the provider to take before the first departure.
 
 ## Phase 57 — Institute OS maintenance charge (₹1,111 a month)
 
@@ -476,7 +480,8 @@ ADR-0062 (amendment). Replaces Phase 57's monthly bill: there is no "overdue", o
       `--cancel-last --note`; audit-logged as a script.
 - [ ] On the server: set `MAINTENANCE_UPI_ID` and `MAINTENANCE_PAYEE_NAME`; record each institute's first recharge
       (free if agreed) right after setup.
-- [ ] Later: WhatsApp reminder to the owner 7 days and 1 day before the end; online payment of the recharge.
+- [x] Later: WhatsApp reminder to the owner 7 days and 1 day before the end; online payment of the recharge (ADR-0084:
+  `npm run maintenance -- --owner-whatsapp`, `MAINTENANCE_PAYMENT_DRIVER`, webhook `/api/webhooks/maintenance-payments`).
 
 ## Education layer — Phases 58 to 66
 

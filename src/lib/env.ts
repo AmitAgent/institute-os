@@ -165,6 +165,24 @@ const serverEnvSchema = z
       )
       .optional(),
     MAINTENANCE_PAYEE_NAME: z.string().trim().min(1).max(100).optional(),
+    /**
+     * Online payment of the recharge (ADR-0084), into the PROVIDER's Razorpay account (not an institute's fee keys).
+     * `off` (default) shows only the UPI details; `mock` is local and test only.
+     */
+    MAINTENANCE_PAYMENT_DRIVER: z
+      .enum(["off", "mock", "razorpay"])
+      .default("off"),
+    MAINTENANCE_RAZORPAY_KEY_ID: z
+      .string()
+      .regex(/^rzp_(test|live)_[A-Za-z0-9]{6,40}$/, "must be a Razorpay key id")
+      .optional(),
+    MAINTENANCE_RAZORPAY_KEY_SECRET: z.string().min(10).optional(),
+    MAINTENANCE_RAZORPAY_WEBHOOK_SECRET: z.string().min(10).optional(),
+    /** The approved WhatsApp template for the recharge reminder: {{1}} institute, {{2}} last day, {{3}} days left. */
+    MAINTENANCE_REMINDER_TEMPLATE: z
+      .string()
+      .regex(/^[a-z0-9_]{1,100}$/)
+      .default("institute_os_recharge_reminder"),
     AI_TEXT_DRIVER: z.enum(["off", "mock", "grok"]).default("off"),
     XAI_API_KEY: z.string().min(20, "looks too short").optional(),
     XAI_MODEL: z
@@ -240,6 +258,38 @@ const serverEnvSchema = z
           });
       if (
         value.RAZORPAY_KEY_ID?.startsWith("rzp_live_") &&
+        !value.PAYMENT_GATEWAY_LIVE
+      )
+        ctx.addIssue({
+          code: "custom",
+          path: ["PAYMENT_GATEWAY_LIVE"],
+          message: "must be true to use a live Razorpay key (test mode first)",
+        });
+    }
+    if (
+      value.MAINTENANCE_PAYMENT_DRIVER === "mock" &&
+      (value.APP_ENV === "production" || value.APP_ENV === "staging")
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["MAINTENANCE_PAYMENT_DRIVER"],
+        message:
+          "must be off or razorpay when APP_ENV is staging or production",
+      });
+    if (value.MAINTENANCE_PAYMENT_DRIVER === "razorpay") {
+      for (const key of [
+        "MAINTENANCE_RAZORPAY_KEY_ID",
+        "MAINTENANCE_RAZORPAY_KEY_SECRET",
+        "MAINTENANCE_RAZORPAY_WEBHOOK_SECRET",
+      ] as const)
+        if (value[key] === undefined)
+          ctx.addIssue({
+            code: "custom",
+            path: [key],
+            message: "is required when MAINTENANCE_PAYMENT_DRIVER is razorpay",
+          });
+      if (
+        value.MAINTENANCE_RAZORPAY_KEY_ID?.startsWith("rzp_live_") &&
         !value.PAYMENT_GATEWAY_LIVE
       )
         ctx.addIssue({

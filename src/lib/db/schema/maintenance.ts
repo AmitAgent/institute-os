@@ -7,8 +7,12 @@ import {
   integer,
   pgTable,
   text,
+  timestamp,
+  unique,
+  uuid,
 } from "drizzle-orm/pg-core";
 import { createdAtColumn, idColumn, updatedAtColumn } from "../conventions";
+import { users } from "./identity";
 import { tenantIdColumn } from "./tenancy";
 
 /**
@@ -89,6 +93,116 @@ export const maintenanceRecharges = pgTable(
     check(
       "maintenance_recharges_text_valid",
       sql`coalesce(char_length(${t.reference}), 0) <= 100 AND coalesce(char_length(${t.note}), 0) <= 300 AND coalesce(char_length(${t.cancelNote}), 0) <= 300`,
+    ),
+  ],
+);
+
+/**
+ * Where the recharge reminder goes (Phase 57.1 later items, ADR-0084): the owner's WhatsApp number, set by the provider
+ * (`npm run maintenance -- --owner-whatsapp`). One row per institute.
+ */
+export const maintenanceContacts = pgTable(
+  "maintenance_contacts",
+  {
+    id: idColumn(),
+    tenantId: tenantIdColumn(),
+    /** Digits with country code, e.g. 919876543210. */
+    whatsappNumber: text("whatsapp_number").notNull(),
+    createdAt: createdAtColumn(),
+    updatedAt: updatedAtColumn(),
+  },
+  (t) => [
+    unique("maintenance_contacts_tenant_key").on(t.tenantId),
+    check(
+      "maintenance_contacts_number_valid",
+      sql`${t.whatsappNumber} ~ '^[1-9][0-9]{9,14}$'`,
+    ),
+  ],
+);
+
+export const MAINTENANCE_REMINDER_DAYS = [7, 1] as const;
+
+/** One WhatsApp reminder per recharge end date and step (7 days, 1 day before), so none is sent twice. */
+export const maintenanceReminders = pgTable(
+  "maintenance_reminders",
+  {
+    id: idColumn(),
+    tenantId: tenantIdColumn(),
+    /** The last day of the recharge the reminder is about. */
+    endsOn: date("ends_on", { mode: "string" }).notNull(),
+    daysBefore: integer("days_before").notNull(),
+    status: text("status").notNull(),
+    providerMessageId: text("provider_message_id"),
+    errorCode: text("error_code"),
+    createdAt: createdAtColumn(),
+  },
+  (t) => [
+    unique("maintenance_reminders_once_key").on(
+      t.tenantId,
+      t.endsOn,
+      t.daysBefore,
+    ),
+    check(
+      "maintenance_reminders_valid",
+      sql`${t.daysBefore} IN (7, 1) AND ${t.status} IN ('sent', 'failed')
+        AND (${t.status} = 'sent') = (${t.providerMessageId} IS NOT NULL)
+        AND (${t.status} = 'failed') = (${t.errorCode} IS NOT NULL)`,
+    ),
+  ],
+);
+
+export const MAINTENANCE_ORDER_STATUSES = [
+  "created",
+  "paid",
+  "failed",
+  "review",
+] as const;
+export type MaintenanceOrderStatus =
+  (typeof MAINTENANCE_ORDER_STATUSES)[number];
+
+/**
+ * An online recharge payment (ADR-0084): the owner picks the months, the server fixes the amount and opens a gateway
+ * order on the provider's account. Paid (checked with the gateway, or by its webhook) makes exactly one recharge.
+ * A payment whose amount does not match goes to `review` and makes no recharge.
+ */
+export const maintenanceOrders = pgTable(
+  "maintenance_orders",
+  {
+    id: idColumn(),
+    tenantId: tenantIdColumn(),
+    months: integer("months").notNull(),
+    amountPaise: bigint("amount_paise", { mode: "number" }).notNull(),
+    provider: text("provider").notNull(),
+    providerOrderId: text("provider_order_id").notNull(),
+    providerPaymentId: text("provider_payment_id"),
+    status: text("status").notNull().default("created"),
+    rechargeId: uuid("recharge_id").references(() => maintenanceRecharges.id),
+    createdByUserId: uuid("created_by_user_id")
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAtColumn(),
+    settledAt: timestamp("settled_at", {
+      withTimezone: true,
+      mode: "date",
+      precision: 3,
+    }),
+  },
+  (t) => [
+    unique("maintenance_orders_provider_order_key").on(
+      t.provider,
+      t.providerOrderId,
+    ),
+    unique("maintenance_orders_recharge_key").on(t.rechargeId),
+    index("maintenance_orders_tenant_idx").on(t.tenantId, t.createdAt),
+    check(
+      "maintenance_orders_amount_valid",
+      sql`${t.months} BETWEEN 1 AND 12 AND ${t.amountPaise} = ${t.months} * 111100`,
+    ),
+    check(
+      "maintenance_orders_status_valid",
+      sql`${t.status} IN ('created', 'paid', 'failed', 'review') AND ${t.provider} IN ('mock', 'razorpay')
+        AND (${t.status} = 'paid') = (${t.rechargeId} IS NOT NULL)
+        AND (${t.status} = 'created') = (${t.settledAt} IS NULL)`,
     ),
   ],
 );

@@ -5176,6 +5176,28 @@ export const messages = {
     noHistory: "No recharges recorded yet.",
     onlyProvider:
       "Only Institute OS records a recharge, so this page always shows what was actually received.",
+    online: {
+      title: "Pay online",
+      intro:
+        "Choose the months and pay by UPI, card or net banking in the payment window. The recharge is added as soon as the payment is confirmed.",
+      pay: "Pay {amount} for {months}",
+      testMode: "Test mode: no real money moves.",
+      mockPay: "Complete the test payment",
+      paid: "Paid. Institute OS now runs until {date}.",
+      processing:
+        "The payment is being confirmed. The recharge appears here within a few minutes; refresh the page.",
+      failed: "The payment did not go through. No money was taken. Try again.",
+      cancelled: "Payment window closed. Nothing was paid.",
+      review:
+        "The amount received does not match. Institute OS will check it and contact you; nothing more is needed from you.",
+      recent: "Recent online payments",
+      status: {
+        created: "Started",
+        paid: "Paid",
+        failed: "Failed",
+        review: "Being checked",
+      },
+    },
     col: {
       period: "Covers",
       months: "Months",

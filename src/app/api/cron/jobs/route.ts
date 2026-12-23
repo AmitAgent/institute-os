@@ -13,6 +13,8 @@ import { sendGatewayRefunds } from "@/modules/finance/online";
 import { queueRemindersForApprovedInstitutes } from "@/modules/notifications/reminders";
 import { recordHeartbeat } from "@/modules/operations/health";
 import { scanSecurityAlerts } from "@/modules/identity-access/security-alerts";
+import { getWhatsApp } from "@/integrations/whatsapp";
+import { sendRechargeReminders } from "@/modules/maintenance/online";
 import { eraseExpiredVisitors } from "@/modules/operations/gate";
 import { scanAllInstitutes } from "@/modules/students/early-warning";
 
@@ -62,6 +64,12 @@ export async function POST(request: Request) {
   const visitorsErased = await eraseExpiredVisitors(getDb());
   // Unusual activity for the owner: large exports, failed sign-ins, new device at night (Phase 56).
   const securityAlerts = await scanSecurityAlerts(getDb());
+  // WhatsApp to the owner 7 days and 1 day before the recharge ends (Phase 57.1).
+  const rechargeReminders = await sendRechargeReminders(
+    getDb(),
+    getWhatsApp(),
+    getEnv().MAINTENANCE_REMINDER_TEMPLATE,
+  );
   const summary = await runJobs(getDb(), jobHandlers(), {
     limit: 25,
     budgetMs: 20_000,
@@ -77,6 +85,7 @@ export async function POST(request: Request) {
     earlyWarnings,
     visitorsErased,
     securityAlerts,
+    rechargeRemindersSent: rechargeReminders.sent,
   });
   return Response.json(
     {
@@ -91,6 +100,7 @@ export async function POST(request: Request) {
       earlyWarnings,
       visitorsErased,
       securityAlerts,
+      rechargeReminders,
     },
     { headers: noStore },
   );
