@@ -4,6 +4,7 @@ import {
   boolean,
   check,
   index,
+  integer,
   pgTable,
   text,
   timestamp,
@@ -36,6 +37,8 @@ export const users = pgTable(
     email: text("email").notNull(),
     emailVerified: boolean("email_verified").notNull().default(false),
     image: text("image"),
+    /** Phase 56: an authenticator app is set up and verified (Better Auth two-factor plugin keeps it). */
+    twoFactorEnabled: boolean("two_factor_enabled").notNull().default(false),
     createdAt: createdAtColumn(),
     updatedAt: updatedAtColumn(),
   },
@@ -125,4 +128,29 @@ export const rateLimits = pgTable(
     lastRequest: bigint("last_request", { mode: "number" }).notNull(),
   },
   (t) => [uniqueIndex("rate_limits_key_key").on(t.key)],
+);
+
+/**
+ * Phase 56 (ADR-0084): the authenticator secret and hashed-or-encrypted backup codes of one user, kept by the Better
+ * Auth two-factor plugin. One row per user; deleted when two-factor is turned off.
+ */
+export const twoFactors = pgTable(
+  "two_factors",
+  {
+    id: idColumn(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    secret: text("secret").notNull(),
+    backupCodes: text("backup_codes").notNull(),
+    verified: boolean("verified").notNull().default(true),
+    failedVerificationCount: integer("failed_verification_count")
+      .notNull()
+      .default(0),
+    lockedUntil: timestamptz("locked_until"),
+  },
+  (t) => [
+    uniqueIndex("two_factors_user_key").on(t.userId),
+    index("two_factors_secret_idx").on(t.secret),
+  ],
 );

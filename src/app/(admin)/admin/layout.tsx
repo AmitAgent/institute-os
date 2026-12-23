@@ -1,4 +1,8 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
+import { Alert } from "@/components/ui/alert";
+import { messages } from "@/lib/messages";
+import { openSecurityAlertCount } from "@/modules/identity-access/security-alerts";
 import { AssistantPanel } from "@/components/assistant/assistant-panel";
 import { AppShell } from "@/components/shared/app-shell";
 import { redirect } from "next/navigation";
@@ -72,6 +76,8 @@ export default async function AdminLayout({
       recent={await listMyRecentQuestions(getDb(), access)}
     />
   ) : null;
+  // Phase 56: the owner sees how many unusual-activity alerts are waiting.
+  const securityCount = await openSecurityAlertCount(getDb(), access);
   return (
     <AppShell
       role="admin"
@@ -85,6 +91,17 @@ export default async function AdminLayout({
           status={maintenance}
           isOwner={can(access, "maintenance.view")}
         />
+      ) : null}
+      {securityCount > 0 ? (
+        <Alert variant="warning">
+          {messages.securityAlerts.banner.replace(
+            "{count}",
+            String(securityCount),
+          )}{" "}
+          <Link href="/admin/security-alerts" className="underline">
+            {messages.securityAlerts.bannerLink}
+          </Link>
+        </Alert>
       ) : null}
       {children}
     </AppShell>

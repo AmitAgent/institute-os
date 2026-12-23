@@ -610,6 +610,20 @@
       "when": 1798046761772,
       "tag": "0086_visitors_pickups",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1798052793320,
+      "tag": "0087_two_factor",
+      "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1798053071500,
+      "tag": "0088_security_alerts",
+      "breakpoints": true
     }
   ]
 }

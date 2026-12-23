@@ -65,6 +65,8 @@ export const FEATURE_FLAG_KEYS = [
   "operations.inventory",
   /** Phase 77: visitor log with retention, authorised pickup people and release records at the gate. */
   "operations.gate",
+  /** Phase 56: owner and principal accounts must use an authenticator app to sign in. */
+  "identity.two_factor_required",
 ] as const;
 export type FeatureFlagKey = (typeof FEATURE_FLAG_KEYS)[number];
 

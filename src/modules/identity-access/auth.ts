@@ -1,10 +1,13 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { createAuthMiddleware, isAPIError } from "better-auth/api";
+import { twoFactor } from "better-auth/plugins";
 import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import { getDb, schema, type Database } from "@/lib/db";
 import { getEnv } from "@/lib/env";
 import { createMailerForEnv, type Mailer } from "./mailer";
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "./password-policy";
+import { clientIp, recordSignInEvent } from "./security-alerts";
 
 /**
  * Authentication (Phase 05, ADR-0004). Better Auth with the Drizzle adapter, email + password only.
@@ -17,6 +20,8 @@ import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "./password-policy";
  *   are rejected unless their Origin is a trusted tenant origin (the library's CSRF defence).
  * - Reset tokens are single use, expire after one hour, and all sessions are revoked after a reset.
  * - Sign-in and reset endpoints are throttled per client IP, counters kept in PostgreSQL.
+ * - Phase 56: optional two-factor sign-in with an authenticator app (required for owners and principals when the
+ *   institute switches `identity.two_factor_required` on).
  */
 
 export type AuthConfig = {
@@ -36,6 +41,7 @@ export const RATE_LIMITS = {
   signIn: { window: 300, max: 10 },
   requestReset: { window: 3600, max: 5 },
   resetPassword: { window: 900, max: 10 },
+  verifyCode: { window: 300, max: 10 },
 } as const;
 
 export function createAuth(config: AuthConfig) {
@@ -53,8 +59,18 @@ export function createAuth(config: AuthConfig) {
         account: schema.accounts,
         verification: schema.verifications,
         rateLimit: schema.rateLimits,
+        twoFactor: schema.twoFactors,
       },
     }),
+    // Phase 56 (ADR-0084): authenticator-app codes (TOTP) with one-time backup codes. The secret is encrypted with
+    // AUTH_SECRET. Enabling needs the password and a first code from the app; sign-in then asks for a code.
+    plugins: [
+      twoFactor({
+        issuer: "Institute OS",
+        skipVerificationOnEnable: false,
+        backupCodeOptions: { amount: 10, length: 10 },
+      }),
+    ],
     emailAndPassword: {
       enabled: true,
       disableSignUp: true,
@@ -69,6 +85,48 @@ export function createAuth(config: AuthConfig) {
           resetUrl: url,
         });
       },
+    },
+    // Phase 56 (ADR-0084): sign-ins, failed attempts and two-factor switch-offs feed the owner's unusual-activity
+    // alerts. Recording is best effort and never changes the answer.
+    databaseHooks: {
+      session: {
+        create: {
+          after: async (session) => {
+            await recordSignInEvent(db, {
+              outcome: "success",
+              userId: session.userId,
+              ip: session.ipAddress,
+              userAgent: session.userAgent,
+            });
+          },
+        },
+      },
+    },
+    hooks: {
+      after: createAuthMiddleware(async (ctx) => {
+        const failed = isAPIError(ctx.context.returned);
+        const headers = ctx.request?.headers ?? ctx.headers;
+        if (ctx.path === "/sign-in/email" && failed) {
+          const email = (ctx.body as { email?: unknown } | undefined)?.email;
+          if (typeof email === "string" && email.length <= 320)
+            await recordSignInEvent(db, {
+              outcome: "failure",
+              email,
+              ip: clientIp(headers),
+              userAgent: headers?.get("user-agent"),
+            });
+        }
+        if (ctx.path === "/two-factor/disable" && !failed) {
+          const userId = ctx.context.session?.user.id;
+          if (userId)
+            await recordSignInEvent(db, {
+              outcome: "two_factor_off",
+              userId,
+              ip: clientIp(headers),
+              userAgent: headers?.get("user-agent"),
+            });
+        }
+      }),
     },
     session: {
       expiresIn: SESSION_MAX_AGE_SECONDS,
@@ -102,6 +160,8 @@ export function createAuth(config: AuthConfig) {
         "/sign-in/email": RATE_LIMITS.signIn,
         "/request-password-reset": RATE_LIMITS.requestReset,
         "/reset-password": RATE_LIMITS.resetPassword,
+        "/two-factor/verify-totp": RATE_LIMITS.verifyCode,
+        "/two-factor/verify-backup-code": RATE_LIMITS.verifyCode,
       },
     },
   });

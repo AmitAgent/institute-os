@@ -67,6 +67,14 @@ export function AppShell({
               {messages.experiences[role]}
             </p>
             {assistant}
+            {role !== "public" ? (
+              <Link
+                href="/account/security"
+                className="inline-flex min-h-11 items-center text-sm underline"
+              >
+                {messages.auth.security.title}
+              </Link>
+            ) : null}
             {role !== "public" ? <SignOutButton /> : null}
           </div>
         </div>

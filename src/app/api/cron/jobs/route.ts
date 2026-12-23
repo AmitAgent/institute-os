@@ -12,6 +12,7 @@ import { sweepPendingAutoDistributions } from "@/modules/examinations/distributi
 import { sendGatewayRefunds } from "@/modules/finance/online";
 import { queueRemindersForApprovedInstitutes } from "@/modules/notifications/reminders";
 import { recordHeartbeat } from "@/modules/operations/health";
+import { scanSecurityAlerts } from "@/modules/identity-access/security-alerts";
 import { eraseExpiredVisitors } from "@/modules/operations/gate";
 import { scanAllInstitutes } from "@/modules/students/early-warning";
 
@@ -59,6 +60,8 @@ export async function POST(request: Request) {
   const earlyWarnings = await scanAllInstitutes(getDb());
   // Visitors' personal details past each institute's retention period are erased (Phase 77).
   const visitorsErased = await eraseExpiredVisitors(getDb());
+  // Unusual activity for the owner: large exports, failed sign-ins, new device at night (Phase 56).
+  const securityAlerts = await scanSecurityAlerts(getDb());
   const summary = await runJobs(getDb(), jobHandlers(), {
     limit: 25,
     budgetMs: 20_000,
@@ -73,6 +76,7 @@ export async function POST(request: Request) {
     learningNotesQueued: learningNotes.queued,
     earlyWarnings,
     visitorsErased,
+    securityAlerts,
   });
   return Response.json(
     {
@@ -86,6 +90,7 @@ export async function POST(request: Request) {
       learningNotes,
       earlyWarnings,
       visitorsErased,
+      securityAlerts,
     },
     { headers: noStore },
   );

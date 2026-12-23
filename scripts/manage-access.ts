@@ -19,6 +19,7 @@ import {
   unassignRoleUnchecked,
 } from "../src/modules/identity-access/membership-store";
 import { ensureRoleTemplates } from "../src/modules/identity-access/role-sync";
+import { resetTwoFactor } from "../src/modules/identity-access/two-factor";
 import {
   createUserWithPassword,
   findUserByEmail,
@@ -36,6 +37,10 @@ import { readNewPassword } from "./lib/password-prompt";
  *   npm run access -- remove-role --tenant <slug> --email <email> --role <role>
  *   npm run access -- set-branches --tenant <slug> --email <email> --branches <code>[,<code>...]
  *   npm run access -- set-branches --tenant <slug> --email <email> --all-branches
+ *   npm run access -- reset-two-factor --email <email> --reason "<who asked, how they were checked>"
+ *
+ * `reset-two-factor` (Phase 56) removes a person's authenticator app and backup codes and ends their sessions, for a
+ * lost phone. Check who is asking in person or on a known phone number first; it is audited in every institute.
  *
  * `grant` gives an active membership plus the role. If the email has no account yet, add --name and you are
  * asked for a password (hidden prompt, or OWNER_PASSWORD for this run). `revoke` takes effect on the person's
@@ -47,7 +52,8 @@ const USAGE = `Usage:
   npm run access -- revoke --tenant <slug> --email <email>
   npm run access -- remove-role --tenant <slug> --email <email> --role <role>
   npm run access -- set-branches --tenant <slug> --email <email> --branches <code>[,<code>...]
-  npm run access -- set-branches --tenant <slug> --email <email> --all-branches`;
+  npm run access -- set-branches --tenant <slug> --email <email> --all-branches
+  npm run access -- reset-two-factor --email <email> --reason "<who asked, how they were checked>"`;
 
 async function main() {
   loadLocalEnv();
@@ -65,6 +71,21 @@ async function main() {
   });
   const command = positionals[0];
   const env = parseEnv();
+  if (command === "reset-two-factor") {
+    if (!values.email || !values.reason?.trim()) throw new Error(USAGE);
+    const { db, pool } = createDb(env.DATABASE_URL, { max: 1 });
+    try {
+      const done = await resetTwoFactor(db, values.email, values.reason.trim());
+      console.log(
+        done
+          ? `Two-factor sign-in removed for ${values.email}; their sessions ended. They sign in with the password and set it up again.`
+          : `No account for ${values.email}.`,
+      );
+    } finally {
+      await pool.end();
+    }
+    return;
+  }
   const isLocal = env.APP_ENV === "local" || env.APP_ENV === "test";
   const tenantSlug =
     values.tenant ?? (isLocal ? env.DEFAULT_TENANT_SLUG : undefined);
