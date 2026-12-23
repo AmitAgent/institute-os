@@ -16,6 +16,7 @@ import * as families from "./families";
 import * as money from "./money";
 import * as navigate from "./navigate";
 import * as people from "./people";
+import * as insights from "./insights";
 import * as lessons from "./lessons";
 import * as staff from "./staff";
 import * as summary from "./summary";
@@ -135,6 +136,10 @@ async function dispatch(env: ToolEnv, call: ToolCall): Promise<AssistantPart> {
       return lessons.lessonsToday(env, call);
     case "coverageSummary":
       return lessons.coverageSummary(env, call);
+    case "conceptInsights":
+      return insights.conceptInsights(env, call);
+    case "studentConcepts":
+      return insights.studentConcepts(env, call);
     case "openRequests":
       return families.openRequests(env, call);
     case "familyHistory":

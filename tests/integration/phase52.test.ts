@@ -306,6 +306,14 @@ beforeAll(async () => {
     key: "education.lessons",
     enabled: true,
   });
+  // Phase 63: the insight tools answer only with understanding evidence (and what it needs) switched on.
+  for (const key of [
+    "education.concepts",
+    "education.activities",
+    "education.practice",
+    "education.insights",
+  ] as const)
+    await setFeatureFlag(handle.db, owner, { key, enabled: true });
 }, 180_000);
 
 afterAll(async () => {
@@ -702,6 +710,8 @@ const SAMPLE: Record<string, Record<string, unknown>> = {
   syllabusProgress: { group: "7A" },
   lessonsToday: {},
   coverageSummary: { group: "7A" },
+  conceptInsights: { group: "7A" },
+  studentConcepts: { student: "Aarav Kumar" },
   openRequests: {},
   familyHistory: { student: "Aarav Kumar" },
   noticesRecent: {},

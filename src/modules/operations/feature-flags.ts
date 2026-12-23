@@ -35,6 +35,7 @@ export const FEATURE_REQUIRES: Partial<Record<FeatureFlagKey, FeatureFlagKey>> =
     "education.resource_processing": "education.concepts",
     "education.activities": "education.concepts",
     "education.practice": "education.activities",
+    "education.insights": "education.practice",
   };
 
 export async function isFeatureEnabled(

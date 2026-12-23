@@ -4,6 +4,7 @@ import { getEnv } from "@/lib/env";
 import { bearerMatches } from "@/jobs/auth";
 import { jobHandlers } from "@/jobs/handlers";
 import { runJobs } from "@/jobs/runner";
+import { scheduleRetentionChecks } from "@/modules/education/insights";
 import { purgeExpiredAttempts } from "@/modules/education/practice";
 import { sweepPendingAutoDistributions } from "@/modules/examinations/distribution";
 import { sendGatewayRefunds } from "@/modules/finance/online";
@@ -45,6 +46,8 @@ export async function POST(request: Request) {
   );
   // Practice attempts past each institute's retention rule (Phase 62); institutes with no rule keep everything.
   const attemptsErased = await purgeExpiredAttempts(getDb());
+  // Retention checks that fall due days after a concept was taught (Phase 63); only where insights are on.
+  const retentionChecksDue = await scheduleRetentionChecks(getDb());
   const summary = await runJobs(getDb(), jobHandlers(), {
     limit: 25,
     budgetMs: 20_000,
@@ -54,6 +57,7 @@ export async function POST(request: Request) {
     remindersQueued,
     resultsQueued,
     attemptsErased,
+    retentionChecksDue,
   });
   return Response.json(
     {
@@ -62,6 +66,7 @@ export async function POST(request: Request) {
       resultsQueued,
       gatewayRefunds,
       attemptsErased,
+      retentionChecksDue,
     },
     { headers: noStore },
   );

@@ -86,6 +86,9 @@ export const ASSISTANT_TOOL_NAMES = [
   // Phase 59: lesson records
   "lessonsToday",
   "coverageSummary",
+  // Phase 63: understanding evidence
+  "conceptInsights",
+  "studentConcepts",
   // Parents and communication
   "openRequests",
   "familyHistory",

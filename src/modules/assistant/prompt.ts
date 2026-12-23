@@ -87,6 +87,8 @@ Read tools:
 {"tool":"syllabusProgress","args":{"group":"10A","subject":"Maths"}}  syllabus completed
 {"tool":"lessonsToday","args":{"day":"today"}}  lessons recorded today: per teacher, or your own periods ("aaj ke lesson record hue?")
 {"tool":"coverageSummary","args":{"group":"10A","subject":"Maths"}}  which units were taught, planned or not yet touched, and concepts taught
+{"tool":"conceptInsights","args":{"group":"10A"}}  per concept taught: how much evidence, how many may need help ("kis concept mein bachche atke hain?")
+{"tool":"studentConcepts","args":{"student":"Rahul"}}  one student's concepts with understood / partly / not yet counts (staff only)
 {"tool":"openRequests","args":{"kind":"complaint"}}  open parent complaints, queries, meeting requests; overdue first
 {"tool":"familyHistory","args":{"student":"Rahul"}}  one family's requests and messages
 {"tool":"noticesRecent","args":{}}  recent notices

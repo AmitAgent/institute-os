@@ -624,24 +624,28 @@ Builds on: student portal (Phase 47), guardian login for young students (ADR-005
 Replaces the “early-warning indicators” item in the later stage, with the same rule: visible evidence and human
 review.
 
-- [ ] `assessment_evidence` (student, concept, type practice / explanation_check / application_check /
+- [x] `assessment_evidence` (student, concept, type practice / explanation_check / application_check /
       delayed_retention / teacher_observation / published_test_mark, result, source reference, recorded at),
       `teacher_observations` (teacher-authored, dated, concept optional), `misconception_summaries` (concept, group,
       pattern, supporting evidence count, review status).
-- [ ] Explanation and application checks: short responses reviewed by the teacher; AI may suggest a rating but only
+- [x] Explanation and application checks: short responses reviewed by the teacher; AI may suggest a rating but only
       the teacher's confirmation is saved as evidence.
-- [ ] Delayed retention checks scheduled a configurable number of days after a concept is taught, by a background job.
-- [ ] Teacher page per group and concept: evidence counts, common mistakes, “may need help with this concept” list
+- [x] Delayed retention checks scheduled a configurable number of days after a concept is taught, by a background job.
+- [x] Teacher page per group and concept: evidence counts, common mistakes, “may need help with this concept” list
       showing **why** (the attempts behind it). Below a minimum amount of evidence the page says “not enough
       evidence yet” instead of a conclusion.
-- [ ] `learning_recommendations` (suggested next step, evidence ids, reviewed by) with status proposed, accepted,
+- [x] `learning_recommendations` (suggested next step, evidence ids, reviewed by) with status proposed, accepted,
       edited or dismissed; nothing reaches a student or parent before acceptance.
-- [ ] Published test marks and attendance appear only as context, never as a score for the child's “ability”. No
-      automated teacher performance scores.
-- [ ] Assistant tools `conceptInsights` and `studentConcepts`, permission-checked and branch-scoped.
-- [ ] Tests: minimum-evidence rule · no student names in the model request · dismissed recommendations stay dismissed
+- [x] Published test marks and attendance appear only as context, never as a score for the child's “ability”. No
+      automated teacher performance scores. (Marks are subject-level, so they are shown as context and not stored as
+      concept evidence; see ADR-0068.)
+- [x] Assistant tools `conceptInsights` and `studentConcepts`, permission-checked and branch-scoped.
+- [x] Tests: minimum-evidence rule · no student names in the model request · dismissed recommendations stay dismissed
       · a teacher sees only own groups · parents and students never see raw insights.
+- [x] ADR-0068, migration 0074, screens `/admin/insights`, `/admin/insights/<concept>`, `/admin/insights/students/<id>`,
+      `/admin/insights/settings`, help topic `insights`, switch `education.insights`.
 - [ ] Exit: teachers receive actionable insights supported by student work (teacher feedback, Phase 65).
+      Template: `docs/manual-tests/phase-63-insights.md`.
 
 ## Phase 64 — Interventions and parent partnership (vision Phases D and §11)
 

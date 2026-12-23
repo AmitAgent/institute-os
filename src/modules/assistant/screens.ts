@@ -92,7 +92,8 @@ export type HelpTopic =
   | "lessons"
   | "concepts"
   | "activities"
-  | "practice";
+  | "practice"
+  | "insights";
 
 export type Screen = {
   key: string;
@@ -915,6 +916,41 @@ export const SCREENS: readonly Screen[] = [
     "अभ्यास रिकॉर्ड की अवधि",
     "practice.configure",
     "practice",
+  ),
+  // Phase 63: understanding evidence and teacher insights
+  s(
+    "insights",
+    "/admin/insights",
+    "Insights",
+    "समझ के प्रमाण",
+    "insights.read",
+    "insights",
+  ),
+  s(
+    "insight-concept",
+    "/admin/insights/[conceptId]",
+    "Concept insight",
+    "अवधारणा पर प्रमाण",
+    "insights.read",
+    "insights",
+    { record: { conceptId: "other" } },
+  ),
+  s(
+    "insight-student",
+    "/admin/insights/students/[enrollmentId]",
+    "Student's concepts",
+    "विद्यार्थी की अवधारणाएँ",
+    "insights.read",
+    "insights",
+    { record: { enrollmentId: "enrollment" } },
+  ),
+  s(
+    "insight-settings",
+    "/admin/insights/settings",
+    "Insight settings",
+    "प्रमाण की सेटिंग",
+    "insights.configure",
+    "insights",
   ),
   s(
     "syllabus-progress",

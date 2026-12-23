@@ -145,6 +145,9 @@ Phase 07 added the four `branches.*` and `programs.*` rows (see ADR-0006). Phase
 | `activities.configure`          | ✓     | ✓         |            |                     |                    |         |        |         |
 | `practice.enter`                | ✓     | ✓         |            |                     | ✓                  | ✓       |        |         |
 | `practice.configure`            | ✓     | ✓         |            |                     |                    |         |        |         |
+| `insights.read`                 | ✓     | ✓         |            |                     | ✓                  | ✓       |        |         |
+| `insights.record`               | ✓     | ✓         |            |                     | ✓                  | ✓       |        |         |
+| `insights.configure`            | ✓     | ✓         |            |                     |                    |         |        |         |
 | `ptm.attend`                    | ✓     | ✓         |            |                     | ✓                  | ✓       |        |         |
 | `ptm.manage`                    | ✓     | ✓         |            |                     | ✓                  |         |        |         |
 | `leave.request`                 | ✓     | ✓         | ✓          | ✓                   | ✓                  | ✓       |        |         |

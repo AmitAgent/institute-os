@@ -359,6 +359,21 @@ export const PERMISSIONS = {
     description:
       "Set how long students' practice attempts are kept before they are erased.",
   },
+  "insights.read": {
+    module: "insights",
+    description:
+      "See the evidence of how students are doing on each concept (practice, checks, observations) and the suggested next steps, for the classes and batches you teach or, with syllabus management, in your branches. Never shown to students or parents.",
+  },
+  "insights.record": {
+    module: "insights",
+    description:
+      "Rate open answers and checks, write dated observations, record retention checks, and confirm or dismiss suggested common mistakes and next steps, for the classes and batches you may see.",
+  },
+  "insights.configure": {
+    module: "insights",
+    description:
+      "Set how much evidence is needed before any conclusion is shown, and how many days after teaching a concept is checked again.",
+  },
   "features.manage": {
     module: "features",
     description:
@@ -509,6 +524,7 @@ export const ADMIN_SECTION_PERMISSIONS: Readonly<
   concepts: "concepts.read",
   activities: "activities.manage",
   practice: "practice.enter",
+  insights: "insights.read",
 };
 
 /** Sections that also open with another permission (Phase 59: teachers record lessons without reading everyone's). */
@@ -516,4 +532,5 @@ export const ADMIN_SECTION_ALSO: Readonly<Record<string, PermissionKey[]>> = {
   lessons: ["lessons.record"],
   activities: ["activities.configure"],
   practice: ["practice.configure"],
+  insights: ["insights.configure"],
 };

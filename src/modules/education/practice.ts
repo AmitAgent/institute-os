@@ -26,6 +26,7 @@ import {
   type ActivityContent,
   type Question,
 } from "./activity-content";
+import { recordPracticeEvidence } from "./insights";
 import {
   checkAnswer,
   encouragement,
@@ -786,6 +787,8 @@ async function finishAttempt(db: DbExecutor, a: LoadedAttempt) {
     feedbackText: encouragement(kind, a.language, a.id),
     feedbackSource: "encouragement_bank",
   });
+  // Phase 63: the hand-in is also evidence of what the child did on the activity's concept.
+  await recordPracticeEvidence(db, a.tenantId, a.id);
   return { understood, kind };
 }
 
@@ -1420,6 +1423,13 @@ export async function purgeExpiredAttempts(
     const ids = sql.join(
       doomed.rows.map((r) => sql`${r.id}::uuid`),
       sql`, `,
+    );
+    // Phase 63: evidence and AI rating suggestions made from these attempts go with them.
+    await tx.execute(
+      sql`delete from assessment_evidence where attempt_id in (${ids})`,
+    );
+    await tx.execute(
+      sql`delete from rating_suggestions where attempt_id in (${ids})`,
     );
     await tx.execute(
       sql`delete from attempt_feedback where attempt_id in (${ids})`,

@@ -34,6 +34,8 @@ export const FEATURE_FLAG_KEYS = [
   "education.activities",
   /** Phase 62: students practise published activities; teachers can type in answers from a printed worksheet. */
   "education.practice",
+  /** Phase 63: understanding evidence, teacher observations, checks and insights for teachers (never for families). */
+  "education.insights",
 ] as const;
 export type FeatureFlagKey = (typeof FEATURE_FLAG_KEYS)[number];
 

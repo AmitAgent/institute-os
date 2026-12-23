@@ -43,3 +43,4 @@ export * from "./lessons";
 export * from "./curriculum";
 export * from "./activities";
 export * from "./practice";
+export * from "./insights";
