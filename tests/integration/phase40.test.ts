@@ -412,6 +412,7 @@ const settings = (switches: { result: boolean; corrected?: boolean }) =>
         email: false,
       },
       class_cover: { whatsapp: false, email: false },
+      learning_note: { whatsapp: true, email: false },
     },
   });
 

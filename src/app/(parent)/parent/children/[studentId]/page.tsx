@@ -10,6 +10,7 @@ import { requirePermission } from "@/modules/identity-access/context";
 import {
   getMyChild,
   getMyChildFees,
+  getMyChildWeekLearning,
   listMyChildReceipts,
   listMyChildren,
 } from "@/modules/parent-portal";
@@ -38,11 +39,12 @@ export default async function ChildPage({
   const db = getDb();
   const child = await getMyChild(db, access, studentId);
   if (!child) notFound();
-  const [children, fees, receipts, tenant] = await Promise.all([
+  const [children, fees, receipts, tenant, week] = await Promise.all([
     listMyChildren(db, access),
     getMyChildFees(db, access, child.studentId),
     listMyChildReceipts(db, access, child.studentId),
     requireTenant(),
+    getMyChildWeekLearning(db, access, child.studentId),
   ]);
   const others = children.filter((c) => c.studentId !== child.studentId);
   // Phase 49: "Pay online" only when the institute has a payment gateway switched on.
@@ -162,6 +164,45 @@ export default async function ChildPage({
           {messages.practice.childTitle.replace("{name}", child.fullName)}
         </Link>
       </section>
+
+      {week ? (
+        <section
+          aria-labelledby="week-heading"
+          className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+        >
+          <h2 id="week-heading" className="text-xl font-semibold">
+            {messages.weekLearning.title}
+          </h2>
+          <p className="text-slate-700">
+            {messages.weekLearning.since.replace(
+              "{date}",
+              formatDay(week.weekStart),
+            )}
+          </p>
+          {week.items.length === 0 ? (
+            <p className="text-slate-700">{messages.weekLearning.none}</p>
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {week.items.map((item) => (
+                <li
+                  key={`${item.subject}:${item.concept}`}
+                  className="flex flex-col gap-1"
+                >
+                  <span className="font-medium">
+                    {item.subject}: {item.concept}
+                  </span>
+                  {item.tipEn ? (
+                    <span>
+                      {messages.weekLearning.help} {item.tipEn}
+                    </span>
+                  ) : null}
+                  {item.tipHi ? <span lang="hi">{item.tipHi}</span> : null}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ) : null}
 
       {child.permittedAccess.includes("results") ? (
         <section

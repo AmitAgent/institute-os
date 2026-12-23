@@ -13,7 +13,7 @@ import type { ActivityContent } from "./activity-content";
  * space to write under every question. The student copy has no answers; the teacher copy ends with an answer key.
  * Built on demand, never stored; every download is audited.
  */
-type Block = {
+export type Block = {
   kind: "title" | "heading" | "text" | "muted" | "space";
   text: string;
 };

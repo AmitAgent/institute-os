@@ -10,6 +10,7 @@ import {
 } from "@/components/meetings/forms";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
+import { talkingPointsAvailable } from "@/modules/education/interventions";
 import { requirePermission } from "@/modules/identity-access/context";
 import {
   bookableStudents,
@@ -47,6 +48,8 @@ export default async function MeetingDayPage({
   const db = getDb();
   const day = await getPtmDay(db, access, dayId);
   if (!day) notFound();
+  // Phase 64: evidence-based talking points per booking, staff only.
+  const talking = await talkingPointsAvailable(db, access);
   const live = day.status !== "cancelled";
   const upcoming = day.heldOn >= day.today;
   const onOrAfterDay = day.heldOn <= day.today;
@@ -104,6 +107,14 @@ export default async function MeetingDayPage({
                     <span className="rounded bg-slate-100 px-2 text-sm">
                       {m.outcomes[slot.booking.status]}
                     </span>
+                    {talking ? (
+                      <Link
+                        href={`/admin/interventions/meetings/${slot.booking.id}`}
+                        className="inline-flex min-h-11 items-center underline"
+                      >
+                        {messages.interventions.talkingLink}
+                      </Link>
+                    ) : null}
                   </>
                 ) : (
                   <span className="text-slate-700">{m.free}</span>

@@ -13,6 +13,7 @@ import {
   monthlyCollections,
   outstandingByBranchProgram,
 } from "@/modules/finance/reports";
+import { countOverdueFollowUps } from "@/modules/education/interventions";
 import { lessonsNotRecorded } from "@/modules/education/lessons";
 import { requirePermission } from "@/modules/identity-access/context";
 import { can, canAccessBranch } from "@/modules/identity-access/policy";
@@ -79,6 +80,7 @@ export default async function CommandCentrePage({
     work,
     timetable,
     lessons,
+    followUps,
   ] = await Promise.all([
     dashboardFilterOptions(db, access),
     missingRegisters(db, access, today, filter),
@@ -96,6 +98,7 @@ export default async function CommandCentrePage({
     lessonsNotRecorded(db, access, today, (column) =>
       branchScopeSql(access, filter, column),
     ),
+    countOverdueFollowUps(db, access),
   ]);
   const [attendanceTrend, daily, monthly, owed, strength, enrollments, funnel] =
     await Promise.all([
@@ -139,7 +142,8 @@ export default async function CommandCentrePage({
     results ||
     showWork ||
     timetable ||
-    lessons;
+    lessons ||
+    followUps !== null;
 
   const marksByTeacher = new Map<string, NonNullable<typeof marks>>();
   for (const item of marks ?? []) {
@@ -406,6 +410,18 @@ export default async function CommandCentrePage({
                 />
               ))
             )}
+          </MetricCard>
+        ) : null}
+
+        {followUps !== null ? (
+          <MetricCard
+            id="follow-ups"
+            heading={m.followUpsHeading}
+            period={now}
+            live
+            link={{ href: "/admin/interventions", label: m.followUpsLink }}
+          >
+            <Metric label={m.followUpsOverdue} value={followUps} />
           </MetricCard>
         ) : null}
 

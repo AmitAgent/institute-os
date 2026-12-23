@@ -9,6 +9,7 @@ import {
   myTimetable,
   weekdayIn,
   whoAmI,
+  myOpenFeedbackForms,
 } from "@/modules/student-portal";
 import { requireTenant } from "@/modules/tenancy/current";
 
@@ -20,11 +21,12 @@ const m = messages.studentPortal;
 export default async function StudentHome() {
   const access = await requirePermission("portal.student.access");
   const db = getDb();
-  const [me, periods, changes, tenant] = await Promise.all([
+  const [me, periods, changes, tenant, forms] = await Promise.all([
     whoAmI(db, access),
     myTimetable(db, access),
     myClassChanges(db, access),
     requireTenant(),
+    myOpenFeedbackForms(db, access),
   ]);
   if (!me) return <Alert variant="info">{m.notLinked}</Alert>;
   const today = weekdayIn(tenant.settings.timezone);
@@ -37,6 +39,28 @@ export default async function StudentHome() {
         </h1>
         <p className="text-slate-700">{m.homeIntro}</p>
       </div>
+      {forms.length ? (
+        <section
+          aria-labelledby="feedback-heading"
+          className="flex flex-col gap-2"
+        >
+          <h2 id="feedback-heading" className="text-lg font-semibold">
+            {messages.impact.waiting}
+          </h2>
+          {forms.map((f) => (
+            <Link
+              key={f.id}
+              href={`/student/feedback/${f.id}`}
+              className="inline-flex min-h-11 items-center self-start underline"
+            >
+              {messages.impact.feedbackTitle.replace(
+                "{title}",
+                f.evaluationTitle,
+              )}
+            </Link>
+          ))}
+        </section>
+      ) : null}
       <section
         aria-labelledby="classes-heading"
         className="flex flex-col gap-2"

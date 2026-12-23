@@ -1,5 +1,21 @@
 # Implementation status
 
+2026-12-23: Phase 65 (impact validation pilot) built: ADR-0070, migration 0076, `education.impact` switch (owner only),
+`/admin/impact` screens with the report PDF, anonymous teacher and student forms with groups under 5 hidden, the
+improvement plan. Tests: unit and `phase65.test.ts` pass locally. Not done: a real pilot term after the Phase 58
+baseline (`docs/manual-tests/phase-65-impact.md`).
+
+2026-12-23: Phase 64 (interventions and parent partnership) built: ADR-0069, migration 0075, `education.interventions`
+and `education.parent_notes` switches, `/admin/interventions` screens, meeting talking points, Command Centre tile,
+overdue follow-up tasks and the weekend learning note from the cron job, parent portal card. Tests: unit and
+`phase64.test.ts` pass locally. Not done: provider template for `learning_note`, a real week with teachers
+(`docs/manual-tests/phase-64-interventions.md`), the Phase 58 go-live gate.
+
+2026-12-23: Phase 63 (understanding evidence and teacher insights) built: ADR-0068, migration 0074, `education.insights`
+switch, `/admin/insights` screens, retention checks scheduled by the cron job, assistant tools `conceptInsights` and
+`studentConcepts`. Tests: unit and `phase63.test.ts` pass locally. Not done: teacher feedback on a real class
+(`docs/manual-tests/phase-63-insights.md`) and the Phase 58 go-live gate.
+
 2026-12-20: Phase 62 (student practice and constructive feedback) built: ADR-0067, migration 0073, `education.practice`
 switch, student, parent and admin screens, retention purge in the cron job. Tests: unit and `phase62.test.ts` pass
 locally. Not done: manual run on a real phone (`docs/manual-tests/phase-62-practice.md`), the Phase 58 go-live gate, and

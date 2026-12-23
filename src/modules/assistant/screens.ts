@@ -92,7 +92,10 @@ export type HelpTopic =
   | "lessons"
   | "concepts"
   | "activities"
-  | "practice";
+  | "practice"
+  | "insights"
+  | "interventions"
+  | "impact";
 
 export type Screen = {
   key: string;
@@ -915,6 +918,129 @@ export const SCREENS: readonly Screen[] = [
     "अभ्यास रिकॉर्ड की अवधि",
     "practice.configure",
     "practice",
+  ),
+  // Phase 63: understanding evidence and teacher insights
+  s(
+    "insights",
+    "/admin/insights",
+    "Insights",
+    "समझ के प्रमाण",
+    "insights.read",
+    "insights",
+  ),
+  s(
+    "insight-concept",
+    "/admin/insights/[conceptId]",
+    "Concept insight",
+    "अवधारणा पर प्रमाण",
+    "insights.read",
+    "insights",
+    { record: { conceptId: "other" } },
+  ),
+  s(
+    "insight-student",
+    "/admin/insights/students/[enrollmentId]",
+    "Student's concepts",
+    "विद्यार्थी की अवधारणाएँ",
+    "insights.read",
+    "insights",
+    { record: { enrollmentId: "enrollment" } },
+  ),
+  s(
+    "insight-settings",
+    "/admin/insights/settings",
+    "Insight settings",
+    "प्रमाण की सेटिंग",
+    "insights.configure",
+    "insights",
+  ),
+  // Phase 64: interventions and parent partnership
+  s(
+    "interventions",
+    "/admin/interventions",
+    "Interventions",
+    "हस्तक्षेप",
+    "interventions.manage",
+    "interventions",
+  ),
+  s(
+    "intervention-new",
+    "/admin/interventions/new",
+    "Plan an intervention",
+    "हस्तक्षेप की योजना",
+    "interventions.manage",
+    "interventions",
+  ),
+  s(
+    "intervention",
+    "/admin/interventions/[interventionId]",
+    "Intervention",
+    "हस्तक्षेप",
+    "interventions.manage",
+    "interventions",
+    { record: { interventionId: "other" } },
+  ),
+  s(
+    "intervention-tips",
+    "/admin/interventions/tips/[conceptId]",
+    "How to help at home",
+    "घर पर कैसे मदद करें",
+    "interventions.manage",
+    "interventions",
+    { record: { conceptId: "other" } },
+  ),
+  s(
+    "intervention-talking-points",
+    "/admin/interventions/meetings/[bookingId]",
+    "Meeting talking points",
+    "बैठक के बिंदु",
+    "interventions.manage",
+    "interventions",
+    { record: { bookingId: "other" } },
+  ),
+  // Phase 65: impact validation pilot (owner only; teachers answer the anonymous form)
+  s(
+    "impact",
+    "/admin/impact",
+    "Impact pilot",
+    "प्रभाव की जाँच",
+    "impact.manage",
+    "impact",
+  ),
+  s(
+    "impact-new",
+    "/admin/impact/new",
+    "Set up an evaluation",
+    "मूल्यांकन बनाएँ",
+    "impact.manage",
+    "impact",
+  ),
+  s(
+    "impact-evaluation",
+    "/admin/impact/[evaluationId]",
+    "Evaluation",
+    "मूल्यांकन",
+    "impact.manage",
+    "impact",
+    { record: { evaluationId: "other" } },
+  ),
+  s(
+    "impact-report",
+    "/admin/impact/reports/[reportId]",
+    "Impact report",
+    "प्रभाव रिपोर्ट",
+    "impact.manage",
+    "impact",
+    { record: { reportId: "other" } },
+  ),
+  s(
+    "impact-feedback",
+    "/admin/impact/feedback/[formId]",
+    "Pilot feedback form",
+    "पायलट फ़ीडबैक फ़ॉर्म",
+    "impact.respond",
+    "impact",
+    { record: { formId: "other" } },
   ),
   s(
     "syllabus-progress",

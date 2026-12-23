@@ -20,6 +20,8 @@ const ALLOWED = new Set([
   "@/modules/students/format",
   // Phase 62 practice actions: turning a practice error into a short code. No data access.
   "@/modules/education/practice-notices",
+  // Phase 65 feedback actions: the same, for the impact pilot form. No data access.
+  "@/modules/education/impact-notices",
 ]);
 
 describe("student portal boundaries (Phase 47)", () => {

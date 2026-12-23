@@ -121,6 +121,9 @@ export const HELP_TOPICS = [
   "concepts",
   "activities",
   "practice",
+  "insights",
+  "interventions",
+  "impact",
 ] as const satisfies readonly HelpTopic[];
 
 export const REPORT_KEYS = [
@@ -358,6 +361,9 @@ export const callSchema = z.discriminatedUnion("tool", [
     "coverageSummary",
     z.strictObject({ group: groupName, subject: words(80).optional() }),
   ),
+  // Phase 63: understanding evidence
+  call("conceptInsights", z.strictObject({ group: groupName })),
+  call("studentConcepts", z.strictObject({ student: person })),
   // Parents and communication
   call(
     "openRequests",

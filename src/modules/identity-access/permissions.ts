@@ -359,6 +359,36 @@ export const PERMISSIONS = {
     description:
       "Set how long students' practice attempts are kept before they are erased.",
   },
+  "insights.read": {
+    module: "insights",
+    description:
+      "See the evidence of how students are doing on each concept (practice, checks, observations) and the suggested next steps, for the classes and batches you teach or, with syllabus management, in your branches. Never shown to students or parents.",
+  },
+  "insights.record": {
+    module: "insights",
+    description:
+      "Rate open answers and checks, write dated observations, record retention checks, and confirm or dismiss suggested common mistakes and next steps, for the classes and batches you may see.",
+  },
+  "insights.configure": {
+    module: "insights",
+    description:
+      "Set how much evidence is needed before any conclusion is shown, and how many days after teaching a concept is checked again.",
+  },
+  "interventions.manage": {
+    module: "interventions",
+    description:
+      "Plan and record what you did about a concept for a class, a small group or a child (reteach, small group, extra practice, a talk with the parents), follow it up against new evidence, and write “how to help at home” tips for the weekly parent note. Your classes, or your branches with syllabus management.",
+  },
+  "impact.manage": {
+    module: "impact",
+    description:
+      "Run the impact pilot: set up evaluations (cohort and measures fixed before the start), record the numbers, open feedback forms, write the honest report and its improvement plan, and export it. Owner only.",
+  },
+  "impact.respond": {
+    module: "impact",
+    description:
+      "Answer the anonymous teacher feedback form of an impact pilot that covers a class or batch you teach.",
+  },
   "features.manage": {
     module: "features",
     description:
@@ -509,6 +539,9 @@ export const ADMIN_SECTION_PERMISSIONS: Readonly<
   concepts: "concepts.read",
   activities: "activities.manage",
   practice: "practice.enter",
+  insights: "insights.read",
+  interventions: "interventions.manage",
+  impact: "impact.manage",
 };
 
 /** Sections that also open with another permission (Phase 59: teachers record lessons without reading everyone's). */
@@ -516,4 +549,5 @@ export const ADMIN_SECTION_ALSO: Readonly<Record<string, PermissionKey[]>> = {
   lessons: ["lessons.record"],
   activities: ["activities.configure"],
   practice: ["practice.configure"],
+  insights: ["insights.configure"],
 };

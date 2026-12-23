@@ -27,6 +27,7 @@ const timestamptz = (name: string) =>
  * `absence_corrected` (Phase 39) tells a guardian that an absence was corrected to present. `result` and
  * `result_corrected` (Phase 40) tell a guardian that a child's result, or a corrected one, is in the parent portal.
  * `class_cover` (Phase 50) tells a guardian that a substitute takes a class of their child during a teacher's leave.
+ * `learning_note` (Phase 64) is the optional weekly note: what was taught and how to help at home.
  */
 export const NOTIFICATION_EVENTS = [
   "receipt",
@@ -37,6 +38,7 @@ export const NOTIFICATION_EVENTS = [
   "result",
   "result_corrected",
   "class_cover",
+  "learning_note",
 ] as const;
 export type NotificationEvent = (typeof NOTIFICATION_EVENTS)[number];
 const eventList = sql.raw(NOTIFICATION_EVENTS.map((e) => `'${e}'`).join(", "));

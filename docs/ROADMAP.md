@@ -624,55 +624,68 @@ Builds on: student portal (Phase 47), guardian login for young students (ADR-005
 Replaces the “early-warning indicators” item in the later stage, with the same rule: visible evidence and human
 review.
 
-- [ ] `assessment_evidence` (student, concept, type practice / explanation_check / application_check /
+- [x] `assessment_evidence` (student, concept, type practice / explanation_check / application_check /
       delayed_retention / teacher_observation / published_test_mark, result, source reference, recorded at),
       `teacher_observations` (teacher-authored, dated, concept optional), `misconception_summaries` (concept, group,
       pattern, supporting evidence count, review status).
-- [ ] Explanation and application checks: short responses reviewed by the teacher; AI may suggest a rating but only
+- [x] Explanation and application checks: short responses reviewed by the teacher; AI may suggest a rating but only
       the teacher's confirmation is saved as evidence.
-- [ ] Delayed retention checks scheduled a configurable number of days after a concept is taught, by a background job.
-- [ ] Teacher page per group and concept: evidence counts, common mistakes, “may need help with this concept” list
+- [x] Delayed retention checks scheduled a configurable number of days after a concept is taught, by a background job.
+- [x] Teacher page per group and concept: evidence counts, common mistakes, “may need help with this concept” list
       showing **why** (the attempts behind it). Below a minimum amount of evidence the page says “not enough
       evidence yet” instead of a conclusion.
-- [ ] `learning_recommendations` (suggested next step, evidence ids, reviewed by) with status proposed, accepted,
+- [x] `learning_recommendations` (suggested next step, evidence ids, reviewed by) with status proposed, accepted,
       edited or dismissed; nothing reaches a student or parent before acceptance.
-- [ ] Published test marks and attendance appear only as context, never as a score for the child's “ability”. No
-      automated teacher performance scores.
-- [ ] Assistant tools `conceptInsights` and `studentConcepts`, permission-checked and branch-scoped.
-- [ ] Tests: minimum-evidence rule · no student names in the model request · dismissed recommendations stay dismissed
+- [x] Published test marks and attendance appear only as context, never as a score for the child's “ability”. No
+      automated teacher performance scores. (Marks are subject-level, so they are shown as context and not stored as
+      concept evidence; see ADR-0068.)
+- [x] Assistant tools `conceptInsights` and `studentConcepts`, permission-checked and branch-scoped.
+- [x] Tests: minimum-evidence rule · no student names in the model request · dismissed recommendations stay dismissed
       · a teacher sees only own groups · parents and students never see raw insights.
+- [x] ADR-0068, migration 0074, screens `/admin/insights`, `/admin/insights/<concept>`, `/admin/insights/students/<id>`,
+      `/admin/insights/settings`, help topic `insights`, switch `education.insights`.
 - [ ] Exit: teachers receive actionable insights supported by student work (teacher feedback, Phase 65).
+      Template: `docs/manual-tests/phase-63-insights.md`.
 
 ## Phase 64 — Interventions and parent partnership (vision Phases D and §11)
 
 Builds on: Phase 51 (meetings), Phase 46 (family communication history), the notification outbox.
 
-- [ ] `intervention_records` (student or group, concept, action reteach / small_group / extra_practice /
+- [x] `intervention_records` (student or group, concept, action reteach / small_group / extra_practice /
       parent_conversation / other, planned on, done on, outcome note, follow-up on, linked recommendation, actual
       member) and a follow-up check that links back to new evidence.
-- [ ] Overdue follow-ups appear in the Command Centre and as tasks (Phase 27 engine).
-- [ ] Parent–teacher meeting page shows the teacher's evidence-based talking points for that child (staff view only).
-- [ ] Optional weekly parent note “what was taught and how to help at home”, built from confirmed lessons and
+- [x] Overdue follow-ups appear in the Command Centre and as tasks (Phase 27 engine).
+- [x] Parent–teacher meeting page shows the teacher's evidence-based talking points for that child (staff view only).
+- [x] Optional weekly parent note “what was taught and how to help at home”, built from confirmed lessons and
       teacher-approved text; fixed templates, guardian language, no marks, no ranks, no comparisons; owner switch, off
       by default; sent only through the outbox, honouring opt-outs and quiet hours.
-- [ ] Parent portal: a read-only “this week's learning” card for the guardian's verified children.
-- [ ] Tests: opted-out guardians skipped · one note per guardian and week · another family's child never shown ·
+- [x] Parent portal: a read-only “this week's learning” card for the guardian's verified children.
+- [x] Tests: opted-out guardians skipped · one note per guardian and week · another family's child never shown ·
       intervention history kept after correction.
+- [x] ADR-0069, migration 0075, screens `/admin/interventions` (list, new, detail, tips, meeting talking points),
+      parent card on `/parent/children/<id>`, help topic `interventions`, switches `education.interventions` and
+      `education.parent_notes`, message event `learning_note`.
+- [ ] Exit: a real week with teachers and families (template `docs/manual-tests/phase-64-interventions.md`); WhatsApp
+      template for `learning_note` approved by the provider.
 
 ## Phase 65 — Impact validation pilot (vision Phase E)
 
-- [ ] `impact_evaluations` (design, cohort scope fixed before the start, measures, window, status) and
+- [x] `impact_evaluations` (design, cohort scope fixed before the start, measures, window, status) and
       `impact_measurements` (evaluation, measure key, baseline or follow-up, value, source). Cohorts and measures
       cannot be changed after the first follow-up entry without a recorded reason.
-- [ ] Measures from recorded data only: concept checks and delayed retention (learning); minutes to record a lesson,
+- [x] Measures from recorded data only: concept checks and delayed retention (learning); minutes to record a lesson,
       parent follow-ups and report time (teacher and office); results of Phase 58's baseline (institute).
-- [ ] Teacher and student feedback forms; answers shown only in groups above a minimum size.
-- [ ] Reliability and workload review: uptime, failed jobs, support requests, AI cost per student per month.
-- [ ] Honest impact report page and PDF (owner only, audited): what improved, what did not, what is uncertain, known
+- [x] Teacher and student feedback forms; answers shown only in groups above a minimum size.
+- [x] Reliability and workload review: uptime, failed jobs, support requests, AI cost per student per month.
+- [x] Honest impact report page and PDF (owner only, audited): what improved, what did not, what is uncertain, known
       limits of the comparison. The report cannot be saved with an empty “what did not improve” section.
-- [ ] Improvement plan checklist created from the report, with owners and dates.
-- [ ] Tests: report uses only recorded numbers · small groups suppressed · export audited · tenant isolation.
+- [x] Improvement plan checklist created from the report, with owners and dates.
+- [x] Tests: report uses only recorded numbers · small groups suppressed · export audited · tenant isolation.
+- [x] ADR-0070, migration 0076, screens `/admin/impact` (list, new, evaluation, report with PDF), teacher form
+      `/admin/impact/feedback/<id>`, student form `/student/feedback/<id>`, help topic `impact`, switch
+      `education.impact`.
 - [ ] Exit: the institute and the project team can explain what improved, what did not and what remains uncertain.
+      Template: `docs/manual-tests/phase-65-impact.md`; needs a real term after the baseline.
 
 ## Phase 66 — Repeatability and growth (vision Phase F)
 
