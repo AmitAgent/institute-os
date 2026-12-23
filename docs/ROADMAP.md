@@ -689,21 +689,26 @@ Builds on: Phase 51 (meetings), Phase 46 (family communication history), the not
 
 ## Phase 66 — Repeatability and growth (vision Phase F)
 
-- [ ] `npm run institute:create` (Phase 55) also sets the education flags, boards, classes, subjects and languages
+- [x] `npm run institute:create` (Phase 55) also sets the education flags, boards, classes, subjects and languages
       from configuration tables (for example CBSE, ICSE, state board), never from code.
-- [ ] Onboarding checklist screen for a new institute: import students, set up staff, timetable, syllabus, parent
+- [x] Onboarding checklist screen for a new institute: import students, set up staff, timetable, syllabus, parent
       channels, backups verified; each step links to its screen.
-- [ ] Cost monitoring screen: AI usage and cost per institute and month against the owner's cap, WhatsApp and gateway
+- [x] Cost monitoring screen: AI usage and cost per institute and month against the owner's cap, WhatsApp and gateway
       charges shown as “paid separately” next to the maintenance charge page (ADR-0062).
-- [ ] Training and support: `docs/training/` with a 10-minute teacher guide, an owner guide, a parent guide, in Hindi
+- [x] Training and support: `docs/training/` with a 10-minute teacher guide, an owner guide, a parent guide, in Hindi
       and English; in-app help articles for every education screen; a support request path recorded with the
       institute.
-- [ ] Reusable, permission-aware resources: a teacher may mark their own material as shareable; shared items carry
+- [x] Reusable, permission-aware resources: a teacher may mark their own material as shareable; shared items carry
       their `authorised_use`; no student, parent or staff data is ever part of anything shared.
-- [ ] Second institute pilot checklist; a pilot ends with the Phase 65 report.
-- [ ] Tests: a shared resource never exposes tenant data · a new institute is created and onboarded by command and
+- [x] Second institute pilot checklist; a pilot ends with the Phase 65 report.
+- [x] Tests: a shared resource never exposes tenant data · a new institute is created and onboarded by command and
       configuration only.
+- [x] ADR-0071, migration 0077; Phase 55 (one database per institute) is still open, so `institute:create` provisions
+      in the shared database. Screens `/admin/onboarding`, `/admin/costs`, `/admin/support`, `/admin/concepts/library`;
+      provider commands `npm run institute:presets`, `institute:create`, `support`, `costs`; switch
+      `education.sharing`.
 - [ ] Exit: another institute adopts the product without a custom rewrite or constant founder intervention.
+      Checklist: `docs/operations/second-institute-pilot.md`.
 
 ## Learning continuity — Phases 67 to 73
 
@@ -739,31 +744,35 @@ All the education rules above apply, plus:
 
 ## Phase 67 — Protect attendance and absence messages (continuity Phase 0)
 
-- [ ] Audit and write down current behaviour: register flow (`src/modules/attendance`, the session page), roll-number
+- [x] Audit and write down current behaviour: register flow (`src/modules/attendance`, the session page), roll-number
       order or the institute's order, corrections, absence alerts (`absence-alerts.ts`), parent attendance views.
       Output: `docs/development/attendance-contract.md` with the integration points the card will use.
-- [ ] Regression tests that fail if behaviour changes: marking and submitting a register · corrections with reasons ·
+- [x] Regression tests that fail if behaviour changes: marking and submitting a register · corrections with reasons ·
       absent only triggers a message · `off` / `button` / `auto` modes · idempotent resend · opted-out and
       unverified guardians skipped · teacher limited to own groups · tenant isolation.
 - [ ] Baseline measurement stored for Phase 73: median time to take attendance per group size, on a phone and on a
-      desktop, from real use or a timed manual run.
-- [ ] Git checkpoint tag and a confirmed backup restore (Phase 53) before Phase 68 starts.
+      desktop, from real use or a timed manual run. Tooling done (`npm run attendance:timing`,
+      `docs/operations/attendance-baseline.md`); the numbers are taken at the institute.
+- [ ] Git checkpoint tag and a confirmed backup restore (Phase 53) before Phase 68 starts. Tag
+      `checkpoint/before-phase-68` made; the restore drill is confirmed on Getting started at the institute.
+- [x] ADR-0072; guard `tests/unit/attendance-contract.test.ts`, `tests/integration/phase67.test.ts`.
 - [ ] Exit: attendance and absence messages are documented and protected by tests; rollback is understood.
 
 ## Phase 68 — Attendance student card (continuity Phase 1)
 
-- [ ] Concise card per student inside the existing register, in the existing order: name, roll number, class and
+- [x] Concise card per student inside the existing register, in the existing order: name, roll number, class and
       section, today's status, and only **reliable existing** facts at first: last lesson taught to this group
       (Phase 59), homework status, short teacher observation if one exists.
-- [ ] One batched read for the whole register; card content loads after the list is interactive; large classes
-      (60+), slow networks and phones tested. Server-side check that every student shown belongs to a group the
+- [x] One batched read for the whole register; card content loads after the list is interactive; large classes
+      (60+), slow networks and phones tested (on devices: `docs/manual-tests/phase-68-card.md`). Server-side check that every student shown belongs to a group the
       member may take.
-- [ ] Card shows statuses as separate labels (see rules); no suggestion appears unless it cites its evidence; no
+- [x] Card shows statuses as separate labels (see rules); no suggestion appears unless it cites its evidence; no
       score, rank or label.
-- [ ] “Open full view” link to the student's learning history (Phase 69). Keyboard and screen-reader use tested.
-- [ ] Setting `attendance_card` per institute (`off` default, `compact`, `detailed`), via the Phase 58 flag table.
-- [ ] Tests: card failure leaves marking working · another group's student never returned · absence message flow
-      unchanged (Phase 67 suite) · timing within the Phase 67 baseline.
+- [x] “Open full view” link to the student's learning history (Phase 69). Keyboard and screen-reader use tested.
+- [x] Setting `attendance_card` per institute (`off` default, `compact`, `detailed`), via the Phase 58 flag table:
+      switches `attendance.card` and `attendance.card_detailed` (ADR-0073).
+- [x] Tests: card failure leaves marking working · another group's student never returned · absence message flow
+      unchanged (Phase 67 suite) · timing within the Phase 67 baseline (measured at the institute).
 - [ ] Exit: teachers complete attendance without a meaningful increase in time (measured against the baseline), and
       existing behaviour still works.
 
@@ -772,40 +781,43 @@ All the education rules above apply, plus:
 Today homework is assigned through `learning_items` but there is no student submission record: audit first, then add
 only what is missing.
 
-- [ ] `student_activity_records` (enrollment, kind class_activity / homework / practice / reading / project,
+- [x] `student_activity_records` (enrollment, kind class_activity / homework / practice / reading / project,
       reference to the lesson, activity or `learning_items` row, status from the list in the rules, source, status
       changed by the actual member or student, excused reason) reusing `student_attempts` (Phase 62) for practice
       rather than duplicating it.
-- [ ] Homework flow completed: student or guardian marks submitted (note, optional file via the private files
-      module), or the teacher records paper work; teacher marks reviewed or excused with a short comment.
-- [ ] Chronological history page per student with dates and statuses, filtered by subject and period, showing what
+- [x] Homework flow completed: student or guardian marks submitted (note, optional file via the private files
+      module), or the teacher records paper work; teacher marks reviewed or excused with a short comment. The file
+      with a hand-in is not built yet (ADR-0074).
+- [x] Chronological history page per student with dates and statuses, filtered by subject and period, showing what
       changed “since the previous relevant class” for that teacher and subject.
-- [ ] Teachers add or correct observations (`teacher_observations`, Phase 63) with context such as “worked on paper”;
+- [x] Teachers add or correct observations (`teacher_observations`, Phase 63) with context such as “worked on paper”;
       corrections keep history.
-- [ ] Permission `students.learning_history` limited to the member's groups; owner and principal see all branches
+- [x] Permission `students.learning_history` limited to the member's groups; owner and principal see all branches
       they hold.
-- [ ] Parent and student views show their own child's or own history only, without internal notes.
-- [ ] Tests: statuses never merged · missing record shown as “not recorded” · excused is not a failure · enrollment
+- [x] Parent and student views show their own child's or own history only, without internal notes.
+- [x] Tests: statuses never merged · missing record shown as “not recorded” · excused is not a failure · enrollment
       scoping for school and coaching · tenant isolation · audit of sensitive reads.
+- [x] ADR-0074; switch `students.history` (off by default); help `learning-history`.
 - [ ] Exit: teachers can reliably understand what is recorded since the previous relevant class or review point.
 
 ## Phase 70 — Evidence-based Student Growth Profile (continuity Phase 3)
 
-- [ ] Stage rubrics as configuration, edited with teachers: for example nursery to UKG, classes 1 to 2, 3 to 5, 6 to
+- [x] Stage rubrics as configuration, edited with teachers: for example nursery to UKG, classes 1 to 2, 3 to 5, 6 to
       8, 9 to 10 (`growth_rubrics`, `growth_dimensions`); dimensions only where evidence supports them
       (understanding, application, reasoning, expression, curiosity, persistence, collaboration, growth over time).
-- [ ] `growth_snapshots` (student, period, summary text, dimension notes, evidence references, status draft /
+- [x] `growth_snapshots` (student, period, summary text, dimension notes, evidence references, status draft /
       teacher_confirmed, corrected by): a time-bounded profile, rebuilt on request, never a single score.
-- [ ] Early years: observations, conversations and work samples only; no numeric score and no rank for nursery to
+- [x] Early years: observations, conversations and work samples only; no numeric score and no rank for nursery to
       UKG (enforced by the rubric configuration and tested).
-- [ ] Every indicator links to the work or observation behind it; a teacher can correct or add context; the
+- [x] Every indicator links to the work or observation behind it; a teacher can correct or add context; the
       corrected view is the one shown.
-- [ ] Descriptive milestones (“can now identify an arrow”, “explained the idea without help”) preferred to numbers;
+- [x] Descriptive milestones (“can now identify an arrow”, “explained the idea without help”) preferred to numbers;
       sincere and specific, never automatic praise for every action.
-- [ ] Profile compares a student only with their own earlier snapshots; no class view, no rank, no permanent label.
-- [ ] Student and parent views are separate, plain-language, and show only teacher-confirmed content.
-- [ ] Tests: unconfirmed content never visible to families · early-years rubric has no numeric field · missing
+- [x] Profile compares a student only with their own earlier snapshots; no class view, no rank, no permanent label.
+- [x] Student and parent views are separate, plain-language, and show only teacher-confirmed content.
+- [x] Tests: unconfirmed content never visible to families · early-years rubric has no numeric field · missing
       evidence shows “not enough evidence yet” · profile never uses another student's data · audit of changes.
+- [x] ADR-0075; switch `students.growth` (needs `students.history`); `npm run growth:rubrics`; help `growth`.
 - [ ] Exit: teachers can explain what each indicator means and what evidence supports it.
 
 ## Phase 71 — Adaptive support suggestions (continuity Phase 4)

@@ -52,6 +52,11 @@ export const PERMISSIONS = {
     module: "students",
     description: "View student records.",
   },
+  "students.learning_history": {
+    module: "students",
+    description:
+      "See a student's learning history (lessons, homework statuses, practice, teacher notes). Teachers: only students in groups they teach; others: their branches. Every look is recorded.",
+  },
   "students.manage": {
     module: "students",
     description: "Create and update student records.",
@@ -389,6 +394,31 @@ export const PERMISSIONS = {
     description:
       "Answer the anonymous teacher feedback form of an impact pilot that covers a class or batch you teach.",
   },
+  "resources.share": {
+    module: "resources",
+    description:
+      "Share your own published worksheet, video link or note with teachers at other institutes, and withdraw it. Nothing about students, parents or staff is ever shared.",
+  },
+  "growth.record": {
+    module: "growth",
+    description:
+      "Write, correct and confirm a student's growth profile from recorded evidence: teachers for students in a group they teach, others for their branches. Never a score or a rank.",
+  },
+  "growth.manage": {
+    module: "growth",
+    description:
+      "Load the stage rubrics and edit what each dimension means and what evidence supports it.",
+  },
+  "support.request": {
+    module: "support",
+    description:
+      "Ask the Institute OS provider for help and read the answers to your own requests.",
+  },
+  "support.view_all": {
+    module: "support",
+    description:
+      "Read every support request of the institute and its answers. Owner only.",
+  },
   "features.manage": {
     module: "features",
     description:
@@ -542,6 +572,10 @@ export const ADMIN_SECTION_PERMISSIONS: Readonly<
   insights: "insights.read",
   interventions: "interventions.manage",
   impact: "impact.manage",
+  growth: "growth.record",
+  onboarding: "features.manage",
+  costs: "maintenance.view",
+  support: "support.request",
 };
 
 /** Sections that also open with another permission (Phase 59: teachers record lessons without reading everyone's). */

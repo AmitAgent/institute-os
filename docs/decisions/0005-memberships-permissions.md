@@ -93,6 +93,9 @@ Phase 07 added the four `branches.*` and `programs.*` rows (see ADR-0006). Phase
 | `programs.manage`               | ✓     |           |            |                     |                    |         |        |         |
 | `public_site.manage`            | ✓     |           |            |                     |                    |         |        |         |
 | `students.read`                 | ✓     | ✓         | ✓          | ✓                   | ✓                  | ✓       |        |         |
+| `students.learning_history`     | ✓     | ✓         |            |                     | ✓                  | ✓       |        |         |
+| `growth.record`                 | ✓     | ✓         |            |                     | ✓                  | ✓       |        |         |
+| `growth.manage`                 | ✓     | ✓         |            |                     |                    |         |        |         |
 | `students.manage`               | ✓     |           |            | ✓                   | ✓                  |         |        |         |
 | `guardians.read`                | ✓     | ✓         |            | ✓                   |                    |         |        |         |
 | `guardians.manage`              | ✓     |           |            | ✓                   |                    |         |        |         |
@@ -151,6 +154,9 @@ Phase 07 added the four `branches.*` and `programs.*` rows (see ADR-0006). Phase
 | `interventions.manage`          | ✓     | ✓         |            |                     | ✓                  | ✓       |        |         |
 | `impact.manage`                 | ✓     |           |            |                     |                    |         |        |         |
 | `impact.respond`                | ✓     | ✓         |            |                     | ✓                  | ✓       |        |         |
+| `resources.share`               | ✓     | ✓         |            |                     | ✓                  | ✓       |        |         |
+| `support.request`               | ✓     | ✓         | ✓          | ✓                   | ✓                  | ✓       |        |         |
+| `support.view_all`              | ✓     |           |            |                     |                    |         |        |         |
 | `ptm.attend`                    | ✓     | ✓         |            |                     | ✓                  | ✓       |        |         |
 | `ptm.manage`                    | ✓     | ✓         |            |                     | ✓                  |         |        |         |
 | `leave.request`                 | ✓     | ✓         | ✓          | ✓                   | ✓                  | ✓       |        |         |

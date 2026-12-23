@@ -95,7 +95,13 @@ export type HelpTopic =
   | "practice"
   | "insights"
   | "interventions"
-  | "impact";
+  | "impact"
+  | "onboarding"
+  | "costs"
+  | "support"
+  | "library"
+  | "learning-history"
+  | "growth";
 
 export type Screen = {
   key: string;
@@ -997,6 +1003,91 @@ export const SCREENS: readonly Screen[] = [
     "interventions.manage",
     "interventions",
     { record: { bookingId: "other" } },
+  ),
+  // Phase 66: repeatability and growth
+  s(
+    "onboarding",
+    "/admin/onboarding",
+    "Getting started",
+    "शुरुआत",
+    "features.manage",
+    "onboarding",
+  ),
+  s(
+    "costs",
+    "/admin/costs",
+    "Running costs",
+    "चलाने का खर्च",
+    "maintenance.view",
+    "costs",
+  ),
+  s(
+    "support",
+    "/admin/support",
+    "Help and support",
+    "सहायता",
+    "support.request",
+    "support",
+  ),
+  s(
+    "support-request",
+    "/admin/support/[requestId]",
+    "Support request",
+    "सहायता अनुरोध",
+    "support.request",
+    "support",
+    { record: { requestId: "other" } },
+  ),
+  s(
+    "library",
+    "/admin/concepts/library",
+    "Shared library",
+    "साझा संग्रह",
+    "concepts.read",
+    "library",
+  ),
+  // Phase 69: a student's learning history (teachers: students in their groups)
+  s(
+    "learning-history",
+    "/admin/students/[studentId]/history",
+    "Learning history",
+    "सीखने का इतिहास",
+    "students.learning_history",
+    "learning-history",
+    {
+      record: { studentId: "student" },
+    },
+  ),
+  // Phase 70: growth profiles and their rubrics
+  s(
+    "growth",
+    "/admin/growth",
+    "Growth profiles",
+    "विकास प्रोफ़ाइल",
+    "growth.record",
+    "growth",
+  ),
+  s(
+    "student-growth",
+    "/admin/students/[studentId]/growth",
+    "Student growth profiles",
+    "विद्यार्थी की विकास प्रोफ़ाइल",
+    "growth.record",
+    "growth",
+    {
+      record: { studentId: "student" },
+    },
+  ),
+  s(
+    "growth-snapshot",
+    "/admin/students/[studentId]/growth/[snapshotId]",
+    "Growth profile",
+    "विकास प्रोफ़ाइल",
+    "growth.record",
+    "growth",
+    {
+      record: { studentId: "student", snapshotId: "other" },
+    },
   ),
   // Phase 65: impact validation pilot (owner only; teachers answer the anonymous form)
   s(

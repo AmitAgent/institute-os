@@ -163,6 +163,25 @@ export default async function ChildPage({
         >
           {messages.practice.childTitle.replace("{name}", child.fullName)}
         </Link>
+        {child.permittedAccess.includes("homework") ? (
+          <Link
+            href={`/parent/children/${child.studentId}/history`}
+            className="inline-flex min-h-11 items-center underline"
+          >
+            {messages.continuity.childTitle.replace("{name}", child.fullName)}
+          </Link>
+        ) : null}
+        {child.permittedAccess.includes("results") ? (
+          <Link
+            href={`/parent/children/${child.studentId}/growth`}
+            className="inline-flex min-h-11 items-center underline"
+          >
+            {messages.growthProfile.childTitle.replace(
+              "{name}",
+              child.fullName,
+            )}
+          </Link>
+        ) : null}
       </section>
 
       {week ? (

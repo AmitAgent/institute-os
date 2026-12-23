@@ -1,0 +1,39 @@
+{
+  "key": "early_years",
+  "name": "Early years",
+  "stage": "early_years",
+  "appliesTo": "Nursery, LKG and UKG",
+  "levels": [],
+  "dimensions": [
+    {
+      "key": "understanding",
+      "name": "Understanding",
+      "meaning": "Can say or show what an idea means in their own words or with objects, not only repeat it.",
+      "evidenceHint": "Teacher notes of the child showing or telling with objects, pictures or play; work samples."
+    },
+    {
+      "key": "expression",
+      "name": "Expression",
+      "meaning": "Says, draws or writes what they think so others understand it.",
+      "evidenceHint": "Teacher notes of talking, drawing, rhymes and play; work samples."
+    },
+    {
+      "key": "curiosity",
+      "name": "Curiosity",
+      "meaning": "Asks questions, tries things, wants to know more.",
+      "evidenceHint": "Teacher notes of questions asked and things tried."
+    },
+    {
+      "key": "persistence",
+      "name": "Persistence",
+      "meaning": "Keeps trying when something is hard, comes back to it.",
+      "evidenceHint": "Teacher notes; homework found difficult and later handed in; repeated practice."
+    },
+    {
+      "key": "collaboration",
+      "name": "Collaboration",
+      "meaning": "Works with others: listens, shares, helps and takes help.",
+      "evidenceHint": "Teacher notes of group and pair work."
+    }
+  ]
+}

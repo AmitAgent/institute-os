@@ -525,7 +525,7 @@ describe("recipients and idempotency (39)", () => {
     mock.failNext("rate_limited", true);
     await run();
     await sql(
-      "update notification_jobs set next_run_at = now() where status = 'queued'",
+      "update notification_jobs set next_run_at = now() - interval '1 second' where status = 'queued'",
     );
     await run();
     expect(mock.sent).toHaveLength(2);

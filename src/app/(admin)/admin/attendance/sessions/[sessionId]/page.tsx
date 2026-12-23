@@ -5,6 +5,7 @@ import {
   CorrectionForm,
   MarkingForm,
 } from "@/components/attendance/attendance-forms";
+import { ReadOnlyRegister } from "@/components/attendance/student-card";
 import { Alert } from "@/components/ui/alert";
 import { EmptyState } from "@/components/ui/states";
 import { getDb } from "@/lib/db";
@@ -14,6 +15,7 @@ import {
   attendanceTimeZone,
   formatAttendanceDate,
   formatCounts,
+  cardMode,
   getAbsencePanel,
   getAttendanceSheet,
   listSessionCorrections,
@@ -47,6 +49,10 @@ export default async function AttendanceSessionPage({
       : [];
   const timeZone = await attendanceTimeZone(db, access.tenantId);
   const panel = await getAbsencePanel(db, access, sheet.id);
+  // Phase 68: only whether the card is on; its data loads in the browser after the register is shown.
+  const cardsUrl = (await cardMode(db, access.tenantId))
+    ? `/admin/attendance/sessions/${sheet.id}/cards`
+    : undefined;
   const when = (value: Date) =>
     new Intl.DateTimeFormat("en-IN", {
       dateStyle: "medium",
@@ -90,6 +96,7 @@ export default async function AttendanceSessionPage({
         <MarkingForm
           action={saveMarksAction}
           sessionId={sheet.id}
+          cardsUrl={cardsUrl}
           rows={sheet.rows.map((r) => ({
             enrollmentId: r.enrollmentId,
             fullName: r.fullName,
@@ -98,17 +105,15 @@ export default async function AttendanceSessionPage({
           }))}
         />
       ) : (
-        <ul className="flex flex-col gap-2">
-          {sheet.rows.map((row) => (
-            <li
-              key={row.enrollmentId}
-              className="flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-md border border-slate-300 p-3"
-            >
-              <span className="text-wrap-name font-medium">{row.fullName}</span>
-              <span>{row.status ? m.statuses[row.status] : m.unmarked}</span>
-            </li>
-          ))}
-        </ul>
+        <ReadOnlyRegister
+          rows={sheet.rows.map((r) => ({
+            enrollmentId: r.enrollmentId,
+            fullName: r.fullName,
+            status: r.status,
+          }))}
+          cardsUrl={cardsUrl}
+          statusText={{ ...m.statuses, "": m.unmarked }}
+        />
       )}
       {panel && sheet.status === "submitted" ? (
         <section aria-labelledby="alerts" className="flex flex-col gap-3">

@@ -183,6 +183,22 @@ export default async function StudentDetailPage({
         {m.backToStudents}
       </Link>
       <h1 className="text-2xl font-semibold">{student.fullName}</h1>
+      {can(access, "students.learning_history") ? (
+        <Link
+          href={`/admin/students/${student.id}/history`}
+          className="inline-flex min-h-11 items-center self-start underline"
+        >
+          {messages.continuity.open}
+        </Link>
+      ) : null}
+      {can(access, "growth.record") ? (
+        <Link
+          href={`/admin/students/${student.id}/growth`}
+          className="inline-flex min-h-11 items-center self-start underline"
+        >
+          {messages.growthProfile.open}
+        </Link>
+      ) : null}
 
       <section
         aria-labelledby="details-heading"

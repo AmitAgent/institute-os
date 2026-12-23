@@ -158,6 +158,11 @@ describe("clean database rebuild", () => {
         "grade_scale_bands",
         "grade_scales",
         "group_age_bands",
+        "growth_dimensions",
+        "growth_rubrics",
+        "growth_snapshot_entries",
+        "growth_snapshot_versions",
+        "growth_snapshots",
         "guardian_notification_preferences",
         "guardians",
         "home_tips",
@@ -170,6 +175,8 @@ describe("clean database rebuild", () => {
         "improvement_plan_items",
         "insight_settings",
         "institute_feature_flags",
+        "institute_presets",
+        "institute_profiles",
         "intervention_records",
         "intervention_students",
         "intervention_versions",
@@ -197,6 +204,7 @@ describe("clean database rebuild", () => {
         "notification_jobs",
         "notification_opt_outs",
         "notification_settings",
+        "onboarding_confirmations",
         "ops_heartbeats",
         "payment_allocation_reversals",
         "payment_allocations",
@@ -234,15 +242,19 @@ describe("clean database rebuild", () => {
         "school_classes",
         "school_sections",
         "sessions",
+        "shared_resources",
         "staff",
         "staff_assignments",
         "staff_attendance",
         "stored_files",
+        "student_activity_record_versions",
+        "student_activity_records",
         "student_attempts",
         "student_enrollments",
         "student_guardians",
         "students",
         "subjects",
+        "support_requests",
         "syllabus_units",
         "task_attachments",
         "tasks",
@@ -264,7 +276,7 @@ describe("clean database rebuild", () => {
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(77);
+      expect(applied.rows[0].n).toBe(80);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );
@@ -828,6 +840,9 @@ describe("conventions", () => {
       "0074_understanding_evidence",
       "0075_interventions_parent_notes",
       "0076_impact_pilot",
+      "0077_repeatability_growth",
+      "0078_student_activity_history",
+      "0079_growth_profile",
     ]
       .reverse()
       .map((name) => readFileSync(`drizzle/down/${name}.down.sql`, "utf8"));

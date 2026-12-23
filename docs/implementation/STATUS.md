@@ -1,5 +1,33 @@
 # Implementation status
 
+2026-12-23: Phase 70 (growth profile) built: ADR-0075, migration 0079 (rubrics, dimensions, snapshots with
+insert-only versions and entries; same-student evidence and no early-years levels enforced by the database), default
+rubrics in `config/growth-rubrics`, `npm run growth:rubrics`, permissions `growth.record` and `growth.manage`, switch
+`students.growth`, staff pages (rubrics, a student's profiles, writing and confirming) and student and parent views of
+confirmed profiles. Tests: `phase70.test.ts`. Not done: rubric wording reviewed with teachers (the exit).
+
+2026-12-23: Phase 69 (student activity history) built: ADR-0074, migration 0078 (`student_activity_records` with
+database-kept versions; observation context and corrections), switch `students.history`, permission
+`students.learning_history`, the teacher's "who has done it" sheet on a homework item, the staff history page, and the
+student and parent history pages with hand-in. Tests: `phase69.test.ts`. Not done: a file with a hand-in.
+
+2026-12-23: Phase 68 (attendance student card) built: ADR-0073, switches `attendance.card` and
+`attendance.card_detailed` (off by default), a cards route read after the register is on screen, the class's last
+lesson and homework and the latest teacher note. Tests: `phase68.test.ts`, `attendance-card.test.ts`, the Phase 67
+suite. Not done: timing on phones against the baseline.
+
+2026-12-23: Phase 67 (protect attendance and absence messages) built: ADR-0072, the contract
+`docs/development/attendance-contract.md`, a guard test over the Phase 20, 21 and 39 suites plus `phase67.test.ts`,
+`npm run attendance:timing` and the baseline sheet, tag `checkpoint/before-phase-68`. Not done: the baseline numbers
+and the restore drill at the institute.
+
+2026-12-23: Phase 66 (repeatability and growth) built: ADR-0071, migration 0077, board presets in
+`config/institute-presets/` loaded into a table, `npm run institute:create`, Getting started, Running costs, Help and
+support with `npm run support`, the shared library (`education.sharing`, off by default) with the personal-data check,
+training guides in English and Hindi, the second-institute pilot checklist. Tests: unit and `phase66.test.ts` pass
+locally. Not done: a second institute pilot (`docs/operations/second-institute-pilot.md`); Phase 55's per-institute
+databases.
+
 2026-12-23: Phase 65 (impact validation pilot) built: ADR-0070, migration 0076, `education.impact` switch (owner only),
 `/admin/impact` screens with the report PDF, anonymous teacher and student forms with groups under 5 hidden, the
 improvement plan. Tests: unit and `phase65.test.ts` pass locally. Not done: a real pilot term after the Phase 58

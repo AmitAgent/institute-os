@@ -207,7 +207,7 @@ describe("job table and runner (25A.1)", () => {
       ).claimed,
     ).toBe(0);
     await sql(
-      "update notification_jobs set next_run_at = now() where id = $1",
+      "update notification_jobs set next_run_at = now() - interval '1 second' where id = $1",
       [id],
     );
     summary = await runJobs(
@@ -695,7 +695,7 @@ describe("receipt hook and consent gate (25B.1)", () => {
     });
     expect(await snapshot(paymentId)).toEqual(before);
     await sql(
-      "update notification_jobs set next_run_at = now() where id = $1",
+      "update notification_jobs set next_run_at = now() - interval '1 second' where id = $1",
       [jobId],
     );
     expect(await run()).toMatchObject({ succeeded: 1 });
@@ -722,7 +722,7 @@ describe("receipt hook and consent gate (25B.1)", () => {
     mock.failNext("provider_error", true, 2);
     await run();
     await sql(
-      "update notification_jobs set next_run_at = now() where id = $1",
+      "update notification_jobs set next_run_at = now() - interval '1 second' where id = $1",
       [jobId],
     );
     expect(await run()).toMatchObject({ failed: 1 });

@@ -55,6 +55,12 @@ export default async function ReferencesPage({
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold">{m.title}</h1>
         <p className="text-slate-700">{m.intro}</p>
+        <Link
+          href="/admin/concepts/library"
+          className="inline-flex min-h-11 items-center self-start underline"
+        >
+          {messages.library.open}
+        </Link>
       </div>
       {!on ? <Alert variant="info">{messages.concepts.off}</Alert> : null}
       <form className="flex flex-wrap items-end gap-3" method="get">

@@ -25,7 +25,13 @@
     "check:boundary": "tsx scripts/carryon-boundary.ts",
     "worker:render": "tsx worker/main.ts",
     "maintenance": "tsx scripts/maintenance.ts",
-    "ops:check": "tsx scripts/ops-check.ts"
+    "ops:check": "tsx scripts/ops-check.ts",
+    "institute:presets": "tsx scripts/institute-presets.ts",
+    "institute:create": "tsx scripts/institute-create.ts",
+    "support": "tsx scripts/support.ts",
+    "costs": "tsx scripts/costs.ts",
+    "growth:rubrics": "tsx scripts/growth-rubrics.ts",
+    "attendance:timing": "tsx scripts/attendance-timing.ts"
   },
   "dependencies": {
     "better-auth": "1.7.29",

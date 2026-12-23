@@ -1070,7 +1070,7 @@ describe("distribution (40)", () => {
     await run();
     expect(mock.sent).toHaveLength(2);
     await sql(
-      "update notification_jobs set next_run_at = now() where status = 'queued'",
+      "update notification_jobs set next_run_at = now() - interval '1 second' where status = 'queued'",
     );
     await run();
     expect(mock.sent).toHaveLength(3); // the timed-out guardian once, no duplicates
