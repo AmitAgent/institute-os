@@ -41,17 +41,17 @@ restore drill, two signatures); this ADR covers what the code provides and recor
 
 ## Open items consciously deferred (to be accepted or closed by the owner and provider when signing)
 
-| Item (roadmap phase)                                        | State on 2026-12-19                       | Proposed handling                                                                              |
-| ----------------------------------------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Restore drill repeated monthly (53)                         | First drill passed 2026-12-18, local only | Repeat on the real server before go-live; then monthly                                         |
-| Backup key, off-site bucket, cron (53)                      | Not set up                                | Must be done before go-live: not deferrable                                                    |
-| Database roles `app_rw` / `migrator` / `backup_reader` (54) | Not done                                  | Must be done before go-live                                                                    |
-| Firewall, TLS, secrets rotation runbook (54)                | Not done                                  | Must be done before go-live                                                                    |
-| One database per institute (55)                             | Not built                                 | Defer while there is one institute; required before the second                                 |
-| Row-level security (56)                                     | Not built                                 | Defer for the single-institute pilot; `tenant_id` checks in every service and tests remain     |
-| Two-factor login for owner and admin (56)                   | Not built                                 | Defer for the pilot; owner uses a strong unique password; required before the second institute |
-| Manual checks on phone and desktop, Phases 16 to 57         | Not run                                   | Run with `docs/manual-tests/go-live-checklist.md`; not deferrable                              |
-| Baseline measurements                                       | Not taken                                 | Take before switching any education feature on; not deferrable                                 |
+| Item (roadmap phase)                                        | State on 2026-12-19                         | Proposed handling                                                                              |
+| ----------------------------------------------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Restore drill repeated monthly (53)                         | First drill passed 2026-12-18, local only   | Repeat on the real server before go-live; then monthly                                         |
+| Backup key, off-site bucket, cron (53)                      | Not set up                                  | Must be done before go-live: not deferrable                                                    |
+| Database roles `app_rw` / `migrator` / `backup_reader` (54) | Built (`db:roles`, ADR-0083); not on server | Must be done before go-live (checklist S3)                                                     |
+| Firewall, TLS, secrets rotation runbook (54)                | Runbook written; TLS enforced in code       | Must be done before go-live (checklist S7–S9)                                                  |
+| One database per institute (55)                             | Not built                                   | Defer while there is one institute; required before the second                                 |
+| Row-level security (56)                                     | Not built                                   | Defer for the single-institute pilot; `tenant_id` checks in every service and tests remain     |
+| Two-factor login for owner and admin (56)                   | Not built                                   | Defer for the pilot; owner uses a strong unique password; required before the second institute |
+| Manual checks on phone and desktop, Phases 16 to 57         | Not run                                     | Run with `docs/manual-tests/go-live-checklist.md`; not deferrable                              |
+| Baseline measurements                                       | Not taken                                   | Take before switching any education feature on; not deferrable                                 |
 
 ## Release gate (vision §20) for this phase
 

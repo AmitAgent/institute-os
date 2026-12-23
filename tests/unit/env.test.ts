@@ -1,7 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { EnvValidationError, parseEnv } from "@/lib/env";
+import { EnvValidationError, migrationDatabaseUrl, parseEnv } from "@/lib/env";
 
 const url = "postgresql://user:s3cret-pass@localhost:5432/institute_os";
+
+describe("migrationDatabaseUrl (Phase 54)", () => {
+  it("uses the migrator when set, and requires it on servers", () => {
+    const m = "postgresql://migrator:pw@localhost:5432/institute_os";
+    expect(migrationDatabaseUrl({ APP_ENV: "local", DATABASE_URL: url })).toBe(
+      url,
+    );
+    expect(
+      migrationDatabaseUrl({
+        APP_ENV: "production",
+        DATABASE_URL: url,
+        MIGRATION_DATABASE_URL: m,
+      }),
+    ).toBe(m);
+    for (const APP_ENV of ["staging", "production"] as const)
+      expect(() =>
+        migrationDatabaseUrl({ APP_ENV, DATABASE_URL: url }),
+      ).toThrow(/MIGRATION_DATABASE_URL/);
+  });
+});
 
 describe("parseEnv", () => {
   it("accepts a valid configuration and applies safe defaults", () => {
@@ -110,6 +130,46 @@ describe("parseEnv", () => {
             ...s3,
           }).AUTH_BASE_URL,
         ).toBe("https://institute.example.in");
+      },
+    );
+
+    it.each(["staging", "production"])(
+      "Phase 54: a remote database needs sslmode=verify-full and the migrator is a different role in %s",
+      (appEnv) => {
+        const base = {
+          APP_ENV: appEnv,
+          AUTH_SECRET: secret,
+          AUTH_BASE_URL: "https://institute.example.in",
+          ...s3,
+        };
+        const remote =
+          "postgresql://app_rw:pw-123@db.example.in:5432/institute_os";
+        expect(() => parseEnv({ ...base, DATABASE_URL: remote })).toThrow(
+          /DATABASE_URL: must use sslmode=verify-full/,
+        );
+        expect(() =>
+          parseEnv({ ...base, DATABASE_URL: `${remote}?sslmode=require` }),
+        ).toThrow(/verify-full/);
+        expect(
+          parseEnv({ ...base, DATABASE_URL: `${remote}?sslmode=verify-full` })
+            .DATABASE_URL,
+        ).toContain("verify-full");
+        // On the same machine (localhost or a Unix socket) TLS is not needed.
+        parseEnv({ ...base, DATABASE_URL: url });
+        parseEnv({
+          ...base,
+          DATABASE_URL:
+            "postgresql://app_rw:pw@/institute_os?host=/var/run/postgresql",
+        });
+        expect(() =>
+          parseEnv({ ...base, DATABASE_URL: url, MIGRATION_DATABASE_URL: url }),
+        ).toThrow(/MIGRATION_DATABASE_URL: must use a different role/);
+        parseEnv({
+          ...base,
+          DATABASE_URL: url,
+          MIGRATION_DATABASE_URL:
+            "postgresql://migrator:other@localhost:5432/institute_os",
+        });
       },
     );
 

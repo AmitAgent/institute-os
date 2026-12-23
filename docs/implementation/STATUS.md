@@ -1,5 +1,12 @@
 # Implementation status
 
+2026-12-24: Phases 53 and 54 (data safety) completed in code: ADR-0083. `npm run db:roles` makes `app_rw`, `migrator`
+and `backup_reader`; migrations use `MIGRATION_DATABASE_URL` (required on servers); remote databases need
+`sslmode=verify-full`; `ops:check` alerts on an over-powerful app role and on missing or stale backups;
+`scripts/backup-preflight.sh`; fee exports record row counts; runbook `docs/operations/database-security.md`. Tests:
+`phase54.test.ts`, `env.test.ts`. Not done (on the real server, by the owner): key pair, bucket, roles, cron, first
+drill, firewall, two-factor (go-live checklist S1–S9).
+
 2026-12-23: Phase 77 (visitors and pickup) built: ADR-0082, migration 0086 (visitor log erased after retention by
 the cron job, authorised pickup people revoked never deleted, insert-only pickup records checked by a trigger), switch
 `operations.gate`, four permissions, visitor, gate and parent pickup pages. The clean-rebuild migrations test now

@@ -905,6 +905,7 @@ export async function auditExport(
   context: AccessContext,
   report: string,
   params: Record<string, string | null | undefined>,
+  rows?: number,
 ): Promise<void> {
   assertCan(context, "fees.export");
   await writeAuditLog(db, {
@@ -912,7 +913,9 @@ export async function auditExport(
     action: "report.exported",
     resourceType: "tenant",
     resourceId: context.tenantId,
-    newValues: { report, ...params },
+    // Phase 54: who, when, which report and range, and how many rows (never the rows themselves).
+    newValues:
+      rows === undefined ? { report, ...params } : { report, ...params, rows },
   });
 }
 

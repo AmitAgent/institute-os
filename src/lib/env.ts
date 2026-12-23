@@ -35,6 +35,33 @@ const tokenKey = z
     "must be 32 random bytes, base64 encoded (openssl rand -base64 32)",
   );
 
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "::1", ""]);
+
+/** The user name in a PostgreSQL URL, or "" when it has none. */
+export function databaseUser(url: string): string {
+  try {
+    return decodeURIComponent(new URL(url).username);
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * Phase 54: a database on this machine (localhost or a Unix socket) may go without TLS; any other host needs
+ * `sslmode=verify-full`, which checks both the encryption and the server's certificate and name.
+ */
+export function databaseUrlIsSafe(url: string): boolean {
+  const query = new URLSearchParams(url.split("?")[1] ?? "");
+  // A Unix socket (postgresql://user@/db?host=/var/run/postgresql) never leaves the machine.
+  if (query.get("host")?.startsWith("/")) return true;
+  if (query.get("sslmode") === "verify-full") return true;
+  try {
+    return LOCAL_HOSTS.has(new URL(url).hostname);
+  } catch {
+    return false;
+  }
+}
+
 const serverEnvSchema = z
   .object({
     NODE_ENV: z
@@ -45,6 +72,12 @@ const serverEnvSchema = z
       .enum(["local", "test", "staging", "production"])
       .default("local"),
     DATABASE_URL: postgresUrl,
+    /**
+     * The `migrator` role's URL (Phase 54, ADR-0083), used only by `npm run db:migrate`. Required for migrations in
+     * staging and production, where DATABASE_URL is the `app_rw` role that cannot change the schema. Never set it in
+     * the running app's environment.
+     */
+    MIGRATION_DATABASE_URL: postgresUrl.optional(),
     /** Explicit opt-in to seed a non-local (shared development) database. Never honoured in production. */
     SEED_ALLOW_NON_LOCAL: booleanFlag,
     /**
@@ -216,6 +249,27 @@ const serverEnvSchema = z
         });
     }
     if (value.APP_ENV === "production" || value.APP_ENV === "staging") {
+      for (const key of ["DATABASE_URL", "MIGRATION_DATABASE_URL"] as const) {
+        const url = value[key];
+        if (url !== undefined && !databaseUrlIsSafe(url))
+          ctx.addIssue({
+            code: "custom",
+            path: [key],
+            message:
+              "must use sslmode=verify-full when the database is on another machine (APP_ENV staging or production)",
+          });
+      }
+      if (
+        value.MIGRATION_DATABASE_URL !== undefined &&
+        databaseUser(value.MIGRATION_DATABASE_URL) ===
+          databaseUser(value.DATABASE_URL)
+      )
+        ctx.addIssue({
+          code: "custom",
+          path: ["MIGRATION_DATABASE_URL"],
+          message:
+            "must use a different role from DATABASE_URL (migrator, not app_rw)",
+        });
       if (value.AUTH_SECRET === undefined) {
         ctx.addIssue({
           code: "custom",
@@ -382,6 +436,21 @@ export class EnvValidationError extends Error {
     super(message);
     this.name = "EnvValidationError";
   }
+}
+
+/**
+ * The URL `npm run db:migrate` connects with (Phase 54, ADR-0083): the migrator's when set; on staging and production
+ * it must be set, because there DATABASE_URL is `app_rw`, which cannot change the schema.
+ */
+export function migrationDatabaseUrl(
+  env: Pick<ServerEnv, "APP_ENV" | "DATABASE_URL" | "MIGRATION_DATABASE_URL">,
+): string {
+  if (env.MIGRATION_DATABASE_URL) return env.MIGRATION_DATABASE_URL;
+  if (env.APP_ENV === "staging" || env.APP_ENV === "production")
+    throw new EnvValidationError(
+      "MIGRATION_DATABASE_URL (the migrator role) is required to migrate when APP_ENV is staging or production",
+    );
+  return env.DATABASE_URL;
 }
 
 export function parseEnv(

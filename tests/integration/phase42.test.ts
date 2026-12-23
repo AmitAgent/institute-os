@@ -827,5 +827,16 @@ describe("expenses and the cashbook", () => {
       from: today,
       to: today,
     });
+    // Phase 54: the route also records how many rows left the system.
+    await auditExport(handle.db, accountant, "expenses", { from: today }, 7);
+    const [counted] = await sql<{ new_values: Record<string, unknown> }>(
+      "select new_values from audit_logs where action = 'report.exported' and tenant_id = $1 order by created_at desc limit 1",
+      [ids.alpha],
+    );
+    expect(counted!.new_values).toEqual({
+      report: "expenses",
+      from: today,
+      rows: 7,
+    });
   });
 });

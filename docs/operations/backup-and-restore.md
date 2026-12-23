@@ -30,11 +30,9 @@ Decision: ADR-0061. Keep this file short and true; update the "last good drill" 
    be read. Copy only the `age1...` public key to the server.
 3. **Off-site storage:** a private bucket (for example Cloudflare R2 or Backblaze B2) in an account separate from the
    server, with two-factor login. Configure it once with `rclone config` as a remote named `backup`.
-4. **Read-only database role for backups:**
-   ```sql
-   CREATE ROLE backup_reader LOGIN PASSWORD '<random 32+ chars>';
-   GRANT pg_read_all_data TO backup_reader;   -- PostgreSQL 14+
-   ```
+4. **Read-only database role for backups:** `backup_reader`, made by `npm run db:roles` with the app's other roles
+   (see `docs/operations/database-security.md`). It reads every table, including those later migrations add, and
+   cannot write anything.
 5. **Server environment** (in the host's settings or `/etc/institute-os/backup.env`, mode 600, never in Git):
    ```bash
    BACKUP_DATABASE_URLS="postgresql://backup_reader:...@localhost:5432/institute_os"
@@ -44,9 +42,20 @@ Decision: ADR-0061. Keep this file short and true; update the "last good drill" 
    ```
    `BACKUP_DATABASE_URLS` takes several URLs separated by spaces: after Phase 55 there is one per institute.
 6. **Nightly cron** (02:30 institute time), mailing the owner on failure:
+
    ```cron
    30 2 * * * . /etc/institute-os/backup.env && /opt/institute-os/scripts/backup-db.sh >> /var/log/institute-os-backup.log 2>&1 || echo "Institute OS backup FAILED $(date)" | mail -s "BACKUP FAILED" owner@example.in
    ```
+
+7. **Check the setup** before the first night, and after any change:
+   ```bash
+   . /etc/institute-os/backup.env && /opt/institute-os/scripts/backup-preflight.sh
+   ```
+   It checks the tools and versions, that only the public key is on the server, that every database is reachable
+   with a read-only role, that the local folder is private, that the off-site remote takes a file, and that the
+   failure mail can be sent. Then run `backup-db.sh` once by hand.
+8. **Missed nights:** with `BACKUP_LOCAL_DIR` set in the environment of `npm run ops:check`, it alerts
+   `backup_missing` or `backup_stale` (newest backup older than 26 hours), so a silently broken cron is noticed.
 
 ## Every month: restore drill (about 15 minutes)
 
