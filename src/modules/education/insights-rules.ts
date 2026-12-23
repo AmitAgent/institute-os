@@ -6,16 +6,7 @@ import { cleanText, extractJson } from "./ai";
  * never about a child: no ability labels, no ranks, no guesses about feelings or background.
  */
 
-/** Evidence from one handed-in practice attempt: from its checked closed answers only. Null when nothing was decided. */
-export function practiceResult(counts: {
-  understood: number;
-  notYet: number;
-}): EvidenceResult | null {
-  if (counts.understood + counts.notYet === 0) return null;
-  if (counts.notYet === 0) return "understood";
-  if (counts.understood === 0) return "not_yet";
-  return "partly";
-}
+export { practiceResult } from "./practice-evidence";
 
 export type JudgedItem = {
   id: string;

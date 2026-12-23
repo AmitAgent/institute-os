@@ -26,7 +26,7 @@ import {
   type ActivityContent,
   type Question,
 } from "./activity-content";
-import { recordPracticeEvidence } from "./insights";
+import { recordPracticeEvidence } from "./practice-evidence";
 import {
   checkAnswer,
   encouragement,

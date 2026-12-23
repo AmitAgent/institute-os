@@ -37,7 +37,6 @@ import {
   mistakePattern,
   normaliseAnswer,
   parseRating,
-  practiceResult,
   ratingRequest,
   type Judgement,
 } from "./insights-rules";
@@ -195,61 +194,8 @@ export async function setInsightSettings(
 // Practice evidence (written when an attempt is handed in)
 // ====================================================================
 
-/**
- * One evidence row for a handed-in practice attempt, from its checked closed answers (open answers wait for the
- * teacher). Called inside the hand-in transaction; does nothing when nothing was decided. Not behind the switch: it is
- * the record of what was done, and the insight pages are what the switch hides.
- */
-export async function recordPracticeEvidence(
-  db: DbExecutor,
-  tenantId: string,
-  attemptId: string,
-): Promise<void> {
-  const rows = await db.execute<{
-    student_id: string;
-    enrollment_id: string;
-    concept_id: string;
-    same_program: boolean;
-    understood: number;
-    not_yet: number;
-    to_review: number;
-  }>(sql`
-    select a.student_id, a.enrollment_id, act.concept_id, (k.branch_program_id = e.branch_program_id) as same_program,
-      count(f.id) filter (where f.outcome = 'understood')::int as understood,
-      count(f.id) filter (where f.outcome = 'not_yet')::int as not_yet,
-      count(f.id) filter (where f.outcome = 'teacher_to_review')::int as to_review
-    from student_attempts a
-    join learning_activities act on act.tenant_id = a.tenant_id and act.id = a.activity_id
-    join concepts k on k.tenant_id = act.tenant_id and k.id = act.concept_id
-    join student_enrollments e on e.tenant_id = a.tenant_id and e.id = a.enrollment_id
-    left join attempt_feedback f on f.tenant_id = a.tenant_id and f.attempt_id = a.id and f.question_index is not null
-    where a.tenant_id = ${tenantId} and a.id = ${attemptId} and a.status = 'submitted'
-    group by a.student_id, a.enrollment_id, act.concept_id, k.branch_program_id, e.branch_program_id`);
-  const row = rows.rows[0];
-  if (!row || !row.same_program) return;
-  const result = practiceResult({
-    understood: row.understood,
-    notYet: row.not_yet,
-  });
-  if (!result) return;
-  await db
-    .insert(ev)
-    .values({
-      tenantId,
-      studentId: row.student_id,
-      enrollmentId: row.enrollment_id,
-      conceptId: row.concept_id,
-      evidenceType: "practice",
-      result,
-      attemptId,
-      detail: {
-        understood: row.understood,
-        notYet: row.not_yet,
-        toReview: row.to_review,
-      },
-    })
-    .onConflictDoNothing();
-}
+// Written in the practice hand-in transaction; kept in its own module so practice does not load the AI code.
+export { recordPracticeEvidence } from "./practice-evidence";
 
 // ====================================================================
 // Scope
@@ -369,7 +315,7 @@ export type RosterChild = {
 };
 
 /** Active enrollments now in the class or batch, alphabetical (never ordered by results). */
-async function roster(
+export async function insightRoster(
   db: DbExecutor,
   tenantId: string,
   group: Group,
@@ -408,7 +354,7 @@ async function childInScope(
   if (!idSchema.safeParse(enrollmentId).success)
     throw new InsightNotFoundError();
   const child = (
-    await roster(db, tenantId, scope.group, scope.branchProgramId)
+    await insightRoster(db, tenantId, scope.group, scope.branchProgramId)
   ).find((r) => r.enrollmentId === enrollmentId);
   if (!child) throw new InsightNotFoundError();
   return child;
@@ -819,7 +765,7 @@ export async function getConceptInsight(
   const t = context.tenantId;
   const [settings, children] = await Promise.all([
     loadInsightSettings(db, t),
-    roster(db, t, scope.group, scope.branchProgramId),
+    insightRoster(db, t, scope.group, scope.branchProgramId),
   ]);
   const ids = children.map((c) => c.enrollmentId);
   const evidence = await evidenceOf(db, t, scope.concept.id, ids);
@@ -1360,7 +1306,7 @@ async function loadOpenAnswer(
     !Number.isInteger(questionIndex)
   )
     throw new InsightNotFoundError();
-  const children = await roster(
+  const children = await insightRoster(
     db,
     tenantId,
     scope.group,
@@ -1481,7 +1427,7 @@ export async function suggestRating(
     input.attemptId,
     input.questionIndex,
   );
-  const children = await roster(
+  const children = await insightRoster(
     db,
     context.tenantId,
     scope.group,
@@ -1695,7 +1641,12 @@ export async function recordRetentionCheck(
       throw new InsightStateError("This check is already closed.");
     const children = new Map(
       (
-        await roster(tx, context.tenantId, scope.group, scope.branchProgramId)
+        await insightRoster(
+          tx,
+          context.tenantId,
+          scope.group,
+          scope.branchProgramId,
+        )
       ).map((c) => [c.enrollmentId, c]),
     );
     let recorded = 0;
