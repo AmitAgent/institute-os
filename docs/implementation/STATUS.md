@@ -1,5 +1,10 @@
 # Implementation status
 
+2026-12-23: Phase 67 (protect attendance and absence messages) built: ADR-0072, the contract
+`docs/development/attendance-contract.md`, a guard test over the Phase 20, 21 and 39 suites plus `phase67.test.ts`,
+`npm run attendance:timing` and the baseline sheet, tag `checkpoint/before-phase-68`. Not done: the baseline numbers
+and the restore drill at the institute.
+
 2026-12-23: Phase 66 (repeatability and growth) built: ADR-0071, migration 0077, board presets in
 `config/institute-presets/` loaded into a table, `npm run institute:create`, Getting started, Running costs, Help and
 support with `npm run support`, the shared library (`education.sharing`, off by default) with the personal-data check,

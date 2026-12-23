@@ -29,7 +29,8 @@
     "institute:presets": "tsx scripts/institute-presets.ts",
     "institute:create": "tsx scripts/institute-create.ts",
     "support": "tsx scripts/support.ts",
-    "costs": "tsx scripts/costs.ts"
+    "costs": "tsx scripts/costs.ts",
+    "attendance:timing": "tsx scripts/attendance-timing.ts"
   },
   "dependencies": {
     "better-auth": "1.7.29",

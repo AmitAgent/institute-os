@@ -744,15 +744,18 @@ All the education rules above apply, plus:
 
 ## Phase 67 — Protect attendance and absence messages (continuity Phase 0)
 
-- [ ] Audit and write down current behaviour: register flow (`src/modules/attendance`, the session page), roll-number
+- [x] Audit and write down current behaviour: register flow (`src/modules/attendance`, the session page), roll-number
       order or the institute's order, corrections, absence alerts (`absence-alerts.ts`), parent attendance views.
       Output: `docs/development/attendance-contract.md` with the integration points the card will use.
-- [ ] Regression tests that fail if behaviour changes: marking and submitting a register · corrections with reasons ·
+- [x] Regression tests that fail if behaviour changes: marking and submitting a register · corrections with reasons ·
       absent only triggers a message · `off` / `button` / `auto` modes · idempotent resend · opted-out and
       unverified guardians skipped · teacher limited to own groups · tenant isolation.
 - [ ] Baseline measurement stored for Phase 73: median time to take attendance per group size, on a phone and on a
-      desktop, from real use or a timed manual run.
-- [ ] Git checkpoint tag and a confirmed backup restore (Phase 53) before Phase 68 starts.
+      desktop, from real use or a timed manual run. Tooling done (`npm run attendance:timing`,
+      `docs/operations/attendance-baseline.md`); the numbers are taken at the institute.
+- [ ] Git checkpoint tag and a confirmed backup restore (Phase 53) before Phase 68 starts. Tag
+      `checkpoint/before-phase-68` made; the restore drill is confirmed on Getting started at the institute.
+- [x] ADR-0072; guard `tests/unit/attendance-contract.test.ts`, `tests/integration/phase67.test.ts`.
 - [ ] Exit: attendance and absence messages are documented and protected by tests; rollback is understood.
 
 ## Phase 68 — Attendance student card (continuity Phase 1)
