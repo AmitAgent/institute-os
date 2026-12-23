@@ -1,5 +1,10 @@
 # Implementation status
 
+2026-12-23: Phase 69 (student activity history) built: ADR-0074, migration 0078 (`student_activity_records` with
+database-kept versions; observation context and corrections), switch `students.history`, permission
+`students.learning_history`, the teacher's "who has done it" sheet on a homework item, the staff history page, and the
+student and parent history pages with hand-in. Tests: `phase69.test.ts`. Not done: a file with a hand-in.
+
 2026-12-23: Phase 68 (attendance student card) built: ADR-0073, switches `attendance.card` and
 `attendance.card_detailed` (off by default), a cards route read after the register is on screen, the class's last
 lesson and homework and the latest teacher note. Tests: `phase68.test.ts`, `attendance-card.test.ts`, the Phase 67

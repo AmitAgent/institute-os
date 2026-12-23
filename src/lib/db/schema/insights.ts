@@ -102,10 +102,23 @@ export const teacherObservations = pgTable(
     withdrawnByUserId: uuid("withdrawn_by_user_id").references(() => users.id),
     withdrawnAt: timestamptz("withdrawn_at"),
     withdrawReason: text("withdraw_reason"),
+    /** Phase 69: context the teacher adds, such as "worked on paper". */
+    context: text("context").notNull().default(""),
+    /** Phase 69: the observation this one corrects; the earlier one is withdrawn and stays in the history. */
+    correctsObservationId: uuid("corrects_observation_id"),
     createdAt: createdAtColumn(),
   },
   (t) => [
     unique("teacher_observations_tenant_id_id_key").on(t.tenantId, t.id),
+    foreignKey({
+      name: "teacher_observations_corrects_fk",
+      columns: [t.tenantId, t.correctsObservationId],
+      foreignColumns: [t.tenantId, t.id],
+    }),
+    check(
+      "teacher_observations_context_valid",
+      sql`char_length(${t.context}) <= 200`,
+    ),
     index("teacher_observations_enrollment_idx").on(t.tenantId, t.enrollmentId),
     foreignKey({
       name: "teacher_observations_student_fk",

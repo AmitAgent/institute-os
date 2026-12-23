@@ -1154,6 +1154,8 @@ export const observationSchema = z.object({
   ),
   /** Optional: how the child did on the concept, which makes the observation evidence. */
   result: z.union([resultSchema, z.literal("")]).default(""),
+  /** Phase 69: optional context, such as "worked on paper". */
+  context: text(200, "Keep the context to 200 characters.").default(""),
 });
 
 /**
@@ -1195,6 +1197,7 @@ export async function recordObservation(
         conceptId: scope.concept.id,
         observedOn: data.observedOn,
         note: data.note,
+        context: data.context,
         writtenByUserId: context.userId,
       })
       .returning({ id: obs.id });
@@ -1232,6 +1235,99 @@ export async function recordObservation(
       },
     );
     return { id: row!.id, evidenceId };
+  });
+}
+
+export const correctObservationSchema = z.object({
+  groupKey: z.string(),
+  observationId: z.string(),
+  note: text(600, "Keep the observation to 600 characters.").pipe(
+    z.string().min(1, "Write what you saw."),
+  ),
+  context: text(200, "Keep the context to 200 characters.").default(""),
+  reason: text(300, "Keep the reason to 300 characters.").pipe(
+    z.string().min(3, "Say what was wrong."),
+  ),
+});
+
+/**
+ * Corrects an observation (Phase 69, ADR-0074): a new observation that points at the old one, which is withdrawn
+ * with the reason and stays in the history. Evidence made from the old one is withdrawn with it; the correction is a
+ * plain observation (record a new result separately if one is due). Only someone who could record it now, in a class
+ * they teach or review, may correct it.
+ */
+export async function correctObservation(
+  db: Database,
+  context: AccessContext,
+  input: z.input<typeof correctObservationSchema>,
+): Promise<{ id: string }> {
+  assertCan(context, "insights.record");
+  await assertFeature(db, context.tenantId, FLAG);
+  const data = correctObservationSchema.parse(input);
+  if (!idSchema.safeParse(data.observationId).success)
+    throw new InsightNotFoundError();
+  return db.transaction(async (tx) => {
+    const [old] = await tx
+      .select()
+      .from(obs)
+      .where(
+        and(eq(obs.tenantId, context.tenantId), eq(obs.id, data.observationId)),
+      )
+      .for("update");
+    if (!old || !old.conceptId) throw new InsightNotFoundError();
+    if (old.withdrawnAt)
+      throw new InsightInputError(
+        "This observation was already withdrawn or corrected.",
+      );
+    const scope = await writableScope(
+      tx,
+      context,
+      data.groupKey,
+      old.conceptId,
+    );
+    await childInScope(tx, scope, context.tenantId, old.enrollmentId);
+    const withdrawn = {
+      withdrawnAt: new Date(),
+      withdrawnByUserId: context.userId,
+      withdrawReason: `Corrected: ${data.reason}`.slice(0, 300),
+    };
+    await tx
+      .update(obs)
+      .set(withdrawn)
+      .where(and(eq(obs.tenantId, context.tenantId), eq(obs.id, old.id)));
+    await tx
+      .update(ev)
+      .set(withdrawn)
+      .where(
+        and(
+          eq(ev.tenantId, context.tenantId),
+          eq(ev.observationId, old.id),
+          sql`${ev.withdrawnAt} is null`,
+        ),
+      );
+    const [row] = await tx
+      .insert(obs)
+      .values({
+        tenantId: context.tenantId,
+        studentId: old.studentId,
+        enrollmentId: old.enrollmentId,
+        conceptId: old.conceptId,
+        observedOn: old.observedOn,
+        note: data.note,
+        context: data.context,
+        correctsObservationId: old.id,
+        writtenByUserId: context.userId,
+      })
+      .returning({ id: obs.id });
+    await audit(
+      tx,
+      context,
+      "insights.observation_corrected",
+      "teacher_observation",
+      row!.id,
+      { corrects: old.id },
+    );
+    return { id: row!.id };
   });
 }
 

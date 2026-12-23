@@ -154,7 +154,7 @@ export function StudentCard({
           </p>
         ) : null}
         <a
-          href={`/admin/students/${card.studentId}`}
+          href={`/admin/students/${card.studentId}/history`}
           className="inline-flex min-h-11 items-center self-start underline"
         >
           {m.fullView}

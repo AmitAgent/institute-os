@@ -99,7 +99,8 @@ export type HelpTopic =
   | "onboarding"
   | "costs"
   | "support"
-  | "library";
+  | "library"
+  | "learning-history";
 
 export type Screen = {
   key: string;
@@ -1043,6 +1044,18 @@ export const SCREENS: readonly Screen[] = [
     "साझा संग्रह",
     "concepts.read",
     "library",
+  ),
+  // Phase 69: a student's learning history (teachers: students in their groups)
+  s(
+    "learning-history",
+    "/admin/students/[studentId]/history",
+    "Learning history",
+    "सीखने का इतिहास",
+    "students.learning_history",
+    "learning-history",
+    {
+      record: { studentId: "student" },
+    },
   ),
   // Phase 65: impact validation pilot (owner only; teachers answer the anonymous form)
   s(

@@ -52,6 +52,11 @@ export const PERMISSIONS = {
     module: "students",
     description: "View student records.",
   },
+  "students.learning_history": {
+    module: "students",
+    description:
+      "See a student's learning history (lessons, homework statuses, practice, teacher notes). Teachers: only students in groups they teach; others: their branches. Every look is recorded.",
+  },
   "students.manage": {
     module: "students",
     description: "Create and update student records.",

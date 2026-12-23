@@ -781,21 +781,23 @@ All the education rules above apply, plus:
 Today homework is assigned through `learning_items` but there is no student submission record: audit first, then add
 only what is missing.
 
-- [ ] `student_activity_records` (enrollment, kind class_activity / homework / practice / reading / project,
+- [x] `student_activity_records` (enrollment, kind class_activity / homework / practice / reading / project,
       reference to the lesson, activity or `learning_items` row, status from the list in the rules, source, status
       changed by the actual member or student, excused reason) reusing `student_attempts` (Phase 62) for practice
       rather than duplicating it.
-- [ ] Homework flow completed: student or guardian marks submitted (note, optional file via the private files
-      module), or the teacher records paper work; teacher marks reviewed or excused with a short comment.
-- [ ] Chronological history page per student with dates and statuses, filtered by subject and period, showing what
+- [x] Homework flow completed: student or guardian marks submitted (note, optional file via the private files
+      module), or the teacher records paper work; teacher marks reviewed or excused with a short comment. The file
+      with a hand-in is not built yet (ADR-0074).
+- [x] Chronological history page per student with dates and statuses, filtered by subject and period, showing what
       changed “since the previous relevant class” for that teacher and subject.
-- [ ] Teachers add or correct observations (`teacher_observations`, Phase 63) with context such as “worked on paper”;
+- [x] Teachers add or correct observations (`teacher_observations`, Phase 63) with context such as “worked on paper”;
       corrections keep history.
-- [ ] Permission `students.learning_history` limited to the member's groups; owner and principal see all branches
+- [x] Permission `students.learning_history` limited to the member's groups; owner and principal see all branches
       they hold.
-- [ ] Parent and student views show their own child's or own history only, without internal notes.
-- [ ] Tests: statuses never merged · missing record shown as “not recorded” · excused is not a failure · enrollment
+- [x] Parent and student views show their own child's or own history only, without internal notes.
+- [x] Tests: statuses never merged · missing record shown as “not recorded” · excused is not a failure · enrollment
       scoping for school and coaching · tenant isolation · audit of sensitive reads.
+- [x] ADR-0074; switch `students.history` (off by default); help `learning-history`.
 - [ ] Exit: teachers can reliably understand what is recorded since the previous relevant class or review point.
 
 ## Phase 70 — Evidence-based Student Growth Profile (continuity Phase 3)

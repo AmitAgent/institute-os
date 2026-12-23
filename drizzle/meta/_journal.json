@@ -547,6 +547,13 @@
       "when": 1798023700867,
       "tag": "0077_repeatability_growth",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1798037598991,
+      "tag": "0078_student_activity_history",
+      "breakpoints": true
     }
   ]
 }

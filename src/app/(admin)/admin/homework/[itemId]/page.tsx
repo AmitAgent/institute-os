@@ -6,23 +6,36 @@ import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { requirePermission } from "@/modules/identity-access/context";
+import { WORK_STATUSES } from "@/lib/db/schema";
+import { getWorkSheet } from "@/modules/continuity";
 import { getStaffLearningItem } from "@/modules/learning";
 import { archiveItemAction, publishItemAction } from "../actions";
+import { recordStatusAction } from "./status-actions";
 
 export const dynamic = "force-dynamic";
 
 const m = messages.homework;
+const c = messages.continuity;
+const field = "min-h-11 rounded-md border border-slate-400 px-2";
 
 /** One homework or resource item for staff who may read it (Phase 23B.1); anyone else gets 404. */
 export default async function HomeworkItemPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ itemId: string }>;
+  searchParams: Promise<{ status?: string }>;
 }) {
   const access = await requirePermission("homework.read");
   const { itemId } = await params;
+  const { status: outcome } = await searchParams;
   const item = await getStaffLearningItem(getDb(), access, itemId);
   if (!item) notFound();
+  // Phase 69: each student's status, when the learning history is on and the person teaches or reviews the groups.
+  const sheet =
+    item.kind === "homework" && item.status === "published"
+      ? await getWorkSheet(getDb(), access, item.id)
+      : null;
   return (
     <div className="flex max-w-3xl flex-col gap-6">
       <Link
@@ -81,6 +94,141 @@ export default async function HomeworkItemPage({
             variant="danger"
           />
         </div>
+      ) : null}
+      {sheet ? (
+        <section aria-labelledby="who" className="flex flex-col gap-3">
+          <h2 id="who" className="text-xl font-semibold">
+            {c.sheetTitle}
+          </h2>
+          <p className="text-slate-700">{c.sheetIntro}</p>
+          {outcome ? (
+            <Alert variant={outcome === "saved" ? "success" : "error"}>
+              {outcome === "saved"
+                ? c.saved
+                : c.changeFailed.replace("{error}", outcome)}
+            </Alert>
+          ) : null}
+          <ul className="flex flex-col gap-3">
+            {sheet.map((row) => (
+              <li
+                key={row.enrollmentId}
+                className="rounded-md border border-slate-300 p-3"
+              >
+                <details>
+                  <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-2 py-2">
+                    <span className="text-wrap-name font-medium">
+                      {row.fullName}
+                    </span>
+                    <span className="text-sm text-slate-700">{row.group}</span>
+                    <span className="rounded border border-slate-400 px-2 py-0.5 text-sm">
+                      {c.statuses[row.status]}
+                    </span>
+                    {row.source ? (
+                      <span className="text-sm text-slate-700">
+                        {c.sources[row.source]}
+                      </span>
+                    ) : null}
+                  </summary>
+                  {row.note ? (
+                    <p className="text-sm">
+                      {c.note.replace("{note}", row.note)}
+                    </p>
+                  ) : null}
+                  {row.version > 1 ? (
+                    <p className="text-sm text-slate-700">
+                      {c.version.replace("{count}", String(row.version - 1))}
+                    </p>
+                  ) : null}
+                  <form
+                    action={recordStatusAction}
+                    className="mt-2 flex flex-col gap-2"
+                  >
+                    <input type="hidden" name="itemId" value={item.id} />
+                    <input
+                      type="hidden"
+                      name="enrollmentId"
+                      value={row.enrollmentId}
+                    />
+                    <label className="flex flex-col gap-1 text-sm">
+                      {c.status}
+                      <select
+                        name="status"
+                        required
+                        defaultValue={
+                          row.status === "not_recorded" ? "" : row.status
+                        }
+                        className={field}
+                      >
+                        <option value="" disabled>
+                          {c.choose}
+                        </option>
+                        {WORK_STATUSES.map((s) => (
+                          <option key={s} value={s}>
+                            {c.statuses[s]}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="flex flex-col gap-1 text-sm">
+                      {c.source}
+                      <select name="source" className={field}>
+                        <option value="teacher_entered_paper">
+                          {c.sourcePaper}
+                        </option>
+                        <option value="teacher_observation">
+                          {c.sourceSeen}
+                        </option>
+                      </select>
+                    </label>
+                    <label className="flex flex-col gap-1 text-sm">
+                      {c.commentLabel}
+                      <input
+                        name="comment"
+                        maxLength={500}
+                        defaultValue={row.comment}
+                        className={field}
+                      />
+                    </label>
+                    <label className="flex flex-col gap-1 text-sm">
+                      {c.excusedLabel}
+                      <input
+                        name="excusedReason"
+                        maxLength={200}
+                        defaultValue={row.excusedReason ?? ""}
+                        className={field}
+                      />
+                    </label>
+                    <label className="flex flex-col gap-1 text-sm">
+                      {c.internalLabel}
+                      <input
+                        name="internalNote"
+                        maxLength={500}
+                        defaultValue={row.internalNote}
+                        className={field}
+                      />
+                    </label>
+                    {row.version > 0 ? (
+                      <label className="flex flex-col gap-1 text-sm">
+                        {c.reasonLabel}
+                        <input
+                          name="reason"
+                          maxLength={300}
+                          className={field}
+                        />
+                      </label>
+                    ) : null}
+                    <button
+                      type="submit"
+                      className="min-h-11 self-start rounded-md border border-slate-500 px-4 font-medium"
+                    >
+                      {c.save}
+                    </button>
+                  </form>
+                </details>
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
     </div>
   );
