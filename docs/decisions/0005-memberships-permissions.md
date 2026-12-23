@@ -105,6 +105,10 @@ Phase 07 added the four `branches.*` and `programs.*` rows (see ADR-0006). Phase
 | `inventory.manage`              | ✓     | ✓         |            |                     | ✓                  |         |        |         |
 | `repairs.report`                | ✓     | ✓         | ✓          | ✓                   | ✓                  | ✓       |        |         |
 | `repairs.manage`                | ✓     | ✓         |            |                     | ✓                  |         |        |         |
+| `visitors.record`               | ✓     | ✓         |            | ✓                   | ✓                  |         |        |         |
+| `visitors.manage`               | ✓     | ✓         |            |                     |                    |         |        |         |
+| `pickups.release`               | ✓     | ✓         |            | ✓                   | ✓                  | ✓       |        |         |
+| `pickups.manage`                | ✓     | ✓         |            | ✓                   | ✓                  |         |        |         |
 | `students.manage`               | ✓     |           |            | ✓                   | ✓                  |         |        |         |
 | `guardians.read`                | ✓     | ✓         |            | ✓                   |                    |         |        |         |
 | `guardians.manage`              | ✓     |           |            | ✓                   |                    |         |        |         |

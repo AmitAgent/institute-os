@@ -1,5 +1,11 @@
 # Implementation status
 
+2026-12-23: Phase 77 (visitors and pickup) built: ADR-0082, migration 0086 (visitor log erased after retention by
+the cron job, authorised pickup people revoked never deleted, insert-only pickup records checked by a trigger), switch
+`operations.gate`, four permissions, visitor, gate and parent pickup pages. The clean-rebuild migrations test now
+lists the tables of Phases 73 to 77 (it had not been updated since Phase 72). Tests: `phase77.test.ts`,
+`gate.test.ts`. Not done: a week of use at the gate on a phone (the exit).
+
 2026-12-23: Phase 76 (inventory and repairs) built: ADR-0081, migration 0085 (items, insert-only movements applied by
 the database with no negative stock, repair requests with insert-only history), switch `operations.inventory`,
 permissions `inventory.read`, `inventory.manage`, `repairs.report`, `repairs.manage`, inventory and repair pages.

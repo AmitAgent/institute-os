@@ -12,6 +12,7 @@ import { sweepPendingAutoDistributions } from "@/modules/examinations/distributi
 import { sendGatewayRefunds } from "@/modules/finance/online";
 import { queueRemindersForApprovedInstitutes } from "@/modules/notifications/reminders";
 import { recordHeartbeat } from "@/modules/operations/health";
+import { eraseExpiredVisitors } from "@/modules/operations/gate";
 import { scanAllInstitutes } from "@/modules/students/early-warning";
 
 export const dynamic = "force-dynamic";
@@ -56,6 +57,8 @@ export async function POST(request: Request) {
   const learningNotes = await queueWeeklyLearningNotes(getDb());
   // Early-warning flags from registers and published marks, for a person to review (Phase 74).
   const earlyWarnings = await scanAllInstitutes(getDb());
+  // Visitors' personal details past each institute's retention period are erased (Phase 77).
+  const visitorsErased = await eraseExpiredVisitors(getDb());
   const summary = await runJobs(getDb(), jobHandlers(), {
     limit: 25,
     budgetMs: 20_000,
@@ -69,6 +72,7 @@ export async function POST(request: Request) {
     followUpTasks,
     learningNotesQueued: learningNotes.queued,
     earlyWarnings,
+    visitorsErased,
   });
   return Response.json(
     {
@@ -81,6 +85,7 @@ export async function POST(request: Request) {
       followUpTasks,
       learningNotes,
       earlyWarnings,
+      visitorsErased,
     },
     { headers: noStore },
   );

@@ -432,6 +432,26 @@ export const PERMISSIONS = {
     description:
       "See every repair request in your branches, assign and progress them, and close them with a note and an optional cost.",
   },
+  "visitors.record": {
+    module: "visitors",
+    description:
+      "Record visitors entering and leaving your branches and see the visitor log.",
+  },
+  "visitors.manage": {
+    module: "visitors",
+    description:
+      "Set how long visitors' personal details are kept before they are erased.",
+  },
+  "pickups.release": {
+    module: "pickups",
+    description:
+      "At the gate, release a student of your branches to an authorised person or verified guardian, and record refused attempts.",
+  },
+  "pickups.manage": {
+    module: "pickups",
+    description:
+      "Add and revoke the people authorised to collect a student of your branches.",
+  },
   "certificates.manage": {
     module: "certificates",
     description:
@@ -621,6 +641,8 @@ export const ADMIN_SECTION_PERMISSIONS: Readonly<
   "early-warning": "early_warning.review",
   inventory: "inventory.read",
   repairs: "repairs.report",
+  visitors: "visitors.record",
+  pickups: "pickups.release",
   onboarding: "features.manage",
   costs: "maintenance.view",
   support: "support.request",

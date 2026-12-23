@@ -100,6 +100,7 @@ describe("clean database rebuild", () => {
         "attendance_records",
         "attendance_sessions",
         "audit_logs",
+        "authorised_pickups",
         "branch_permissions",
         "branch_programs",
         "branches",
@@ -122,6 +123,7 @@ describe("clean database rebuild", () => {
         "carryon_transcripts",
         "carryon_uploads",
         "carryon_workspaces",
+        "certificates",
         "class_cover_notices",
         "classrooms",
         "coaching_batch_slots",
@@ -131,6 +133,9 @@ describe("clean database rebuild", () => {
         "concept_prerequisites",
         "concepts",
         "creative_tasks",
+        "document_serials",
+        "early_warning_flags",
+        "early_warning_settings",
         "education_ai_budgets",
         "education_ai_usage",
         "enquiry_activities",
@@ -182,6 +187,8 @@ describe("clean database rebuild", () => {
         "intervention_records",
         "intervention_students",
         "intervention_versions",
+        "inventory_items",
+        "inventory_movements",
         "learning_activities",
         "learning_items",
         "learning_objectives",
@@ -208,6 +215,10 @@ describe("clean database rebuild", () => {
         "notification_settings",
         "onboarding_confirmations",
         "ops_heartbeats",
+        "parent_communication_records",
+        "parent_update_opt_outs",
+        "parent_update_settings",
+        "parent_updates",
         "payment_allocation_reversals",
         "payment_allocations",
         "payment_intents",
@@ -215,6 +226,7 @@ describe("clean database rebuild", () => {
         "payments",
         "permission_grants",
         "permissions",
+        "pickup_records",
         "practice_settings",
         "programs",
         "ptm_bookings",
@@ -227,6 +239,8 @@ describe("clean database rebuild", () => {
         "receipt_counters",
         "receipt_lines",
         "receipts",
+        "repair_request_events",
+        "repair_requests",
         "report_card_remarks",
         "report_card_templates",
         "report_cards",
@@ -254,6 +268,7 @@ describe("clean database rebuild", () => {
         "student_attempts",
         "student_enrollments",
         "student_guardians",
+        "student_id_cards",
         "student_interests",
         "student_reflections",
         "students",
@@ -276,6 +291,8 @@ describe("clean database rebuild", () => {
         "user_role_assignments",
         "users",
         "verifications",
+        "visitor_entries",
+        "visitor_settings",
         "weekly_learning_notes",
         "youtube_channels",
         "youtube_credentials",
@@ -283,7 +300,7 @@ describe("clean database rebuild", () => {
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(82);
+      expect(applied.rows[0].n).toBe(87);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );
@@ -856,6 +873,7 @@ describe("conventions", () => {
       "0083_early_warning",
       "0084_certificates",
       "0085_inventory_repairs",
+      "0086_visitors_pickups",
     ]
       .reverse()
       .map((name) => readFileSync(`drizzle/down/${name}.down.sql`, "utf8"));

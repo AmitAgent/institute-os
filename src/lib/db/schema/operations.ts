@@ -63,6 +63,8 @@ export const FEATURE_FLAG_KEYS = [
   "students.certificates",
   /** Phase 76: stock of items per branch (movements only) and repair requests. */
   "operations.inventory",
+  /** Phase 77: visitor log with retention, authorised pickup people and release records at the gate. */
+  "operations.gate",
 ] as const;
 export type FeatureFlagKey = (typeof FEATURE_FLAG_KEYS)[number];
 

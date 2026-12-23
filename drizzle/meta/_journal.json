@@ -603,6 +603,13 @@
       "when": 1798046425674,
       "tag": "0085_inventory_repairs",
       "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1798046761772,
+      "tag": "0086_visitors_pickups",
+      "breakpoints": true
     }
   ]
 }

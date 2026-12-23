@@ -37,3 +37,9 @@ export {
   type MyUpdates,
 } from "./updates";
 export { myChildDocumentPdf, myChildDocuments } from "./documents";
+export {
+  addMyPickupPerson,
+  GateError,
+  myChildPickups,
+  revokeMyPickupPerson,
+} from "./pickups";

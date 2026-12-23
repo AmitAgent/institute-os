@@ -108,7 +108,8 @@ export type HelpTopic =
   | "early-warning"
   | "certificates"
   | "inventory"
-  | "repairs";
+  | "repairs"
+  | "gate";
 
 export type Screen = {
   key: string;
@@ -1132,6 +1133,32 @@ export const SCREENS: readonly Screen[] = [
     "सहायता सुझाव",
     "insights.record",
     "support-paths",
+  ),
+  // Phase 77: visitors and pickup at the gate
+  s(
+    "visitors",
+    "/admin/visitors",
+    "Visitors",
+    "आगंतुक",
+    "visitors.record",
+    "gate",
+  ),
+  s(
+    "pickups",
+    "/admin/pickups",
+    "Pickup at the gate",
+    "गेट पर बच्चे को सौंपना",
+    "pickups.release",
+    "gate",
+  ),
+  s(
+    "student-pickup",
+    "/admin/pickups/[studentId]",
+    "Student pickup",
+    "छात्र को सौंपना",
+    "pickups.release",
+    "gate",
+    { record: { studentId: "student" } },
   ),
   // Phase 76: inventory and repairs
   s(

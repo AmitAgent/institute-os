@@ -944,16 +944,19 @@ indicator, a person decides, nothing labels a child, and families see only their
 
 ## Phase 77 — Visitor entry and authorised student pickup
 
-- [ ] Visitor log per branch: name, phone, purpose, whom they meet, time in and out, badge number. Personal details
+- [x] Visitor log per branch: name, phone, purpose, whom they meet, time in and out, visitor pass number. Personal details
       are erased after the institute's retention period (default 180 days) by the cron job; counts stay.
-- [ ] Authorised pickup people per student, added by the office or by a verified guardian in the portal, revocable,
+- [x] Authorised pickup people per student, added by the office or by a verified guardian in the portal, revocable,
       optionally valid until a date.
-- [ ] Release at the gate: a person with `pickups.release` records who collected the child; only an active
+- [x] Release at the gate: a person with `pickups.release` records who collected the child; only an active
       authorised person or a verified guardian with an active link is accepted. A refused attempt is recorded too.
-- [ ] Guardians see their child's pickup history and manage their authorised people; never other children's.
-- [ ] Tests: release refused for an unknown or revoked person · revoked people stay in history · visitor details
+- [x] Guardians see their child's pickup history and manage their authorised people; never other children's.
+- [x] Tests: release refused for an unknown or revoked person · revoked people stay in history · visitor details
       erased after retention · tenant and branch isolation · another family cannot see or change anything.
 - [ ] Exit: every child leaves with a recorded, authorised person, and the gate staff find it quick enough on a phone.
+- [x] ADR-0082, migration 0086; switch `operations.gate`; permissions `visitors.record`, `visitors.manage`,
+      `pickups.release`, `pickups.manage`; screens `/admin/visitors`, `/admin/pickups`, `/parent/children/<id>/pickups`;
+      help `gate`; cron erases visitor details.
 
 ## Setup — real WhatsApp sending (before Phases 39 and 40 go live)
 
