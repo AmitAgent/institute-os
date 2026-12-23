@@ -182,6 +182,24 @@ export default async function ChildPage({
             )}
           </Link>
         ) : null}
+        <Link
+          href={`/parent/children/${child.studentId}/interests`}
+          className="inline-flex min-h-11 items-center underline"
+        >
+          {messages.experience.interests.title}
+        </Link>
+        <Link
+          href={`/parent/children/${child.studentId}/documents`}
+          className="inline-flex min-h-11 items-center underline"
+        >
+          {messages.documents.familyTitle}
+        </Link>
+        <Link
+          href={`/parent/children/${child.studentId}/pickups`}
+          className="inline-flex min-h-11 items-center underline"
+        >
+          {messages.pickups.familyTitle}
+        </Link>
       </section>
 
       {week ? (

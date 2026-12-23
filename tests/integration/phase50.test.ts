@@ -216,6 +216,7 @@ const coverSwitch = (on: boolean) =>
       result_corrected: { whatsapp: false, email: false },
       class_cover: { whatsapp: on, email: false },
       learning_note: { whatsapp: true, email: false },
+      parent_update: { whatsapp: true, email: false },
     },
   });
 const run = () =>

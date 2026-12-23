@@ -1,5 +1,44 @@
 # Implementation status
 
+2026-12-23: Phase 77 (visitors and pickup) built: ADR-0082, migration 0086 (visitor log erased after retention by
+the cron job, authorised pickup people revoked never deleted, insert-only pickup records checked by a trigger), switch
+`operations.gate`, four permissions, visitor, gate and parent pickup pages. The clean-rebuild migrations test now
+lists the tables of Phases 73 to 77 (it had not been updated since Phase 72). Tests: `phase77.test.ts`,
+`gate.test.ts`. Not done: a week of use at the gate on a phone (the exit).
+
+2026-12-23: Phase 76 (inventory and repairs) built: ADR-0081, migration 0085 (items, insert-only movements applied by
+the database with no negative stock, repair requests with insert-only history), switch `operations.inventory`,
+permissions `inventory.read`, `inventory.manage`, `repairs.report`, `repairs.manage`, inventory and repair pages.
+Tests: `phase76.test.ts`. Not done: a month of real use (the exit).
+
+2026-12-23: Phase 75 (certificates and ID cards) built: ADR-0080, migration 0084 (gapless serials, frozen documents,
+one active card per student), switch `students.certificates`, permission `certificates.manage`, the student's
+documents page with PDFs, the public `/verify` page and the parent download page. Tests: `phase75.test.ts`. Not done:
+paper check of the printed layouts at the institute.
+
+2026-12-23: Phase 74 (early-warning indicators) built: ADR-0079, migration 0083 (thresholds, flags with evidence that
+never change and are reviewed once), switch `students.early_warning`, permissions `early_warning.review` and
+`early_warning.manage`, the cron scan and "Scan now", list, flag and threshold pages. Tests: `phase74.test.ts`,
+`early-warning-rules.test.ts`. Not done: tuning the thresholds with the institute on real data (the exit).
+
+2026-12-23: Phase 73 (parent continuity and impact evaluation) built: ADR-0078, migration 0082 (update settings,
+opt-outs per type, teacher-confirmed updates frozen by the database, insert-only communication records on the outbox),
+event `parent_update`, switch `education.parent_updates`, permissions `parent_updates.write` and `parent_updates.manage`,
+staff pages, the monthly review, the parent portal page with opt-outs, and eight continuity measures in the impact pilot
+(two computed). Tests: `phase73.test.ts`, `parent-update-rules.test.ts`; Phase 67 and 39 suites pass. Not done: the
+WhatsApp template, a real month and the pilot report (the exit).
+
+2026-12-23: Phase 72 (student experience) built: ADR-0077, migration 0081 (choice sets, creative tasks, interests,
+reflections, and a required offline route on every activity), switch `education.experience`, the choice and
+creative-task page under a concept's insights, interests for students and guardians, reflections after practice.
+Tests: `phase72.test.ts`, `student-experience.test.ts`. Not done: the co-design sessions and device checks
+(`docs/manual-tests/phase-72-co-design.md`), and the exit.
+
+2026-12-23: Phase 71 (adaptive support suggestions) built: ADR-0076, migration 0080 (support paths, steps and
+suggestions with database rules), switch `education.support`, support path pages, the suggestion review page and
+"Chosen for you by your teacher" in the student practice page. Tests: `phase71.test.ts`, `support-rules.test.ts`.
+Not done: the exit (relevance and age-appropriateness judged by teachers in use).
+
 2026-12-23: Phase 70 (growth profile) built: ADR-0075, migration 0079 (rubrics, dimensions, snapshots with
 insert-only versions and entries; same-student evidence and no early-years levels enforced by the database), default
 rubrics in `config/growth-rubrics`, `npm run growth:rubrics`, permissions `growth.record` and `growth.manage`, switch

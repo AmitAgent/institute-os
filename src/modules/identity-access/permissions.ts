@@ -404,6 +404,69 @@ export const PERMISSIONS = {
     description:
       "Write, correct and confirm a student's growth profile from recorded evidence: teachers for students in a group they teach, others for their branches. Never a score or a rank.",
   },
+  "early_warning.review": {
+    module: "early_warning",
+    description:
+      "See early-warning flags (attendance, a drop in a student's own exam results) with their evidence and record what was done: teachers for students in a group they teach, reviewers for their branches. Never shown to students or families.",
+  },
+  "early_warning.manage": {
+    module: "early_warning",
+    description: "Set the early-warning thresholds and run a scan now.",
+  },
+  "inventory.read": {
+    module: "inventory",
+    description: "See the stock of items in your branches and their movements.",
+  },
+  "inventory.manage": {
+    module: "inventory",
+    description:
+      "Add items, record stock received, issued and adjusted (with a reason), set reorder levels and archive items in your branches.",
+  },
+  "repairs.report": {
+    module: "repairs",
+    description:
+      "Report something that needs repair in your branches and follow the requests you reported.",
+  },
+  "repairs.manage": {
+    module: "repairs",
+    description:
+      "See every repair request in your branches, assign and progress them, and close them with a note and an optional cost.",
+  },
+  "visitors.record": {
+    module: "visitors",
+    description:
+      "Record visitors entering and leaving your branches and see the visitor log.",
+  },
+  "visitors.manage": {
+    module: "visitors",
+    description:
+      "Set how long visitors' personal details are kept before they are erased.",
+  },
+  "pickups.release": {
+    module: "pickups",
+    description:
+      "At the gate, release a student of your branches to an authorised person or verified guardian, and record refused attempts.",
+  },
+  "pickups.manage": {
+    module: "pickups",
+    description:
+      "Add and revoke the people authorised to collect a student of your branches.",
+  },
+  "certificates.manage": {
+    module: "certificates",
+    description:
+      "Issue and revoke certificates and student ID cards for students in your branches, and download them. Issued documents never change.",
+  },
+  "parent_updates.write": {
+    module: "parent_updates",
+    description:
+      "Write and confirm short updates to a student's guardians (progress and how to help, a milestone), and send confirmed ones: teachers for students in a group they teach, others for their branches.",
+  },
+  "parent_updates.manage": {
+    module: "parent_updates",
+    description:
+      "Choose the parent update types, how often a guardian may get each and the language, and read the monthly review of consent, delivery and frequency.",
+  },
   "growth.manage": {
     module: "growth",
     description:
@@ -573,6 +636,13 @@ export const ADMIN_SECTION_PERMISSIONS: Readonly<
   interventions: "interventions.manage",
   impact: "impact.manage",
   growth: "growth.record",
+  "support-paths": "insights.read",
+  "parent-updates": "parent_updates.write",
+  "early-warning": "early_warning.review",
+  inventory: "inventory.read",
+  repairs: "repairs.report",
+  visitors: "visitors.record",
+  pickups: "pickups.release",
   onboarding: "features.manage",
   costs: "maintenance.view",
   support: "support.request",

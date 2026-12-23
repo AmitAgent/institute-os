@@ -25,3 +25,21 @@ export * from "./practice";
 export * from "./week-learning";
 export * from "./history";
 export * from "./growth";
+export {
+  addChildInterest,
+  childInterests,
+  deleteChildInterest,
+} from "./experience";
+export {
+  myParentUpdates,
+  PARENT_UPDATE_TYPES,
+  setMyUpdateOptOut,
+  type MyUpdates,
+} from "./updates";
+export { myChildDocumentPdf, myChildDocuments } from "./documents";
+export {
+  addMyPickupPerson,
+  GateError,
+  myChildPickups,
+  revokeMyPickupPerson,
+} from "./pickups";

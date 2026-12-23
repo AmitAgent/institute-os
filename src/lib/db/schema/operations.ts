@@ -52,6 +52,19 @@ export const FEATURE_FLAG_KEYS = [
   "students.history",
   /** Phase 70: the evidence-based growth profile. Needs `students.history`. */
   "students.growth",
+  /** Phase 71: support paths and teacher-reviewed support suggestions. Needs `education.insights`. */
+  "education.support",
+  "education.experience",
+  /** Phase 73: teacher-confirmed parent updates (progress, milestone) with caps, opt-outs and a review screen. */
+  "education.parent_updates",
+  /** Phase 74: early-warning indicators from registers and published marks, reviewed by a person. */
+  "students.early_warning",
+  /** Phase 75: certificates and student ID cards with public verification by code. */
+  "students.certificates",
+  /** Phase 76: stock of items per branch (movements only) and repair requests. */
+  "operations.inventory",
+  /** Phase 77: visitor log with retention, authorised pickup people and release records at the gate. */
+  "operations.gate",
 ] as const;
 export type FeatureFlagKey = (typeof FEATURE_FLAG_KEYS)[number];
 

@@ -28,3 +28,12 @@ export {
 } from "./feedback";
 export { myLearningHistory, handInMyHomework } from "./history";
 export { myGrowth } from "./growth";
+export { mySupport } from "./support";
+export {
+  addMyInterest,
+  deleteMyInterest,
+  deleteMyReflection,
+  myAttemptReflection,
+  myInterests,
+  writeMyReflection,
+} from "./experience";

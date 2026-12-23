@@ -19,6 +19,19 @@ const MEASURE_NAMES: Record<string, string> = {
   exam_average_percent: "Exam average (%)",
   teacher_concept_confidence:
     "Teachers: “I know which concepts my class has not understood” (1–5)",
+  attendance_marking_minutes:
+    "Minutes to mark a register (entered; compare with the Phase 67 baseline)",
+  attendance_card_useful:
+    "Teachers: the attendance card was useful (1–5, entered)",
+  support_improved_share: "Accepted support steps followed by “understood” (%)",
+  student_experience:
+    "Students: how practice felt (1–5, asked without pressure; entered)",
+  parent_update_delivered_share: "Parent updates delivered or read (%)",
+  parent_update_useful: "Parents: updates were useful (1–5, entered)",
+  support_requests_per_week:
+    "Support requests per week (entered from your log)",
+  running_cost_rupees:
+    "Running cost in the window, ₹ (entered: hosting, messages, AI)",
 };
 
 export const measureName = (key: string) => MEASURE_NAMES[key] ?? key;

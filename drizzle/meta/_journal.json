@@ -561,6 +561,55 @@
       "when": 1798038644849,
       "tag": "0079_growth_profile",
       "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1798040778087,
+      "tag": "0080_support_paths",
+      "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1798041889595,
+      "tag": "0081_student_experience",
+      "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1798044921692,
+      "tag": "0082_parent_updates",
+      "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1798045824212,
+      "tag": "0083_early_warning",
+      "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1798046036422,
+      "tag": "0084_certificates",
+      "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1798046425674,
+      "tag": "0085_inventory_repairs",
+      "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1798046761772,
+      "tag": "0086_visitors_pickups",
+      "breakpoints": true
     }
   ]
 }

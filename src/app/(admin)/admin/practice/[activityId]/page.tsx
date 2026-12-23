@@ -151,6 +151,15 @@ export default async function PracticeEntryPage({
                   <span className="text-wrap-name text-sm font-medium">
                     {s.fullName} · {m.sourceLabels[s.lastSource!]}
                   </span>
+                  {s.reflection
+                    ? (["easy", "tricky", "next"] as const)
+                        .filter((k) => s.reflection?.[k])
+                        .map((k) => (
+                          <span key={k} className="text-sm text-slate-700">
+                            {messages.experience.reflect[k]}: {s.reflection![k]}
+                          </span>
+                        ))
+                    : null}
                   <textarea
                     name="comment"
                     rows={2}

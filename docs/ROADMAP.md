@@ -824,41 +824,44 @@ only what is missing.
 
 Builds on: activity templates (Phase 61), concepts and prerequisites (Phase 60), recommendations (Phase 63).
 
-- [ ] `support_paths` per concept: an ordered, teacher-authored or teacher-reviewed sequence (check the prerequisite,
+- [x] `support_paths` per concept: an ordered, teacher-authored or teacher-reviewed sequence (check the prerequisite,
       concrete or visual example, worked example, similar question with less support, later an unfamiliar
       application), each step pointing to an approved activity.
-- [ ] Suggestion cites its evidence and reasoning and is shown to the teacher with Accept / Edit / Reject; the
+- [x] Suggestion cites its evidence and reasoning and is shown to the teacher with Accept / Edit / Reject; the
       outcome is stored (`accepted | edited | rejected`) and, later, whether the next evidence improved.
-- [ ] Before suggesting a path the system lists what else could explain a wrong answer (language, wording, access,
+- [x] Before suggesting a path the system lists what else could explain a wrong answer (language, wording, access,
       task design) and the teacher can mark it as the reason.
-- [ ] Adapt the activity to the concept or prerequisite, never to the child's identity; a student is never kept at an
+- [x] Adapt the activity to the concept or prerequisite, never to the child's identity; a student is never kept at an
       easier level automatically; a suitable challenge is offered when evidence shows readiness.
-- [ ] Non-AI fallback: with AI off or over budget, the teacher still sees the path steps and template library.
-- [ ] No automatic high-stakes decision: marks, promotion, placement and discipline are out of reach of this code
+- [x] Non-AI fallback: with AI off or over budget, the teacher still sees the path steps and template library.
+- [x] No automatic high-stakes decision: marks, promotion, placement and discipline are out of reach of this code
       (tests assert there is no write path to them).
-- [ ] Tests: unreviewed suggestion never reaches a student · outcome recorded · AI budget hard stop leaves the
+- [x] Tests: unreviewed suggestion never reaches a student · outcome recorded · AI budget hard stop leaves the
       fallback working · model request has no student data.
+- [x] ADR-0076; switch `education.support`; help `support-paths`.
 - [ ] Exit: suggestions are relevant, reviewable and age-appropriate, and make no automatic high-stakes decision.
 
 ## Phase 72 — Student experience and motivation (continuity Phase 5)
 
-- [ ] Choice: the student sees two or three suitable activities for a concept (different forms: story, puzzle,
+- [x] Choice: the student sees two or three suitable activities for a concept (different forms: story, puzzle,
       hands-on, explain-it-yourself) and picks one; the teacher can restrict choices.
-- [ ] Optional creative activities (draw, build, make, explain to a friend) with an offline route and a way for the
+- [x] Optional creative activities (draw, build, make, explain to a friend) with an offline route and a way for the
       teacher to record the result.
-- [ ] Voluntary interests: a student or guardian may add or delete interests; used only to vary examples, rotated so
+- [x] Voluntary interests: a student or guardian may add or delete interests; used only to vary examples, rotated so
       no theme repeats; nothing is withheld without them; never inferred.
-- [ ] Age-appropriate reflection prompts (“what was easy, what was tricky”), voluntary, visible to the student and
+- [x] Age-appropriate reflection prompts (“what was easy, what was tricky”), voluntary, visible to the student and
       the teacher who reviews, never graded.
-- [ ] Feedback wording from the reviewed bank: specific praise, a next step, no shame; retry always allowed.
-- [ ] Notification rules for students and parents: none that pressure; frequency caps; quiet hours; no streak or
+- [x] Feedback wording from the reviewed bank: specific praise, a next step, no shame; retry always allowed.
+- [x] Notification rules for students and parents: none that pressure; frequency caps; quiet hours; no streak or
       “you missed” messages.
-- [ ] A “pressure review” checklist run before each release: nothing that creates pressure, confusion, boredom or
+- [x] A “pressure review” checklist run before each release: nothing that creates pressure, confusion, boredom or
       shame stays; findings written in the ADR.
 - [ ] Co-design sessions with students and teachers recorded in `docs/manual-tests/`; tests with different devices
       and access needs (low vision, slow phone, shared phone).
-- [ ] Tests: interests optional and deletable · a student cannot see teacher notes or others' records · no streak or
+- [x] Tests: interests optional and deletable · a student cannot see teacher notes or others' records · no streak or
       ranking field exists in the schema · offline alternative present for every published activity.
+- [x] ADR-0077; switch `education.experience`; help `student-experience`. Co-design sessions are planned in
+      `docs/manual-tests/phase-72-co-design.md`, not yet run.
 - [ ] Exit: students use it comfortably, understand the feedback, and come back because the learning is worthwhile,
       not from fear of a penalty (observed and reported, not assumed).
 
@@ -866,23 +869,94 @@ Builds on: activity templates (Phase 61), concepts and prerequisites (Phase 60),
 
 Builds on: weekly parent note (Phase 64), notification centre (Phase 26), impact evaluation (Phase 65).
 
-- [ ] Parent update types chosen by the institute (for example fortnightly “progress and how to help”, a milestone
+- [x] Parent update types chosen by the institute (for example fortnightly “progress and how to help”, a milestone
       note) with a per-guardian frequency cap, consent and language; opt-out per type; nothing sent without
       teacher-confirmed content.
-- [ ] Wording never presents a tentative AI interpretation as fact; no scores against other children; practical
+- [x] Wording never presents a tentative AI interpretation as fact; no scores against other children; practical
       support suggestions only.
-- [ ] Absence messages unchanged: the Phase 67 suite runs in the release checklist for this phase.
-- [ ] `parent_communication_records` (guardian, type, content version, queued by, delivery status) built on the
+- [x] Absence messages unchanged: the Phase 67 suite runs in the release checklist for this phase.
+- [x] `parent_communication_records` (guardian, type, content version, queued by, delivery status) built on the
       existing outbox and `notification_jobs`, not a second queue.
-- [ ] Review screen: consent, access, delivery results and message frequency per institute and month.
-- [ ] Evaluation (extends Phase 65): attendance time against the Phase 67 baseline; whether the card was useful;
+- [x] Review screen: consent, access, delivery results and message frequency per institute and month.
+- [x] Evaluation (extends Phase 65): attendance time against the Phase 67 baseline; whether the card was useful;
       student experience asked in age-appropriate ways without pressure to answer positively; learning with a baseline,
       an immediate check and a delayed check; parent usefulness; reliability, support load and running cost. Early
       years use observation, not numeric mastery. Limits stated in the report.
 - [ ] Do not expand to more institutes until the report is written and its improvement plan is done.
-- [ ] Tests: frequency cap · opted-out guardians skipped · one family never sees another's content · report uses
+- [x] Tests: frequency cap · opted-out guardians skipped · one family never sees another's content · report uses
       recorded numbers only.
+- [x] ADR-0078, migration 0082; switch `education.parent_updates` (needs `students.history`); permissions
+      `parent_updates.write` and `parent_updates.manage`; screens `/admin/parent-updates` (list, new, detail, settings,
+      review) and `/parent/updates`; help `parent-updates`.
 - [ ] Exit: parent communication is useful and respectful, and the pilot has credible evidence of value.
+
+## Operations and care — Phases 74 to 77
+
+Source: the "Later stage" list below, moved here as numbered phases on 2026-12-23. Each is additive, behind its own
+owner switch (off by default), and follows the education rules where children are concerned: evidence shown with every
+indicator, a person decides, nothing labels a child, and families see only their own child.
+
+## Phase 74 — Early-warning indicators for attendance and marks
+
+- [x] Institute thresholds (`early_warning_settings`): attendance window and percentage, consecutive absences, a drop
+      in the student's own exam percentage, minimum sessions. Defaults are cautious; the owner can change them.
+- [x] `early_warning_flags` raised by fixed rules from submitted registers and published marks only, each with its
+      evidence (dates and statuses, exams and percentages). "Leave" is excused and never counts as absence. A student
+      is compared only with their own earlier exams; no class averages or ranks.
+- [x] Human review: a teacher of the student's group (or a reviewer for the branch) records "action taken" or "no
+      action needed" with a note, or dismisses it. Nothing automatic follows: no message, no mark, no label.
+- [x] One open flag per student and kind; a reviewed flag is raised again only on new evidence after the review.
+- [x] Never shown to students or parents; staff list and review screens audited.
+- [x] Scan from the cron job and a "Scan now" button.
+- [x] Tests: rules (unit) · leave is not absence · draft registers and unpublished marks ignored · scope (another
+      class's teacher, accountant, other institute) · no portal path · no duplicate open flag.
+- [ ] Exit: reviewers find the flags fair and useful on real data, and false alarms are tuned out.
+- [x] ADR-0079, migration 0083; switch `students.early_warning`; permissions `early_warning.review` and
+      `early_warning.manage`; screens `/admin/early-warning` (list, flag, thresholds); help `early-warning`.
+
+## Phase 75 — Digital certificates and student ID cards
+
+- [x] Certificates (bonafide, participation, achievement without rank, course completion): serial number per
+      institute, a short verification code, issued by a person with `certificates.manage`, PDF download; revoked with
+      a reason, never deleted or edited.
+- [x] Public verification page by code: shows only the institute, the kind, the date, initials of the student and
+      whether it is valid. No other personal data.
+- [x] Student ID cards: card number, valid until, printable PDF (name, admission number, class or batch, institute
+      contact; no guardian phone); reissuing replaces the previous card.
+- [x] Parent portal: a linked guardian downloads their own child's certificates and current card.
+- [x] Tests: serials unique and gapless per institute · revoked shows as revoked · verification leaks nothing else ·
+      another family cannot download · forbidden roles.
+- [ ] Exit: the office issues certificates and cards without a word processor, and a third party can verify one.
+- [x] ADR-0080, migration 0084; switch `students.certificates`; permission `certificates.manage`; screens
+      `/admin/students/<id>/certificates`, `/verify`, `/parent/children/<id>/documents`; help `certificates`.
+
+## Phase 76 — Inventory and repair tracking
+
+- [x] Items per branch (consumables and equipment) with a reorder level; stock changes only through insert-only
+      movements (received, issued, adjusted with a reason); stock never goes below zero (database rule).
+- [x] Low-stock list; issue to a person or room recorded with who and when.
+- [x] Repair requests: any staff member reports (location, optional item, description, urgency); a manager assigns,
+      progresses and closes with a note and an optional cost; history kept.
+- [x] Tests: no negative stock · movements never change · branch scope · only managers change repair status.
+- [ ] Exit: the office stops keeping a separate stock register.
+- [x] ADR-0081, migration 0085; switch `operations.inventory`; permissions `inventory.read`, `inventory.manage`,
+      `repairs.report`, `repairs.manage`; screens `/admin/inventory`, `/admin/repairs`; help `inventory`, `repairs`.
+
+## Phase 77 — Visitor entry and authorised student pickup
+
+- [x] Visitor log per branch: name, phone, purpose, whom they meet, time in and out, visitor pass number. Personal details
+      are erased after the institute's retention period (default 180 days) by the cron job; counts stay.
+- [x] Authorised pickup people per student, added by the office or by a verified guardian in the portal, revocable,
+      optionally valid until a date.
+- [x] Release at the gate: a person with `pickups.release` records who collected the child; only an active
+      authorised person or a verified guardian with an active link is accepted. A refused attempt is recorded too.
+- [x] Guardians see their child's pickup history and manage their authorised people; never other children's.
+- [x] Tests: release refused for an unknown or revoked person · revoked people stay in history · visitor details
+      erased after retention · tenant and branch isolation · another family cannot see or change anything.
+- [ ] Exit: every child leaves with a recorded, authorised person, and the gate staff find it quick enough on a phone.
+- [x] ADR-0082, migration 0086; switch `operations.gate`; permissions `visitors.record`, `visitors.manage`,
+      `pickups.release`, `pickups.manage`; screens `/admin/visitors`, `/admin/pickups`, `/parent/children/<id>/pickups`;
+      help `gate`; cron erases visitor details.
 
 ## Setup — real WhatsApp sending (before Phases 39 and 40 go live)
 
@@ -894,12 +968,11 @@ Builds on: weekly parent note (Phase 64), notification centre (Phase 26), impact
 
 ## Later stage (only after the core works reliably)
 
-- [ ] Early-warning indicators for attendance or marks, with visible evidence and human review. (Learning evidence:
-      Phase 63. Attendance and marks indicators stay here.)
-- [ ] Digital certificates and student ID cards.
+- [x] Early-warning indicators for attendance or marks, with visible evidence and human review → Phase 74.
+- [x] Digital certificates and student ID cards → Phase 75.
 - [x] Parent–teacher meeting scheduling → Phase 51.
-- [ ] Inventory and maintenance tracking.
-- [ ] Visitor entry and authorised student pickup records.
+- [x] Inventory and maintenance tracking → Phase 76.
+- [x] Visitor entry and authorised student pickup records → Phase 77.
 
 Not planned: facial recognition, RFID hardware, native mobile apps, autonomous high-impact AI decisions, automated
 teacher performance scores, student rankings shown to children, labels about a child's emotions, ability or
@@ -948,6 +1021,10 @@ screen time, covert monitoring or emotion recognition, microservices.
 27. Phase 71 · adaptive support suggestions
 28. Phase 72 · student experience and motivation
 29. Phase 73 · parent continuity and impact evaluation
+30. Phase 74 · early-warning indicators
+31. Phase 75 · certificates and ID cards
+32. Phase 76 · inventory and repairs
+33. Phase 77 · visitor entry and authorised pickup
 
 Phases 68 to 73 start after Phases 59, 62 and 63. Phases 53 to 56 (data safety) come before any real student data; Phase 58 closes them. Run the WhatsApp setup in
 parallel as soon as the institute agrees.

@@ -376,6 +376,7 @@ const settings = (switches: { result: boolean; corrected?: boolean }) =>
       },
       class_cover: { whatsapp: false, email: false },
       learning_note: { whatsapp: true, email: false },
+      parent_update: { whatsapp: true, email: false },
     },
   });
 

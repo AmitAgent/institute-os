@@ -69,6 +69,12 @@ export function PracticeList({
               })}{" "}
               · {fmt(m.questions, { count: item.questionCount })}
             </p>
+            <details className="text-sm">
+              <summary className="min-h-11 cursor-pointer py-2 underline">
+                {m.offline}
+              </summary>
+              <p>{item.offlineAlternative}</p>
+            </details>
             {item.submittedCount ? (
               <p className="text-sm text-slate-700">
                 {fmt(m.handedIn, {

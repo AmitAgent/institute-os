@@ -13,7 +13,7 @@ export const MIN_SAMPLE = 5;
 
 export type MeasureInfo = {
   area: "learning" | "teacher" | "office" | "institute";
-  unit: "percent" | "per_week" | "minutes" | "hours" | "scale";
+  unit: "percent" | "per_week" | "minutes" | "hours" | "scale" | "rupees";
   computed: boolean;
   /** Whether a bigger number is better (for the report's "went up / went down" words). */
   higherIsBetter: boolean;
@@ -67,6 +67,55 @@ export const MEASURE_INFO: Record<ImpactMeasure, MeasureInfo> = {
     unit: "scale",
     computed: true,
     higherIsBetter: true,
+  },
+  // Phase 73 (ADR-0078). Entered numbers name the dated record they come from; the system never guesses them.
+  attendance_marking_minutes: {
+    area: "teacher",
+    unit: "minutes",
+    computed: false,
+    higherIsBetter: false,
+  },
+  attendance_card_useful: {
+    area: "teacher",
+    unit: "scale",
+    computed: false,
+    higherIsBetter: true,
+  },
+  support_improved_share: {
+    area: "learning",
+    unit: "percent",
+    computed: true,
+    higherIsBetter: true,
+  },
+  student_experience: {
+    area: "learning",
+    unit: "scale",
+    computed: false,
+    higherIsBetter: true,
+  },
+  parent_update_delivered_share: {
+    area: "office",
+    unit: "percent",
+    computed: true,
+    higherIsBetter: true,
+  },
+  parent_update_useful: {
+    area: "office",
+    unit: "scale",
+    computed: false,
+    higherIsBetter: true,
+  },
+  support_requests_per_week: {
+    area: "institute",
+    unit: "per_week",
+    computed: false,
+    higherIsBetter: false,
+  },
+  running_cost_rupees: {
+    area: "institute",
+    unit: "rupees",
+    computed: false,
+    higherIsBetter: false,
   },
 };
 

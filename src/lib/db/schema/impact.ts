@@ -45,6 +45,15 @@ export const IMPACT_MEASURES = [
   "report_hours_per_week",
   "exam_average_percent",
   "teacher_concept_confidence",
+  // Phase 73 (ADR-0078): continuity measures.
+  "attendance_marking_minutes",
+  "attendance_card_useful",
+  "support_improved_share",
+  "student_experience",
+  "parent_update_delivered_share",
+  "parent_update_useful",
+  "support_requests_per_week",
+  "running_cost_rupees",
 ] as const;
 export type ImpactMeasure = (typeof IMPACT_MEASURES)[number];
 
@@ -94,7 +103,7 @@ export const impactEvaluations = pgTable(
         AND jsonb_typeof(${t.cohort} -> 'groups') = 'array' AND jsonb_array_length(${t.cohort} -> 'groups') BETWEEN 1 AND 50
         AND jsonb_typeof(${t.cohort} -> 'comparison') = 'array' AND jsonb_array_length(${t.cohort} -> 'comparison') <= 50
         AND ((${t.design} = 'comparison') = (jsonb_array_length(${t.cohort} -> 'comparison') > 0))
-        AND jsonb_typeof(${t.measures}) = 'array' AND jsonb_array_length(${t.measures}) BETWEEN 1 AND 8
+        AND jsonb_typeof(${t.measures}) = 'array' AND jsonb_array_length(${t.measures}) BETWEEN 1 AND 16
         AND ${t.baselineFrom} <= ${t.baselineTo}
         AND ${t.followUpFrom} <= ${t.followUpTo}
         AND (${t.design} = 'comparison' OR ${t.baselineTo} < ${t.followUpFrom})
@@ -175,7 +184,7 @@ export const impactMeasurements = pgTable(
     check(
       "impact_measurements_values_valid",
       sql`${t.phase} IN ('baseline', 'follow_up') AND ${t.arm} IN ('pilot', 'comparison')
-        AND ${t.measure} IN ('check_understood_share', 'retention_understood_share', 'lesson_records_per_week', 'lesson_record_minutes', 'parent_requests_per_week', 'report_hours_per_week', 'exam_average_percent', 'teacher_concept_confidence')
+        AND ${t.measure} IN (${sql.raw(IMPACT_MEASURES.map((m) => `'${m}'`).join(", "))})
         AND (${t.value} IS NULL) = (${t.missingReason} IS NOT NULL)
         AND (${t.missingReason} IS NULL OR ${t.missingReason} IN ('no_data', 'too_few'))
         AND (${t.sampleSize} IS NULL OR ${t.sampleSize} >= 0)

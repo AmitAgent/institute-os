@@ -101,7 +101,15 @@ export type HelpTopic =
   | "support"
   | "library"
   | "learning-history"
-  | "growth";
+  | "growth"
+  | "support-paths"
+  | "student-experience"
+  | "parent-updates"
+  | "early-warning"
+  | "certificates"
+  | "inventory"
+  | "repairs"
+  | "gate";
 
 export type Screen = {
   key: string;
@@ -944,6 +952,15 @@ export const SCREENS: readonly Screen[] = [
     { record: { conceptId: "other" } },
   ),
   s(
+    "insight-experience",
+    "/admin/insights/[conceptId]/experience",
+    "Choice and creative tasks",
+    "चुनाव और रचनात्मक काम",
+    "insights.read",
+    "student-experience",
+    { record: { conceptId: "other" } },
+  ),
+  s(
     "insight-student",
     "/admin/insights/students/[enrollmentId]",
     "Student's concepts",
@@ -1088,6 +1105,176 @@ export const SCREENS: readonly Screen[] = [
     {
       record: { studentId: "student", snapshotId: "other" },
     },
+  ),
+  // Phase 71: support paths and suggestions
+  s(
+    "support-paths",
+    "/admin/support-paths",
+    "Support paths",
+    "सहायता पथ",
+    "insights.read",
+    "support-paths",
+  ),
+  s(
+    "support-path",
+    "/admin/support-paths/[pathId]",
+    "Support path",
+    "सहायता पथ",
+    "insights.read",
+    "support-paths",
+    {
+      record: { pathId: "other" },
+    },
+  ),
+  s(
+    "support-suggestions",
+    "/admin/support-paths/suggestions",
+    "Support suggestions",
+    "सहायता सुझाव",
+    "insights.record",
+    "support-paths",
+  ),
+  // Phase 77: visitors and pickup at the gate
+  s(
+    "visitors",
+    "/admin/visitors",
+    "Visitors",
+    "आगंतुक",
+    "visitors.record",
+    "gate",
+  ),
+  s(
+    "pickups",
+    "/admin/pickups",
+    "Pickup at the gate",
+    "गेट पर बच्चे को सौंपना",
+    "pickups.release",
+    "gate",
+  ),
+  s(
+    "student-pickup",
+    "/admin/pickups/[studentId]",
+    "Student pickup",
+    "छात्र को सौंपना",
+    "pickups.release",
+    "gate",
+    { record: { studentId: "student" } },
+  ),
+  // Phase 76: inventory and repairs
+  s(
+    "inventory",
+    "/admin/inventory",
+    "Inventory",
+    "सामान का भंडार",
+    "inventory.read",
+    "inventory",
+  ),
+  s(
+    "inventory-item",
+    "/admin/inventory/[itemId]",
+    "Inventory item",
+    "भंडार का सामान",
+    "inventory.read",
+    "inventory",
+    { record: { itemId: "other" } },
+  ),
+  s(
+    "repairs",
+    "/admin/repairs",
+    "Repairs",
+    "मरम्मत",
+    "repairs.report",
+    "repairs",
+    { filters: ["status"] },
+  ),
+  s(
+    "repair",
+    "/admin/repairs/[requestId]",
+    "Repair request",
+    "मरम्मत अनुरोध",
+    "repairs.report",
+    "repairs",
+    { record: { requestId: "other" } },
+  ),
+  // Phase 75: certificates and ID cards
+  s(
+    "student-certificates",
+    "/admin/students/[studentId]/certificates",
+    "Certificates and ID cards",
+    "प्रमाणपत्र और पहचान पत्र",
+    "certificates.manage",
+    "certificates",
+    { record: { studentId: "student" } },
+  ),
+  // Phase 74: early-warning indicators
+  s(
+    "early-warning",
+    "/admin/early-warning",
+    "Early warnings",
+    "शुरुआती चेतावनी",
+    "early_warning.review",
+    "early-warning",
+    { filters: ["status"] },
+  ),
+  s(
+    "early-warning-flag",
+    "/admin/early-warning/[flagId]",
+    "Early warning",
+    "शुरुआती चेतावनी",
+    "early_warning.review",
+    "early-warning",
+    { record: { flagId: "other" } },
+  ),
+  s(
+    "early-warning-settings",
+    "/admin/early-warning/settings",
+    "Early-warning thresholds",
+    "चेतावनी की सीमाएँ",
+    "early_warning.manage",
+    "early-warning",
+  ),
+  // Phase 73: parent updates
+  s(
+    "parent-updates",
+    "/admin/parent-updates",
+    "Parent updates",
+    "अभिभावकों को अपडेट",
+    "parent_updates.write",
+    "parent-updates",
+  ),
+  s(
+    "parent-update-new",
+    "/admin/parent-updates/new",
+    "Write a parent update",
+    "अभिभावक अपडेट लिखें",
+    "parent_updates.write",
+    "parent-updates",
+  ),
+  s(
+    "parent-update",
+    "/admin/parent-updates/[updateId]",
+    "Parent update",
+    "अभिभावक अपडेट",
+    "parent_updates.write",
+    "parent-updates",
+    { record: { updateId: "other" } },
+  ),
+  s(
+    "parent-update-settings",
+    "/admin/parent-updates/settings",
+    "Parent update types and limits",
+    "अपडेट के प्रकार और सीमा",
+    "parent_updates.manage",
+    "parent-updates",
+  ),
+  s(
+    "parent-update-review",
+    "/admin/parent-updates/review",
+    "Parent updates: monthly review",
+    "अभिभावक अपडेट: मासिक समीक्षा",
+    "parent_updates.manage",
+    "parent-updates",
+    { filters: ["month"] },
   ),
   // Phase 65: impact validation pilot (owner only; teachers answer the anonymous form)
   s(
