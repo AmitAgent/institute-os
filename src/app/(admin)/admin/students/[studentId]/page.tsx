@@ -199,6 +199,14 @@ export default async function StudentDetailPage({
           {messages.growthProfile.open}
         </Link>
       ) : null}
+      {can(access, "certificates.manage") ? (
+        <Link
+          href={`/admin/students/${student.id}/certificates`}
+          className="inline-flex min-h-11 items-center self-start underline"
+        >
+          {messages.documents.open}
+        </Link>
+      ) : null}
       {can(access, "parent_updates.write") ? (
         <Link
           href={`/admin/parent-updates/new?student=${student.id}`}

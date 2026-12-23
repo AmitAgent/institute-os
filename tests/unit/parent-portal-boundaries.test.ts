@@ -30,6 +30,8 @@ const ALLOWED = new Set([
   "@/modules/meetings/action-errors",
   // Phase 62 practice actions: turning a practice error into a short code. No data access.
   "@/modules/education/practice-notices",
+  // Phase 75: draws a certificate or card PDF from data the parent-portal module already checked. No data access.
+  "@/modules/students/certificate-pdf",
 ]);
 
 describe("parent portal boundaries (Phase 19A.2)", () => {

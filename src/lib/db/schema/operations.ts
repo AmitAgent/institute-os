@@ -59,6 +59,8 @@ export const FEATURE_FLAG_KEYS = [
   "education.parent_updates",
   /** Phase 74: early-warning indicators from registers and published marks, reviewed by a person. */
   "students.early_warning",
+  /** Phase 75: certificates and student ID cards with public verification by code. */
+  "students.certificates",
 ] as const;
 export type FeatureFlagKey = (typeof FEATURE_FLAG_KEYS)[number];
 

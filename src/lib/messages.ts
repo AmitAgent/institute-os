@@ -1426,6 +1426,60 @@ export const messages = {
     studentTitle: "Chosen for you by your teacher (find it in the list below)",
     studentChallenge: "a challenge",
   },
+  documents: {
+    title: "Certificates and ID cards",
+    open: "Certificates and ID cards",
+    off: "Certificates and ID cards are switched off. The owner can turn them on under Features.",
+    kinds: {
+      bonafide: "Bonafide",
+      participation: "Participation",
+      achievement: "Achievement",
+      course_completion: "Course completion",
+    },
+    certificatesTitle: "Certificates",
+    certificatesNone: "No certificates yet.",
+    issueTitle: "Issue a certificate",
+    kind: "Kind",
+    useText: "Start from this kind's text",
+    titleField: "Title",
+    body: "Text (up to 800 characters; replace every …)",
+    bodyHint:
+      "Say what the student did. No ranks, comparisons with other children or labels.",
+    issue: "Issue",
+    revoke: "Revoke",
+    reason: "Reason",
+    revoked: "Revoked: {reason}",
+    download: "Download PDF",
+    cardsTitle: "ID cards",
+    cardsNone: "No ID card yet.",
+    issueCard: "Issue an ID card",
+    reissueCard: "Issue a new card (the current one is marked replaced)",
+    validUntil: "Valid until",
+    cardOnlyActive:
+      "An ID card is only for a student with an active enrollment.",
+    cardStatuses: {
+      active: "Active",
+      replaced: "Replaced",
+      revoked: "Revoked",
+    },
+    issued: "Issued {serial}.",
+    saved: "Saved.",
+    familyTitle: "Certificates and ID card",
+    familyNone: "Nothing issued yet.",
+    familyCard: "ID card (valid until {date})",
+    verifyTitle: "Check a certificate or ID card",
+    verifyIntro:
+      "Enter the 10-character code printed on the document. Only the institute, the kind, the dates, the student's initials and whether it is valid are shown.",
+    code: "Code",
+    check: "Check",
+    notFound: "No document with this code was found at this institute.",
+    valid: "Valid",
+    notValid: "Not valid (revoked, replaced or expired)",
+    certificate: "Certificate",
+    idCard: "Student ID card",
+    issuedTo: "Issued to",
+    issuedOn: "Issued on",
+  },
   earlyWarning: {
     title: "Early warnings",
     intro:
@@ -5028,6 +5082,11 @@ export const messages = {
         name: "Early-warning indicators",
         about:
           "Fixed rules look at submitted registers and published marks and raise a flag when attendance falls below the institute's threshold, a student is absent several registers in a row, or their own exam percentage drops. Each flag shows its evidence; a teacher or reviewer records what was done. Leave is never counted as absence. No labels, ranks or class comparisons, nothing automatic, and nothing is shown to students or families.",
+      },
+      "students.certificates": {
+        name: "Certificates and ID cards",
+        about:
+          "The office issues certificates (bonafide, participation, achievement, course completion) and student ID cards as PDFs, each with a serial number and a code anyone can check on the institute's website. Issued documents never change: a certificate is revoked with a reason, a card is replaced or revoked. Guardians can download their own child's.",
       },
       "students.growth": {
         name: "Student growth profile",

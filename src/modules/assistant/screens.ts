@@ -105,7 +105,8 @@ export type HelpTopic =
   | "support-paths"
   | "student-experience"
   | "parent-updates"
-  | "early-warning";
+  | "early-warning"
+  | "certificates";
 
 export type Screen = {
   key: string;
@@ -1129,6 +1130,16 @@ export const SCREENS: readonly Screen[] = [
     "सहायता सुझाव",
     "insights.record",
     "support-paths",
+  ),
+  // Phase 75: certificates and ID cards
+  s(
+    "student-certificates",
+    "/admin/students/[studentId]/certificates",
+    "Certificates and ID cards",
+    "प्रमाणपत्र और पहचान पत्र",
+    "certificates.manage",
+    "certificates",
+    { record: { studentId: "student" } },
   ),
   // Phase 74: early-warning indicators
   s(

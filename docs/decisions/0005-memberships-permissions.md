@@ -100,6 +100,7 @@ Phase 07 added the four `branches.*` and `programs.*` rows (see ADR-0006). Phase
 | `parent_updates.manage`         | ✓     | ✓         |            |                     |                    |         |        |         |
 | `early_warning.review`          | ✓     | ✓         |            |                     | ✓                  | ✓       |        |         |
 | `early_warning.manage`          | ✓     | ✓         |            |                     |                    |         |        |         |
+| `certificates.manage`           | ✓     | ✓         |            | ✓                   | ✓                  |         |        |         |
 | `students.manage`               | ✓     |           |            | ✓                   | ✓                  |         |        |         |
 | `guardians.read`                | ✓     | ✓         |            | ✓                   |                    |         |        |         |
 | `guardians.manage`              | ✓     |           |            | ✓                   |                    |         |        |         |

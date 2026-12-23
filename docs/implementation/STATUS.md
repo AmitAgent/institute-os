@@ -1,5 +1,10 @@
 # Implementation status
 
+2026-12-23: Phase 75 (certificates and ID cards) built: ADR-0080, migration 0084 (gapless serials, frozen documents,
+one active card per student), switch `students.certificates`, permission `certificates.manage`, the student's
+documents page with PDFs, the public `/verify` page and the parent download page. Tests: `phase75.test.ts`. Not done:
+paper check of the printed layouts at the institute.
+
 2026-12-23: Phase 74 (early-warning indicators) built: ADR-0079, migration 0083 (thresholds, flags with evidence that
 never change and are reviewed once), switch `students.early_warning`, permissions `early_warning.review` and
 `early_warning.manage`, the cron scan and "Scan now", list, flag and threshold pages. Tests: `phase74.test.ts`,

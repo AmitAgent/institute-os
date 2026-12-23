@@ -36,3 +36,4 @@ export {
   setMyUpdateOptOut,
   type MyUpdates,
 } from "./updates";
+export { myChildDocumentPdf, myChildDocuments } from "./documents";

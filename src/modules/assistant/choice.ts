@@ -134,6 +134,7 @@ export const HELP_TOPICS = [
   "student-experience",
   "parent-updates",
   "early-warning",
+  "certificates",
 ] as const satisfies readonly HelpTopic[];
 
 export const REPORT_KEYS = [

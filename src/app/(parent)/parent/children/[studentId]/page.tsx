@@ -188,6 +188,12 @@ export default async function ChildPage({
         >
           {messages.experience.interests.title}
         </Link>
+        <Link
+          href={`/parent/children/${child.studentId}/documents`}
+          className="inline-flex min-h-11 items-center underline"
+        >
+          {messages.documents.familyTitle}
+        </Link>
       </section>
 
       {week ? (

@@ -413,6 +413,11 @@ export const PERMISSIONS = {
     module: "early_warning",
     description: "Set the early-warning thresholds and run a scan now.",
   },
+  "certificates.manage": {
+    module: "certificates",
+    description:
+      "Issue and revoke certificates and student ID cards for students in your branches, and download them. Issued documents never change.",
+  },
   "parent_updates.write": {
     module: "parent_updates",
     description:

@@ -916,17 +916,19 @@ indicator, a person decides, nothing labels a child, and families see only their
 
 ## Phase 75 — Digital certificates and student ID cards
 
-- [ ] Certificates (bonafide, participation, achievement without rank, course completion): serial number per
+- [x] Certificates (bonafide, participation, achievement without rank, course completion): serial number per
       institute, a short verification code, issued by a person with `certificates.manage`, PDF download; revoked with
       a reason, never deleted or edited.
-- [ ] Public verification page by code: shows only the institute, the kind, the date, initials of the student and
+- [x] Public verification page by code: shows only the institute, the kind, the date, initials of the student and
       whether it is valid. No other personal data.
-- [ ] Student ID cards: card number, valid until, printable PDF (name, admission number, class or batch, institute
+- [x] Student ID cards: card number, valid until, printable PDF (name, admission number, class or batch, institute
       contact; no guardian phone); reissuing replaces the previous card.
-- [ ] Parent portal: a linked guardian downloads their own child's certificates and current card.
-- [ ] Tests: serials unique and gapless per institute · revoked shows as revoked · verification leaks nothing else ·
+- [x] Parent portal: a linked guardian downloads their own child's certificates and current card.
+- [x] Tests: serials unique and gapless per institute · revoked shows as revoked · verification leaks nothing else ·
       another family cannot download · forbidden roles.
 - [ ] Exit: the office issues certificates and cards without a word processor, and a third party can verify one.
+- [x] ADR-0080, migration 0084; switch `students.certificates`; permission `certificates.manage`; screens
+      `/admin/students/<id>/certificates`, `/verify`, `/parent/children/<id>/documents`; help `certificates`.
 
 ## Phase 76 — Inventory and repair tracking
 
