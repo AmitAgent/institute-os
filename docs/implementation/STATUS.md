@@ -1,5 +1,12 @@
 # Implementation status
 
+2026-12-23: Phase 66 (repeatability and growth) built: ADR-0071, migration 0077, board presets in
+`config/institute-presets/` loaded into a table, `npm run institute:create`, Getting started, Running costs, Help and
+support with `npm run support`, the shared library (`education.sharing`, off by default) with the personal-data check,
+training guides in English and Hindi, the second-institute pilot checklist. Tests: unit and `phase66.test.ts` pass
+locally. Not done: a second institute pilot (`docs/operations/second-institute-pilot.md`); Phase 55's per-institute
+databases.
+
 2026-12-23: Phase 65 (impact validation pilot) built: ADR-0070, migration 0076, `education.impact` switch (owner only),
 `/admin/impact` screens with the report PDF, anonymous teacher and student forms with groups under 5 hidden, the
 improvement plan. Tests: unit and `phase65.test.ts` pass locally. Not done: a real pilot term after the Phase 58

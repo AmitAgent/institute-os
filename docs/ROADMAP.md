@@ -689,21 +689,26 @@ Builds on: Phase 51 (meetings), Phase 46 (family communication history), the not
 
 ## Phase 66 — Repeatability and growth (vision Phase F)
 
-- [ ] `npm run institute:create` (Phase 55) also sets the education flags, boards, classes, subjects and languages
+- [x] `npm run institute:create` (Phase 55) also sets the education flags, boards, classes, subjects and languages
       from configuration tables (for example CBSE, ICSE, state board), never from code.
-- [ ] Onboarding checklist screen for a new institute: import students, set up staff, timetable, syllabus, parent
+- [x] Onboarding checklist screen for a new institute: import students, set up staff, timetable, syllabus, parent
       channels, backups verified; each step links to its screen.
-- [ ] Cost monitoring screen: AI usage and cost per institute and month against the owner's cap, WhatsApp and gateway
+- [x] Cost monitoring screen: AI usage and cost per institute and month against the owner's cap, WhatsApp and gateway
       charges shown as “paid separately” next to the maintenance charge page (ADR-0062).
-- [ ] Training and support: `docs/training/` with a 10-minute teacher guide, an owner guide, a parent guide, in Hindi
+- [x] Training and support: `docs/training/` with a 10-minute teacher guide, an owner guide, a parent guide, in Hindi
       and English; in-app help articles for every education screen; a support request path recorded with the
       institute.
-- [ ] Reusable, permission-aware resources: a teacher may mark their own material as shareable; shared items carry
+- [x] Reusable, permission-aware resources: a teacher may mark their own material as shareable; shared items carry
       their `authorised_use`; no student, parent or staff data is ever part of anything shared.
-- [ ] Second institute pilot checklist; a pilot ends with the Phase 65 report.
-- [ ] Tests: a shared resource never exposes tenant data · a new institute is created and onboarded by command and
+- [x] Second institute pilot checklist; a pilot ends with the Phase 65 report.
+- [x] Tests: a shared resource never exposes tenant data · a new institute is created and onboarded by command and
       configuration only.
+- [x] ADR-0071, migration 0077; Phase 55 (one database per institute) is still open, so `institute:create` provisions
+      in the shared database. Screens `/admin/onboarding`, `/admin/costs`, `/admin/support`, `/admin/concepts/library`;
+      provider commands `npm run institute:presets`, `institute:create`, `support`, `costs`; switch
+      `education.sharing`.
 - [ ] Exit: another institute adopts the product without a custom rewrite or constant founder intervention.
+      Checklist: `docs/operations/second-institute-pilot.md`.
 
 ## Learning continuity — Phases 67 to 73
 

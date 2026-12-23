@@ -42,6 +42,8 @@ export const FEATURE_FLAG_KEYS = [
   "education.parent_notes",
   /** Phase 65: the impact validation pilot (evaluations, measurements, feedback forms, the honest report). */
   "education.impact",
+  /** Phase 66: teachers may share their own material with other institutes, and copy from the shared library. */
+  "education.sharing",
 ] as const;
 export type FeatureFlagKey = (typeof FEATURE_FLAG_KEYS)[number];
 

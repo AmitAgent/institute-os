@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
 import { getEnv } from "@/lib/env";
@@ -93,6 +94,12 @@ export default async function MaintenancePage() {
         <p lang="hi" className="text-slate-700">
           {m.titleHi}
         </p>
+        <Link
+          href="/admin/costs"
+          className="inline-flex min-h-11 items-center self-start underline"
+        >
+          {messages.costs.title}
+        </Link>
         <p className="text-slate-700">{m.intro}</p>
       </div>
 

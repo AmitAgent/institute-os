@@ -12,6 +12,9 @@ import { getReference, referenceChoices } from "@/modules/education/curriculum";
 import { requirePermission } from "@/modules/identity-access/context";
 import { can } from "@/modules/identity-access/policy";
 import { isFeatureEnabled } from "@/modules/operations/feature-flags";
+import { shareState } from "@/modules/growth";
+import { Button } from "@/components/ui/button";
+import { shareAction, withdrawAction } from "../../library/actions";
 import {
   archiveReferenceAction,
   authoriseReferenceAction,
@@ -31,8 +34,10 @@ const fill = (text: string, values: Record<string, string | number>) =>
  */
 export default async function ReferencePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ referenceId: string }>;
+  searchParams: Promise<{ share?: string }>;
 }) {
   const access = await requirePermission("portal.admin.access");
   const db = getDb();
@@ -43,6 +48,25 @@ export default async function ReferencePage({
     view.canEdit && on ? await referenceChoices(db, access) : null;
   const manage =
     can(access, "references.manage") && view.status !== "archived" && on;
+  // Phase 66: the author may share their own published material with other institutes.
+  const [sharing, query] = await Promise.all([
+    shareState(db, access, view.id),
+    searchParams,
+  ]);
+  const lib = messages.library;
+  const shareNotice =
+    query.share === "shared"
+      ? { ok: true, text: lib.shared }
+      : query.share === "withdrawn"
+        ? { ok: true, text: lib.withdrawn }
+        : query.share === "copied"
+          ? { ok: true, text: lib.copied }
+          : query.share && query.share in lib.notices
+            ? {
+                ok: false,
+                text: lib.notices[query.share as keyof typeof lib.notices],
+              }
+            : null;
   return (
     <div className="flex max-w-3xl flex-col gap-6">
       <Link
@@ -179,6 +203,33 @@ export default async function ReferencePage({
           variant="primary"
           values={{ referenceId: view.id }}
         />
+      ) : null}
+      {shareNotice?.text ? (
+        <Alert variant={shareNotice.ok ? "success" : "warning"}>
+          {shareNotice.text}
+        </Alert>
+      ) : null}
+      {sharing ? (
+        <section className="flex flex-col gap-2 rounded-md border border-slate-300 p-3">
+          <h2 className="text-lg font-semibold">{lib.shareTitle}</h2>
+          <p className="text-sm text-slate-700">{lib.shareHint}</p>
+          {sharing.sharedId ? (
+            <form action={withdrawAction}>
+              <input type="hidden" name="referenceId" value={view.id} />
+              <input type="hidden" name="sharedId" value={sharing.sharedId} />
+              <Button type="submit" variant="secondary">
+                {lib.withdraw}
+              </Button>
+            </form>
+          ) : sharing.shareable ? (
+            <form action={shareAction}>
+              <input type="hidden" name="referenceId" value={view.id} />
+              <Button type="submit">{lib.share}</Button>
+            </form>
+          ) : lib.notShareable[sharing.reason] ? (
+            <p className="text-sm">{lib.notShareable[sharing.reason]}</p>
+          ) : null}
+        </section>
       ) : null}
       {manage && view.canArchive ? (
         <ButtonForm

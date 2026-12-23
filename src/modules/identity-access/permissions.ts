@@ -389,6 +389,21 @@ export const PERMISSIONS = {
     description:
       "Answer the anonymous teacher feedback form of an impact pilot that covers a class or batch you teach.",
   },
+  "resources.share": {
+    module: "resources",
+    description:
+      "Share your own published worksheet, video link or note with teachers at other institutes, and withdraw it. Nothing about students, parents or staff is ever shared.",
+  },
+  "support.request": {
+    module: "support",
+    description:
+      "Ask the Institute OS provider for help and read the answers to your own requests.",
+  },
+  "support.view_all": {
+    module: "support",
+    description:
+      "Read every support request of the institute and its answers. Owner only.",
+  },
   "features.manage": {
     module: "features",
     description:
@@ -542,6 +557,9 @@ export const ADMIN_SECTION_PERMISSIONS: Readonly<
   insights: "insights.read",
   interventions: "interventions.manage",
   impact: "impact.manage",
+  onboarding: "features.manage",
+  costs: "maintenance.view",
+  support: "support.request",
 };
 
 /** Sections that also open with another permission (Phase 59: teachers record lessons without reading everyone's). */

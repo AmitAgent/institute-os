@@ -46,6 +46,9 @@ export const messages = {
     insights: "Insights",
     interventions: "Interventions",
     impact: "Impact pilot",
+    onboarding: "Getting started",
+    costs: "Running costs",
+    support: "Help and support",
   },
   states: {
     loading: "Loading…",
@@ -4572,6 +4575,11 @@ export const messages = {
         about:
           "Once a week (at the weekend) guardians get a short note: what their child was taught, from confirmed lessons, and how to help at home, from tips teachers wrote. No marks, ranks or comparisons. Sent through the message queue, honouring opt-outs and quiet hours. Also shows a “this week's learning” card in the parent portal.",
       },
+      "education.sharing": {
+        name: "Shared library",
+        about:
+          "Teachers may share their own published worksheets, video links and notes with teachers at other institutes, and copy from the shared library. Only the material is shared: never a name, a phone number or anything about students, parents or staff.",
+      },
       "education.impact": {
         name: "Impact pilot",
         about:
@@ -4944,6 +4952,171 @@ export const messages = {
       input: "Check the form: a field is missing or not valid.",
       off: "The impact pilot is switched off.",
     },
+  },
+  onboarding: {
+    title: "Getting started",
+    intro:
+      "The steps to get a new institute running. Each is worked out from what is recorded and links to the screen that does it; two are confirmed by you with a note.",
+    progress: "{done} of {total} steps done",
+    profile:
+      "Set up from {preset} (version {version}) · {board} · languages: {languages}",
+    noProfile:
+      "This institute was set up before presets; its classes and subjects are as entered.",
+    done: "Done",
+    todo: "To do",
+    open: "Open",
+    counted: "{count} recorded",
+    steps: {
+      structure: {
+        name: "Classes, sections and subjects",
+        hint: "Check the classes, sections and subjects the preset made; rename or add what differs.",
+      },
+      staff: {
+        name: "Staff",
+        hint: "Add the teachers and office staff, and give each a login and a role.",
+      },
+      students: {
+        name: "Students",
+        hint: "Admit the students, or enter them with their guardians.",
+      },
+      timetable: {
+        name: "Timetable",
+        hint: "Publish the weekly timetable of each class and batch.",
+      },
+      syllabus: {
+        name: "Syllabus",
+        hint: "Enter the syllabus units of each subject, in teaching order.",
+      },
+      parent_channels: {
+        name: "Messages to parents",
+        hint: "Add guardians with their phone numbers and switch on the messages families should get.",
+      },
+      backups: {
+        name: "Backups verified",
+        hint: "Ask the provider for the last restore drill: a backup counts only once it has been restored.",
+      },
+      training: {
+        name: "Staff trained",
+        hint: "Go through the 10-minute teacher guide with the teachers, and the owner guide yourself.",
+      },
+    },
+    confirmLabel: "What was done, and when",
+    confirm: "Confirm",
+    noteNeeded: "Write what was done and when, in at least five characters.",
+    confirmedBy: "Confirmed by {by} on {date}: {note}",
+    saved: "Saved.",
+  },
+  costs: {
+    title: "Running costs",
+    intro:
+      "What AI use cost each month against the caps you set, and how many messages and online payments there were. Months are the institute's calendar months.",
+    caps: "Monthly caps: lesson and activity AI {edu}, assistant {asst}.",
+    noCap: "none (AI is off)",
+    setCaps: "Change the caps under Features and Assistant.",
+    month: "Month",
+    educationAi: "Lesson and activity AI",
+    assistant: "Assistant",
+    whatsapp: "WhatsApp messages sent",
+    email: "Emails sent",
+    payments: "Online payments",
+    calls: "{n} answers",
+    refused: "{n} refused by the cap",
+    ofCap: "{percent}% of the cap",
+    separatelyTitle: "Paid separately",
+    separately:
+      "WhatsApp messages are billed to the institute by Meta (through its WhatsApp provider), and online payments by the payment gateway, at their own rates. They are not part of the maintenance charge; the counts above are for checking their bills.",
+    maintenance: "The maintenance charge",
+  },
+  support: {
+    title: "Help and support",
+    intro:
+      "Ask the Institute OS provider for help. The request and the answer stay with the institute. Write only what is needed: a class name is usually enough, not a child's full details.",
+    newTitle: "New request",
+    topic: "About",
+    topics: {
+      question: "A question",
+      problem: "Something is not working",
+      training: "Training",
+      data: "Data, export or deletion",
+    },
+    subject: "Subject",
+    body: "What you need",
+    screen: "Screen (optional)",
+    screenNone: "Not about one screen",
+    send: "Send",
+    sent: "Sent. The answer will appear here.",
+    none: "No requests yet.",
+    statuses: { open: "Waiting", answered: "Answered", closed: "Closed" },
+    raisedBy: "{name} · {date}",
+    answer: "Answer",
+    noAnswer: "No answer yet.",
+    close: "Close this request",
+    closeHint:
+      "Close it when you need nothing more; ask again with a new request.",
+    guides: "Guides",
+    guidesText:
+      "Teacher, owner and parent guides are in the help (the ? on every screen) and in the training folder your provider gave you.",
+    notices: {
+      input: "Check the request: a subject and a sentence or two are needed.",
+      missing: "That request was not found.",
+      limit:
+        "You have sent 10 requests today. Add to an open one, or try again tomorrow.",
+      off: "This is switched off.",
+      personal_data: "",
+      not_shareable: "",
+      already: "",
+    },
+  },
+  library: {
+    title: "Shared library",
+    intro:
+      "Worksheets, video links and notes teachers at other institutes wrote themselves and chose to share. Only the material is shared, never who wrote it or where. Copy one to make it a draft of your own, check it, then publish it.",
+    off: "The shared library is switched off. The owner can switch it on under Features.",
+    search: "Search",
+    board: "Board",
+    anyBoard: "Any board",
+    none: "Nothing shared yet matches.",
+    uses: {
+      teacher_authored: "The author's own work, shared for reuse",
+      open_licence: "Open licence",
+    },
+    kinds: {
+      worksheet: "Worksheet",
+      video: "Video",
+      teacher_note: "Teacher's note",
+    },
+    fromHere: "Shared from your institute",
+    copy: "Copy as a draft",
+    copied:
+      "Copied. It is a draft in your references: check it, then publish it.",
+    shareTitle: "Share with other institutes",
+    shareHint:
+      "Only the title, board, subject, text and link are shared, never the file, your name or the institute. Material naming a student, guardian or staff member, or holding a phone number or email address, is refused.",
+    share: "Share",
+    shared: "Shared with teachers at other institutes.",
+    withdraw: "Withdraw from the library",
+    withdrawn: "Withdrawn.",
+    notShareable: {
+      not_found: "",
+      not_yours: "Only the teacher who wrote it can share it.",
+      not_published: "Publish it first.",
+      kind: "Only worksheets, video links and notes can be shared; never a textbook.",
+      use: "Only your own work or openly licensed material can be shared.",
+      empty: "There is nothing to share: add the text or a link.",
+      personal_data: "",
+      already: "",
+    },
+    notices: {
+      input: "Check what you entered.",
+      missing: "That item is no longer in the library.",
+      limit: "",
+      off: "The shared library is switched off.",
+      personal_data:
+        "Not shared: the material names someone at the institute or holds a phone number or email address. Remove it and try again.",
+      not_shareable: "This cannot be shared.",
+      already: "It is already shared, or it came from your institute.",
+    },
+    open: "Shared library",
   },
   weekLearning: {
     title: "This week's learning",

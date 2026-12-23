@@ -39,6 +39,7 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
       "ptm.attend",
       "ptm.manage",
       "leave.request",
+      "support.request",
       "leave.decide",
       "staff_attendance.mark",
       "portal.admin.access",
@@ -85,6 +86,7 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
       "insights.configure",
       "interventions.manage",
       "impact.respond",
+      "resources.share",
       "fees.read",
       "expenses.read",
       "messages.read",
@@ -102,6 +104,7 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
     permissions: [
       "complaints.read",
       "leave.request",
+      "support.request",
       "portal.admin.access",
       "students.read",
       "fees.read",
@@ -123,6 +126,7 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
     permissions: [
       "complaints.read",
       "leave.request",
+      "support.request",
       "portal.admin.access",
       "admissions.read",
       "admissions.manage",
@@ -145,6 +149,7 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
       "ptm.attend",
       "ptm.manage",
       "leave.request",
+      "support.request",
       "leave.decide",
       "staff_attendance.mark",
       "portal.admin.access",
@@ -178,6 +183,7 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
       "insights.record",
       "interventions.manage",
       "impact.respond",
+      "resources.share",
     ],
   },
   {
@@ -188,6 +194,7 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
     permissions: [
       "ptm.attend",
       "leave.request",
+      "support.request",
       "portal.admin.access",
       "academics.read",
       "students.read",
@@ -210,6 +217,7 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
       "insights.record",
       "interventions.manage",
       "impact.respond",
+      "resources.share",
     ],
   },
   {
