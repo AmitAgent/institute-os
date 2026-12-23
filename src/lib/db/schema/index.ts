@@ -54,3 +54,4 @@ export * from "./student-experience";
 export * from "./parent-updates";
 export * from "./early-warning";
 export * from "./certificates";
+export * from "./inventory";

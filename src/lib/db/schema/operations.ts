@@ -61,6 +61,8 @@ export const FEATURE_FLAG_KEYS = [
   "students.early_warning",
   /** Phase 75: certificates and student ID cards with public verification by code. */
   "students.certificates",
+  /** Phase 76: stock of items per branch (movements only) and repair requests. */
+  "operations.inventory",
 ] as const;
 export type FeatureFlagKey = (typeof FEATURE_FLAG_KEYS)[number];
 

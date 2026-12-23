@@ -1,5 +1,10 @@
 # Implementation status
 
+2026-12-23: Phase 76 (inventory and repairs) built: ADR-0081, migration 0085 (items, insert-only movements applied by
+the database with no negative stock, repair requests with insert-only history), switch `operations.inventory`,
+permissions `inventory.read`, `inventory.manage`, `repairs.report`, `repairs.manage`, inventory and repair pages.
+Tests: `phase76.test.ts`. Not done: a month of real use (the exit).
+
 2026-12-23: Phase 75 (certificates and ID cards) built: ADR-0080, migration 0084 (gapless serials, frozen documents,
 one active card per student), switch `students.certificates`, permission `certificates.manage`, the student's
 documents page with PDFs, the public `/verify` page and the parent download page. Tests: `phase75.test.ts`. Not done:

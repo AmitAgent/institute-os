@@ -106,7 +106,9 @@ export type HelpTopic =
   | "student-experience"
   | "parent-updates"
   | "early-warning"
-  | "certificates";
+  | "certificates"
+  | "inventory"
+  | "repairs";
 
 export type Screen = {
   key: string;
@@ -1130,6 +1132,42 @@ export const SCREENS: readonly Screen[] = [
     "सहायता सुझाव",
     "insights.record",
     "support-paths",
+  ),
+  // Phase 76: inventory and repairs
+  s(
+    "inventory",
+    "/admin/inventory",
+    "Inventory",
+    "सामान का भंडार",
+    "inventory.read",
+    "inventory",
+  ),
+  s(
+    "inventory-item",
+    "/admin/inventory/[itemId]",
+    "Inventory item",
+    "भंडार का सामान",
+    "inventory.read",
+    "inventory",
+    { record: { itemId: "other" } },
+  ),
+  s(
+    "repairs",
+    "/admin/repairs",
+    "Repairs",
+    "मरम्मत",
+    "repairs.report",
+    "repairs",
+    { filters: ["status"] },
+  ),
+  s(
+    "repair",
+    "/admin/repairs/[requestId]",
+    "Repair request",
+    "मरम्मत अनुरोध",
+    "repairs.report",
+    "repairs",
+    { record: { requestId: "other" } },
   ),
   // Phase 75: certificates and ID cards
   s(

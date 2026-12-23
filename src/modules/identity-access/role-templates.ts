@@ -32,6 +32,10 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
     name: "Principal / academic head",
     description: "Academic and operational oversight. Cannot change access.",
     permissions: [
+      "inventory.read",
+      "inventory.manage",
+      "repairs.report",
+      "repairs.manage",
       "assistant.use",
       "reports.view",
       "complaints.read",
@@ -110,6 +114,8 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
     name: "Central accountant",
     description: "Financial operations.",
     permissions: [
+      "inventory.read",
+      "repairs.report",
       "complaints.read",
       "leave.request",
       "support.request",
@@ -132,6 +138,7 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
     name: "Admission assistant",
     description: "Enquiries and application processing.",
     permissions: [
+      "repairs.report",
       "complaints.read",
       "leave.request",
       "support.request",
@@ -153,6 +160,10 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
     description:
       "Branch operations. Can be limited to particular branches (npm run access -- set-branches).",
     permissions: [
+      "inventory.read",
+      "inventory.manage",
+      "repairs.report",
+      "repairs.manage",
       "complaints.read",
       "complaints.manage",
       "ptm.attend",
@@ -206,6 +217,7 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
     description:
       "Classes and attendance. Limited to assigned classes once they exist (Phase 12-13).",
     permissions: [
+      "repairs.report",
       "ptm.attend",
       "leave.request",
       "support.request",

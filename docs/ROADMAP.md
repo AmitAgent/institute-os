@@ -932,13 +932,15 @@ indicator, a person decides, nothing labels a child, and families see only their
 
 ## Phase 76 — Inventory and repair tracking
 
-- [ ] Items per branch (consumables and equipment) with a reorder level; stock changes only through insert-only
+- [x] Items per branch (consumables and equipment) with a reorder level; stock changes only through insert-only
       movements (received, issued, adjusted with a reason); stock never goes below zero (database rule).
-- [ ] Low-stock list; issue to a person or room recorded with who and when.
-- [ ] Repair requests: any staff member reports (location, optional item, description, urgency); a manager assigns,
+- [x] Low-stock list; issue to a person or room recorded with who and when.
+- [x] Repair requests: any staff member reports (location, optional item, description, urgency); a manager assigns,
       progresses and closes with a note and an optional cost; history kept.
-- [ ] Tests: no negative stock · movements never change · branch scope · only managers change repair status.
+- [x] Tests: no negative stock · movements never change · branch scope · only managers change repair status.
 - [ ] Exit: the office stops keeping a separate stock register.
+- [x] ADR-0081, migration 0085; switch `operations.inventory`; permissions `inventory.read`, `inventory.manage`,
+      `repairs.report`, `repairs.manage`; screens `/admin/inventory`, `/admin/repairs`; help `inventory`, `repairs`.
 
 ## Phase 77 — Visitor entry and authorised student pickup
 

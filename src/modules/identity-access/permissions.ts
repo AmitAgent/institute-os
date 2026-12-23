@@ -413,6 +413,25 @@ export const PERMISSIONS = {
     module: "early_warning",
     description: "Set the early-warning thresholds and run a scan now.",
   },
+  "inventory.read": {
+    module: "inventory",
+    description: "See the stock of items in your branches and their movements.",
+  },
+  "inventory.manage": {
+    module: "inventory",
+    description:
+      "Add items, record stock received, issued and adjusted (with a reason), set reorder levels and archive items in your branches.",
+  },
+  "repairs.report": {
+    module: "repairs",
+    description:
+      "Report something that needs repair in your branches and follow the requests you reported.",
+  },
+  "repairs.manage": {
+    module: "repairs",
+    description:
+      "See every repair request in your branches, assign and progress them, and close them with a note and an optional cost.",
+  },
   "certificates.manage": {
     module: "certificates",
     description:
@@ -600,6 +619,8 @@ export const ADMIN_SECTION_PERMISSIONS: Readonly<
   "support-paths": "insights.read",
   "parent-updates": "parent_updates.write",
   "early-warning": "early_warning.review",
+  inventory: "inventory.read",
+  repairs: "repairs.report",
   onboarding: "features.manage",
   costs: "maintenance.view",
   support: "support.request",
