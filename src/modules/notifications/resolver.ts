@@ -33,6 +33,8 @@ export const EVENT_AREA: Record<NotificationEvent, GuardianAccessArea> = {
   class_cover: "notices",
   // Phase 64: what was taught this week belongs with homework and learning.
   learning_note: "homework",
+  // Phase 73: a teacher-confirmed update about the child's learning.
+  parent_update: "homework",
 };
 
 /**
@@ -56,6 +58,8 @@ export const EVENT_CHANNEL_DEFAULTS: Record<
   class_cover: { whatsapp: false, email: false },
   // Phase 64: the owner's switch (education.parent_notes, off by default) decides; then WhatsApp like notices.
   learning_note: { whatsapp: true, email: false },
+  // Phase 73: the owner's switch (education.parent_updates) and each type's setting decide; then WhatsApp.
+  parent_update: { whatsapp: true, email: false },
 };
 
 export type SkipReason =

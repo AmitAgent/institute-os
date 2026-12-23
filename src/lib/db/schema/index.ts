@@ -51,3 +51,4 @@ export * from "./continuity";
 export * from "./growth-profile";
 export * from "./support-paths";
 export * from "./student-experience";
+export * from "./parent-updates";

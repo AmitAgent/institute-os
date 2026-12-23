@@ -51,6 +51,7 @@ export const messages = {
     support: "Help and support",
     growth: "Growth profiles",
     supportPaths: "Support paths",
+    parentUpdates: "Parent updates",
   },
   states: {
     loading: "Loading…",
@@ -1423,6 +1424,92 @@ export const messages = {
     open: "Support suggestions",
     studentTitle: "Chosen for you by your teacher (find it in the list below)",
     studentChallenge: "a challenge",
+  },
+  parentUpdates: {
+    title: "Parent updates",
+    intro:
+      "A short update about one child for their guardians: what is going well and how to help at home, or something the child can now do. A teacher confirms it before anything is sent; a confirmed update never changes.",
+    off: "Parent updates are switched off. The owner can turn them on under Features.",
+    none: "No updates yet.",
+    newFor: "Write a parent update",
+    student: "Student",
+    type: "Type",
+    types: {
+      progress: "Progress and how to help",
+      milestone: "Milestone (something the child can now do)",
+    },
+    statuses: {
+      draft: "Draft",
+      confirmed: "Confirmed",
+      withdrawn: "Withdrawn",
+    },
+    body: "What you want the family to know (up to 600 characters)",
+    bodyHint:
+      "Describe what you saw the child do. No marks against other children, no ranks or labels, nothing a system “thinks”.",
+    howToHelp: "How the family can help at home (optional, up to 300)",
+    saveDraft: "Save draft",
+    save: "Save changes",
+    confirm: "Confirm the content",
+    confirmHint:
+      "Confirming fixes the words. To change them later, withdraw it and write another.",
+    deleteDraft: "Delete draft",
+    send: "Send to guardians",
+    sendHint:
+      "Each guardian gets it once, on the channels they allow, unless they opted out of this type or had one within the institute's limit.",
+    typeOff:
+      "The institute does not send this type of update yet. The owner can turn it on in the settings.",
+    withdraw: "Withdraw",
+    withdrawReason: "Reason for withdrawing",
+    withdrawn: "Withdrawn: {reason}",
+    sentResult: "Queued {queued}, skipped {skipped}, already sent {already}.",
+    recordsTitle: "Who it went to",
+    recordsNone: "Not sent yet.",
+    recordStatus: { queued: "Queued", skipped: "Skipped" },
+    skipReasons: {
+      type_opted_out: "Opted out of this type",
+      frequency_cap: "Had one recently (frequency limit)",
+    } as Record<string, string>,
+    deliveryUnknown: "waiting",
+    settingsLink: "Types and limits",
+    settingsTitle: "Update types and limits",
+    settingsIntro:
+      "Choose which updates the institute sends, at most how often one guardian gets each type, and the language of the fixed heading (the teacher's words are sent as written).",
+    enabled: "Send this type",
+    minDays: "At most one every … days, per guardian",
+    language: "Heading language",
+    languages: { both: "Hindi and English", en: "English", hi: "Hindi" },
+    reviewLink: "Monthly review",
+    reviewTitle: "Parent updates: monthly review",
+    reviewIntro:
+      "Consent, access, delivery results and how often guardians heard from the institute. Counts only.",
+    month: "Month",
+    show: "Show",
+    confirmedCount: "Confirmed",
+    withdrawnCount: "Withdrawn",
+    queuedCount: "Queued",
+    skippedCount: "Skipped",
+    deliveredCount: "Delivered",
+    readCount: "Read",
+    failedCount: "Not delivered",
+    optedOutCount: "Guardians opted out",
+    linked: "Guardians of current students",
+    consent: "With consent to messages recorded",
+    verified: "Verified, active links",
+    most: "Most updates to one guardian this month",
+    on: "On",
+    offShort: "Off",
+    everyDays: "every {days} days",
+    saved: "Saved.",
+    parentTitle: "Updates from teachers",
+    parentIntro:
+      "Short notes from your child's teachers. You can stop any type of update here; the portal still shows them.",
+    parentNone: "No updates yet.",
+    parentOff: "Updates from teachers are not used by this institute.",
+    receive: "Send me these by WhatsApp or email",
+    stop: "Stop",
+    resume: "Start again",
+    stopped: "Stopped",
+    helpAtHome: "How you can help at home:",
   },
   experience: {
     title: "Choice and creative tasks: {group} · {concept}",
@@ -3423,6 +3510,7 @@ export const messages = {
       class_cover: "Class taken by a substitute",
       learning_note:
         "Weekly learning note (what was taught, how to help at home)",
+      parent_update: "Parent updates about one child (confirmed by a teacher)",
     },
     channels: { whatsapp: "WhatsApp", email: "Email" },
     absenceHint:
@@ -4879,6 +4967,11 @@ export const messages = {
         about:
           "Students choose between two or three activities for a concept (the teacher can narrow the choice), see how to do each without a screen, may write a short reflection after practice that is never graded, and may add interests (so may a guardian) that only vary the examples suggested to them. Teachers can set optional creative tasks and record what came of them. No streaks, points, badges or rankings.",
       },
+      "education.parent_updates": {
+        name: "Parent updates",
+        about:
+          "Teachers write a short update about one child (progress and how to help, or a milestone) and confirm it before anything is sent. The institute chooses the types, how often a guardian may get each and the language; guardians can opt out of a type. A review page shows consent, delivery and frequency per month. No marks against other children, no ranks, nothing tentative presented as fact.",
+      },
       "students.growth": {
         name: "Student growth profile",
         about:
@@ -5207,6 +5300,20 @@ export const messages = {
       exam_average_percent: "Exam average % (entered)",
       teacher_concept_confidence:
         "Teachers: “I know which concepts my class has not understood” (1–5, from the form)",
+      attendance_marking_minutes:
+        "Minutes to mark a register (entered; compare with the Phase 67 baseline)",
+      attendance_card_useful:
+        "Teachers: the attendance card was useful (1–5, entered)",
+      support_improved_share:
+        "Accepted support steps followed by “understood” (%)",
+      student_experience:
+        "Students: how practice felt (1–5, asked without pressure; entered)",
+      parent_update_delivered_share: "Parent updates delivered or read (%)",
+      parent_update_useful: "Parents: updates were useful (1–5, entered)",
+      support_requests_per_week:
+        "Support requests per week (entered from your log)",
+      running_cost_rupees:
+        "Running cost in the window, ₹ (entered: hosting, messages, AI)",
     },
     formsTitle: "Anonymous feedback",
     formsIntro:

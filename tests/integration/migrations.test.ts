@@ -852,6 +852,7 @@ describe("conventions", () => {
       "0079_growth_profile",
       "0080_support_paths",
       "0081_student_experience",
+      "0082_parent_updates",
     ]
       .reverse()
       .map((name) => readFileSync(`drizzle/down/${name}.down.sql`, "utf8"));

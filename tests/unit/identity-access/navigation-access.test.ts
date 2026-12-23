@@ -26,7 +26,7 @@ describe("visibleNav", () => {
 
   it("keeps the full list for parent and student portals", () => {
     expect(visibleNav("parent", context("portal.parent.access")).length).toBe(
-      8,
+      9,
     );
   });
 });

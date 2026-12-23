@@ -55,6 +55,7 @@ const SECTIONS: Record<Role, Section[]> = {
     { slug: "impact", label: n.impact },
     { slug: "growth", label: n.growth },
     { slug: "support-paths", label: n.supportPaths },
+    { slug: "parent-updates", label: n.parentUpdates },
     { slug: "onboarding", label: n.onboarding },
     { slug: "costs", label: n.costs },
     { slug: "support", label: n.support },
@@ -76,6 +77,7 @@ const SECTIONS: Record<Role, Section[]> = {
     { slug: "results", label: n.results },
     { slug: "requests", label: n.requests },
     { slug: "meetings", label: n.meetings },
+    { slug: "updates", label: n.parentUpdates },
   ],
   student: [
     { slug: "timetable", label: n.timetable },

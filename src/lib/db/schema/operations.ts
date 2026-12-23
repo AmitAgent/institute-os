@@ -55,6 +55,8 @@ export const FEATURE_FLAG_KEYS = [
   /** Phase 71: support paths and teacher-reviewed support suggestions. Needs `education.insights`. */
   "education.support",
   "education.experience",
+  /** Phase 73: teacher-confirmed parent updates (progress, milestone) with caps, opt-outs and a review screen. */
+  "education.parent_updates",
 ] as const;
 export type FeatureFlagKey = (typeof FEATURE_FLAG_KEYS)[number];
 

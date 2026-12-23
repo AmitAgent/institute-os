@@ -34,6 +34,7 @@ test("parent shell shows parent navigation and marks the current page", () => {
     "Results",
     "Requests",
     "Meetings",
+    "Parent updates",
   ]);
   expect(
     within(nav)

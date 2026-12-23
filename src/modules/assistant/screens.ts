@@ -103,7 +103,8 @@ export type HelpTopic =
   | "learning-history"
   | "growth"
   | "support-paths"
-  | "student-experience";
+  | "student-experience"
+  | "parent-updates";
 
 export type Screen = {
   key: string;
@@ -1127,6 +1128,49 @@ export const SCREENS: readonly Screen[] = [
     "सहायता सुझाव",
     "insights.record",
     "support-paths",
+  ),
+  // Phase 73: parent updates
+  s(
+    "parent-updates",
+    "/admin/parent-updates",
+    "Parent updates",
+    "अभिभावकों को अपडेट",
+    "parent_updates.write",
+    "parent-updates",
+  ),
+  s(
+    "parent-update-new",
+    "/admin/parent-updates/new",
+    "Write a parent update",
+    "अभिभावक अपडेट लिखें",
+    "parent_updates.write",
+    "parent-updates",
+  ),
+  s(
+    "parent-update",
+    "/admin/parent-updates/[updateId]",
+    "Parent update",
+    "अभिभावक अपडेट",
+    "parent_updates.write",
+    "parent-updates",
+    { record: { updateId: "other" } },
+  ),
+  s(
+    "parent-update-settings",
+    "/admin/parent-updates/settings",
+    "Parent update types and limits",
+    "अपडेट के प्रकार और सीमा",
+    "parent_updates.manage",
+    "parent-updates",
+  ),
+  s(
+    "parent-update-review",
+    "/admin/parent-updates/review",
+    "Parent updates: monthly review",
+    "अभिभावक अपडेट: मासिक समीक्षा",
+    "parent_updates.manage",
+    "parent-updates",
+    { filters: ["month"] },
   ),
   // Phase 65: impact validation pilot (owner only; teachers answer the anonymous form)
   s(

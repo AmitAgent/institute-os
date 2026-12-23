@@ -30,3 +30,9 @@ export {
   childInterests,
   deleteChildInterest,
 } from "./experience";
+export {
+  myParentUpdates,
+  PARENT_UPDATE_TYPES,
+  setMyUpdateOptOut,
+  type MyUpdates,
+} from "./updates";

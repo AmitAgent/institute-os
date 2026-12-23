@@ -1,5 +1,12 @@
 # Implementation status
 
+2026-12-23: Phase 73 (parent continuity and impact evaluation) built: ADR-0078, migration 0082 (update settings,
+opt-outs per type, teacher-confirmed updates frozen by the database, insert-only communication records on the outbox),
+event `parent_update`, switch `education.parent_updates`, permissions `parent_updates.write` and `parent_updates.manage`,
+staff pages, the monthly review, the parent portal page with opt-outs, and eight continuity measures in the impact pilot
+(two computed). Tests: `phase73.test.ts`, `parent-update-rules.test.ts`; Phase 67 and 39 suites pass. Not done: the
+WhatsApp template, a real month and the pilot report (the exit).
+
 2026-12-23: Phase 72 (student experience) built: ADR-0077, migration 0081 (choice sets, creative tasks, interests,
 reflections, and a required offline route on every activity), switch `education.experience`, the choice and
 creative-task page under a concept's insights, interests for students and guardians, reflections after practice.

@@ -96,6 +96,8 @@ Phase 07 added the four `branches.*` and `programs.*` rows (see ADR-0006). Phase
 | `students.learning_history`     | ✓     | ✓         |            |                     | ✓                  | ✓       |        |         |
 | `growth.record`                 | ✓     | ✓         |            |                     | ✓                  | ✓       |        |         |
 | `growth.manage`                 | ✓     | ✓         |            |                     |                    |         |        |         |
+| `parent_updates.write`          | ✓     | ✓         |            |                     | ✓                  | ✓       |        |         |
+| `parent_updates.manage`         | ✓     | ✓         |            |                     |                    |         |        |         |
 | `students.manage`               | ✓     |           |            | ✓                   | ✓                  |         |        |         |
 | `guardians.read`                | ✓     | ✓         |            | ✓                   |                    |         |        |         |
 | `guardians.manage`              | ✓     |           |            | ✓                   |                    |         |        |         |

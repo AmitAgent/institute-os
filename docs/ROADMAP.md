@@ -869,22 +869,25 @@ Builds on: activity templates (Phase 61), concepts and prerequisites (Phase 60),
 
 Builds on: weekly parent note (Phase 64), notification centre (Phase 26), impact evaluation (Phase 65).
 
-- [ ] Parent update types chosen by the institute (for example fortnightly “progress and how to help”, a milestone
+- [x] Parent update types chosen by the institute (for example fortnightly “progress and how to help”, a milestone
       note) with a per-guardian frequency cap, consent and language; opt-out per type; nothing sent without
       teacher-confirmed content.
-- [ ] Wording never presents a tentative AI interpretation as fact; no scores against other children; practical
+- [x] Wording never presents a tentative AI interpretation as fact; no scores against other children; practical
       support suggestions only.
-- [ ] Absence messages unchanged: the Phase 67 suite runs in the release checklist for this phase.
-- [ ] `parent_communication_records` (guardian, type, content version, queued by, delivery status) built on the
+- [x] Absence messages unchanged: the Phase 67 suite runs in the release checklist for this phase.
+- [x] `parent_communication_records` (guardian, type, content version, queued by, delivery status) built on the
       existing outbox and `notification_jobs`, not a second queue.
-- [ ] Review screen: consent, access, delivery results and message frequency per institute and month.
-- [ ] Evaluation (extends Phase 65): attendance time against the Phase 67 baseline; whether the card was useful;
+- [x] Review screen: consent, access, delivery results and message frequency per institute and month.
+- [x] Evaluation (extends Phase 65): attendance time against the Phase 67 baseline; whether the card was useful;
       student experience asked in age-appropriate ways without pressure to answer positively; learning with a baseline,
       an immediate check and a delayed check; parent usefulness; reliability, support load and running cost. Early
       years use observation, not numeric mastery. Limits stated in the report.
 - [ ] Do not expand to more institutes until the report is written and its improvement plan is done.
-- [ ] Tests: frequency cap · opted-out guardians skipped · one family never sees another's content · report uses
+- [x] Tests: frequency cap · opted-out guardians skipped · one family never sees another's content · report uses
       recorded numbers only.
+- [x] ADR-0078, migration 0082; switch `education.parent_updates` (needs `students.history`); permissions
+      `parent_updates.write` and `parent_updates.manage`; screens `/admin/parent-updates` (list, new, detail, settings,
+      review) and `/parent/updates`; help `parent-updates`.
 - [ ] Exit: parent communication is useful and respectful, and the pilot has credible evidence of value.
 
 ## Setup — real WhatsApp sending (before Phases 39 and 40 go live)

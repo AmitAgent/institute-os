@@ -194,6 +194,7 @@ describe("precedence resolver (26A)", () => {
       class_cover: { whatsapp: false, email: false },
       // Phase 64: the owner's education.parent_notes switch (off by default) is the real gate.
       learning_note: { whatsapp: true, email: false },
+      parent_update: { whatsapp: true, email: false },
     });
   });
 

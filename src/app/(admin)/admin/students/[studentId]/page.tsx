@@ -199,6 +199,14 @@ export default async function StudentDetailPage({
           {messages.growthProfile.open}
         </Link>
       ) : null}
+      {can(access, "parent_updates.write") ? (
+        <Link
+          href={`/admin/parent-updates/new?student=${student.id}`}
+          className="inline-flex min-h-11 items-center self-start underline"
+        >
+          {messages.parentUpdates.newFor}
+        </Link>
+      ) : null}
 
       <section
         aria-labelledby="details-heading"

@@ -142,7 +142,7 @@ export const evaluationSchema = z.object({
   measures: z
     .array(z.enum(IMPACT_MEASURES))
     .min(1, "Choose at least one measure.")
-    .max(8),
+    .max(16),
   baselineFrom: day,
   baselineTo: day,
   followUpFrom: day,
@@ -635,6 +635,28 @@ export async function computeMeasure(
         and q.student_id in (select e.student_id from student_enrollments e where e.tenant_id = ${tenantId} and e.id in ${cohortEnrollments(tenantId, groups)})
         and ${inWindow(sql`q.created_at`)}`);
     return perWeek(r.rows[0]!.n, days);
+  }
+  if (measure === "support_improved_share") {
+    // Phase 73: accepted or edited support steps whose outcome was checked in the window, and how many improved.
+    const r = await db.execute<{ total: number; improved: number }>(sql`
+      select count(*)::int as total, count(*) filter (where s.outcome = 'improved')::int as improved
+      from support_suggestions s
+      where s.tenant_id = ${tenantId} and s.outcome is not null
+        and s.enrollment_id in ${cohortEnrollments(tenantId, groups)}
+        and ${inWindow(sql`s.outcome_checked_at`)}`);
+    return share(r.rows[0]!.improved, r.rows[0]!.total);
+  }
+  if (measure === "parent_update_delivered_share") {
+    // Phase 73: parent updates queued in the window for the cohort's children, and how many were delivered or read.
+    const r = await db.execute<{ total: number; delivered: number }>(sql`
+      select count(*)::int as total,
+        count(*) filter (where exists (select 1 from notification_deliveries d where d.tenant_id = c.tenant_id
+          and d.job_id = c.job_id and d.guardian_id = c.guardian_id and d.status in ('delivered', 'read')))::int as delivered
+      from parent_communication_records c
+      where c.tenant_id = ${tenantId} and c.status = 'queued'
+        and c.student_id in (select e.student_id from student_enrollments e where e.tenant_id = ${tenantId} and e.id in ${cohortEnrollments(tenantId, groups)})
+        and ${inWindow(sql`c.created_at`)}`);
+    return share(r.rows[0]!.delivered, r.rows[0]!.total);
   }
   // teacher_concept_confidence: the first teacher question, from this phase's teacher form, small groups hidden.
   const rows = await db

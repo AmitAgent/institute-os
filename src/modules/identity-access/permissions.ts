@@ -404,6 +404,16 @@ export const PERMISSIONS = {
     description:
       "Write, correct and confirm a student's growth profile from recorded evidence: teachers for students in a group they teach, others for their branches. Never a score or a rank.",
   },
+  "parent_updates.write": {
+    module: "parent_updates",
+    description:
+      "Write and confirm short updates to a student's guardians (progress and how to help, a milestone), and send confirmed ones: teachers for students in a group they teach, others for their branches.",
+  },
+  "parent_updates.manage": {
+    module: "parent_updates",
+    description:
+      "Choose the parent update types, how often a guardian may get each and the language, and read the monthly review of consent, delivery and frequency.",
+  },
   "growth.manage": {
     module: "growth",
     description:
@@ -574,6 +584,7 @@ export const ADMIN_SECTION_PERMISSIONS: Readonly<
   impact: "impact.manage",
   growth: "growth.record",
   "support-paths": "insights.read",
+  "parent-updates": "parent_updates.write",
   onboarding: "features.manage",
   costs: "maintenance.view",
   support: "support.request",
