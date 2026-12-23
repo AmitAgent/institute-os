@@ -49,6 +49,7 @@ export const messages = {
     onboarding: "Getting started",
     costs: "Running costs",
     support: "Help and support",
+    growth: "Growth profiles",
   },
   states: {
     loading: "Loading…",
@@ -1340,6 +1341,64 @@ export const messages = {
     notApplied: "Not yet applied",
     footer:
       "Computer-generated receipt; no signature needed. Printed on {date}.",
+  },
+  growthProfile: {
+    title: "Growth profiles",
+    intro:
+      "A growth profile describes one student over a period, dimension by dimension, from evidence already recorded: teacher notes, checks, homework and practice. It is never a score, a rank or a class view. Families see it only after a teacher confirms it, and only next to the child's own earlier profiles.",
+    off: "The growth profile is not switched on for this institute.",
+    rubrics: "Stage rubrics",
+    rubricsIntro:
+      "What each dimension means and what evidence supports it, so every teacher can explain it. Word them with your teachers.",
+    noRubrics: "No rubrics yet.",
+    load: "Load the default rubrics",
+    loaded: "Added {rubrics} rubrics and {dimensions} dimensions.",
+    noLevels: "No levels: notes, observations and work samples only.",
+    levels: "Levels (words, never numbers): {levels}",
+    meaning: "What it means",
+    evidenceHint: "What evidence supports it",
+    name: "Name",
+    saveDimension: "Save wording",
+    saved: "Saved.",
+    failed: "Not saved: {error}",
+    studentTitle: "Growth profiles: {name}",
+    none: "No growth profile yet.",
+    start: "Start a profile",
+    rubric: "Rubric",
+    periodStart: "From",
+    periodEnd: "To",
+    statuses: {
+      draft: "Draft (not shown to the family)",
+      teacher_confirmed: "Confirmed by the teacher",
+    },
+    period: "{from} to {to}",
+    open: "Growth profiles",
+    summary: "Summary (optional)",
+    notEnough: "Not enough evidence yet.",
+    note: "What the evidence shows (a specific milestone, not praise)",
+    level: "Level",
+    noLevel: "No level",
+    evidence: "Evidence from this period",
+    noEvidence: "No recorded evidence for this student in this period yet.",
+    reason: "What you are correcting (needed once confirmed)",
+    save: "Save a new version",
+    confirm: "Confirm: show it to the family",
+    confirmed: "Confirmed.",
+    versions: "Versions",
+    versionLine: "Version {version}, {date}{reason}",
+    earlier: "Earlier ({date}): {note}",
+    evidenceKinds: {
+      observation: "Teacher note",
+      assessment: "Check",
+      activity: "Homework or activity",
+      attempt: "Practice",
+    },
+    basedOn: "Based on: {list}",
+    familyTitle: "Growth profile",
+    childTitle: "Growth profile: {name}",
+    familyIntro:
+      "Written and confirmed by the teacher from your child's own work and the teacher's notes. It compares only with your child's own earlier profile, never with other children.",
+    familyNone: "No confirmed growth profile yet.",
   },
   continuity: {
     statuses: {
@@ -4667,6 +4726,11 @@ export const messages = {
         name: "Student learning history",
         about:
           "Homework statuses for each student (handed in, reviewed, excused, not attempted…), marked by teachers, and by students and families when they hand work in; and a dated history per student of lessons, homework, practice and teacher notes. Families see their own child's, without staff notes.",
+      },
+      "students.growth": {
+        name: "Student growth profile",
+        about:
+          "Teachers describe a student's growth over a period, dimension by dimension, from evidence already recorded, and confirm it. Families see only confirmed profiles, compared only with the child's own earlier ones. Never a score, a rank or a class view; no levels at all in the early years.",
       },
       "attendance.card": {
         name: "Attendance student card",

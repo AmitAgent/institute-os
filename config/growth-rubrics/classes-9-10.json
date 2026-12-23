@@ -1,0 +1,57 @@
+{
+  "key": "classes_9_10",
+  "name": "Classes 9 and 10",
+  "stage": "secondary",
+  "appliesTo": "Classes 9 to 10",
+  "levels": ["beginning", "developing", "secure"],
+  "dimensions": [
+    {
+      "key": "understanding",
+      "name": "Understanding",
+      "meaning": "Can say or show what an idea means in their own words or with objects, not only repeat it.",
+      "evidenceHint": "Teacher notes of the child explaining; checks marked understood; practice answers."
+    },
+    {
+      "key": "application",
+      "name": "Application",
+      "meaning": "Uses what they learnt in a new question or a real situation.",
+      "evidenceHint": "Homework and practice with new kinds of questions; teacher notes of use in class."
+    },
+    {
+      "key": "reasoning",
+      "name": "Reasoning",
+      "meaning": "Explains why an answer is right, compares ways, notices a mistake.",
+      "evidenceHint": "Teacher notes of explanations; open answers reviewed by the teacher."
+    },
+    {
+      "key": "expression",
+      "name": "Expression",
+      "meaning": "Says, draws or writes what they think so others understand it.",
+      "evidenceHint": "Teacher notes of speaking, drawing and writing; work samples handed in."
+    },
+    {
+      "key": "curiosity",
+      "name": "Curiosity",
+      "meaning": "Asks questions, tries things, wants to know more.",
+      "evidenceHint": "Teacher notes of questions asked and things tried."
+    },
+    {
+      "key": "persistence",
+      "name": "Persistence",
+      "meaning": "Keeps trying when something is hard, comes back to it.",
+      "evidenceHint": "Teacher notes; homework found difficult and later handed in; repeated practice."
+    },
+    {
+      "key": "collaboration",
+      "name": "Collaboration",
+      "meaning": "Works with others: listens, shares, helps and takes help.",
+      "evidenceHint": "Teacher notes of group and pair work."
+    },
+    {
+      "key": "growth_over_time",
+      "name": "Growth over time",
+      "meaning": "What they can do now that they could not do at the start of the period.",
+      "evidenceHint": "Earlier and later evidence of the same idea or skill."
+    }
+  ]
+}

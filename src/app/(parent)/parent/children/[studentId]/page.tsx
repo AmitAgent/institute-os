@@ -171,6 +171,17 @@ export default async function ChildPage({
             {messages.continuity.childTitle.replace("{name}", child.fullName)}
           </Link>
         ) : null}
+        {child.permittedAccess.includes("results") ? (
+          <Link
+            href={`/parent/children/${child.studentId}/growth`}
+            className="inline-flex min-h-11 items-center underline"
+          >
+            {messages.growthProfile.childTitle.replace(
+              "{name}",
+              child.fullName,
+            )}
+          </Link>
+        ) : null}
       </section>
 
       {week ? (

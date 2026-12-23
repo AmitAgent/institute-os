@@ -30,6 +30,7 @@
     "institute:create": "tsx scripts/institute-create.ts",
     "support": "tsx scripts/support.ts",
     "costs": "tsx scripts/costs.ts",
+    "growth:rubrics": "tsx scripts/growth-rubrics.ts",
     "attendance:timing": "tsx scripts/attendance-timing.ts"
   },
   "dependencies": {

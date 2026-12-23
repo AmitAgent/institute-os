@@ -27,3 +27,4 @@ export {
   submitMyFeedback,
 } from "./feedback";
 export { myLearningHistory, handInMyHomework } from "./history";
+export { myGrowth } from "./growth";

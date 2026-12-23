@@ -50,6 +50,8 @@ export const FEATURE_FLAG_KEYS = [
   "attendance.card_detailed",
   /** Phase 69: homework statuses (students and families mark work handed in) and the student learning history. */
   "students.history",
+  /** Phase 70: the evidence-based growth profile. Needs `students.history`. */
+  "students.growth",
 ] as const;
 export type FeatureFlagKey = (typeof FEATURE_FLAG_KEYS)[number];
 

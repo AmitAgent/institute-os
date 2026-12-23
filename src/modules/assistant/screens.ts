@@ -100,7 +100,8 @@ export type HelpTopic =
   | "costs"
   | "support"
   | "library"
-  | "learning-history";
+  | "learning-history"
+  | "growth";
 
 export type Screen = {
   key: string;
@@ -1055,6 +1056,37 @@ export const SCREENS: readonly Screen[] = [
     "learning-history",
     {
       record: { studentId: "student" },
+    },
+  ),
+  // Phase 70: growth profiles and their rubrics
+  s(
+    "growth",
+    "/admin/growth",
+    "Growth profiles",
+    "विकास प्रोफ़ाइल",
+    "growth.record",
+    "growth",
+  ),
+  s(
+    "student-growth",
+    "/admin/students/[studentId]/growth",
+    "Student growth profiles",
+    "विद्यार्थी की विकास प्रोफ़ाइल",
+    "growth.record",
+    "growth",
+    {
+      record: { studentId: "student" },
+    },
+  ),
+  s(
+    "growth-snapshot",
+    "/admin/students/[studentId]/growth/[snapshotId]",
+    "Growth profile",
+    "विकास प्रोफ़ाइल",
+    "growth.record",
+    "growth",
+    {
+      record: { studentId: "student", snapshotId: "other" },
     },
   ),
   // Phase 65: impact validation pilot (owner only; teachers answer the anonymous form)

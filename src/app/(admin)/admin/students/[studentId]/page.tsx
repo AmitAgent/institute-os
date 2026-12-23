@@ -191,6 +191,14 @@ export default async function StudentDetailPage({
           {messages.continuity.open}
         </Link>
       ) : null}
+      {can(access, "growth.record") ? (
+        <Link
+          href={`/admin/students/${student.id}/growth`}
+          className="inline-flex min-h-11 items-center self-start underline"
+        >
+          {messages.growthProfile.open}
+        </Link>
+      ) : null}
 
       <section
         aria-labelledby="details-heading"

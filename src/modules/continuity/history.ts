@@ -89,16 +89,20 @@ type Scope = {
   staff: boolean;
 };
 
-/** Staff: the student's history, or null when the person may not see it. Audited. */
-export async function getLearningHistory(
+/**
+ * May this staff member follow this student? Their enrollments in the person's branches (active or completed), or null.
+ * Reviewers (`homework.review`) see students in their branches; anyone else only a student in a group they teach now.
+ * The caller checks its own permission first. Used by the history and the growth profile (Phase 70).
+ */
+export async function staffMayFollowStudent(
   db: Database,
   context: AccessContext,
   studentId: string,
-  filter: HistoryFilter = {},
-): Promise<History | null> {
-  if (!can(context, "students.learning_history")) return null;
+): Promise<{
+  fullName: string;
+  enrollments: { id: string; branchId: string; status: string }[];
+} | null> {
   if (!idSchema.safeParse(studentId).success) return null;
-  if (!(await isFeatureEnabled(db, context.tenantId, FLAG))) return null;
   const st = schema.students;
   const en = schema.studentEnrollments;
   const [student] = await db
@@ -137,6 +141,22 @@ export async function getLearningHistory(
       }
     if (!teaches) return null;
   }
+  return { fullName: student.fullName, enrollments };
+}
+
+/** Staff: the student's history, or null when the person may not see it. Audited. */
+export async function getLearningHistory(
+  db: Database,
+  context: AccessContext,
+  studentId: string,
+  filter: HistoryFilter = {},
+): Promise<History | null> {
+  if (!can(context, "students.learning_history")) return null;
+  if (!(await isFeatureEnabled(db, context.tenantId, FLAG))) return null;
+  const follow = await staffMayFollowStudent(db, context, studentId);
+  if (!follow) return null;
+  const student = { fullName: follow.fullName };
+  const enrollments = follow.enrollments;
   const history = await buildHistory(
     db,
     {

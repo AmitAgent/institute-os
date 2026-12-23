@@ -399,6 +399,16 @@ export const PERMISSIONS = {
     description:
       "Share your own published worksheet, video link or note with teachers at other institutes, and withdraw it. Nothing about students, parents or staff is ever shared.",
   },
+  "growth.record": {
+    module: "growth",
+    description:
+      "Write, correct and confirm a student's growth profile from recorded evidence: teachers for students in a group they teach, others for their branches. Never a score or a rank.",
+  },
+  "growth.manage": {
+    module: "growth",
+    description:
+      "Load the stage rubrics and edit what each dimension means and what evidence supports it.",
+  },
   "support.request": {
     module: "support",
     description:
@@ -562,6 +572,7 @@ export const ADMIN_SECTION_PERMISSIONS: Readonly<
   insights: "insights.read",
   interventions: "interventions.manage",
   impact: "impact.manage",
+  growth: "growth.record",
   onboarding: "features.manage",
   costs: "maintenance.view",
   support: "support.request",

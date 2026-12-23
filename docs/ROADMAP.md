@@ -802,21 +802,22 @@ only what is missing.
 
 ## Phase 70 — Evidence-based Student Growth Profile (continuity Phase 3)
 
-- [ ] Stage rubrics as configuration, edited with teachers: for example nursery to UKG, classes 1 to 2, 3 to 5, 6 to
+- [x] Stage rubrics as configuration, edited with teachers: for example nursery to UKG, classes 1 to 2, 3 to 5, 6 to
       8, 9 to 10 (`growth_rubrics`, `growth_dimensions`); dimensions only where evidence supports them
       (understanding, application, reasoning, expression, curiosity, persistence, collaboration, growth over time).
-- [ ] `growth_snapshots` (student, period, summary text, dimension notes, evidence references, status draft /
+- [x] `growth_snapshots` (student, period, summary text, dimension notes, evidence references, status draft /
       teacher_confirmed, corrected by): a time-bounded profile, rebuilt on request, never a single score.
-- [ ] Early years: observations, conversations and work samples only; no numeric score and no rank for nursery to
+- [x] Early years: observations, conversations and work samples only; no numeric score and no rank for nursery to
       UKG (enforced by the rubric configuration and tested).
-- [ ] Every indicator links to the work or observation behind it; a teacher can correct or add context; the
+- [x] Every indicator links to the work or observation behind it; a teacher can correct or add context; the
       corrected view is the one shown.
-- [ ] Descriptive milestones (“can now identify an arrow”, “explained the idea without help”) preferred to numbers;
+- [x] Descriptive milestones (“can now identify an arrow”, “explained the idea without help”) preferred to numbers;
       sincere and specific, never automatic praise for every action.
-- [ ] Profile compares a student only with their own earlier snapshots; no class view, no rank, no permanent label.
-- [ ] Student and parent views are separate, plain-language, and show only teacher-confirmed content.
-- [ ] Tests: unconfirmed content never visible to families · early-years rubric has no numeric field · missing
+- [x] Profile compares a student only with their own earlier snapshots; no class view, no rank, no permanent label.
+- [x] Student and parent views are separate, plain-language, and show only teacher-confirmed content.
+- [x] Tests: unconfirmed content never visible to families · early-years rubric has no numeric field · missing
       evidence shows “not enough evidence yet” · profile never uses another student's data · audit of changes.
+- [x] ADR-0075; switch `students.growth` (needs `students.history`); `npm run growth:rubrics`; help `growth`.
 - [ ] Exit: teachers can explain what each indicator means and what evidence supports it.
 
 ## Phase 71 — Adaptive support suggestions (continuity Phase 4)

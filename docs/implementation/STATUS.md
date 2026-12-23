@@ -1,5 +1,11 @@
 # Implementation status
 
+2026-12-23: Phase 70 (growth profile) built: ADR-0075, migration 0079 (rubrics, dimensions, snapshots with
+insert-only versions and entries; same-student evidence and no early-years levels enforced by the database), default
+rubrics in `config/growth-rubrics`, `npm run growth:rubrics`, permissions `growth.record` and `growth.manage`, switch
+`students.growth`, staff pages (rubrics, a student's profiles, writing and confirming) and student and parent views of
+confirmed profiles. Tests: `phase70.test.ts`. Not done: rubric wording reviewed with teachers (the exit).
+
 2026-12-23: Phase 69 (student activity history) built: ADR-0074, migration 0078 (`student_activity_records` with
 database-kept versions; observation context and corrections), switch `students.history`, permission
 `students.learning_history`, the teacher's "who has done it" sheet on a homework item, the staff history page, and the

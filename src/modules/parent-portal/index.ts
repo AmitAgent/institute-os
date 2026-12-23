@@ -24,3 +24,4 @@ export { formatMeetingDay } from "@/modules/meetings/slots";
 export * from "./practice";
 export * from "./week-learning";
 export * from "./history";
+export * from "./growth";
