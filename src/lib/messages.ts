@@ -1341,6 +1341,19 @@ export const messages = {
     footer:
       "Computer-generated receipt; no signature needed. Printed on {date}.",
   },
+  attendanceCard: {
+    lastLesson: "Last lesson: {subject}, {date}: {note}",
+    noLesson: "No lesson recorded for this class yet.",
+    homework: "Homework: {title}{due}",
+    due: " (due {date})",
+    noHomework: "No homework set for this class.",
+    about: "About {name}",
+    observation: "Note ({date}): {note}",
+    noObservation: "No recent teacher note.",
+    homeworkStatus: "Homework: {status}",
+    fullView: "Open full view",
+    unavailable: "Student cards could not load. Marking works as usual.",
+  },
   attendance: {
     title: "Attendance",
     intro:
@@ -4574,6 +4587,16 @@ export const messages = {
         name: "Weekly parent learning note",
         about:
           "Once a week (at the weekend) guardians get a short note: what their child was taught, from confirmed lessons, and how to help at home, from tips teachers wrote. No marks, ranks or comparisons. Sent through the message queue, honouring opt-outs and quiet hours. Also shows a “this week's learning” card in the parent portal.",
+      },
+      "attendance.card": {
+        name: "Attendance student card",
+        about:
+          "A short card under each name in the register: the last lesson taught to the class, the latest homework and its status. It loads after the register and never slows or blocks marking. Facts only: no scores, ranks or labels.",
+      },
+      "attendance.card_detailed": {
+        name: "Attendance card: teacher observations",
+        about:
+          "The card also shows the latest teacher observation of the child from the last 30 days. Staff only; families never see it.",
       },
       "education.sharing": {
         name: "Shared library",

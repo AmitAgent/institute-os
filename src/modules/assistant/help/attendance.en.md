@@ -18,6 +18,7 @@ attendance.manage for teachers of the group; attendance.review to see every regi
 
 - How absence messages are sent (off, button, automatic) in Messages.
 - Quiet hours.
+- The student card (Features: "Attendance student card"): under each name, the class's last lesson and latest homework, and with the detailed switch the latest teacher note. It loads after the register and never blocks marking.
 
 ## Open
 

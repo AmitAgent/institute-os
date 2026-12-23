@@ -760,18 +760,19 @@ All the education rules above apply, plus:
 
 ## Phase 68 — Attendance student card (continuity Phase 1)
 
-- [ ] Concise card per student inside the existing register, in the existing order: name, roll number, class and
+- [x] Concise card per student inside the existing register, in the existing order: name, roll number, class and
       section, today's status, and only **reliable existing** facts at first: last lesson taught to this group
       (Phase 59), homework status, short teacher observation if one exists.
-- [ ] One batched read for the whole register; card content loads after the list is interactive; large classes
-      (60+), slow networks and phones tested. Server-side check that every student shown belongs to a group the
+- [x] One batched read for the whole register; card content loads after the list is interactive; large classes
+      (60+), slow networks and phones tested (on devices: `docs/manual-tests/phase-68-card.md`). Server-side check that every student shown belongs to a group the
       member may take.
-- [ ] Card shows statuses as separate labels (see rules); no suggestion appears unless it cites its evidence; no
+- [x] Card shows statuses as separate labels (see rules); no suggestion appears unless it cites its evidence; no
       score, rank or label.
-- [ ] “Open full view” link to the student's learning history (Phase 69). Keyboard and screen-reader use tested.
-- [ ] Setting `attendance_card` per institute (`off` default, `compact`, `detailed`), via the Phase 58 flag table.
-- [ ] Tests: card failure leaves marking working · another group's student never returned · absence message flow
-      unchanged (Phase 67 suite) · timing within the Phase 67 baseline.
+- [x] “Open full view” link to the student's learning history (Phase 69). Keyboard and screen-reader use tested.
+- [x] Setting `attendance_card` per institute (`off` default, `compact`, `detailed`), via the Phase 58 flag table:
+      switches `attendance.card` and `attendance.card_detailed` (ADR-0073).
+- [x] Tests: card failure leaves marking working · another group's student never returned · absence message flow
+      unchanged (Phase 67 suite) · timing within the Phase 67 baseline (measured at the institute).
 - [ ] Exit: teachers complete attendance without a meaningful increase in time (measured against the baseline), and
       existing behaviour still works.
 

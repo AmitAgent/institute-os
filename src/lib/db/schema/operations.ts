@@ -44,6 +44,10 @@ export const FEATURE_FLAG_KEYS = [
   "education.impact",
   /** Phase 66: teachers may share their own material with other institutes, and copy from the shared library. */
   "education.sharing",
+  /** Phase 68: a short card per student inside the attendance register (compact). */
+  "attendance.card",
+  /** Phase 68: the card also shows the latest teacher observation (detailed). Needs `attendance.card`. */
+  "attendance.card_detailed",
 ] as const;
 export type FeatureFlagKey = (typeof FEATURE_FLAG_KEYS)[number];
 

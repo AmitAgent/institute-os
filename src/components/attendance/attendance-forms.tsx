@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { messages } from "@/lib/messages";
 import { IDLE_FORM_STATE } from "@/modules/organisation/form-state";
+import { ClassCardLine, StudentCard, useRegisterCards } from "./student-card";
 
 const m = messages.attendance;
 
@@ -148,12 +149,16 @@ export function MarkingForm({
   action,
   sessionId,
   rows,
+  cardsUrl,
 }: {
   action: FormAction;
   sessionId: string;
   rows: MarkingRow[];
+  /** Phase 68: where the student cards load from, after the register is on screen; none when the card is off. */
+  cardsUrl?: string;
 }) {
   const [state, formAction, pending] = useActionState(action, IDLE_FORM_STATE);
+  const cards = useRegisterCards(cardsUrl);
   const formRef = useRef<HTMLFormElement>(null);
   const markAllPresent = () => {
     formRef.current
@@ -173,6 +178,7 @@ export function MarkingForm({
       {state.status === "success" ? (
         <Alert variant="success">{state.message}</Alert>
       ) : null}
+      <ClassCardLine state={cards} />
       <div>
         <Button variant="secondary" onClick={markAllPresent}>
           {m.markAllPresent}
@@ -217,6 +223,11 @@ export function MarkingForm({
                   ))}
                 </div>
               </fieldset>
+              <StudentCard
+                state={cards}
+                enrollmentId={row.enrollmentId}
+                fullName={row.fullName}
+              />
             </li>
           );
         })}

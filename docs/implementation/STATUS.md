@@ -1,5 +1,10 @@
 # Implementation status
 
+2026-12-23: Phase 68 (attendance student card) built: ADR-0073, switches `attendance.card` and
+`attendance.card_detailed` (off by default), a cards route read after the register is on screen, the class's last
+lesson and homework and the latest teacher note. Tests: `phase68.test.ts`, `attendance-card.test.ts`, the Phase 67
+suite. Not done: timing on phones against the baseline.
+
 2026-12-23: Phase 67 (protect attendance and absence messages) built: ADR-0072, the contract
 `docs/development/attendance-contract.md`, a guard test over the Phase 20, 21 and 39 suites plus `phase67.test.ts`,
 `npm run attendance:timing` and the baseline sheet, tag `checkpoint/before-phase-68`. Not done: the baseline numbers

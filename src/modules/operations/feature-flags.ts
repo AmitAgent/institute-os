@@ -40,6 +40,7 @@ export const FEATURE_REQUIRES: Partial<Record<FeatureFlagKey, FeatureFlagKey>> =
     "education.parent_notes": "education.lessons",
     "education.impact": "education.insights",
     "education.sharing": "education.concepts",
+    "attendance.card_detailed": "attendance.card",
   };
 
 export async function isFeatureEnabled(
