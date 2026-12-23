@@ -307,14 +307,14 @@ describe("Phase 77: visitors and pickup", () => {
       phone: "98765 44444",
       validUntil: w.today,
     });
-    await w.sql(
+    await w.asOwner(
       "alter table authorised_pickups disable trigger authorised_pickups_guard",
     );
-    await w.sql(
+    await w.asOwner(
       "update authorised_pickups set valid_until = $1 where id = $2",
       [shiftDay(w.today, -1), aunt.id],
     );
-    await w.sql(
+    await w.asOwner(
       "alter table authorised_pickups enable trigger authorised_pickups_guard",
     );
     expect(

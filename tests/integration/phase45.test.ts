@@ -52,6 +52,7 @@ import {
   linkStaffAccount,
   requestLeave,
 } from "@/modules/staff";
+import { templateClause } from "./template-db";
 
 /**
  * Phase 45 acceptance tests (ADR-0054) on a real, throwaway PostgreSQL database: registers not submitted today with
@@ -137,7 +138,7 @@ const isoWeekday = (day: string) => {
 beforeAll(async () => {
   const admin = new Client({ connectionString: adminUrl });
   await admin.connect();
-  await admin.query(`CREATE DATABASE "${testDbName}"`);
+  await admin.query(`CREATE DATABASE "${testDbName}"${templateClause()}`);
   await admin.end();
   execFileSync("npx", ["tsx", "scripts/migrate.ts"], {
     env: testEnv,

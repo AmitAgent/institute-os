@@ -84,3 +84,18 @@ backup storage account, the domain registrar, GitHub, and the owner's email (whi
 
 Every CSV export and the report-card zip is audit-logged with who, when, which report and range, and how many rows
 (never the rows). Review `report.exported` entries in the audit log monthly.
+
+## Row-level security (ADR-0085)
+
+Under `app_rw`, every table with a `tenant_id` shows only the institute of the request's host. Cron, webhooks and
+workers ask for all institutes explicitly. Checks after go-live:
+
+```bash
+# As app_rw, with no scope: must print 0.
+psql "$DATABASE_URL" -Atc "select count(*) from students"
+# Every tenant table has the policy: must print nothing.
+psql "$MIGRATION_DATABASE_URL" -Atc "select c.relname from pg_class c join pg_attribute a on a.attrelid = c.oid
+  where a.attname = 'tenant_id' and c.relkind = 'r' and c.relnamespace = 'public'::regnamespace and not c.relrowsecurity"
+```
+
+A new table with a `tenant_id` enables the policy in its own migration (see ADR-0085).

@@ -1,5 +1,5 @@
 import { getMaintenanceGateway } from "@/integrations/payments";
-import { getDb } from "@/lib/db";
+import { acrossAllTenants, getDb } from "@/lib/db";
 import { handleRechargeWebhook } from "@/modules/maintenance/online";
 
 export const dynamic = "force-dynamic";
@@ -12,7 +12,7 @@ const MAX_BODY = 256 * 1024;
  * The provider gateway's webhook for online recharge payments (ADR-0084). The HMAC of the raw body is checked before
  * anything else; a bad or missing signature is 401. A captured payment makes its recharge once. Not set up: 404.
  */
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   const gateway = getMaintenanceGateway();
   if (gateway.kind === "off")
     return Response.json(
@@ -42,3 +42,6 @@ export async function POST(request: Request) {
     );
   return Response.json({ outcome: result.outcome }, { headers: noStore });
 }
+
+/** Works across institutes (row-level security, ADR-0085). */
+export const POST = acrossAllTenants(handlePOST);

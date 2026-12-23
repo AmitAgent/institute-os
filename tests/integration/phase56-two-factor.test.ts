@@ -12,6 +12,7 @@ import {
 import type { PasswordResetMail } from "@/modules/identity-access/mailer";
 import { resetTwoFactor } from "@/modules/identity-access/two-factor";
 import { createUserWithPassword } from "@/modules/identity-access/users";
+import { templateClause } from "./template-db";
 
 /**
  * Phase 56 (ADR-0084): two-factor sign-in through Better Auth's HTTP handler, as a browser would use it, on a
@@ -92,7 +93,7 @@ async function sql<T = Record<string, unknown>>(
 beforeAll(async () => {
   const admin = new Client({ connectionString: adminUrl });
   await admin.connect();
-  await admin.query(`CREATE DATABASE "${testDbName}"`);
+  await admin.query(`CREATE DATABASE "${testDbName}"${templateClause()}`);
   await admin.end();
   execFileSync("npx", ["tsx", "scripts/migrate.ts"], {
     env: {

@@ -50,8 +50,9 @@ for url in $BACKUP_DATABASE_URLS; do
   out="$LOCAL_DIR/$kind/${name}__${stamp}.dump.age"
   tmp="$out.partial"
   echo "[$(date -u +%FT%TZ)] backing up $name ($kind)"
-  # Dump straight into age: the plain dump never touches the disk.
-  if pg_dump --format=custom --compress=6 --no-owner --no-privileges "$url" \
+  # Dump straight into age: the plain dump never touches the disk. backup_reader is bound by row-level security
+  # (ADR-0085): it reads every institute's rows by asking for all of them.
+  if PGOPTIONS="-c app.all_tenants=on" pg_dump --enable-row-security --format=custom --compress=6 --no-owner --no-privileges "$url" \
       | age --encrypt --recipient "$BACKUP_AGE_RECIPIENT" --output "$tmp"; then
     [[ -s "$tmp" ]] || { echo "empty backup for $name" >&2; rm -f "$tmp"; failed=1; continue; }
     mv "$tmp" "$out"

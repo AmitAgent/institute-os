@@ -49,6 +49,7 @@ import {
   listStudents,
   updateStudent,
 } from "@/modules/students/students";
+import { templateClause } from "./template-db";
 
 /**
  * Phase 10 acceptance tests on a real, throwaway PostgreSQL database: student and guardian identity, verified
@@ -163,7 +164,7 @@ const link = async (
 beforeAll(async () => {
   const admin = new Client({ connectionString: adminUrl });
   await admin.connect();
-  await admin.query(`CREATE DATABASE "${testDbName}"`);
+  await admin.query(`CREATE DATABASE "${testDbName}"${templateClause()}`);
   await admin.end();
   execFileSync("npx", ["tsx", "scripts/migrate.ts"], {
     env: testEnv,

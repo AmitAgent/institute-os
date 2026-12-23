@@ -87,6 +87,7 @@ import {
 import { createGuardian } from "@/modules/students/guardians";
 import { linkGuardian, verifyLink } from "@/modules/students/links";
 import { createGuardianPortalAccess } from "@/modules/students/portal-access";
+import { templateClause } from "./template-db";
 
 /**
  * Phase 41 acceptance tests (ADR-0049) on a real, throwaway PostgreSQL database: report cards only from published
@@ -386,7 +387,7 @@ const keyB = () => sheetGroupKey({ sectionId: ids.secB! });
 beforeAll(async () => {
   const admin = new Client({ connectionString: adminUrl });
   await admin.connect();
-  await admin.query(`CREATE DATABASE "${testDbName}"`);
+  await admin.query(`CREATE DATABASE "${testDbName}"${templateClause()}`);
   await admin.end();
   execFileSync("npx", ["tsx", "scripts/migrate.ts"], {
     env: testEnv,

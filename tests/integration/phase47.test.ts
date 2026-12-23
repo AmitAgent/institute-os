@@ -57,6 +57,7 @@ import {
 } from "@/modules/students/student-portal-access";
 import { PortalAccountUnavailableError } from "@/modules/students/portal-access";
 import { MockStorage } from "@/integrations/storage/mock";
+import { templateClause } from "./template-db";
 
 /**
  * Phase 47 acceptance tests (ADR-0055) on a real, throwaway PostgreSQL database: a student invited by the institute
@@ -170,7 +171,7 @@ const isoWeekday = (day: string) => {
 beforeAll(async () => {
   const admin = new Client({ connectionString: adminUrl });
   await admin.connect();
-  await admin.query(`CREATE DATABASE "${testDbName}"`);
+  await admin.query(`CREATE DATABASE "${testDbName}"${templateClause()}`);
   await admin.end();
   execFileSync("npx", ["tsx", "scripts/migrate.ts"], {
     env: testEnv,

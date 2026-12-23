@@ -61,6 +61,7 @@ import {
   TimetableStateError,
   TimetableTeacherUnassignedError,
 } from "@/modules/timetable";
+import { templateClause } from "./template-db";
 
 /**
  * Phase 24 acceptance tests on a real, throwaway PostgreSQL database: timetable model and conflicts (24A.1), editor
@@ -169,7 +170,7 @@ async function teacher(
 beforeAll(async () => {
   const admin = new Client({ connectionString: adminUrl });
   await admin.connect();
-  await admin.query(`CREATE DATABASE "${testDbName}"`);
+  await admin.query(`CREATE DATABASE "${testDbName}"${templateClause()}`);
   await admin.end();
   execFileSync("npx", ["tsx", "scripts/migrate.ts"], {
     env: testEnv,

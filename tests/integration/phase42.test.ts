@@ -69,6 +69,7 @@ import {
   expenseBillLink,
   type RecordPaymentInput,
 } from "@/modules/finance";
+import { templateClause } from "./template-db";
 
 /**
  * Phase 42 acceptance tests (ADR-0050) on a real, throwaway PostgreSQL database: the balance printed on receipts,
@@ -194,7 +195,7 @@ const record = (
 beforeAll(async () => {
   const admin = new Client({ connectionString: adminUrl });
   await admin.connect();
-  await admin.query(`CREATE DATABASE "${testDbName}"`);
+  await admin.query(`CREATE DATABASE "${testDbName}"${templateClause()}`);
   await admin.end();
   execFileSync("npx", ["tsx", "scripts/migrate.ts"], {
     env: testEnv,

@@ -37,6 +37,7 @@ import {
   createProgram,
   offerProgramAtBranch,
 } from "@/modules/organisation";
+import { templateClause } from "./template-db";
 
 /**
  * Phase 13B.1 acceptance tests on a real, throwaway PostgreSQL database: assigning enrollments to coaching batches,
@@ -180,7 +181,7 @@ const rawParams = (
 beforeAll(async () => {
   const admin = new Client({ connectionString: adminUrl });
   await admin.connect();
-  await admin.query(`CREATE DATABASE "${testDbName}"`);
+  await admin.query(`CREATE DATABASE "${testDbName}"${templateClause()}`);
   await admin.end();
   execFileSync("npx", ["tsx", "scripts/migrate.ts"], {
     env: testEnv,

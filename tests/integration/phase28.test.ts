@@ -73,6 +73,7 @@ import {
   linkStaffAccount,
 } from "@/modules/staff";
 import { setEnrollmentStatus } from "@/modules/students/enrollments";
+import { templateClause } from "./template-db";
 
 /**
  * Phase 28 acceptance tests on a real, throwaway PostgreSQL database: the owner dashboard's student and attendance
@@ -181,7 +182,7 @@ async function attendance(
 beforeAll(async () => {
   const admin = new Client({ connectionString: adminUrl });
   await admin.connect();
-  await admin.query(`CREATE DATABASE "${testDbName}"`);
+  await admin.query(`CREATE DATABASE "${testDbName}"${templateClause()}`);
   await admin.end();
   execFileSync("npx", ["tsx", "scripts/migrate.ts"], {
     env: testEnv,

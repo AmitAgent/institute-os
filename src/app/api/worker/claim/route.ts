@@ -1,4 +1,4 @@
-import { getDb } from "@/lib/db";
+import { acrossAllTenants, getDb } from "@/lib/db";
 import { claimRenderJob } from "@/modules/ai-carryon";
 import { recordHeartbeat } from "@/modules/operations/health";
 import { absolute, noStore, workerRefusal } from "../auth";
@@ -10,7 +10,7 @@ export const runtime = "nodejs";
  * POST: the render worker takes one job (ADR-0044). 200 with the job, its lease and two signed links (read the
  * recording, write the clip), or 204 when there is nothing to do.
  */
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   const refused = workerRefusal(request);
   if (refused) return refused;
   const claim = await claimRenderJob(getDb());
@@ -25,3 +25,6 @@ export async function POST(request: Request) {
     { headers: noStore },
   );
 }
+
+/** Works across institutes (row-level security, ADR-0085). */
+export const POST = acrossAllTenants(handlePOST);

@@ -63,3 +63,5 @@ jobs:
           npm run db:seed
       - name: Database integration tests
         run: npm run test:db
+      - name: Integration tests as the restricted app role (row-level security on, ADR-0085)
+        run: npm run test:db:app-role

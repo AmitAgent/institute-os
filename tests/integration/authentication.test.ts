@@ -13,6 +13,7 @@ import {
   UserAlreadyExistsError,
   createUserWithPassword,
 } from "@/modules/identity-access/users";
+import { templateClause } from "./template-db";
 
 /**
  * Phase 05 acceptance tests against a real, throwaway PostgreSQL database built from the migrations.
@@ -104,7 +105,7 @@ async function sql<T = Record<string, unknown>>(
 beforeAll(async () => {
   const admin = new Client({ connectionString: adminUrl });
   await admin.connect();
-  await admin.query(`CREATE DATABASE "${testDbName}"`);
+  await admin.query(`CREATE DATABASE "${testDbName}"${templateClause()}`);
   await admin.end();
   execFileSync("npx", ["tsx", "scripts/migrate.ts"], {
     env: {

@@ -72,6 +72,7 @@ import {
   institutionToday,
   linkStaffAccount,
 } from "@/modules/staff";
+import { templateClause } from "./template-db";
 
 /**
  * Phase 20 acceptance tests on a real, throwaway PostgreSQL database: what the database refuses on raw SQL, the
@@ -184,7 +185,7 @@ const school: Record<string, string> = {};
 beforeAll(async () => {
   const admin = new Client({ connectionString: adminUrl });
   await admin.connect();
-  await admin.query(`CREATE DATABASE "${testDbName}"`);
+  await admin.query(`CREATE DATABASE "${testDbName}"${templateClause()}`);
   await admin.end();
   execFileSync("npx", ["tsx", "scripts/migrate.ts"], {
     env: testEnv,

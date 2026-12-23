@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { getDb } from "@/lib/db";
+import { acrossAllTenants, getDb } from "@/lib/db";
 import { getEnv } from "@/lib/env";
 import { bearerMatches } from "@/jobs/auth";
 import { checkSystemHealth } from "@/modules/operations/health";
@@ -14,7 +14,7 @@ const noStore = { "Cache-Control": "no-store" };
  * database, so an uptime monitor can call it every minute. With `Authorization: Bearer <CRON_SECRET>`: also the
  * database, the background heartbeats and the queue, as counts; 503 when any alert is raised.
  */
-export async function GET(request: Request) {
+async function handleGET(request: Request) {
   const header = request.headers.get("authorization");
   const secret = getEnv().CRON_SECRET;
   if (!header) return Response.json({ status: "ok" }, { headers: noStore });
@@ -45,3 +45,6 @@ export async function GET(request: Request) {
     { status: health.alerts.length ? 503 : 200, headers: noStore },
   );
 }
+
+/** Works across institutes (row-level security, ADR-0085). */
+export const GET = acrossAllTenants(handleGET);

@@ -31,6 +31,7 @@ import {
   syncPermissionCatalogue,
 } from "@/modules/identity-access/role-sync";
 import { ROLE_TEMPLATES } from "@/modules/identity-access/role-templates";
+import { templateClause } from "./template-db";
 
 /**
  * Phase 06 acceptance tests against a real, throwaway PostgreSQL database built from the migrations:
@@ -112,7 +113,7 @@ const auditCount = async (action: string, tenantId?: string) =>
 beforeAll(async () => {
   const admin = new Client({ connectionString: adminUrl });
   await admin.connect();
-  await admin.query(`CREATE DATABASE "${testDbName}"`);
+  await admin.query(`CREATE DATABASE "${testDbName}"${templateClause()}`);
   await admin.end();
   execFileSync("npx", ["tsx", "scripts/migrate.ts"], {
     env: {

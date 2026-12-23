@@ -638,6 +638,13 @@
       "when": 1798053725823,
       "tag": "0090_maintenance_online",
       "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1798054257088,
+      "tag": "0091_row_level_security",
+      "breakpoints": true
     }
   ]
 }

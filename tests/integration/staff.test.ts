@@ -35,6 +35,7 @@ import {
   unlinkStaffAccount,
   updateStaff,
 } from "@/modules/staff";
+import { templateClause } from "./template-db";
 
 /**
  * Phase 14A acceptance tests on a real, throwaway PostgreSQL database: staff records, tenant and branch isolation, one
@@ -112,7 +113,7 @@ const person = (homeBranchId: string, extra: Record<string, string> = {}) => ({
 beforeAll(async () => {
   const admin = new Client({ connectionString: adminUrl });
   await admin.connect();
-  await admin.query(`CREATE DATABASE "${testDbName}"`);
+  await admin.query(`CREATE DATABASE "${testDbName}"${templateClause()}`);
   await admin.end();
   execFileSync("npx", ["tsx", "scripts/migrate.ts"], {
     env: testEnv,

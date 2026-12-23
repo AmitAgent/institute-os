@@ -61,6 +61,7 @@ import {
   type ClaimedJob,
   type JobHandlers,
 } from "@/jobs/runner";
+import { templateClause } from "./template-db";
 
 /**
  * Phase 25 acceptance tests on a real, throwaway PostgreSQL database: jobs and runner (25A.1), provider, templates
@@ -104,7 +105,7 @@ async function makeTenant(slug: string): Promise<string> {
 beforeAll(async () => {
   const admin = new Client({ connectionString: adminUrl });
   await admin.connect();
-  await admin.query(`CREATE DATABASE "${testDbName}"`);
+  await admin.query(`CREATE DATABASE "${testDbName}"${templateClause()}`);
   await admin.end();
   execFileSync("npx", ["tsx", "scripts/migrate.ts"], {
     env: testEnv,

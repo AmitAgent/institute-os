@@ -440,8 +440,9 @@ families and institutes are hurt. Runbook: `docs/operations/backup-and-restore.m
 
 ## Phase 56 — Second locks and alerts
 
-- [ ] PostgreSQL Row-Level Security on every tenant table, keyed on `app.tenant_id` set per transaction; the app role
-      cannot bypass it. Tests prove a query without the setting returns nothing.
+- [x] PostgreSQL Row-Level Security on every tenant table, keyed on `app.tenant_id` set per connection checkout from
+      the request's host (ADR-0085); the app role cannot bypass it. Tests prove a query without the setting returns
+      nothing; `npm run test:db:app-role` runs the shared-fixture integration tests as `app_rw` in CI.
 - [x] Two-factor login for owner and admin accounts in the app (ADR-0084: authenticator app and backup codes at
       `/account/security`; switch `identity.two_factor_required` makes it compulsory for owner and principal;
       provider reset `npm run access -- reset-two-factor`).

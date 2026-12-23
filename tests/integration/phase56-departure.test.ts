@@ -9,6 +9,7 @@ import {
   registerDeparture,
   tenantTables,
 } from "@/modules/tenancy/departure";
+import { createDb, type DbHandle } from "@/lib/db";
 import { educationWorld, type EducationWorld } from "./education-setup";
 
 vi.mock("server-only", () => ({}));
@@ -19,6 +20,8 @@ vi.mock("server-only", () => ({}));
  */
 let w: EducationWorld;
 const db = () => w.handle.db;
+/** Erasure runs as a superuser (it switches triggers off for its transaction), whatever role the tests use. */
+let admin: DbHandle;
 let alphaSlug = "";
 
 async function rowsOf(tenantId: string): Promise<number> {
@@ -35,6 +38,7 @@ async function rowsOf(tenantId: string): Promise<number> {
 
 beforeAll(async () => {
   w = await educationWorld("p56d");
+  admin = createDb(w.url, { max: 2 });
   const [t] = await w.sql<{ slug: string }>(
     "select slug from tenants where id = $1",
     [w.ids.alpha],
@@ -42,6 +46,7 @@ beforeAll(async () => {
   alphaSlug = t!.slug;
 }, 300_000);
 afterAll(async () => {
+  await admin?.pool.end();
   await w?.close();
 });
 
@@ -69,7 +74,10 @@ describe("Phase 56: an institute leaves", () => {
 
   it("refuses to erase before an export, then exports every table with a manifest", async () => {
     await expect(
-      eraseInstitute(db(), null, alphaSlug, { today: "2027-03-01", note: "" }),
+      eraseInstitute(admin.db, null, alphaSlug, {
+        today: "2027-03-01",
+        note: "",
+      }),
     ).rejects.toThrow(/export/);
     const out = mkdtempSync(join(tmpdir(), "export-"));
     const { dir, manifest, manifestSha256 } = await exportInstitute(
@@ -105,9 +113,12 @@ describe("Phase 56: an institute leaves", () => {
     const betaBefore = await rowsOf(w.ids.beta!);
     expect(await rowsOf(w.ids.alpha!)).toBeGreaterThan(0);
     await expect(
-      eraseInstitute(db(), null, alphaSlug, { today: "2027-02-08", note: "" }),
+      eraseInstitute(admin.db, null, alphaSlug, {
+        today: "2027-02-08",
+        note: "",
+      }),
     ).rejects.toThrow(/grace period runs until 2027-02-09/);
-    const result = await eraseInstitute(db(), null, alphaSlug, {
+    const result = await eraseInstitute(admin.db, null, alphaSlug, {
       today: "2027-02-09",
       note: "Confirmation emailed to the owner",
     });

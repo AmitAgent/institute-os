@@ -50,6 +50,7 @@ import {
   taskFileLink,
   taskHistory,
 } from "@/modules/tasks-approvals";
+import { templateClause } from "./template-db";
 
 /**
  * Phase 27 acceptance tests on a real, throwaway PostgreSQL database: tasks (27A.1), temporary grants (27A.2) and the
@@ -130,7 +131,7 @@ export async function contextOf(userId: string, tenantId: string) {
 beforeAll(async () => {
   const admin = new Client({ connectionString: adminUrl });
   await admin.connect();
-  await admin.query(`CREATE DATABASE "${testDbName}"`);
+  await admin.query(`CREATE DATABASE "${testDbName}"${templateClause()}`);
   await admin.end();
   execFileSync("npx", ["tsx", "scripts/migrate.ts"], {
     env: testEnv,

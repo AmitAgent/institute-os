@@ -62,6 +62,7 @@ import {
 import { classChangesForGroups } from "@/modules/student-portal";
 import { createGuardian } from "@/modules/students/guardians";
 import { linkGuardian, verifyLink } from "@/modules/students/links";
+import { templateClause } from "./template-db";
 
 /**
  * Phase 50 acceptance tests (ADR-0058) on a real, throwaway PostgreSQL database: class changes from live substitute
@@ -256,7 +257,7 @@ async function coveredLeave(fromOffset: number) {
 beforeAll(async () => {
   const admin = new Client({ connectionString: adminUrl });
   await admin.connect();
-  await admin.query(`CREATE DATABASE "${testDbName}"`);
+  await admin.query(`CREATE DATABASE "${testDbName}"${templateClause()}`);
   await admin.end();
   execFileSync("npx", ["tsx", "scripts/migrate.ts"], {
     env: testEnv,

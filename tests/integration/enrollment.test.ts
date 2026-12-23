@@ -68,6 +68,7 @@ import {
   InvalidEnrollmentChangeError,
   StudentNotFoundError,
 } from "@/modules/students/errors";
+import { templateClause } from "./template-db";
 
 /**
  * Phase 11 acceptance tests on a real, throwaway PostgreSQL database: applications, duplicate review, approval,
@@ -200,7 +201,7 @@ async function makeEnquiry(
 beforeAll(async () => {
   const admin = new Client({ connectionString: adminUrl });
   await admin.connect();
-  await admin.query(`CREATE DATABASE "${testDbName}"`);
+  await admin.query(`CREATE DATABASE "${testDbName}"${templateClause()}`);
   await admin.end();
   execFileSync("npx", ["tsx", "scripts/migrate.ts"], {
     env: testEnv,
