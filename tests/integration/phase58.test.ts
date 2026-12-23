@@ -22,6 +22,7 @@ import {
   recordHeartbeat,
   setFeatureFlag,
 } from "@/modules/operations";
+import { templateClause } from "./template-db";
 
 /**
  * Phase 58 (ADR-0063): go-live gate. Feature switches per institute (off by default, owner only, the actual member
@@ -82,7 +83,7 @@ async function contextOf(userId: string, tenantId: string) {
 beforeAll(async () => {
   const admin = new Client({ connectionString: adminUrl });
   await admin.connect();
-  await admin.query(`CREATE DATABASE "${testDbName}"`);
+  await admin.query(`CREATE DATABASE "${testDbName}"${templateClause()}`);
   await admin.end();
   execFileSync("npx", ["tsx", "scripts/migrate.ts"], {
     env: testEnv,

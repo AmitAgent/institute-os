@@ -138,6 +138,7 @@ export const HELP_TOPICS = [
   "inventory",
   "repairs",
   "gate",
+  "security",
 ] as const satisfies readonly HelpTopic[];
 
 export const REPORT_KEYS = [

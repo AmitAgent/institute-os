@@ -57,6 +57,7 @@ export const messages = {
     repairs: "Repairs",
     visitors: "Visitors",
     pickups: "Pickup at the gate",
+    securityAlerts: "Security alerts",
   },
   states: {
     loading: "Loading…",
@@ -634,6 +635,42 @@ export const messages = {
     resetInvalid:
       "This reset link is invalid or has expired. Request a new one.",
     backToSignIn: "Back to sign in",
+    codeTitle: "Enter the code from your authenticator app",
+    codeLabel: "6-digit code",
+    codeButton: "Continue",
+    codeFailed:
+      "That code is not right, or it has expired. Try the newest code.",
+    useBackup: "Use a backup code instead",
+    useApp: "Use the authenticator app instead",
+    backupLabel: "Backup code",
+    security: {
+      title: "Sign-in security",
+      intro:
+        "Two-factor sign-in: after your password, you also type a 6-digit code from an authenticator app on your phone (Google Authenticator, Microsoft Authenticator or any TOTP app). Someone who learns your password still cannot sign in.",
+      required:
+        "Your institute requires two-factor sign-in for your role. Set it up to continue.",
+      on: "Two-factor sign-in is on.",
+      off: "Two-factor sign-in is off.",
+      start: "Set up two-factor sign-in",
+      passwordToStart: "Your password, to confirm it is you",
+      scan: "Scan this code with your authenticator app, or type the key below.",
+      key: "Key",
+      openApp: "Open in an authenticator app on this phone",
+      backupTitle: "Backup codes",
+      backupIntro:
+        "Each code works once if you lose your phone. Write them down or save them in a password manager now: they are not shown again.",
+      confirm: "Type the 6-digit code the app shows now",
+      confirmButton: "Turn on",
+      enabled: "Two-factor sign-in is now on.",
+      disableTitle: "Turn off two-factor sign-in",
+      disableButton: "Turn off",
+      disabled: "Two-factor sign-in is off.",
+      newCodesTitle: "New backup codes",
+      newCodesButton: "Make new backup codes",
+      newCodesDone: "New backup codes made. The old ones no longer work.",
+      wrongPassword: "That password is not right.",
+      continue: "Continue to the admin site",
+    },
   },
   organisation: {
     branchesTitle: "Branches",
@@ -1429,6 +1466,34 @@ export const messages = {
     open: "Support suggestions",
     studentTitle: "Chosen for you by your teacher (find it in the list below)",
     studentChallenge: "a challenge",
+  },
+  securityAlerts: {
+    title: "Security alerts",
+    intro:
+      "Unusual activity on your institute's accounts. Nothing is blocked automatically: check each one, act if needed (change a password, remove access, call the person), then mark it as seen.",
+    open: "To check",
+    seen: "Seen",
+    none: "Nothing to check.",
+    banner: "{count} security alert(s) to check.",
+    bannerLink: "Open security alerts",
+    kinds: {
+      bulk_export: "Large download",
+      failed_sign_ins: "Many failed sign-ins",
+      new_device_at_night: "New device signed in at night",
+      two_factor_off: "Two-factor sign-in turned off",
+    },
+    details: {
+      bulk_export: "{who} downloaded {what} with {rows} rows.",
+      failed_sign_ins:
+        "{attempts} failed sign-ins for {who}'s account in one hour ({hour}:00 UTC). Someone may be guessing the password.",
+      new_device_at_night:
+        "{who} signed in from a device not used before, at {hour}:00 institute time (network {network}).",
+      two_factor_off: "{who} turned off two-factor sign-in.",
+    },
+    someone: "someone",
+    acknowledge: "Mark as seen",
+    seenBy: "Seen by {name}",
+    saved: "Marked as seen.",
   },
   visitors: {
     title: "Visitors",
@@ -5111,6 +5176,28 @@ export const messages = {
     noHistory: "No recharges recorded yet.",
     onlyProvider:
       "Only Institute OS records a recharge, so this page always shows what was actually received.",
+    online: {
+      title: "Pay online",
+      intro:
+        "Choose the months and pay by UPI, card or net banking in the payment window. The recharge is added as soon as the payment is confirmed.",
+      pay: "Pay {amount} for {months}",
+      testMode: "Test mode: no real money moves.",
+      mockPay: "Complete the test payment",
+      paid: "Paid. Institute OS now runs until {date}.",
+      processing:
+        "The payment is being confirmed. The recharge appears here within a few minutes; refresh the page.",
+      failed: "The payment did not go through. No money was taken. Try again.",
+      cancelled: "Payment window closed. Nothing was paid.",
+      review:
+        "The amount received does not match. Institute OS will check it and contact you; nothing more is needed from you.",
+      recent: "Recent online payments",
+      status: {
+        created: "Started",
+        paid: "Paid",
+        failed: "Failed",
+        review: "Being checked",
+      },
+    },
     col: {
       period: "Covers",
       months: "Months",
@@ -5241,6 +5328,11 @@ export const messages = {
         name: "Visitors and pickup",
         about:
           "A visitor log per branch whose personal details are erased after the retention period, the people authorised to collect each student (added by the office or a verified guardian), and a record of every release and refused attempt at the gate. Guardians see their own child's pickup history.",
+      },
+      "identity.two_factor_required": {
+        name: "Two-factor sign-in for owner and principal",
+        about:
+          "Owners and principals must sign in with a 6-digit code from an authenticator app as well as their password. Until they set it up, only the sign-in security page opens for them. Others may turn it on for themselves.",
       },
       "students.growth": {
         name: "Student growth profile",

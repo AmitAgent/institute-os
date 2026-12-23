@@ -77,6 +77,7 @@ import {
   institutionToday,
   linkStaffAccount,
 } from "@/modules/staff";
+import { templateClause } from "./template-db";
 
 /**
  * Phase 23 acceptance tests on a real, throwaway PostgreSQL database: private stored files (23A.1), homework and
@@ -205,7 +206,7 @@ async function teacher(
 beforeAll(async () => {
   const admin = new Client({ connectionString: adminUrl });
   await admin.connect();
-  await admin.query(`CREATE DATABASE "${testDbName}"`);
+  await admin.query(`CREATE DATABASE "${testDbName}"${templateClause()}`);
   await admin.end();
   execFileSync("npx", ["tsx", "scripts/migrate.ts"], {
     env: testEnv,

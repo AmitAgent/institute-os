@@ -15,6 +15,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:db": "vitest run --config vitest.integration.config.mts",
+    "test:db:app-role": "INTEGRATION_DB_ROLE=app vitest run --config vitest.integration.config.mts $(grep -l 'educationWorld(' tests/integration/*.test.ts)",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed.ts",
@@ -29,6 +30,10 @@
     "ops:check": "tsx scripts/ops-check.ts",
     "institute:presets": "tsx scripts/institute-presets.ts",
     "institute:create": "tsx scripts/institute-create.ts",
+    "institute:databases": "tsx scripts/institute-databases.ts",
+    "institute:leave": "tsx scripts/institute-departure.ts leave",
+    "institute:export": "tsx scripts/institute-departure.ts export",
+    "institute:erase": "tsx scripts/institute-departure.ts erase",
     "support": "tsx scripts/support.ts",
     "costs": "tsx scripts/costs.ts",
     "growth:rubrics": "tsx scripts/growth-rubrics.ts",
@@ -44,6 +49,7 @@
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "server-only": "0.0.1",
+    "uqr": "0.1.3",
     "zod": "4.6.7"
   },
   "devDependencies": {

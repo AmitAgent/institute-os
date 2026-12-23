@@ -59,6 +59,7 @@ import { institutionToday } from "@/modules/staff";
 import { createGuardian } from "@/modules/students/guardians";
 import { linkGuardian, verifyLink } from "@/modules/students/links";
 import { createGuardianPortalAccess } from "@/modules/students/portal-access";
+import { templateClause } from "./template-db";
 
 /**
  * Phase 46 acceptance tests (ADR-0053) on a real, throwaway PostgreSQL database: enquiry follow-ups and overdue
@@ -207,7 +208,7 @@ async function enquiry(branchId: string | null, tenantId = ids.alpha!) {
 beforeAll(async () => {
   const admin = new Client({ connectionString: adminUrl });
   await admin.connect();
-  await admin.query(`CREATE DATABASE "${testDbName}"`);
+  await admin.query(`CREATE DATABASE "${testDbName}"${templateClause()}`);
   await admin.end();
   execFileSync("npx", ["tsx", "scripts/migrate.ts"], {
     env: testEnv,

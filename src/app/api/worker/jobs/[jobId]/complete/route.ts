@@ -2,6 +2,7 @@ import { z } from "zod";
 import { getDb } from "@/lib/db";
 import { completeRenderJob } from "@/modules/ai-carryon";
 import { noStore, workerRefusal } from "../../../auth";
+import { acrossAllInstitutes, statusIsNot } from "@/lib/db/across";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -15,7 +16,7 @@ const body = z.object({
 });
 
 /** POST: the worker reports a finished clip it has written to the output link. 404 for an unknown job or lease. */
-export async function POST(
+async function handlePOST(
   request: Request,
   { params }: { params: Promise<{ jobId: string }> },
 ) {
@@ -41,3 +42,8 @@ export async function POST(
     );
   return Response.json({ result }, { headers: noStore });
 }
+
+/** Works across institutes (row-level security ADR-0085; one database per institute ADR-0086). */
+export const POST = acrossAllInstitutes(handlePOST, {
+  until: statusIsNot(404),
+});

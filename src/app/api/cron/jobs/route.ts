@@ -12,8 +12,12 @@ import { sweepPendingAutoDistributions } from "@/modules/examinations/distributi
 import { sendGatewayRefunds } from "@/modules/finance/online";
 import { queueRemindersForApprovedInstitutes } from "@/modules/notifications/reminders";
 import { recordHeartbeat } from "@/modules/operations/health";
+import { scanSecurityAlerts } from "@/modules/identity-access/security-alerts";
+import { getWhatsApp } from "@/integrations/whatsapp";
+import { sendRechargeReminders } from "@/modules/maintenance/online";
 import { eraseExpiredVisitors } from "@/modules/operations/gate";
 import { scanAllInstitutes } from "@/modules/students/early-warning";
+import { acrossAllInstitutes } from "@/lib/db/across";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -24,7 +28,7 @@ const noStore = { "Cache-Control": "no-store" };
  * Runs one bounded batch of background jobs (Phase 25A.1, ADR-0032). Called by the host's cron with
  * `Authorization: Bearer <CRON_SECRET>`; anything else is 404 (no secret configured) or 401. Answers only counts.
  */
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   const secret = getEnv().CRON_SECRET;
   if (!secret)
     return Response.json(
@@ -59,6 +63,14 @@ export async function POST(request: Request) {
   const earlyWarnings = await scanAllInstitutes(getDb());
   // Visitors' personal details past each institute's retention period are erased (Phase 77).
   const visitorsErased = await eraseExpiredVisitors(getDb());
+  // Unusual activity for the owner: large exports, failed sign-ins, new device at night (Phase 56).
+  const securityAlerts = await scanSecurityAlerts(getDb());
+  // WhatsApp to the owner 7 days and 1 day before the recharge ends (Phase 57.1).
+  const rechargeReminders = await sendRechargeReminders(
+    getDb(),
+    getWhatsApp(),
+    getEnv().MAINTENANCE_REMINDER_TEMPLATE,
+  );
   const summary = await runJobs(getDb(), jobHandlers(), {
     limit: 25,
     budgetMs: 20_000,
@@ -73,6 +85,8 @@ export async function POST(request: Request) {
     learningNotesQueued: learningNotes.queued,
     earlyWarnings,
     visitorsErased,
+    securityAlerts,
+    rechargeRemindersSent: rechargeReminders.sent,
   });
   return Response.json(
     {
@@ -86,7 +100,12 @@ export async function POST(request: Request) {
       learningNotes,
       earlyWarnings,
       visitorsErased,
+      securityAlerts,
+      rechargeReminders,
     },
     { headers: noStore },
   );
 }
+
+/** Works across institutes (row-level security ADR-0085; one database per institute ADR-0086). */
+export const POST = acrossAllInstitutes(handlePOST);

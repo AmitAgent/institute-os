@@ -1,5 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { Client } from "pg";
+import { randomBytes } from "node:crypto";
+import { roleNames, setUpRoles } from "../../scripts/db-roles";
 import { createDb, type DbHandle } from "@/lib/db";
 import {
   createAcademicYear,
@@ -42,6 +44,7 @@ import {
   linkStaffAccount,
 } from "@/modules/staff";
 import { createSyllabusUnit } from "@/modules/timetable";
+import { templateClause } from "./template-db";
 
 /**
  * Shared set-up for the education integration tests (Phases 59 to 61): a throwaway database with every migration;
@@ -53,6 +56,13 @@ import { createSyllabusUnit } from "@/modules/timetable";
  */
 export type EducationWorld = {
   handle: DbHandle;
+  /** The test database, as the superuser (for tests that connect as another role). */
+  url: string;
+  /** As the superuser, for test shortcuts the app's role may not take (switching a trigger off to back-date a row). */
+  asOwner: <T = Record<string, unknown>>(
+    text: string,
+    params?: unknown[],
+  ) => Promise<T[]>;
   ids: Record<string, string>;
   ctx: {
     owner: AccessContext;
@@ -88,7 +98,7 @@ export async function educationWorld(label: string): Promise<EducationWorld> {
   const testUrl = url.toString();
   const admin = new Client({ connectionString: adminUrl });
   await admin.connect();
-  await admin.query(`CREATE DATABASE "${dbName}"`);
+  await admin.query(`CREATE DATABASE "${dbName}"${templateClause()}`);
   await admin.end();
   execFileSync("npx", ["tsx", "scripts/migrate.ts"], {
     env: {
@@ -99,7 +109,24 @@ export async function educationWorld(label: string): Promise<EducationWorld> {
     } as NodeJS.ProcessEnv,
     stdio: "ignore",
   });
-  const handle = createDb(testUrl, { max: 6 });
+  // INTEGRATION_DB_ROLE=app: the tests run as the restricted app role (ADR-0083, ADR-0085), not the superuser.
+  const asApp = process.env.INTEGRATION_DB_ROLE === "app";
+  const roles = roleNames(`w${randomBytes(4).toString("hex")}_`);
+  let handleUrl = testUrl;
+  if (asApp) {
+    const password = randomBytes(18).toString("base64url");
+    await setUpRoles(testUrl, roles, {
+      app: password,
+      migrator: randomBytes(18).toString("base64url"),
+      backup: randomBytes(18).toString("base64url"),
+    });
+    const appUrl = new URL(testUrl);
+    appUrl.username = roles.app;
+    appUrl.password = password;
+    handleUrl = appUrl.toString();
+  }
+  const handle = createDb(handleUrl, { max: 6 });
+  const ownerHandle = asApp ? createDb(testUrl, { max: 1 }) : handle;
   const sql = async <T = Record<string, unknown>>(
     text: string,
     params: unknown[] = [],
@@ -362,15 +389,24 @@ export async function educationWorld(label: string): Promise<EducationWorld> {
     },
     today,
     sql,
+    url: testUrl,
+    asOwner: async <T = Record<string, unknown>>(
+      text: string,
+      params: unknown[] = [],
+    ) => (await ownerHandle.pool.query(text, params)).rows as T[],
     enable: async (...keys) => {
       for (const key of keys)
         await setFeatureFlag(db, owner, { key, enabled: true });
     },
     close: async () => {
       await handle.pool.end();
+      if (ownerHandle !== handle) await ownerHandle.pool.end();
       const a = new Client({ connectionString: adminUrl });
       await a.connect();
       await a.query(`DROP DATABASE IF EXISTS "${dbName}" WITH (FORCE)`);
+      if (asApp)
+        for (const role of Object.values(roles))
+          await a.query(`DROP ROLE IF EXISTS "${role}"`);
       await a.end();
     },
   };

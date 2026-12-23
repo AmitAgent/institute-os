@@ -93,6 +93,7 @@ import {
 } from "@/modules/students/enrollments";
 import { createGuardian } from "@/modules/students/guardians";
 import { linkGuardian, revokeLink, verifyLink } from "@/modules/students/links";
+import { templateClause } from "./template-db";
 
 /**
  * Phase 21 acceptance tests on a real, throwaway PostgreSQL database: notices and the server-side audience
@@ -211,7 +212,7 @@ async function guardianOf(
 beforeAll(async () => {
   const admin = new Client({ connectionString: adminUrl });
   await admin.connect();
-  await admin.query(`CREATE DATABASE "${testDbName}"`);
+  await admin.query(`CREATE DATABASE "${testDbName}"${templateClause()}`);
   await admin.end();
   execFileSync("npx", ["tsx", "scripts/migrate.ts"], {
     env: testEnv,

@@ -143,6 +143,7 @@ describe("clean database rebuild", () => {
         "enrollment_batch_assignments",
         "enrollment_history",
         "enrollment_placements",
+        "erased_institutes",
         "examination_subjects",
         "examinations",
         "expense_categories",
@@ -181,6 +182,8 @@ describe("clean database rebuild", () => {
         "impact_reports",
         "improvement_plan_items",
         "insight_settings",
+        "institute_databases",
+        "institute_departures",
         "institute_feature_flags",
         "institute_presets",
         "institute_profiles",
@@ -200,7 +203,10 @@ describe("clean database rebuild", () => {
         "lesson_progress",
         "lesson_record_versions",
         "lesson_records",
+        "maintenance_contacts",
+        "maintenance_orders",
         "maintenance_recharges",
+        "maintenance_reminders",
         "mark_corrections",
         "mark_sheets",
         "marks",
@@ -257,8 +263,10 @@ describe("clean database rebuild", () => {
         "roles",
         "school_classes",
         "school_sections",
+        "security_alerts",
         "sessions",
         "shared_resources",
+        "sign_in_events",
         "staff",
         "staff_assignments",
         "staff_attendance",
@@ -288,6 +296,7 @@ describe("clean database rebuild", () => {
         "tenants",
         "timetable_sessions",
         "timetable_slots",
+        "two_factors",
         "user_role_assignments",
         "users",
         "verifications",
@@ -300,7 +309,7 @@ describe("clean database rebuild", () => {
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(87);
+      expect(applied.rows[0].n).toBe(93);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );
@@ -874,6 +883,12 @@ describe("conventions", () => {
       "0084_certificates",
       "0085_inventory_repairs",
       "0086_visitors_pickups",
+      "0087_two_factor",
+      "0088_security_alerts",
+      "0089_institute_departures",
+      "0090_maintenance_online",
+      "0091_row_level_security",
+      "0092_institute_databases",
     ]
       .reverse()
       .map((name) => readFileSync(`drizzle/down/${name}.down.sql`, "utf8"));

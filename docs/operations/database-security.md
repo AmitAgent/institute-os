@@ -63,15 +63,15 @@ the run or rotate afterwards.
 Only in the host's environment settings (or files with mode 600 owned by the service user), never in Git, never in a
 chat or email. Rotate at once if one may have leaked, and once a year otherwise.
 
-| Secret                                         | How to rotate                                                                                                                   | Effect                                     |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| `app_rw` password                              | `ALTER ROLE app_rw PASSWORD '...'` (or `db:roles` with `APP_RW_PASSWORD`), update `DATABASE_URL`, restart                       | seconds of errors during the restart       |
-| `migrator`, `backup_reader` passwords          | same, update the deploy or backup environment                                                                                   | none for users                             |
-| `AUTH_SECRET`                                  | new value, restart                                                                                                              | everyone signs in again; rate limits reset |
-| `CARRYON_TOKEN_KEY`                            | old value to `CARRYON_TOKEN_KEY_PREVIOUS`, new value set, restart; remove the previous once every channel refreshed             | none if done in this order                 |
-| `CRON_SECRET`, `WORKER_TOKEN`                  | new value in the app and in the cron line or worker at the same time                                                            | missed runs until both match               |
-| WhatsApp, Razorpay, S3, xAI, Google OAuth keys | make a new key in the provider's console, set it, restart, then delete the old                                                  | none if the old key is deleted last        |
-| Backup age key                                 | new key pair on the owner's laptop, new public key on the server; keep the old private key until its backups expire (12 months) | none                                       |
+| Secret                                         | How to rotate                                                                                                                   | Effect                                                                                                                                                                                      |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app_rw` password                              | `ALTER ROLE app_rw PASSWORD '...'` (or `db:roles` with `APP_RW_PASSWORD`), update `DATABASE_URL`, restart                       | seconds of errors during the restart                                                                                                                                                        |
+| `migrator`, `backup_reader` passwords          | same, update the deploy or backup environment                                                                                   | none for users                                                                                                                                                                              |
+| `AUTH_SECRET`                                  | new value, restart                                                                                                              | everyone signs in again; rate limits reset; **two-factor secrets are encrypted with it**: everyone with two-factor must be reset (`npm run access -- reset-two-factor`) and set it up again |
+| `CARRYON_TOKEN_KEY`                            | old value to `CARRYON_TOKEN_KEY_PREVIOUS`, new value set, restart; remove the previous once every channel refreshed             | none if done in this order                                                                                                                                                                  |
+| `CRON_SECRET`, `WORKER_TOKEN`                  | new value in the app and in the cron line or worker at the same time                                                            | missed runs until both match                                                                                                                                                                |
+| WhatsApp, Razorpay, S3, xAI, Google OAuth keys | make a new key in the provider's console, set it, restart, then delete the old                                                  | none if the old key is deleted last                                                                                                                                                         |
+| Backup age key                                 | new key pair on the owner's laptop, new public key on the server; keep the old private key until its backups expire (12 months) | none                                                                                                                                                                                        |
 
 After any rotation, write the date and which secret in the incident note or `STATUS.md` (never the value).
 
@@ -84,3 +84,18 @@ backup storage account, the domain registrar, GitHub, and the owner's email (whi
 
 Every CSV export and the report-card zip is audit-logged with who, when, which report and range, and how many rows
 (never the rows). Review `report.exported` entries in the audit log monthly.
+
+## Row-level security (ADR-0085)
+
+Under `app_rw`, every table with a `tenant_id` shows only the institute of the request's host. Cron, webhooks and
+workers ask for all institutes explicitly. Checks after go-live:
+
+```bash
+# As app_rw, with no scope: must print 0.
+psql "$DATABASE_URL" -Atc "select count(*) from students"
+# Every tenant table has the policy: must print nothing.
+psql "$MIGRATION_DATABASE_URL" -Atc "select c.relname from pg_class c join pg_attribute a on a.attrelid = c.oid
+  where a.attname = 'tenant_id' and c.relkind = 'r' and c.relnamespace = 'public'::regnamespace and not c.relrowsecurity"
+```
+
+A new table with a `tenant_id` enables the policy in its own migration (see ADR-0085).

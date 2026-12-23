@@ -426,26 +426,33 @@ families and institutes are hurt. Runbook: `docs/operations/backup-and-restore.m
 
 ## Phase 55 — One database per institute
 
-- [ ] Control database: institutes, domains, database name, status. Per-institute PostgreSQL database and role that
-      can connect only to its own database.
-- [ ] Request routing: host → institute (ADR-0003) → that institute's connection pool (bounded, idle pools closed);
+- [x] Control database: institutes, domains, database name, status. Per-institute PostgreSQL database and role that
+      can connect only to its own database. Behind the switch `DATABASE_MODE=per_institute` (ADR-0086); `single`
+      stays the default.
+- [x] Request routing: host → institute (ADR-0003) → that institute's connection pool (bounded, idle pools closed);
       services keep calling `getDb()`. `tenant_id` columns stay as defence in depth.
-- [ ] `npm run db:migrate` runs every institute database in turn and stops on the first failure; status per database.
-- [ ] Background jobs and cron loop over institute databases.
-- [ ] `npm run institute:create` (database, role, migrations, owner, domain) and `institute:export` (full dump for an
+- [x] `npm run db:migrate` runs every institute database in turn and stops on the first failure; status per database.
+- [x] Background jobs and cron loop over institute databases (`acrossAllInstitutes`).
+- [x] `npm run institute:create` (database, role, migrations, owner, domain) and `institute:export` (full dump for an
       institute that leaves).
-- [ ] Backups and restore drill per institute database (scripts already accept many URLs).
-- [ ] Tests: a request for institute A can never open institute B's database; a missing or suspended institute gets
+- [x] Backups and restore drill per institute database (scripts already accept many URLs;
+      `npm run institute:databases -- --backup-urls` prints them).
+- [x] Tests: a request for institute A can never open institute B's database; a missing or suspended institute gets
       no connection.
 
 ## Phase 56 — Second locks and alerts
 
-- [ ] PostgreSQL Row-Level Security on every tenant table, keyed on `app.tenant_id` set per transaction; the app role
-      cannot bypass it. Tests prove a query without the setting returns nothing.
-- [ ] Two-factor login for owner and admin accounts in the app.
-- [ ] Alerts to the owner for unusual activity: bulk export, many failed sign-ins, sign-in from a new device at night.
-- [ ] Retention and deletion: what is kept after an institute leaves, for how long, and how it is erased (with
-      legal advice on the DPDP Act).
+- [x] PostgreSQL Row-Level Security on every tenant table, keyed on `app.tenant_id` set per connection checkout from
+      the request's host (ADR-0085); the app role cannot bypass it. Tests prove a query without the setting returns
+      nothing; `npm run test:db:app-role` runs the shared-fixture integration tests as `app_rw` in CI.
+- [x] Two-factor login for owner and admin accounts in the app (ADR-0084: authenticator app and backup codes at
+      `/account/security`; switch `identity.two_factor_required` makes it compulsory for owner and principal;
+      provider reset `npm run access -- reset-two-factor`).
+- [x] Alerts to the owner for unusual activity: bulk export, many failed sign-ins, sign-in from a new device at night,
+      two-factor switched off (`/admin/security-alerts`, cron, acknowledge only).
+- [x] Retention and deletion: `institute:leave` (grace ≥ 30 days), `institute:export` (every row and file, with a
+      manifest), `institute:erase` (superuser, after grace and export; counts-only ledger). Legal advice on the DPDP
+      Act is still for the provider to take before the first departure.
 
 ## Phase 57 — Institute OS maintenance charge (₹1,111 a month)
 
@@ -476,7 +483,8 @@ ADR-0062 (amendment). Replaces Phase 57's monthly bill: there is no "overdue", o
       `--cancel-last --note`; audit-logged as a script.
 - [ ] On the server: set `MAINTENANCE_UPI_ID` and `MAINTENANCE_PAYEE_NAME`; record each institute's first recharge
       (free if agreed) right after setup.
-- [ ] Later: WhatsApp reminder to the owner 7 days and 1 day before the end; online payment of the recharge.
+- [x] Later: WhatsApp reminder to the owner 7 days and 1 day before the end; online payment of the recharge (ADR-0084:
+      `npm run maintenance -- --owner-whatsapp`, `MAINTENANCE_PAYMENT_DRIVER`, webhook `/api/webhooks/maintenance-payments`).
 
 ## Education layer — Phases 58 to 66
 

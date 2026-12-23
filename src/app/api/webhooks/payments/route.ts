@@ -1,6 +1,7 @@
 import { getPaymentGateway } from "@/integrations/payments";
 import { getDb } from "@/lib/db";
 import { handleGatewayWebhook } from "@/modules/finance/online";
+import { acrossAllInstitutes, outcomeIsNot } from "@/lib/db/across";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -14,7 +15,7 @@ const MAX_BODY = 256 * 1024;
  * the body is read; a bad or missing signature is 401. Each event is applied once (by its event id). Answers only the
  * outcome, and logs nothing from the body. No gateway configured: 404.
  */
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   const gateway = getPaymentGateway();
   if (gateway.kind === "off")
     return Response.json(
@@ -46,3 +47,8 @@ export async function POST(request: Request) {
     );
   return Response.json({ outcome: result.outcome }, { headers: noStore });
 }
+
+/** Works across institutes (row-level security ADR-0085; one database per institute ADR-0086). */
+export const POST = acrossAllInstitutes(handlePOST, {
+  until: outcomeIsNot("unmatched", "ignored"),
+});

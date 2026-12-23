@@ -32,6 +32,7 @@ import {
   updateInstituteContact,
   updatePublicSite,
 } from "@/modules/public-site";
+import { templateClause } from "./template-db";
 
 /**
  * Phase 08 acceptance tests on a real, throwaway PostgreSQL database: nothing is public by default, only listed
@@ -126,7 +127,7 @@ const f = {} as Record<
 beforeAll(async () => {
   const admin = new Client({ connectionString: adminUrl });
   await admin.connect();
-  await admin.query(`CREATE DATABASE "${testDbName}"`);
+  await admin.query(`CREATE DATABASE "${testDbName}"${templateClause()}`);
   await admin.end();
   execFileSync("npx", ["tsx", "scripts/migrate.ts"], {
     env: testEnv,

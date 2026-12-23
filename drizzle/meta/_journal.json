@@ -610,6 +610,48 @@
       "when": 1798046761772,
       "tag": "0086_visitors_pickups",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1798052793320,
+      "tag": "0087_two_factor",
+      "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1798053071500,
+      "tag": "0088_security_alerts",
+      "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1798053474776,
+      "tag": "0089_institute_departures",
+      "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1798053725823,
+      "tag": "0090_maintenance_online",
+      "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1798054257088,
+      "tag": "0091_row_level_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1798055148823,
+      "tag": "0092_institute_databases",
+      "breakpoints": true
     }
   ]
 }

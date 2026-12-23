@@ -51,6 +51,7 @@ import {
   proposeConcession,
   saveApprovalPolicy,
 } from "@/modules/tasks-approvals/approvals";
+import { templateClause } from "./template-db";
 
 /**
  * Phase 43 acceptance tests (ADR-0051) on a real, throwaway PostgreSQL database: concessions apply only once approved,
@@ -169,7 +170,7 @@ const invoice = async (accountId: string, period?: string) => {
 beforeAll(async () => {
   const admin = new Client({ connectionString: adminUrl });
   await admin.connect();
-  await admin.query(`CREATE DATABASE "${testDbName}"`);
+  await admin.query(`CREATE DATABASE "${testDbName}"${templateClause()}`);
   await admin.end();
   execFileSync("npx", ["tsx", "scripts/migrate.ts"], {
     env: testEnv,

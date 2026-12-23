@@ -257,7 +257,25 @@ export async function recordRecharge(
   if (note && note.length > 300)
     throw new MaintenanceInputError("Note: at most 300 characters.");
 
-  return db.transaction(async (tx) => {
+  return db.transaction((tx) =>
+    insertRecharge(tx, input, { months, kind, reference, note, paidOn }),
+  );
+}
+
+/** Inside the caller's transaction (also used by the online payment, which marks its order in the same one). */
+export async function insertRecharge(
+  tx: DbTransaction,
+  input: RecordRechargeInput,
+  checked: {
+    months: number;
+    kind: MaintenanceKind;
+    reference: string | null;
+    note: string | null;
+    paidOn: string | null;
+  },
+): Promise<{ recharge: MaintenanceRecharge; status: MaintenanceStatus }> {
+  const { months, kind, reference, note, paidOn } = checked;
+  {
     await lockTenant(tx, input.tenantId);
     const [current, today] = await Promise.all([
       validUntilOf(tx, input.tenantId),
@@ -299,7 +317,7 @@ export async function recordRecharge(
       recharge: toRecharge(row!),
       status: maintenanceStatusOn(endsOn, today),
     };
-  });
+  }
 }
 
 /**

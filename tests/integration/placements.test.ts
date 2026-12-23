@@ -44,6 +44,7 @@ import {
 } from "@/modules/organisation";
 import { setEnrollmentStatus } from "@/modules/students/enrollments";
 import { EnrollmentNotFoundError } from "@/modules/students/errors";
+import { templateClause } from "./template-db";
 
 /**
  * Phase 12 part B acceptance tests on a real, throwaway PostgreSQL database: placing a school enrollment in an
@@ -195,7 +196,7 @@ const currentRows = (enrollmentId: string) =>
 beforeAll(async () => {
   const admin = new Client({ connectionString: adminUrl });
   await admin.connect();
-  await admin.query(`CREATE DATABASE "${testDbName}"`);
+  await admin.query(`CREATE DATABASE "${testDbName}"${templateClause()}`);
   await admin.end();
   execFileSync("npx", ["tsx", "scripts/migrate.ts"], {
     env: testEnv,

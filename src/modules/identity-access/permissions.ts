@@ -432,6 +432,11 @@ export const PERMISSIONS = {
     description:
       "See every repair request in your branches, assign and progress them, and close them with a note and an optional cost.",
   },
+  "security.alerts": {
+    module: "security",
+    description:
+      "See and acknowledge unusual-activity alerts: large exports, many failed sign-ins, a new device signing in at night, two-factor turned off.",
+  },
   "visitors.record": {
     module: "visitors",
     description:
@@ -642,6 +647,7 @@ export const ADMIN_SECTION_PERMISSIONS: Readonly<
   inventory: "inventory.read",
   repairs: "repairs.report",
   visitors: "visitors.record",
+  "security-alerts": "security.alerts",
   pickups: "pickups.release",
   onboarding: "features.manage",
   costs: "maintenance.view",

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { getDb } from "@/lib/db";
 import { failRenderJob } from "@/modules/ai-carryon";
 import { noStore, workerRefusal } from "../../../auth";
+import { acrossAllInstitutes, statusIsNot } from "@/lib/db/across";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -12,7 +13,7 @@ const body = z.object({
 });
 
 /** POST: the worker could not render. The job is tried again or, after the last attempt, failed. */
-export async function POST(
+async function handlePOST(
   request: Request,
   { params }: { params: Promise<{ jobId: string }> },
 ) {
@@ -34,3 +35,8 @@ export async function POST(
     ? Response.json({ result: "recorded" }, { headers: noStore })
     : Response.json({ error: "not_found" }, { status: 404, headers: noStore });
 }
+
+/** Works across institutes (row-level security ADR-0085; one database per institute ADR-0086). */
+export const POST = acrossAllInstitutes(handlePOST, {
+  until: statusIsNot(404),
+});

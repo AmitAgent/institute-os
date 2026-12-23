@@ -8,6 +8,7 @@ import {
   refreshProcessingUploads,
   refreshUpcomingBroadcasts,
 } from "@/modules/ai-carryon";
+import { acrossAllInstitutes } from "@/lib/db/across";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -19,7 +20,7 @@ const noStore = { "Cache-Control": "no-store" };
  * is fine) with `Authorization: Bearer <CRON_SECRET>`. 404 without a secret, 401 with a wrong one. Answers counts only.
  * Each part is bounded and a failure in one does not stop the others.
  */
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   const secret = getEnv().CRON_SECRET;
   if (!secret)
     return Response.json(
@@ -55,3 +56,6 @@ export async function POST(request: Request) {
     { headers: noStore },
   );
 }
+
+/** Works across institutes (row-level security ADR-0085; one database per institute ADR-0086). */
+export const POST = acrossAllInstitutes(handlePOST);

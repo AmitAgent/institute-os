@@ -6,6 +6,7 @@ import {
   applyStatusUpdates,
   parseStatusUpdates,
 } from "@/modules/notifications/deliveries";
+import { acrossAllInstitutes } from "@/lib/db/across";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -46,7 +47,7 @@ export async function GET(request: Request) {
  * the body is parsed; a bad or missing signature is 401 and nothing is read. Updates only move deliveries forward;
  * unknown message ids are ignored. Answers counts only, and logs nothing from the body.
  */
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   const secret = getEnv().WHATSAPP_APP_SECRET;
   if (!secret)
     return Response.json(
@@ -76,3 +77,6 @@ export async function POST(request: Request) {
   const result = await applyStatusUpdates(getDb(), parseStatusUpdates(body));
   return Response.json(result, { headers: noStore });
 }
+
+/** Works across institutes (row-level security ADR-0085; one database per institute ADR-0086). */
+export const POST = acrossAllInstitutes(handlePOST);

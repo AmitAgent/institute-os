@@ -11,6 +11,7 @@ import {
 } from "@/modules/identity-access/membership-store";
 import type { AccessContext } from "@/modules/identity-access/policy";
 import { ensureRoleTemplates } from "@/modules/identity-access/role-sync";
+import { templateClause } from "./template-db";
 
 /**
  * Shared set-up for the CarryON integration tests (Phases 31 to 35): a throwaway database with every migration, two
@@ -39,7 +40,7 @@ export async function carryonWorld(label: string): Promise<CarryonWorld> {
   const testUrl = url.toString();
   const admin = new Client({ connectionString: adminUrl });
   await admin.connect();
-  await admin.query(`CREATE DATABASE "${dbName}"`);
+  await admin.query(`CREATE DATABASE "${dbName}"${templateClause()}`);
   await admin.end();
   execFileSync("npx", ["tsx", "scripts/migrate.ts"], {
     env: {

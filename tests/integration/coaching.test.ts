@@ -50,6 +50,7 @@ import {
   createProgram,
   offerProgramAtBranch,
 } from "@/modules/organisation";
+import { templateClause } from "./template-db";
 
 /**
  * Phase 13A acceptance tests on a real, throwaway PostgreSQL database: coaching courses, batches, weekly timings and
@@ -134,7 +135,7 @@ const unique = (base: string) => `${base} ${++counter}`;
 beforeAll(async () => {
   const admin = new Client({ connectionString: adminUrl });
   await admin.connect();
-  await admin.query(`CREATE DATABASE "${testDbName}"`);
+  await admin.query(`CREATE DATABASE "${testDbName}"${templateClause()}`);
   await admin.end();
   execFileSync("npx", ["tsx", "scripts/migrate.ts"], {
     env: testEnv,

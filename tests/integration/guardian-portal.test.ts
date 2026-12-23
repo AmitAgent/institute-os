@@ -37,6 +37,7 @@ import {
 } from "@/modules/students/portal-access";
 import { GuardianNotFoundError } from "@/modules/students/errors";
 import { createStudent } from "@/modules/students/students";
+import { templateClause } from "./template-db";
 
 /**
  * Phase 19A.1: a guardian gets a parent-portal login by email (ADR-0024). Driven end to end through Better Auth's
@@ -175,7 +176,7 @@ async function setUpAndSignIn(email: string, password: string) {
 beforeAll(async () => {
   const admin = new Client({ connectionString: adminUrl });
   await admin.connect();
-  await admin.query(`CREATE DATABASE "${testDbName}"`);
+  await admin.query(`CREATE DATABASE "${testDbName}"${templateClause()}`);
   await admin.end();
   execFileSync("npx", ["tsx", "scripts/migrate.ts"], {
     env: { ...process.env, DATABASE_URL: testUrl, APP_ENV: "test" },

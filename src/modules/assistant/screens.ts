@@ -109,7 +109,8 @@ export type HelpTopic =
   | "certificates"
   | "inventory"
   | "repairs"
-  | "gate";
+  | "gate"
+  | "security";
 
 export type Screen = {
   key: string;
@@ -1133,6 +1134,16 @@ export const SCREENS: readonly Screen[] = [
     "सहायता सुझाव",
     "insights.record",
     "support-paths",
+  ),
+  // Phase 56: unusual-activity alerts and sign-in security
+  s(
+    "security-alerts",
+    "/admin/security-alerts",
+    "Security alerts",
+    "सुरक्षा चेतावनियाँ",
+    "security.alerts",
+    "security",
+    { filters: ["status"] },
   ),
   // Phase 77: visitors and pickup at the gate
   s(

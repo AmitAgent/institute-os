@@ -25,6 +25,7 @@ import {
 import { signInUrl } from "./redirect";
 import { NO_ACCESS_PATH } from "./routes";
 import { getCurrentSession } from "./session";
+import { SECURITY_PATH, twoFactorMissing } from "./two-factor";
 
 /**
  * Next.js glue for authorisation (Phase 06, ADR-0005). THE way server code asks "may this request do X?".
@@ -45,6 +46,8 @@ type Resolved = {
   access: AccessResult;
   /** The institute's Institute OS recharge (Phase 57.1); null when there is no membership to check. */
   maintenance: MaintenanceStatus | null;
+  /** Phase 56: the institute requires two-factor for this member's role and they have not set it up. */
+  twoFactorMissing: boolean;
 };
 
 const blockedFor = (resolved: Resolved, permission: PermissionKey) =>
@@ -69,6 +72,15 @@ const resolveForRequest = cache(async (): Promise<Resolved> => {
   const maintenance = access.ok
     ? await getMaintenanceStatus(getDb(), access.context.tenantId)
     : null;
+  const needsTwoFactor = access.ok
+    ? await twoFactorMissing(getDb(), {
+        tenantId: access.context.tenantId,
+        membershipId: access.context.membershipId,
+        twoFactorEnabled:
+          (session?.user as { twoFactorEnabled?: boolean | null } | undefined)
+            ?.twoFactorEnabled === true,
+      })
+    : false;
   const user = session
     ? {
         id: session.user.id,
@@ -76,8 +88,14 @@ const resolveForRequest = cache(async (): Promise<Resolved> => {
         email: session.user.email,
       }
     : null;
-  return { user, access, maintenance };
+  return { user, access, maintenance, twoFactorMissing: needsTwoFactor };
 });
+
+/** Portals stay open: the rule protects the admin site (Phase 56). */
+const twoFactorBlocks = (resolved: Resolved, permission: PermissionKey) =>
+  resolved.twoFactorMissing &&
+  permission !== "portal.parent.access" &&
+  permission !== "portal.student.access";
 
 /** This request's institute recharge state (Phase 57.1), or null when the visitor is not a member. */
 export { MAINTENANCE_PATH };
@@ -100,6 +118,8 @@ export async function requirePermission(
   const resolved = await resolveForRequest();
   const { access } = resolved;
   if (!access.ok) denyPage(access.reason, options.nextPath);
+  if (twoFactorBlocks(resolved, permission))
+    redirect(`${SECURITY_PATH}?required=1`);
   if (blockedFor(resolved, permission)) redirect(MAINTENANCE_PATH);
   if (!can(access.context, permission, options.scope ?? TENANT_SCOPE)) {
     denyPage("forbidden");
@@ -149,6 +169,12 @@ export async function requireApiPermission(
   const { user, access } = resolved;
   if (!user || !access.ok) {
     return apiDenied(access.ok ? "unauthenticated" : access.reason);
+  }
+  if (twoFactorBlocks(resolved, permission)) {
+    return Response.json(
+      { error: "two_factor_required" },
+      { status: 403, headers: noStore },
+    );
   }
   if (blockedFor(resolved, permission)) {
     return Response.json(

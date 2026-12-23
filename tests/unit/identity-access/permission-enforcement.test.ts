@@ -24,6 +24,8 @@ const ROUTE_ALLOW_LIST: Record<string, string> = {
     "WhatsApp provider status updates (ADR-0032). No session: every POST must carry a valid X-Hub-Signature-256 HMAC of the raw body (constant time, checked before parsing); GET echoes the challenge only for the verify token. 404 when not configured.",
   "src/app/api/webhooks/payments/route.ts":
     "Payment gateway webhooks (Phase 49, ADR-0057). No session: every POST must carry a valid HMAC of the raw body (X-Razorpay-Signature, constant time, checked before parsing); each event applies once. 404 when no gateway is configured.",
+  "src/app/api/webhooks/maintenance-payments/route.ts":
+    "The provider's gateway webhook for online recharge payments (ADR-0084). No session: every POST must carry a valid HMAC of the raw body (X-Razorpay-Signature, constant time, checked before parsing); a paid order makes its recharge once. 404 when not configured.",
   "src/app/api/health/route.ts":
     "Uptime check (Phase 58, ADR-0063). Anonymous callers get only {status: ok} and nothing is read; the detailed check (database, heartbeats, queue counts) needs the CRON_SECRET bearer, checked in constant time.",
   "src/app/api/cron/carryon/route.ts":

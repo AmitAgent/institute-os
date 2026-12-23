@@ -21,6 +21,7 @@ import {
   recordRecharge,
 } from "@/modules/maintenance";
 import { institutionToday } from "@/modules/staff";
+import { templateClause } from "./template-db";
 
 /**
  * Phase 57.1 (ADR-0062, amended): the maintenance recharge, prepaid like a phone recharge. The owner reads it, nobody else; only
@@ -82,7 +83,7 @@ async function contextOf(userId: string, tenantId: string) {
 beforeAll(async () => {
   const admin = new Client({ connectionString: adminUrl });
   await admin.connect();
-  await admin.query(`CREATE DATABASE "${testDbName}"`);
+  await admin.query(`CREATE DATABASE "${testDbName}"${templateClause()}`);
   await admin.end();
   execFileSync("npx", ["tsx", "scripts/migrate.ts"], {
     env: testEnv,
