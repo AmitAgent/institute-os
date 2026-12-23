@@ -1211,7 +1211,11 @@ export async function recordObservation(
           result: data.result,
           observationId: row!.id,
           recordedByUserId: context.userId,
-          recordedAt: new Date(`${data.observedOn}T12:00:00Z`),
+          // Today's observation is as recent as anything else recorded today; an earlier day's sorts at its noon.
+          recordedAt:
+            data.observedOn === today
+              ? new Date()
+              : new Date(`${data.observedOn}T12:00:00Z`),
         })
         .returning({ id: ev.id });
       evidenceId = e!.id;
