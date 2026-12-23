@@ -49,3 +49,4 @@ export * from "./impact";
 export * from "./growth";
 export * from "./continuity";
 export * from "./growth-profile";
+export * from "./support-paths";

@@ -481,7 +481,7 @@ export const activitySchema = z.object({
   templateId: optionalId.default(null),
 });
 
-async function editableConcept(
+export async function editableConcept(
   db: DbExecutor,
   context: AccessContext,
   conceptId: string,

@@ -1,5 +1,10 @@
 # Implementation status
 
+2026-12-23: Phase 71 (adaptive support suggestions) built: ADR-0076, migration 0080 (support paths, steps and
+suggestions with database rules), switch `education.support`, support path pages, the suggestion review page and
+"Chosen for you by your teacher" in the student practice page. Tests: `phase71.test.ts`, `support-rules.test.ts`.
+Not done: the exit (relevance and age-appropriateness judged by teachers in use).
+
 2026-12-23: Phase 70 (growth profile) built: ADR-0075, migration 0079 (rubrics, dimensions, snapshots with
 insert-only versions and entries; same-student evidence and no early-years levels enforced by the database), default
 rubrics in `config/growth-rubrics`, `npm run growth:rubrics`, permissions `growth.record` and `growth.manage`, switch

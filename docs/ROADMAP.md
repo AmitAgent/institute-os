@@ -824,20 +824,21 @@ only what is missing.
 
 Builds on: activity templates (Phase 61), concepts and prerequisites (Phase 60), recommendations (Phase 63).
 
-- [ ] `support_paths` per concept: an ordered, teacher-authored or teacher-reviewed sequence (check the prerequisite,
+- [x] `support_paths` per concept: an ordered, teacher-authored or teacher-reviewed sequence (check the prerequisite,
       concrete or visual example, worked example, similar question with less support, later an unfamiliar
       application), each step pointing to an approved activity.
-- [ ] Suggestion cites its evidence and reasoning and is shown to the teacher with Accept / Edit / Reject; the
+- [x] Suggestion cites its evidence and reasoning and is shown to the teacher with Accept / Edit / Reject; the
       outcome is stored (`accepted | edited | rejected`) and, later, whether the next evidence improved.
-- [ ] Before suggesting a path the system lists what else could explain a wrong answer (language, wording, access,
+- [x] Before suggesting a path the system lists what else could explain a wrong answer (language, wording, access,
       task design) and the teacher can mark it as the reason.
-- [ ] Adapt the activity to the concept or prerequisite, never to the child's identity; a student is never kept at an
+- [x] Adapt the activity to the concept or prerequisite, never to the child's identity; a student is never kept at an
       easier level automatically; a suitable challenge is offered when evidence shows readiness.
-- [ ] Non-AI fallback: with AI off or over budget, the teacher still sees the path steps and template library.
-- [ ] No automatic high-stakes decision: marks, promotion, placement and discipline are out of reach of this code
+- [x] Non-AI fallback: with AI off or over budget, the teacher still sees the path steps and template library.
+- [x] No automatic high-stakes decision: marks, promotion, placement and discipline are out of reach of this code
       (tests assert there is no write path to them).
-- [ ] Tests: unreviewed suggestion never reaches a student · outcome recorded · AI budget hard stop leaves the
+- [x] Tests: unreviewed suggestion never reaches a student · outcome recorded · AI budget hard stop leaves the
       fallback working · model request has no student data.
+- [x] ADR-0076; switch `education.support`; help `support-paths`.
 - [ ] Exit: suggestions are relevant, reviewable and age-appropriate, and make no automatic high-stakes decision.
 
 ## Phase 72 — Student experience and motivation (continuity Phase 5)

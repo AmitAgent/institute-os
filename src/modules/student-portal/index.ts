@@ -28,3 +28,4 @@ export {
 } from "./feedback";
 export { myLearningHistory, handInMyHomework } from "./history";
 export { myGrowth } from "./growth";
+export { mySupport } from "./support";

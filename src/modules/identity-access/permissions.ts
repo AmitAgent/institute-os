@@ -573,6 +573,7 @@ export const ADMIN_SECTION_PERMISSIONS: Readonly<
   interventions: "interventions.manage",
   impact: "impact.manage",
   growth: "growth.record",
+  "support-paths": "insights.read",
   onboarding: "features.manage",
   costs: "maintenance.view",
   support: "support.request",

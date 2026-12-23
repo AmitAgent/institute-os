@@ -101,7 +101,8 @@ export type HelpTopic =
   | "support"
   | "library"
   | "learning-history"
-  | "growth";
+  | "growth"
+  | "support-paths";
 
 export type Screen = {
   key: string;
@@ -1088,6 +1089,34 @@ export const SCREENS: readonly Screen[] = [
     {
       record: { studentId: "student", snapshotId: "other" },
     },
+  ),
+  // Phase 71: support paths and suggestions
+  s(
+    "support-paths",
+    "/admin/support-paths",
+    "Support paths",
+    "सहायता पथ",
+    "insights.read",
+    "support-paths",
+  ),
+  s(
+    "support-path",
+    "/admin/support-paths/[pathId]",
+    "Support path",
+    "सहायता पथ",
+    "insights.read",
+    "support-paths",
+    {
+      record: { pathId: "other" },
+    },
+  ),
+  s(
+    "support-suggestions",
+    "/admin/support-paths/suggestions",
+    "Support suggestions",
+    "सहायता सुझाव",
+    "insights.record",
+    "support-paths",
   ),
   // Phase 65: impact validation pilot (owner only; teachers answer the anonymous form)
   s(

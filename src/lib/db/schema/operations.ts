@@ -52,6 +52,8 @@ export const FEATURE_FLAG_KEYS = [
   "students.history",
   /** Phase 70: the evidence-based growth profile. Needs `students.history`. */
   "students.growth",
+  /** Phase 71: support paths and teacher-reviewed support suggestions. Needs `education.insights`. */
+  "education.support",
 ] as const;
 export type FeatureFlagKey = (typeof FEATURE_FLAG_KEYS)[number];
 

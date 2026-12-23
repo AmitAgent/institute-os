@@ -42,6 +42,7 @@ export const FEATURE_REQUIRES: Partial<Record<FeatureFlagKey, FeatureFlagKey>> =
     "education.sharing": "education.concepts",
     "attendance.card_detailed": "attendance.card",
     "students.growth": "students.history",
+    "education.support": "education.insights",
   };
 
 export async function isFeatureEnabled(
