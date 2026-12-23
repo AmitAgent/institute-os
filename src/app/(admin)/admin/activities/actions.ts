@@ -102,6 +102,7 @@ export async function updateActivityAction(
       objectiveId: text(form, "objectiveId"),
       language: text(form, "language") as never,
       body: body(form),
+      offlineAlternative: text(form, "offlineAlternative"),
     });
   } catch (error) {
     return screenFailureState(error, form);

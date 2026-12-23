@@ -102,7 +102,8 @@ export type HelpTopic =
   | "library"
   | "learning-history"
   | "growth"
-  | "support-paths";
+  | "support-paths"
+  | "student-experience";
 
 export type Screen = {
   key: string;
@@ -942,6 +943,15 @@ export const SCREENS: readonly Screen[] = [
     "अवधारणा पर प्रमाण",
     "insights.read",
     "insights",
+    { record: { conceptId: "other" } },
+  ),
+  s(
+    "insight-experience",
+    "/admin/insights/[conceptId]/experience",
+    "Choice and creative tasks",
+    "चुनाव और रचनात्मक काम",
+    "insights.read",
+    "student-experience",
     { record: { conceptId: "other" } },
   ),
   s(

@@ -9,11 +9,14 @@ import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { asNotice } from "@/modules/education/practice-notices";
 import { requirePermission } from "@/modules/identity-access/context";
-import { myAttempt } from "@/modules/student-portal";
+import { myAttempt, myAttemptReflection } from "@/modules/student-portal";
+import { ReflectionPanel } from "@/components/education/experience-parts";
 import {
+  deleteReflectionAction,
   finishAction,
   hintAction,
   moveAction,
+  reflectAction,
   saveAnswerAction,
   startPracticeAction,
 } from "../actions";
@@ -32,9 +35,10 @@ export default async function StudentAttemptPage({
 }) {
   const access = await requirePermission("portal.student.access");
   const { attemptId } = await params;
-  const [attempt, query] = await Promise.all([
+  const [attempt, query, reflection] = await Promise.all([
     myAttempt(getDb(), access, attemptId),
     searchParams,
+    myAttemptReflection(getDb(), access, attemptId),
   ]);
   if (!attempt) notFound();
   const lang = attempt.language === "hi" ? "hi" : "en";
@@ -51,7 +55,18 @@ export default async function StudentAttemptPage({
       </h1>
       <PracticeNotice code={asNotice(query.notice)} />
       {attempt.status === "submitted" ? (
-        <PracticeSummary attempt={attempt} lang={lang} />
+        <>
+          <PracticeSummary attempt={attempt} lang={lang} />
+          {reflection ? (
+            <ReflectionPanel
+              attemptId={attemptId}
+              prompts={reflection.prompts}
+              answers={reflection.answers}
+              save={reflectAction}
+              remove={deleteReflectionAction}
+            />
+          ) : null}
+        </>
       ) : (
         <PracticeRunner
           attempt={attempt}

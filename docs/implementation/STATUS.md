@@ -1,5 +1,11 @@
 # Implementation status
 
+2026-12-23: Phase 72 (student experience) built: ADR-0077, migration 0081 (choice sets, creative tasks, interests,
+reflections, and a required offline route on every activity), switch `education.experience`, the choice and
+creative-task page under a concept's insights, interests for students and guardians, reflections after practice.
+Tests: `phase72.test.ts`, `student-experience.test.ts`. Not done: the co-design sessions and device checks
+(`docs/manual-tests/phase-72-co-design.md`), and the exit.
+
 2026-12-23: Phase 71 (adaptive support suggestions) built: ADR-0076, migration 0080 (support paths, steps and
 suggestions with database rules), switch `education.support`, support path pages, the suggestion review page and
 "Chosen for you by your teacher" in the student practice page. Tests: `phase71.test.ts`, `support-rules.test.ts`.

@@ -54,6 +54,7 @@ export const FEATURE_FLAG_KEYS = [
   "students.growth",
   /** Phase 71: support paths and teacher-reviewed support suggestions. Needs `education.insights`. */
   "education.support",
+  "education.experience",
 ] as const;
 export type FeatureFlagKey = (typeof FEATURE_FLAG_KEYS)[number];
 

@@ -479,6 +479,11 @@ export const activitySchema = z.object({
   title: titleSchema,
   body: z.string().max(20000, "Keep the activity to 20,000 characters."),
   templateId: optionalId.default(null),
+  offlineAlternative: z
+    .string()
+    .trim()
+    .max(400, "Keep the offline route to 400 characters.")
+    .optional(),
 });
 
 export async function editableConcept(
@@ -571,6 +576,9 @@ export async function createActivity(
         language: data.language,
         title: data.title,
         content,
+        ...(data.offlineAlternative
+          ? { offlineAlternative: data.offlineAlternative }
+          : {}),
         sources: [{ kind: "concept", id: concept.id, label: concept.title }],
         source: "teacher",
         templateId: data.templateId,
@@ -614,6 +622,11 @@ export const updateSchema = z.object({
   objectiveId: optionalId.default(null),
   language: z.enum(LESSON_LANGUAGES, "Choose a language."),
   body: z.string().max(20000, "Keep the activity to 20,000 characters."),
+  offlineAlternative: z
+    .string()
+    .trim()
+    .max(400, "Keep the offline route to 400 characters.")
+    .optional(),
 });
 
 /** Edits a draft, or an approved activity (which goes back to draft and needs approving again). */
@@ -641,6 +654,9 @@ export async function updateActivity(
         objectiveId: data.objectiveId,
         language: data.language,
         content,
+        ...(data.offlineAlternative
+          ? { offlineAlternative: data.offlineAlternative }
+          : {}),
         status: "draft",
         reviewedByUserId: null,
         reviewedAt: null,
@@ -1316,6 +1332,8 @@ export type ActivityView = {
   content: ActivityContent;
   /** The teacher's text (authoring format, with answers). */
   body: string;
+  /** Phase 72: how to do it without a screen. */
+  offlineAlternative: string;
   sources: { kind: string; id: string; label: string }[];
   groups: { groupKey: string; label: string }[];
   /** Classes and batches of the activity's band the person may give it to. */
@@ -1427,6 +1445,7 @@ export async function getActivity(
     bandName: bandRow?.name ?? "",
     content,
     body: activityText(row.type, content, { answers: true }),
+    offlineAlternative: row.offlineAlternative,
     sources: row.sources,
     groups: groups.rows.map((r) => ({ groupKey: keyOf(r), label: r.label })),
     assignable,

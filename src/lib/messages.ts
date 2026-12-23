@@ -1421,8 +1421,68 @@ export const messages = {
     },
     noOutcome: "No new evidence yet.",
     open: "Support suggestions",
-    studentTitle: "Chosen for you by your teacher",
+    studentTitle: "Chosen for you by your teacher (find it in the list below)",
     studentChallenge: "a challenge",
+  },
+  experience: {
+    title: "Choice and creative tasks: {group} · {concept}",
+    intro:
+      "Students choose between the activities ticked here. Tick two or three (ideally different kinds: a story, a puzzle, something hands-on, explaining it yourself), or none to offer every published one.",
+    off: "Student choice and reflection is not switched on.",
+    back: "Back to insights",
+    open: "Choice and creative tasks",
+    choice: "What students choose from",
+    noActivities: "No published activity of this concept for this class yet.",
+    allOffered: "Every published activity is offered.",
+    saveChoice: "Save choice",
+    creative: "Creative tasks (optional, away from the screen)",
+    noTasks: "No creative tasks yet.",
+    kinds: {
+      draw: "Draw",
+      build: "Build",
+      make: "Make",
+      explain: "Explain to a friend",
+    },
+    kind: "What children do",
+    taskTitle: "Title",
+    instructions: "What to do (no screen needed)",
+    addTask: "Add the task",
+    archive: "Archive",
+    archived: "Archived",
+    results: {
+      reviewed: "Shown to the teacher",
+      not_attempted: "Not done",
+      excused: "Excused",
+    },
+    result: "What happened",
+    comment: "Comment for the child and family (optional)",
+    record: "Record",
+    notRecorded: "Not recorded",
+    saved: "Saved.",
+    failed: "Not saved: {error}",
+    reflect: {
+      title: "Your thoughts (only if you want to)",
+      intro:
+        "Nobody marks this. Only you and your teacher see it, and you can delete it.",
+      easy: "What was easy?",
+      tricky: "What was tricky?",
+      next: "What would you like to try next?",
+      save: "Save my thoughts",
+      delete: "Delete my thoughts",
+    },
+    interests: {
+      title: "Things I like (optional)",
+      intro:
+        "Add a few things you enjoy, like cricket, cooking or drawing. They only change the example ideas we suggest; nothing is held back if you add none. You can delete them any time.",
+      guardianIntro:
+        "You may add a few things your child enjoys. They only change the example ideas suggested to your child; nothing is held back without them, and you or your child can delete them any time.",
+      add: "Add",
+      label: "Interest",
+      delete: "Delete",
+      none: "None added.",
+      byGuardian: "added by a guardian",
+      prompt: "An idea for today: make up your own example about {interest}.",
+    },
   },
   growthProfile: {
     title: "Growth profiles",
@@ -4814,6 +4874,11 @@ export const messages = {
         about:
           "Teachers write a short path of steps for a concept (check the prerequisite, a concrete example, a worked example, a similar question with less help, then an unfamiliar one). From each student's recorded evidence the system suggests a step, with its reasons and what else could explain the answers; the teacher accepts, edits or rejects it. Nothing reaches a student before that, and nothing touches marks, promotion or discipline.",
       },
+      "education.experience": {
+        name: "Student choice and reflection",
+        about:
+          "Students choose between two or three activities for a concept (the teacher can narrow the choice), see how to do each without a screen, may write a short reflection after practice that is never graded, and may add interests (so may a guardian) that only vary the examples suggested to them. Teachers can set optional creative tasks and record what came of them. No streaks, points, badges or rankings.",
+      },
       "students.growth": {
         name: "Student growth profile",
         about:
@@ -4998,6 +5063,7 @@ export const messages = {
     start: "Start",
     resume: "Carry on",
     again: "Practise again",
+    offline: "Do it without a screen",
     handedIn: "Handed in {count} time(s). Last: {date}.",
     readAgain: "Read the last try",
     question: "Question {n} of {total}",
@@ -5665,6 +5731,9 @@ export const messages = {
     body: "Activity",
     bodyHint:
       "One item per line: Text:, Point:, Step:, Answer:, Label:, Material:, and for questions Q:, Option:, A: (or Rubric:), Hint:, Feedback:. Leave a blank line between questions. Feedback names the likely mistake and the next step.",
+    offline: "Without a screen",
+    offlineHint:
+      "How a child does this on paper, with objects or by talking to you. Shown to students beside the activity. Leave as it is for the plain paper route.",
     template: "Start from a template (optional)",
     useTemplate: "Use template",
     create: "Save as draft",

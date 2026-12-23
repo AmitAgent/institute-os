@@ -134,6 +134,20 @@ export default async function ConceptInsightPage({
           })}
         </p>
       </div>
+      <div className="flex flex-wrap gap-4">
+        <Link
+          href={`/admin/insights/${page.scope.concept.id}/experience?group=${encodeURIComponent(page.scope.groupKey)}`}
+          className="inline-flex min-h-11 items-center underline"
+        >
+          {messages.experience.open}
+        </Link>
+        <Link
+          href={`/admin/support-paths/suggestions?group=${encodeURIComponent(page.scope.groupKey)}&concept=${page.scope.concept.id}`}
+          className="inline-flex min-h-11 items-center underline"
+        >
+          {messages.supportPaths.open}
+        </Link>
+      </div>
       {plan ? (
         <div className="flex flex-wrap gap-4">
           <Link

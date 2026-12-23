@@ -7,6 +7,7 @@ import type {
   AttemptStatus,
 } from "@/lib/db/schema/practice";
 import { loadAttendanceGroup } from "@/modules/attendance/sessions";
+import type { ReflectionPrompt } from "@/lib/db/schema/student-experience";
 import { writeAuditLog, type DbExecutor } from "@/modules/audit";
 import {
   assertCan,
@@ -172,6 +173,46 @@ const groupMatch = (groups: Groups) =>
     groups.batchIds.length ? inArray(asg.batchId, groups.batchIds) : sql`false`
   })`;
 
+/**
+ * Phase 72 (ADR-0077): where a teacher chose the two or three activities a class picks from for a concept, only those
+ * are offered for that concept; elsewhere every published activity is.
+ */
+async function restrictToChoices<T extends { id: string; conceptId: string }>(
+  db: DbExecutor,
+  tenantId: string,
+  groups: Groups,
+  rows: T[],
+): Promise<T[]> {
+  if (!rows.length) return rows;
+  const cs = schema.activityChoiceSets;
+  const sets = await db
+    .select({ conceptId: cs.conceptId, activityIds: cs.activityIds })
+    .from(cs)
+    .where(
+      and(
+        eq(cs.tenantId, tenantId),
+        inArray(cs.conceptId, [...new Set(rows.map((r) => r.conceptId))]),
+        sql`(${
+          groups.sectionIds.length
+            ? inArray(cs.sectionId, groups.sectionIds)
+            : sql`false`
+        } or ${
+          groups.batchIds.length
+            ? inArray(cs.batchId, groups.batchIds)
+            : sql`false`
+        })`,
+      ),
+    );
+  if (!sets.length) return rows;
+  const allowed = new Map<string, Set<string>>();
+  for (const set of sets) {
+    const into = allowed.get(set.conceptId) ?? new Set<string>();
+    for (const id of set.activityIds) into.add(id);
+    allowed.set(set.conceptId, into);
+  }
+  return rows.filter((r) => allowed.get(r.conceptId)?.has(r.id) ?? true);
+}
+
 type SubjectEnrollment = {
   enrollmentId: string;
   branchProgramId: string;
@@ -213,6 +254,9 @@ export type PracticeListItem = {
   type: (typeof ONLINE_PRACTICE_TYPES)[number];
   subjectName: string;
   conceptTitle: string;
+  conceptId: string;
+  /** Phase 72: how to do it without a screen. */
+  offlineAlternative: string;
   questionCount: number;
   openAttemptId: string | null;
   submittedCount: number;
@@ -238,6 +282,8 @@ export async function listPractice(
         type: act.type,
         content: act.content,
         conceptTitle: schema.concepts.title,
+        conceptId: act.conceptId,
+        offlineAlternative: act.offlineAlternative,
         subjectName: schema.subjects.name,
       })
       .from(act)
@@ -265,7 +311,10 @@ export async function listPractice(
         ),
       )
       .orderBy(desc(act.publishedAt), desc(act.id))
-      .limit(100);
+      .limit(100)
+      .then((found) =>
+        restrictToChoices(db, subject.tenantId, e.groups, found),
+      );
     if (!rows.length) continue;
     const mine = await db
       .select({
@@ -296,6 +345,8 @@ export async function listPractice(
         type: r.type as PracticeListItem["type"],
         subjectName: r.subjectName,
         conceptTitle: r.conceptTitle,
+        conceptId: r.conceptId,
+        offlineAlternative: r.offlineAlternative,
         questionCount: questionsOf(r.content).length,
         openAttemptId: own.find((m) => m.status === "in_progress")?.id ?? null,
         submittedCount: submitted.length,
@@ -1031,6 +1082,8 @@ export type EntrySheet = {
     lastAttemptId: string | null;
     lastSource: AttemptSource | null;
     teacherComment: string | null;
+    /** Phase 72: the student's own voluntary reflection on that try, if they wrote one. Never graded. */
+    reflection: Partial<Record<ReflectionPrompt, string>> | null;
   })[];
 };
 
@@ -1089,6 +1142,21 @@ export async function getEntrySheet(
           ),
         )
     : [];
+  const attemptIds = latest.rows.map((r) => r.attempt_id);
+  const reflections = attemptIds.length
+    ? await db
+        .select({
+          attemptId: schema.studentReflections.attemptId,
+          answers: schema.studentReflections.answers,
+        })
+        .from(schema.studentReflections)
+        .where(
+          and(
+            eq(schema.studentReflections.tenantId, context.tenantId),
+            inArray(schema.studentReflections.attemptId, attemptIds),
+          ),
+        )
+    : [];
   return {
     activityId,
     title: target.activity.title,
@@ -1125,6 +1193,9 @@ export async function getEntrySheet(
           mine.find(
             (f) => f.questionIndex === null && f.source === "teacher_written",
           )?.text ?? null,
+        reflection:
+          reflections.find((r) => r.attemptId === row?.attempt_id)?.answers ??
+          null,
       };
     }),
   };

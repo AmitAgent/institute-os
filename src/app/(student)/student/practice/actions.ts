@@ -4,7 +4,11 @@ import { getDb } from "@/lib/db";
 import { practiceNotice } from "@/modules/education/practice-notices";
 import { requirePermission } from "@/modules/identity-access/context";
 import {
+  addMyInterest,
   askMyHint,
+  deleteMyInterest,
+  deleteMyReflection,
+  writeMyReflection,
   moveMyAttempt,
   saveMyAnswer,
   startMyPractice,
@@ -90,4 +94,48 @@ export async function finishAction(form: FormData) {
     submitMyAttempt(getDb(), access, text(form, "attemptId")),
   );
   redirect(attemptPath(form));
+}
+
+// Phase 72 (ADR-0077): interests and reflections. Voluntary; mistakes simply return to the page.
+const quietly = async (work: () => Promise<void>) => {
+  try {
+    await work();
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      (error.name === "ExperienceError" || error.name === "ZodError")
+    )
+      return;
+    throw error;
+  }
+};
+
+export async function addInterestAction(form: FormData) {
+  const access = await requirePermission("portal.student.access");
+  await quietly(() => addMyInterest(getDb(), access, text(form, "interest")));
+  redirect("/student/practice#interests");
+}
+
+export async function deleteInterestAction(form: FormData) {
+  const access = await requirePermission("portal.student.access");
+  await deleteMyInterest(getDb(), access, text(form, "interestId"));
+  redirect("/student/practice#interests");
+}
+
+export async function reflectAction(form: FormData) {
+  const access = await requirePermission("portal.student.access");
+  await quietly(() =>
+    writeMyReflection(getDb(), access, text(form, "attemptId"), {
+      easy: text(form, "easy"),
+      tricky: text(form, "tricky"),
+      next: text(form, "next"),
+    }),
+  );
+  redirect(`${attemptPath(form)}#reflect`);
+}
+
+export async function deleteReflectionAction(form: FormData) {
+  const access = await requirePermission("portal.student.access");
+  await deleteMyReflection(getDb(), access, text(form, "attemptId"));
+  redirect(`${attemptPath(form)}#reflect`);
 }

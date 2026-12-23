@@ -843,23 +843,25 @@ Builds on: activity templates (Phase 61), concepts and prerequisites (Phase 60),
 
 ## Phase 72 — Student experience and motivation (continuity Phase 5)
 
-- [ ] Choice: the student sees two or three suitable activities for a concept (different forms: story, puzzle,
+- [x] Choice: the student sees two or three suitable activities for a concept (different forms: story, puzzle,
       hands-on, explain-it-yourself) and picks one; the teacher can restrict choices.
-- [ ] Optional creative activities (draw, build, make, explain to a friend) with an offline route and a way for the
+- [x] Optional creative activities (draw, build, make, explain to a friend) with an offline route and a way for the
       teacher to record the result.
-- [ ] Voluntary interests: a student or guardian may add or delete interests; used only to vary examples, rotated so
+- [x] Voluntary interests: a student or guardian may add or delete interests; used only to vary examples, rotated so
       no theme repeats; nothing is withheld without them; never inferred.
-- [ ] Age-appropriate reflection prompts (“what was easy, what was tricky”), voluntary, visible to the student and
+- [x] Age-appropriate reflection prompts (“what was easy, what was tricky”), voluntary, visible to the student and
       the teacher who reviews, never graded.
-- [ ] Feedback wording from the reviewed bank: specific praise, a next step, no shame; retry always allowed.
-- [ ] Notification rules for students and parents: none that pressure; frequency caps; quiet hours; no streak or
+- [x] Feedback wording from the reviewed bank: specific praise, a next step, no shame; retry always allowed.
+- [x] Notification rules for students and parents: none that pressure; frequency caps; quiet hours; no streak or
       “you missed” messages.
-- [ ] A “pressure review” checklist run before each release: nothing that creates pressure, confusion, boredom or
+- [x] A “pressure review” checklist run before each release: nothing that creates pressure, confusion, boredom or
       shame stays; findings written in the ADR.
 - [ ] Co-design sessions with students and teachers recorded in `docs/manual-tests/`; tests with different devices
       and access needs (low vision, slow phone, shared phone).
-- [ ] Tests: interests optional and deletable · a student cannot see teacher notes or others' records · no streak or
+- [x] Tests: interests optional and deletable · a student cannot see teacher notes or others' records · no streak or
       ranking field exists in the schema · offline alternative present for every published activity.
+- [x] ADR-0077; switch `education.experience`; help `student-experience`. Co-design sessions are planned in
+      `docs/manual-tests/phase-72-co-design.md`, not yet run.
 - [ ] Exit: students use it comfortably, understand the feedback, and come back because the learning is worthwhile,
       not from fear of a penalty (observed and reported, not assumed).
 

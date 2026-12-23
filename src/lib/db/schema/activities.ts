@@ -40,6 +40,9 @@ export const ACTIVITY_TYPES = [
   "offline_worksheet",
 ] as const;
 export type ActivityType = (typeof ACTIVITY_TYPES)[number];
+/** Phase 72: the paper route every activity has unless the teacher writes a better one. */
+export const OFFLINE_DEFAULT =
+  "Ask your teacher for this on paper: write or draw your answers and show them to your teacher.";
 export const QUESTION_TYPES = [
   "true_false",
   "multiple_choice",
@@ -210,6 +213,13 @@ export const learningActivities = pgTable(
     status: text("status").$type<ActivityStatus>().notNull().default("draft"),
     /** Set when AI drafted it and nobody has edited or approved it yet. */
     unreviewed: boolean("unreviewed").notNull().default(false),
+    /**
+     * Phase 72: how to do it without a screen (paper, objects, talking with the teacher). Every activity has one; the
+     * default is a plain paper route, and teachers may write a better one.
+     */
+    offlineAlternative: text("offline_alternative")
+      .notNull()
+      .default(OFFLINE_DEFAULT),
     createdByUserId: uuid("created_by_user_id")
       .notNull()
       .references(() => users.id),
@@ -277,6 +287,10 @@ export const learningActivities = pgTable(
       "learning_activities_content_valid",
       sql`jsonb_typeof(${t.content}) = 'object' AND pg_column_size(${t.content}) <= 65536
         AND jsonb_typeof(${t.sources}) = 'array' AND jsonb_array_length(${t.sources}) <= 30`,
+    ),
+    check(
+      "learning_activities_offline_valid",
+      sql`btrim(${t.offlineAlternative}) <> '' AND char_length(${t.offlineAlternative}) <= 400`,
     ),
     check(
       "learning_activities_source_valid",

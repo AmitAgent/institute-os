@@ -116,6 +116,7 @@ export function EditActivityForm({
   objectiveId,
   objectives,
   body,
+  offlineAlternative,
 }: {
   action: FormAction;
   activityId: string;
@@ -124,6 +125,7 @@ export function EditActivityForm({
   objectiveId: string | null;
   objectives: Option[];
   body: string;
+  offlineAlternative: string;
 }) {
   return (
     <ActionForm
@@ -167,6 +169,15 @@ export function EditActivityForm({
             saved={body}
             rows={16}
             maxLength={20000}
+          />
+          <TextArea
+            state={state}
+            label={m.offline}
+            hint={m.offlineHint}
+            name="offlineAlternative"
+            saved={offlineAlternative}
+            rows={2}
+            maxLength={400}
           />
         </>
       )}

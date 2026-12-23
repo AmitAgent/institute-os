@@ -8,10 +8,15 @@ import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { asNotice } from "@/modules/education/practice-notices";
 import { requirePermission } from "@/modules/identity-access/context";
-import { myPractice, mySupport } from "@/modules/student-portal";
+import { myInterests, myPractice, mySupport } from "@/modules/student-portal";
+import { InterestsPanel } from "@/components/education/experience-parts";
 import { formatDate } from "@/modules/students/format";
 import { requireTenant } from "@/modules/tenancy/current";
-import { startPracticeAction } from "./actions";
+import {
+  addInterestAction,
+  deleteInterestAction,
+  startPracticeAction,
+} from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +35,7 @@ export default async function StudentPracticePage({
     searchParams,
     mySupport(getDb(), access),
   ]);
+  const interests = await myInterests(getDb(), access);
   return (
     <div className="flex max-w-3xl flex-col gap-6">
       <div className="flex flex-col gap-1">
@@ -45,15 +51,12 @@ export default async function StudentPracticePage({
           <ul className="flex flex-col gap-2">
             {support.map((s) => (
               <li key={`${s.activityId}-${s.conceptTitle}`}>
-                <a
-                  href={`/student/practice/activity/${s.activityId}`}
-                  className="inline-flex min-h-11 items-center underline"
-                >
+                <p className="flex min-h-11 items-center">
                   {s.conceptTitle}: {s.activityTitle}
                   {s.direction === "challenge"
                     ? ` (${messages.supportPaths.studentChallenge})`
                     : ""}
-                </a>
+                </p>
               </li>
             ))}
           </ul>
@@ -75,6 +78,15 @@ export default async function StudentPracticePage({
         />
       )}
       <p className="text-sm text-slate-700">{m.paperNote}</p>
+      {interests ? (
+        <InterestsPanel
+          interests={interests.interests}
+          intro={messages.experience.interests.intro}
+          prompt={interests.prompt}
+          add={addInterestAction}
+          remove={deleteInterestAction}
+        />
+      ) : null}
     </div>
   );
 }

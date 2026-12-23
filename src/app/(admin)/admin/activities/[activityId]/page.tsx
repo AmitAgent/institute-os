@@ -217,6 +217,7 @@ export default async function ActivityPage({
               label: o.statement,
             }))}
             body={view.body}
+            offlineAlternative={view.offlineAlternative}
           />
         </details>
       ) : null}

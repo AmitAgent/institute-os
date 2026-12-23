@@ -568,6 +568,13 @@
       "when": 1798040778087,
       "tag": "0080_support_paths",
       "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1798041889595,
+      "tag": "0081_student_experience",
+      "breakpoints": true
     }
   ]
 }

@@ -25,3 +25,8 @@ export * from "./practice";
 export * from "./week-learning";
 export * from "./history";
 export * from "./growth";
+export {
+  addChildInterest,
+  childInterests,
+  deleteChildInterest,
+} from "./experience";
