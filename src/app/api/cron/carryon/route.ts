@@ -1,4 +1,4 @@
-import { acrossAllTenants, getDb } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { getEnv } from "@/lib/env";
 import { bearerMatches } from "@/jobs/auth";
 import {
@@ -8,6 +8,7 @@ import {
   refreshProcessingUploads,
   refreshUpcomingBroadcasts,
 } from "@/modules/ai-carryon";
+import { acrossAllInstitutes } from "@/lib/db/across";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -56,5 +57,5 @@ async function handlePOST(request: Request) {
   );
 }
 
-/** Works across institutes (row-level security, ADR-0085). */
-export const POST = acrossAllTenants(handlePOST);
+/** Works across institutes (row-level security ADR-0085; one database per institute ADR-0086). */
+export const POST = acrossAllInstitutes(handlePOST);

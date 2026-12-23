@@ -2,6 +2,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool, type PoolClient } from "pg";
 import { getEnv } from "../env";
+import { instituteConfigFromEnv, routingHandle } from "./institutes";
 import * as schema from "./schema";
 
 export type Database = NodePgDatabase<typeof schema>;
@@ -97,9 +98,19 @@ function scopePool(pool: Pool, fallback: () => Promise<TenantScope | null>) {
  */
 export function createDb(
   connectionString: string,
-  options: { max?: number; scope?: "all" | "request" } = {},
+  options: {
+    max?: number;
+    scope?: "all" | "request";
+    idleTimeoutMillis?: number;
+  } = {},
 ): DbHandle {
-  const pool = new Pool({ connectionString, max: options.max ?? 5 });
+  const pool = new Pool({
+    connectionString,
+    max: options.max ?? 5,
+    ...(options.idleTimeoutMillis !== undefined
+      ? { idleTimeoutMillis: options.idleTimeoutMillis }
+      : {}),
+  });
   scopePool(
     pool,
     options.scope === "request"
@@ -117,10 +128,26 @@ const globalForDb = globalThis as unknown as { __instituteOsDb?: DbHandle };
  * Keep the pool small: managed free-tier databases have low connection limits.
  */
 export function getDb(): Database {
-  globalForDb.__instituteOsDb ??= createDb(getEnv().DATABASE_URL, {
-    scope: "request",
-  });
+  if (!globalForDb.__instituteOsDb) {
+    const env = getEnv();
+    globalForDb.__instituteOsDb =
+      env.DATABASE_MODE === "per_institute"
+        ? routingHandle(instituteConfigFromEnv(env))
+        : createDb(env.DATABASE_URL, { scope: "request" });
+  }
   return globalForDb.__instituteOsDb.db;
+}
+
+const globalForControl = globalThis as unknown as {
+  __instituteOsControl?: DbHandle;
+};
+
+/** The control database (per_institute mode): the registry of institute databases. */
+export function getControlDb(): Database {
+  globalForControl.__instituteOsControl ??= createDb(getEnv().DATABASE_URL, {
+    max: 2,
+  });
+  return globalForControl.__instituteOsControl.db;
 }
 
 export { schema };

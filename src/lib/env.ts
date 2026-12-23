@@ -166,6 +166,18 @@ const serverEnvSchema = z
       .optional(),
     MAINTENANCE_PAYEE_NAME: z.string().trim().min(1).max(100).optional(),
     /**
+     * Phase 55 (ADR-0086). `single` (default): every institute in DATABASE_URL. `per_institute`: DATABASE_URL is the
+     * control database (which institute lives in which database); each institute has its own database and a role that
+     * can connect only to it, whose password is derived from INSTITUTE_DB_PASSWORD_KEY.
+     */
+    DATABASE_MODE: z.enum(["single", "per_institute"]).default("single"),
+    INSTITUTE_DB_PASSWORD_KEY: z
+      .string()
+      .min(32, "must be at least 32 characters")
+      .optional(),
+    /** Open institute pools at most; the least recently used is closed first. */
+    INSTITUTE_POOL_LIMIT: z.coerce.number().int().min(1).max(500).default(20),
+    /**
      * Online payment of the recharge (ADR-0084), into the PROVIDER's Razorpay account (not an institute's fee keys).
      * `off` (default) shows only the UPI details; `mock` is local and test only.
      */
@@ -266,6 +278,15 @@ const serverEnvSchema = z
           message: "must be true to use a live Razorpay key (test mode first)",
         });
     }
+    if (
+      value.DATABASE_MODE === "per_institute" &&
+      value.INSTITUTE_DB_PASSWORD_KEY === undefined
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["INSTITUTE_DB_PASSWORD_KEY"],
+        message: "is required when DATABASE_MODE is per_institute",
+      });
     if (
       value.MAINTENANCE_PAYMENT_DRIVER === "mock" &&
       (value.APP_ENV === "production" || value.APP_ENV === "staging")

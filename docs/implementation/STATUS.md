@@ -1,5 +1,21 @@
 # Implementation status
 
+2026-12-24: Phase 55 (one database per institute) built behind the switch `DATABASE_MODE=per_institute`; `single`
+stays the default (ADR-0086, migration 0092 `institute_databases` in the control database). `getDb()` routes each
+query to the request's institute database; cron, health, webhooks and the render worker loop over institutes
+(`acrossAllInstitutes`); `db:migrate` runs every institute database and stops on the first failure;
+`institute:create` makes the database and its own role; `institute:databases -- --backup-urls` for backups. Tests:
+`phase55.test.ts`. Not done: moving an existing shared deployment (one-time export and import per institute).
+
+2026-12-24: Phase 56 completed in code. Two-factor sign-in, unusual-activity alerts and an institute's departure,
+export and erasure (ADR-0084, migrations 0087–0089). Row-level security on every tenant table (ADR-0085, migration
+0091), with the request's institute set on each pooled connection; `npm run test:db:app-role` runs the shared-fixture
+integration tests as `app_rw` in CI. Integration test databases are now copied from one template migrated once per
+run. Phase 57.1 later items: online recharge payment into the provider's gateway and the WhatsApp reminder 7 days and
+1 day before the end (ADR-0084, migration 0090). Tests: `phase56*.test.ts`, `phase57-online.test.ts`. Not done (by
+the provider): legal advice on the DPDP Act before the first departure, the WhatsApp template and the recharge
+webhook in Razorpay, and production on `app_rw` so the row-level lock holds.
+
 2026-12-24: Phases 53 and 54 (data safety) completed in code: ADR-0083. `npm run db:roles` makes `app_rw`, `migrator`
 and `backup_reader`; migrations use `MIGRATION_DATABASE_URL` (required on servers); remote databases need
 `sslmode=verify-full`; `ops:check` alerts on an over-powerful app role and on missing or stale backups;

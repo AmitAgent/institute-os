@@ -1,6 +1,7 @@
 import { getMaintenanceGateway } from "@/integrations/payments";
-import { acrossAllTenants, getDb } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { handleRechargeWebhook } from "@/modules/maintenance/online";
+import { acrossAllInstitutes, outcomeIsNot } from "@/lib/db/across";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -43,5 +44,7 @@ async function handlePOST(request: Request) {
   return Response.json({ outcome: result.outcome }, { headers: noStore });
 }
 
-/** Works across institutes (row-level security, ADR-0085). */
-export const POST = acrossAllTenants(handlePOST);
+/** Works across institutes (row-level security ADR-0085; one database per institute ADR-0086). */
+export const POST = acrossAllInstitutes(handlePOST, {
+  until: outcomeIsNot("unknown_order"),
+});

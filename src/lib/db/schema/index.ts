@@ -57,3 +57,4 @@ export * from "./certificates";
 export * from "./inventory";
 export * from "./gate";
 export * from "./security";
+export * from "./control";

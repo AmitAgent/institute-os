@@ -182,6 +182,7 @@ describe("clean database rebuild", () => {
         "impact_reports",
         "improvement_plan_items",
         "insight_settings",
+        "institute_databases",
         "institute_departures",
         "institute_feature_flags",
         "institute_presets",
@@ -308,7 +309,7 @@ describe("clean database rebuild", () => {
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(92);
+      expect(applied.rows[0].n).toBe(93);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );
@@ -887,6 +888,7 @@ describe("conventions", () => {
       "0089_institute_departures",
       "0090_maintenance_online",
       "0091_row_level_security",
+      "0092_institute_databases",
     ]
       .reverse()
       .map((name) => readFileSync(`drizzle/down/${name}.down.sql`, "utf8"));

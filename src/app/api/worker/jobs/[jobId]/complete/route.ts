@@ -1,7 +1,8 @@
 import { z } from "zod";
-import { acrossAllTenants, getDb } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { completeRenderJob } from "@/modules/ai-carryon";
 import { noStore, workerRefusal } from "../../../auth";
+import { acrossAllInstitutes, statusIsNot } from "@/lib/db/across";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -42,5 +43,7 @@ async function handlePOST(
   return Response.json({ result }, { headers: noStore });
 }
 
-/** Works across institutes (row-level security, ADR-0085). */
-export const POST = acrossAllTenants(handlePOST);
+/** Works across institutes (row-level security ADR-0085; one database per institute ADR-0086). */
+export const POST = acrossAllInstitutes(handlePOST, {
+  until: statusIsNot(404),
+});

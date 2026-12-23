@@ -2,11 +2,18 @@ import { cache } from "react";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import {
+  getControlDb,
   getDb,
   setRequestScopeResolver,
   withAllTenants,
   type TenantScope,
 } from "@/lib/db";
+import {
+  currentInstituteDatabase,
+  findInstituteDatabase,
+  setInstituteDatabaseResolver,
+} from "@/lib/db/institutes";
+import { planTenantLookup } from "./host";
 import { getEnv } from "@/lib/env";
 import { createDrizzleTenantRepository } from "./repository";
 import { createTenantService } from "./service";
@@ -24,6 +31,12 @@ export const getCurrentTenantResult = cache(async (): Promise<TenantResult> => {
   const host = (await headers()).get("host");
   try {
     const env = getEnv();
+    // One database per institute (ADR-0086): a host with no active institute database opens no connection.
+    if (
+      env.DATABASE_MODE === "per_institute" &&
+      !(currentInstituteDatabase() ?? (await requestDatabase()))
+    )
+      return { ok: false, reason: "not_found" };
     const service = createTenantService(
       createDrizzleTenantRepository(getDb()),
       { appEnv: env.APP_ENV, defaultTenantSlug: env.DEFAULT_TENANT_SLUG },
@@ -91,3 +104,36 @@ async function requestScope(): Promise<TenantScope | null> {
 }
 
 setRequestScopeResolver(requestScope);
+
+/**
+ * One database per institute (ADR-0086): the database of the request's host, from the control database's registry,
+ * or null (unknown or suspended institute, or outside a request): then no connection is opened at all.
+ */
+const hostDatabases = new Map<string, { name: string | null; at: number }>();
+
+async function requestDatabase(): Promise<string | null> {
+  let host: string | null;
+  try {
+    host = (await headers()).get("host");
+  } catch (error) {
+    if (error instanceof Error && /outside a request scope/.test(error.message))
+      return null;
+    throw error;
+  }
+  const key = (host ?? "").toLowerCase();
+  const hit = hostDatabases.get(key);
+  if (hit && Date.now() - hit.at < HOST_SCOPE_MS) return hit.name;
+  const env = getEnv();
+  const lookup = planTenantLookup(host, {
+    appEnv: env.APP_ENV,
+    defaultTenantSlug: env.DEFAULT_TENANT_SLUG,
+  });
+  const row = lookup
+    ? await findInstituteDatabase(getControlDb(), lookup)
+    : null;
+  if (hostDatabases.size > 1000) hostDatabases.clear();
+  hostDatabases.set(key, { name: row?.databaseName ?? null, at: Date.now() });
+  return row?.databaseName ?? null;
+}
+
+setInstituteDatabaseResolver(requestDatabase);

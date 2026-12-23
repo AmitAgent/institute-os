@@ -1,6 +1,5 @@
 import { parseArgs } from "node:util";
 import { createDb } from "../src/lib/db";
-import { parseEnv } from "../src/lib/env";
 import { createAuth } from "../src/modules/identity-access/auth";
 import { createUnconfiguredMailer } from "../src/modules/identity-access/mailer";
 import {
@@ -8,6 +7,12 @@ import {
   findUserByEmail,
 } from "../src/modules/identity-access/users";
 import { provisionInstitute } from "./lib/provision-institute";
+import { resolve } from "node:path";
+import { urlForDatabase } from "../src/lib/db/institutes";
+import { databaseUser, migrationDatabaseUrl, parseEnv } from "../src/lib/env";
+import { loadPresets, readPresetFiles } from "../src/modules/tenancy/presets";
+import { roleNames } from "./db-roles";
+import { createInstituteDatabase } from "./lib/institute-database";
 import { loadLocalEnv } from "./lib/load-env";
 import { readNewPassword } from "./lib/password-prompt";
 
@@ -21,6 +26,9 @@ import { readNewPassword } from "./lib/password-prompt";
  * The owner's login is created if the email has none (password from OWNER_PASSWORD or the hidden prompt, never an
  * argument); an existing account is not changed. Run it again after a failure: it finishes the half-made institute.
  * Next: the owner signs in and follows Getting started (/admin/onboarding).
+ *
+ * DATABASE_MODE=per_institute (Phase 55, ADR-0086): also creates the institute's own database and role (needs
+ * DB_ADMIN_URL, a superuser), migrates it, loads the presets into it and registers it in the control database.
  */
 async function main() {
   loadLocalEnv();
@@ -57,7 +65,46 @@ async function main() {
       ? now.getUTCFullYear() - 1
       : now.getUTCFullYear();
 
-  const { db, pool } = createDb(env.DATABASE_URL, { max: 1 });
+  // One database per institute (Phase 55, ADR-0086): its own database and role first, then everything below in it.
+  let instituteUrl = env.DATABASE_URL;
+  if (env.DATABASE_MODE === "per_institute") {
+    const adminUrl = process.env.DB_ADMIN_URL;
+    if (!adminUrl)
+      throw new Error(
+        "Set DB_ADMIN_URL (a superuser): a new institute gets its own database and role.",
+      );
+    const migrationUrl = migrationDatabaseUrl(env);
+    const control = createDb(env.DATABASE_URL, { max: 1 });
+    try {
+      const { databaseName } = await createInstituteDatabase({
+        adminUrl,
+        migrationUrl,
+        control: control.db,
+        passwordKey: env.INSTITUTE_DB_PASSWORD_KEY!,
+        roles: {
+          migrator: databaseUser(migrationUrl),
+          backup: roleNames(process.env.DB_ROLE_PREFIX ?? "").backup,
+        },
+        slug: values.slug,
+        domain: values.domain ?? null,
+      });
+      instituteUrl = urlForDatabase(migrationUrl, databaseName);
+      console.log(`Database ${databaseName} is ready for ${values.slug}.`);
+    } finally {
+      await control.pool.end();
+    }
+    const presets = createDb(instituteUrl, { max: 1 });
+    try {
+      await loadPresets(
+        presets.db,
+        readPresetFiles(resolve("config/institute-presets")),
+      );
+    } finally {
+      await presets.pool.end();
+    }
+  }
+
+  const { db, pool } = createDb(instituteUrl, { max: 1 });
   try {
     const auth = createAuth({
       db,

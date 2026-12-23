@@ -1,7 +1,8 @@
-import { acrossAllTenants, getDb } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { claimRenderJob } from "@/modules/ai-carryon";
 import { recordHeartbeat } from "@/modules/operations/health";
 import { absolute, noStore, workerRefusal } from "../auth";
+import { acrossAllInstitutes, statusIsNot } from "@/lib/db/across";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -26,5 +27,7 @@ async function handlePOST(request: Request) {
   );
 }
 
-/** Works across institutes (row-level security, ADR-0085). */
-export const POST = acrossAllTenants(handlePOST);
+/** Works across institutes (row-level security ADR-0085; one database per institute ADR-0086). */
+export const POST = acrossAllInstitutes(handlePOST, {
+  until: statusIsNot(204),
+});

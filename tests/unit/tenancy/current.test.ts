@@ -20,8 +20,14 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/lib/db", () => ({
   getDb: () => ({}),
+  getControlDb: () => ({}),
   setRequestScopeResolver: () => {},
   withAllTenants: <T>(fn: () => Promise<T>) => fn(),
+}));
+vi.mock("@/lib/db/institutes", () => ({
+  currentInstituteDatabase: () => null,
+  findInstituteDatabase: async () => null,
+  setInstituteDatabaseResolver: () => {},
 }));
 vi.mock("@/lib/env", () => ({
   getEnv: () => ({ APP_ENV: "production", DEFAULT_TENANT_SLUG: undefined }),

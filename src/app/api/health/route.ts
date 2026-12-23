@@ -1,8 +1,9 @@
 import { sql } from "drizzle-orm";
-import { acrossAllTenants, getDb } from "@/lib/db";
+import { getDb } from "@/lib/db";
 import { getEnv } from "@/lib/env";
 import { bearerMatches } from "@/jobs/auth";
 import { checkSystemHealth } from "@/modules/operations/health";
+import { acrossAllInstitutes } from "@/lib/db/across";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -46,5 +47,5 @@ async function handleGET(request: Request) {
   );
 }
 
-/** Works across institutes (row-level security, ADR-0085). */
-export const GET = acrossAllTenants(handleGET);
+/** Works across institutes (row-level security ADR-0085; one database per institute ADR-0086). */
+export const GET = acrossAllInstitutes(handleGET);

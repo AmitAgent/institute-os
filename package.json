@@ -30,6 +30,7 @@
     "ops:check": "tsx scripts/ops-check.ts",
     "institute:presets": "tsx scripts/institute-presets.ts",
     "institute:create": "tsx scripts/institute-create.ts",
+    "institute:databases": "tsx scripts/institute-databases.ts",
     "institute:leave": "tsx scripts/institute-departure.ts leave",
     "institute:export": "tsx scripts/institute-departure.ts export",
     "institute:erase": "tsx scripts/institute-departure.ts erase",

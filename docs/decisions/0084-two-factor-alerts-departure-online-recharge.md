@@ -19,7 +19,7 @@ recharge had to be paid by UPI by hand and recorded by the provider, with no rem
    `identity.two_factor_required` makes it compulsory for **owner and principal**: until they set it up, every admin
    page sends them to the security page and every admin API answers 403 `two_factor_required`. Parent and student
    portals never require it. A lost phone is fixed only by the provider: `npm run access -- reset-two-factor --email
-   --reason` (audited, signs the person out everywhere). Secrets are encrypted with `AUTH_SECRET`; rotating it means
+--reason` (audited, signs the person out everywhere). Secrets are encrypted with `AUTH_SECRET`; rotating it means
    resetting everyone's two-factor. Code checks are rate limited (10 per 5 minutes).
 2. **Unusual-activity alerts for the owner.** Sign-in events (success, failure, two-factor switched off) keep only a
    hash of the email, the network part of the address (/24, /48) and a hash of the browser. They are deleted after

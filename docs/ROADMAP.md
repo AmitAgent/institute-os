@@ -426,16 +426,18 @@ families and institutes are hurt. Runbook: `docs/operations/backup-and-restore.m
 
 ## Phase 55 — One database per institute
 
-- [ ] Control database: institutes, domains, database name, status. Per-institute PostgreSQL database and role that
-      can connect only to its own database.
-- [ ] Request routing: host → institute (ADR-0003) → that institute's connection pool (bounded, idle pools closed);
+- [x] Control database: institutes, domains, database name, status. Per-institute PostgreSQL database and role that
+      can connect only to its own database. Behind the switch `DATABASE_MODE=per_institute` (ADR-0086); `single`
+      stays the default.
+- [x] Request routing: host → institute (ADR-0003) → that institute's connection pool (bounded, idle pools closed);
       services keep calling `getDb()`. `tenant_id` columns stay as defence in depth.
-- [ ] `npm run db:migrate` runs every institute database in turn and stops on the first failure; status per database.
-- [ ] Background jobs and cron loop over institute databases.
-- [ ] `npm run institute:create` (database, role, migrations, owner, domain) and `institute:export` (full dump for an
+- [x] `npm run db:migrate` runs every institute database in turn and stops on the first failure; status per database.
+- [x] Background jobs and cron loop over institute databases (`acrossAllInstitutes`).
+- [x] `npm run institute:create` (database, role, migrations, owner, domain) and `institute:export` (full dump for an
       institute that leaves).
-- [ ] Backups and restore drill per institute database (scripts already accept many URLs).
-- [ ] Tests: a request for institute A can never open institute B's database; a missing or suspended institute gets
+- [x] Backups and restore drill per institute database (scripts already accept many URLs;
+      `npm run institute:databases -- --backup-urls` prints them).
+- [x] Tests: a request for institute A can never open institute B's database; a missing or suspended institute gets
       no connection.
 
 ## Phase 56 — Second locks and alerts
