@@ -3,6 +3,7 @@ import { getEmail } from "@/integrations/email";
 import { getWhatsApp } from "@/integrations/whatsapp";
 import { absenceHandler } from "@/modules/notifications/absence-job";
 import { coverHandler } from "@/modules/notifications/cover-job";
+import { learningNoteHandler } from "@/modules/notifications/learning-note-job";
 import { receiptHandler } from "@/modules/notifications/receipt-job";
 import { resultHandler } from "@/modules/notifications/result-job";
 import { reminderHandler } from "@/modules/notifications/reminders";
@@ -29,5 +30,7 @@ export function jobHandlers(): JobHandlers {
     "result_corrected.email": resultHandler(providers),
     "class_cover.whatsapp": coverHandler(providers),
     "class_cover.email": coverHandler(providers),
+    "learning_note.whatsapp": learningNoteHandler(providers),
+    "learning_note.email": learningNoteHandler(providers),
   };
 }

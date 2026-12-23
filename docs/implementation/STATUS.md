@@ -1,5 +1,11 @@
 # Implementation status
 
+2026-12-23: Phase 64 (interventions and parent partnership) built: ADR-0069, migration 0075, `education.interventions`
+and `education.parent_notes` switches, `/admin/interventions` screens, meeting talking points, Command Centre tile,
+overdue follow-up tasks and the weekend learning note from the cron job, parent portal card. Tests: unit and
+`phase64.test.ts` pass locally. Not done: provider template for `learning_note`, a real week with teachers
+(`docs/manual-tests/phase-64-interventions.md`), the Phase 58 go-live gate.
+
 2026-12-23: Phase 63 (understanding evidence and teacher insights) built: ADR-0068, migration 0074, `education.insights`
 switch, `/admin/insights` screens, retention checks scheduled by the cron job, assistant tools `conceptInsights` and
 `studentConcepts`. Tests: unit and `phase63.test.ts` pass locally. Not done: teacher feedback on a real class

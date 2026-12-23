@@ -374,6 +374,11 @@ export const PERMISSIONS = {
     description:
       "Set how much evidence is needed before any conclusion is shown, and how many days after teaching a concept is checked again.",
   },
+  "interventions.manage": {
+    module: "interventions",
+    description:
+      "Plan and record what you did about a concept for a class, a small group or a child (reteach, small group, extra practice, a talk with the parents), follow it up against new evidence, and write “how to help at home” tips for the weekly parent note. Your classes, or your branches with syllabus management.",
+  },
   "features.manage": {
     module: "features",
     description:
@@ -525,6 +530,7 @@ export const ADMIN_SECTION_PERMISSIONS: Readonly<
   activities: "activities.manage",
   practice: "practice.enter",
   insights: "insights.read",
+  interventions: "interventions.manage",
 };
 
 /** Sections that also open with another permission (Phase 59: teachers record lessons without reading everyone's). */

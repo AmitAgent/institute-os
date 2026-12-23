@@ -93,7 +93,8 @@ export type HelpTopic =
   | "concepts"
   | "activities"
   | "practice"
-  | "insights";
+  | "insights"
+  | "interventions";
 
 export type Screen = {
   key: string;
@@ -951,6 +952,50 @@ export const SCREENS: readonly Screen[] = [
     "प्रमाण की सेटिंग",
     "insights.configure",
     "insights",
+  ),
+  // Phase 64: interventions and parent partnership
+  s(
+    "interventions",
+    "/admin/interventions",
+    "Interventions",
+    "हस्तक्षेप",
+    "interventions.manage",
+    "interventions",
+  ),
+  s(
+    "intervention-new",
+    "/admin/interventions/new",
+    "Plan an intervention",
+    "हस्तक्षेप की योजना",
+    "interventions.manage",
+    "interventions",
+  ),
+  s(
+    "intervention",
+    "/admin/interventions/[interventionId]",
+    "Intervention",
+    "हस्तक्षेप",
+    "interventions.manage",
+    "interventions",
+    { record: { interventionId: "other" } },
+  ),
+  s(
+    "intervention-tips",
+    "/admin/interventions/tips/[conceptId]",
+    "How to help at home",
+    "घर पर कैसे मदद करें",
+    "interventions.manage",
+    "interventions",
+    { record: { conceptId: "other" } },
+  ),
+  s(
+    "intervention-talking-points",
+    "/admin/interventions/meetings/[bookingId]",
+    "Meeting talking points",
+    "बैठक के बिंदु",
+    "interventions.manage",
+    "interventions",
+    { record: { bookingId: "other" } },
   ),
   s(
     "syllabus-progress",

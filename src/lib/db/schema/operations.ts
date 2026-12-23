@@ -36,6 +36,10 @@ export const FEATURE_FLAG_KEYS = [
   "education.practice",
   /** Phase 63: understanding evidence, teacher observations, checks and insights for teachers (never for families). */
   "education.insights",
+  /** Phase 64: interventions (what a teacher did about a concept) with follow-ups that become tasks when overdue. */
+  "education.interventions",
+  /** Phase 64: the weekly "what was taught and how to help at home" note to guardians and the parent portal card. */
+  "education.parent_notes",
 ] as const;
 export type FeatureFlagKey = (typeof FEATURE_FLAG_KEYS)[number];
 

@@ -31,6 +31,8 @@ export const EVENT_AREA: Record<NotificationEvent, GuardianAccessArea> = {
   result: "results",
   result_corrected: "results",
   class_cover: "notices",
+  // Phase 64: what was taught this week belongs with homework and learning.
+  learning_note: "homework",
 };
 
 /**
@@ -52,6 +54,8 @@ export const EVENT_CHANNEL_DEFAULTS: Record<
   result_corrected: { whatsapp: true, email: false },
   // Phase 50: off until the institute chooses, and only ever sent when a member presses the button.
   class_cover: { whatsapp: false, email: false },
+  // Phase 64: the owner's switch (education.parent_notes, off by default) decides; then WhatsApp like notices.
+  learning_note: { whatsapp: true, email: false },
 };
 
 export type SkipReason =
@@ -65,6 +69,7 @@ export type SkipReason =
   | "no_notice_access"
   | "no_attendance_access"
   | "no_results_access"
+  | "no_homework_access"
   | "whatsapp_off"
   | "email_off"
   | "fees_off"
@@ -102,8 +107,8 @@ const AREA_REASON: Record<GuardianAccessArea, SkipReason> = {
   notices: "no_notice_access",
   attendance: "no_attendance_access",
   results: "no_results_access",
-  // Not used by any event today; kept total so a new event cannot fall through.
-  homework: "no_notice_access",
+  // Phase 64: the weekly learning note.
+  homework: "no_homework_access",
 };
 
 export function resolveDelivery(f: ResolverFacts): Decision {

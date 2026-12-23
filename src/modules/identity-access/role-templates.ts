@@ -83,6 +83,7 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
       "insights.read",
       "insights.record",
       "insights.configure",
+      "interventions.manage",
       "fees.read",
       "expenses.read",
       "messages.read",
@@ -174,6 +175,7 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
       "practice.enter",
       "insights.read",
       "insights.record",
+      "interventions.manage",
     ],
   },
   {
@@ -204,6 +206,7 @@ export const ROLE_TEMPLATES: readonly RoleTemplate[] = [
       "practice.enter",
       "insights.read",
       "insights.record",
+      "interventions.manage",
     ],
   },
   {

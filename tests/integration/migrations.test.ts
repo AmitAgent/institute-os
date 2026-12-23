@@ -160,8 +160,12 @@ describe("clean database rebuild", () => {
         "group_age_bands",
         "guardian_notification_preferences",
         "guardians",
+        "home_tips",
         "insight_settings",
         "institute_feature_flags",
+        "intervention_records",
+        "intervention_students",
+        "intervention_versions",
         "learning_activities",
         "learning_items",
         "learning_objectives",
@@ -246,13 +250,14 @@ describe("clean database rebuild", () => {
         "user_role_assignments",
         "users",
         "verifications",
+        "weekly_learning_notes",
         "youtube_channels",
         "youtube_credentials",
       ]);
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(75);
+      expect(applied.rows[0].n).toBe(76);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );
@@ -814,6 +819,7 @@ describe("conventions", () => {
       "0072_maintenance_recharges",
       "0073_student_practice",
       "0074_understanding_evidence",
+      "0075_interventions_parent_notes",
     ]
       .reverse()
       .map((name) => readFileSync(`drizzle/down/${name}.down.sql`, "utf8"));

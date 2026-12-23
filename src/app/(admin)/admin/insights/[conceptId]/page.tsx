@@ -10,7 +10,9 @@ import {
   type EvidenceItem,
 } from "@/modules/education/insights";
 import { asInsightNotice } from "@/modules/education/insights-notices";
+import { can } from "@/modules/identity-access/policy";
 import { requirePermission } from "@/modules/identity-access/context";
+import { isFeatureEnabled } from "@/modules/operations/feature-flags";
 import { formatDate } from "@/modules/students/format";
 import { requireTenant } from "@/modules/tenancy/current";
 import {
@@ -80,10 +82,13 @@ export default async function ConceptInsightPage({
   const { conceptId } = await params;
   const query = await searchParams;
   const groupKey = query.group ?? "";
-  const [page, tenant] = await Promise.all([
+  const [page, tenant, interventionsOn] = await Promise.all([
     getConceptInsight(getDb(), access, groupKey, conceptId),
     requireTenant(),
+    isFeatureEnabled(getDb(), access.tenantId, "education.interventions"),
   ]);
+  // Phase 64: plan an intervention or write "how to help at home" tips from here.
+  const plan = interventionsOn && can(access, "interventions.manage");
   if (!page) notFound();
   const zone = tenant.settings.timezone;
   const notice = asInsightNotice(query.notice);
@@ -129,6 +134,22 @@ export default async function ConceptInsightPage({
           })}
         </p>
       </div>
+      {plan ? (
+        <div className="flex flex-wrap gap-4">
+          <Link
+            href={`/admin/interventions/new?group=${encodeURIComponent(page.scope.groupKey)}&concept=${page.scope.concept.id}`}
+            className="inline-flex min-h-11 items-center underline"
+          >
+            {messages.interventions.planIntervention}
+          </Link>
+          <Link
+            href={`/admin/interventions/tips/${page.scope.concept.id}?group=${encodeURIComponent(page.scope.groupKey)}`}
+            className="inline-flex min-h-11 items-center underline"
+          >
+            {messages.interventions.tipsLink}
+          </Link>
+        </div>
+      ) : null}
       {query.saved ? <Alert variant="success">{m.saved}</Alert> : null}
       {query.mistakes !== undefined ? (
         <Alert variant="success">

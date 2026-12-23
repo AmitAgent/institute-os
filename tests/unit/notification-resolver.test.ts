@@ -192,7 +192,20 @@ describe("precedence resolver (26A)", () => {
       result: { whatsapp: true, email: false },
       result_corrected: { whatsapp: true, email: false },
       class_cover: { whatsapp: false, email: false },
+      // Phase 64: the owner's education.parent_notes switch (off by default) is the real gate.
+      learning_note: { whatsapp: true, email: false },
     });
+  });
+
+  it("the weekly learning note needs the link to share homework and learning (Phase 64)", () => {
+    expect(
+      resolveDelivery(
+        base({
+          event: "learning_note",
+          link: { ...base().link, areas: ["fees"] },
+        }),
+      ),
+    ).toEqual({ kind: "skip", reason: "no_homework_access" });
   });
 
   it("result messages need the link to share results (Phase 40)", () => {

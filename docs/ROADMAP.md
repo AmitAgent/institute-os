@@ -651,17 +651,22 @@ review.
 
 Builds on: Phase 51 (meetings), Phase 46 (family communication history), the notification outbox.
 
-- [ ] `intervention_records` (student or group, concept, action reteach / small_group / extra_practice /
+- [x] `intervention_records` (student or group, concept, action reteach / small_group / extra_practice /
       parent_conversation / other, planned on, done on, outcome note, follow-up on, linked recommendation, actual
       member) and a follow-up check that links back to new evidence.
-- [ ] Overdue follow-ups appear in the Command Centre and as tasks (Phase 27 engine).
-- [ ] Parent–teacher meeting page shows the teacher's evidence-based talking points for that child (staff view only).
-- [ ] Optional weekly parent note “what was taught and how to help at home”, built from confirmed lessons and
+- [x] Overdue follow-ups appear in the Command Centre and as tasks (Phase 27 engine).
+- [x] Parent–teacher meeting page shows the teacher's evidence-based talking points for that child (staff view only).
+- [x] Optional weekly parent note “what was taught and how to help at home”, built from confirmed lessons and
       teacher-approved text; fixed templates, guardian language, no marks, no ranks, no comparisons; owner switch, off
       by default; sent only through the outbox, honouring opt-outs and quiet hours.
-- [ ] Parent portal: a read-only “this week's learning” card for the guardian's verified children.
-- [ ] Tests: opted-out guardians skipped · one note per guardian and week · another family's child never shown ·
+- [x] Parent portal: a read-only “this week's learning” card for the guardian's verified children.
+- [x] Tests: opted-out guardians skipped · one note per guardian and week · another family's child never shown ·
       intervention history kept after correction.
+- [x] ADR-0069, migration 0075, screens `/admin/interventions` (list, new, detail, tips, meeting talking points),
+      parent card on `/parent/children/<id>`, help topic `interventions`, switches `education.interventions` and
+      `education.parent_notes`, message event `learning_note`.
+- [ ] Exit: a real week with teachers and families (template `docs/manual-tests/phase-64-interventions.md`); WhatsApp
+      template for `learning_note` approved by the provider.
 
 ## Phase 65 — Impact validation pilot (vision Phase E)
 
