@@ -484,7 +484,7 @@ ADR-0062 (amendment). Replaces Phase 57's monthly bill: there is no "overdue", o
 - [ ] On the server: set `MAINTENANCE_UPI_ID` and `MAINTENANCE_PAYEE_NAME`; record each institute's first recharge
       (free if agreed) right after setup.
 - [x] Later: WhatsApp reminder to the owner 7 days and 1 day before the end; online payment of the recharge (ADR-0084:
-  `npm run maintenance -- --owner-whatsapp`, `MAINTENANCE_PAYMENT_DRIVER`, webhook `/api/webhooks/maintenance-payments`).
+      `npm run maintenance -- --owner-whatsapp`, `MAINTENANCE_PAYMENT_DRIVER`, webhook `/api/webhooks/maintenance-payments`).
 
 ## Education layer — Phases 58 to 66
 
