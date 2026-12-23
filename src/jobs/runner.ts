@@ -61,6 +61,10 @@ export type EnqueueInput = {
   runAt?: Date;
 };
 
+/**
+ * Due "now" is truncated to the millisecond: the column keeps milliseconds and would round now() up by as much as
+ * 0.5 ms, so a runner claiming straight after would not yet see the job as due.
+ */
 export async function enqueueJob(
   db: DbExecutor,
   input: EnqueueInput,
@@ -69,7 +73,7 @@ export async function enqueueJob(
     insert into notification_jobs
       (tenant_id, event, channel, resource_type, resource_id, idempotency_key, created_by_user_id, next_run_at)
     values (${input.tenantId}, ${input.event}, ${input.channel}, ${input.resourceType}, ${input.resourceId},
-      ${input.idempotencyKey}, ${input.createdByUserId ?? null}, ${input.runAt ? sql`${input.runAt.toISOString()}::timestamptz` : sql`now()`})
+      ${input.idempotencyKey}, ${input.createdByUserId ?? null}, ${input.runAt ? sql`${input.runAt.toISOString()}::timestamptz` : sql`date_trunc('milliseconds', now())`})
     on conflict (tenant_id, event, channel, idempotency_key) do nothing
     returning id`);
   if (result.rows[0]) return { id: result.rows[0].id, created: true };

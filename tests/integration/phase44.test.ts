@@ -307,8 +307,18 @@ describe("leave", () => {
       reason: "Another thing",
     });
     // Allowance: 3 days of casual leave a year.
-    const casualDay =
-      shiftDay(TODAY, 60).slice(0, 4) === TODAY.slice(0, 4) ? 60 : 5;
+    // Every casual day below (up to casualDay + 6) must fall in one leave year, or the allowance resets between them.
+    // Balances are for the current year, so use this year when a week still fits; else (Dec 26–31) next January.
+    const daysTo = (day: string) =>
+      Math.round(
+        (Date.parse(`${day}T00:00:00Z`) - Date.parse(`${TODAY}T00:00:00Z`)) /
+          86_400_000,
+      );
+    const roomThisYear = daysTo(`${TODAY.slice(0, 4)}-12-31`) - 6;
+    const thisYear = roomThisYear >= 1;
+    const casualDay = thisYear
+      ? Math.min(60, roomThisYear)
+      : daysTo(`${Number(TODAY.slice(0, 4)) + 1}-01-10`);
     await requestLeave(handle.db, teacherB, {
       typeId: ids.casual!,
       startsOn: shiftDay(TODAY, casualDay),
@@ -331,10 +341,11 @@ describe("leave", () => {
     });
     expect(half.id).toBeTruthy();
     const balance = await leaveBalances(handle.db, teacherB);
-    expect(balance.find((b) => b.typeId === ids.casual)).toMatchObject({
-      allowanceHalves: 6,
-      usedHalves: 5,
-    });
+    if (thisYear)
+      expect(balance.find((b) => b.typeId === ids.casual)).toMatchObject({
+        allowanceHalves: 6,
+        usedHalves: 5,
+      });
     const audit = await sql<{ action: string }>(
       "select action from audit_logs where resource_id = $1 order by created_at",
       [id],
