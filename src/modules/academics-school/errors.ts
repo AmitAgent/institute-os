@@ -101,3 +101,13 @@ export class SameYearError extends Error {
     this.name = "SameYearError";
   }
 }
+
+/** The chosen section is not in the next class, or not in a later year, or is of another branch or program. */
+export class PromotionTargetError extends Error {
+  constructor() {
+    super(
+      "Students can only be promoted to a section of the next class, in a later year, at the same branch and program. Choose a section from the list.",
+    );
+    this.name = "PromotionTargetError";
+  }
+}

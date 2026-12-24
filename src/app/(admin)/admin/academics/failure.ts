@@ -31,6 +31,7 @@ import {
   PairUnavailableError,
   ParentArchivedError,
   PlacementMismatchError,
+  PromotionTargetError,
   SameYearError,
 } from "@/modules/academics-school/errors";
 
@@ -57,6 +58,7 @@ export function academicsFailureState(
     error instanceof EnrollmentNotFoundError ||
     error instanceof EnrollmentNotActiveError ||
     error instanceof PlacementMismatchError ||
+    error instanceof PromotionTargetError ||
     error instanceof SameYearError ||
     error instanceof CoachingNotFoundError ||
     error instanceof CoachingArchivedError ||

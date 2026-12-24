@@ -18,6 +18,7 @@ const services = [
   "sections.ts",
   "subjects.ts",
   "placements.ts",
+  "promotion.ts",
   "options.ts",
 ];
 

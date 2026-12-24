@@ -41,6 +41,16 @@ Tests: `tests/integration/academics.test.ts` (database), `tests/unit/academics-s
 - Anything built later that uses a class, section or year (attendance by section, fee by class, promotion) must refuse an archived one, as `placeEnrollmentInSection` does.
 - A roster is the current placements of **active** enrollments. A withdrawn child's rows stay as history.
 
+## Promoting a section (ADR-0088)
+
+- `promotion.ts` (options, preview, promote) and `placement-rules.ts` (the rules shared with placing one student).
+- Screen: a section's page, then **Promote section** (`/admin/academics/sections/<id>/promote`).
+- The next class comes from "Order in lists". The next year and its sections must exist first ("Copy sections").
+- Promote after final results are entered and attendance is submitted, and before the new year's first month ends.
+- Undo, per student: on the student's page, place them back in the old section, then remove the new year's placement.
+  Cancel and regenerate any invoice already made for the wrong class.
+- Tests: `tests/integration/promotion.test.ts`, and the last describe of `invoices.test.ts` and `phase41.test.ts`.
+
 ## Try it
 
 ```bash

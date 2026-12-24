@@ -16,6 +16,7 @@ import {
   createSchoolSection,
   createSubject,
   placeEnrollmentInSection,
+  promoteSection,
 } from "@/modules/academics-school";
 import {
   confirmNewStudent,
@@ -30,7 +31,14 @@ import {
   createApplication,
   selectBranchProgram,
 } from "@/modules/admissions/applications";
-import { shiftDay } from "@/modules/attendance";
+import {
+  getAttendanceSheet,
+  listSubmittedSessions,
+  openAttendanceSession,
+  saveAttendanceDraft,
+  shiftDay,
+  submitAttendanceSession,
+} from "@/modules/attendance";
 import { saveGuardianNotificationPreferences } from "@/modules/communications/preferences";
 import {
   addDemoGradeScale,
@@ -38,6 +46,7 @@ import {
   approveMarkSheet,
   createExamination,
   getExamAnalysis,
+  getMarkSheet,
   getStudentTrend,
   openMarkSheet,
   publishMarkSheet,
@@ -74,6 +83,7 @@ import {
   offerProgramAtBranch,
 } from "@/modules/organisation";
 import {
+  getMyChildAttendance,
   getMyChildResults,
   myChildReportCardLink,
 } from "@/modules/parent-portal";
@@ -1093,5 +1103,121 @@ describe("scope and isolation (41)", () => {
         groupKey: keyA(),
       }),
     ).rejects.toMatchObject({ name: "ExaminationNotFoundError" });
+  });
+});
+
+// Last in the file: it moves 5A's students to the next class.
+describe("old-year records after a promotion (ADR-0088)", () => {
+  it("report cards, results, marks and attendance stay; unmarked students leave open lists", async () => {
+    const { examId, sheets } = await publishedSchoolExam();
+    const key = examKey(examId);
+    const group = { key, groupKey: keyA() };
+    await generateReportCards(handle.db, storage, owner, group, institute);
+    const cards = await sql<{ id: string }>(
+      "select id from report_cards where examination_id = $1 order by id",
+      [examId],
+    );
+    const s1 = kids.s1!.enrollmentId;
+    const s2 = kids.s2!.enrollmentId;
+    const day = { group: { sectionId: ids.secA! }, date: TODAY };
+    const done = await openAttendanceSession(handle.db, teacherA, {
+      ...day,
+      label: "Done",
+    });
+    await submitAttendanceSession(handle.db, teacherA, done.id, [
+      { enrollmentId: s1, status: "present" },
+      { enrollmentId: s2, status: "absent" },
+    ]);
+    const draft = await openAttendanceSession(handle.db, teacherA, {
+      ...day,
+      label: "Draft",
+    });
+    await saveAttendanceDraft(handle.db, teacherA, draft.id, [
+      { enrollmentId: s1, status: "present" },
+    ]);
+    const unfinished = await makeExam("school");
+    const emptySheet = await openMarkSheet(
+      handle.db,
+      teacherA,
+      unfinished.papers.maths!,
+      { sectionId: ids.secA! },
+    );
+    const parentId = await guardian(kids.s1!.studentId, {
+      areas: ["results", "attendance"],
+    });
+    const parent = await signInAs(parentId);
+    const read = async () => ({
+      attendance: await getAttendanceSheet(handle.db, owner, done.id),
+      sessions: await listSubmittedSessions(handle.db, owner, {
+        from: TODAY,
+        to: TODAY,
+      }),
+      marks: await getMarkSheet(handle.db, owner, sheets[0]!),
+      analysis: await getExamAnalysis(handle.db, owner, examId),
+      trend: await getStudentTrend(handle.db, owner, s1),
+      preview: await previewReportCards(handle.db, owner, key, keyA()),
+      parentResults: await getMyChildResults(
+        handle.db,
+        parent,
+        kids.s1!.studentId,
+      ),
+      parentAttendance: await getMyChildAttendance(
+        handle.db,
+        parent,
+        kids.s1!.studentId,
+      ),
+    });
+    const before = await read();
+    expect(
+      before.parentAttendance!.enrollments.find((e) => e.enrollmentId === s1)!
+        .days,
+    ).toHaveLength(1);
+
+    const nextYear = (
+      await createAcademicYear(handle.db, owner, {
+        name: "Next year",
+        startsOn: shiftDay(TODAY, 201),
+        endsOn: shiftDay(TODAY, 500),
+      })
+    ).id;
+    const class6 = (
+      await createSchoolClass(handle.db, owner, {
+        branchProgramId: ids.pSchool!,
+        name: "Class 6",
+      })
+    ).id;
+    const sixA = (
+      await createSchoolSection(handle.db, owner, {
+        classId: class6,
+        academicYearId: nextYear,
+        name: "A",
+      })
+    ).id;
+    expect(
+      (
+        await promoteSection(handle.db, owner, {
+          sectionId: ids.secA!,
+          targetSectionId: sixA,
+          enrollmentIds: [s1, s2],
+        })
+      ).promoted,
+    ).toBe(2);
+
+    // Everything already recorded reads exactly as before.
+    expect(await read()).toEqual(before);
+    for (const card of cards)
+      expect(await reportCardLink(handle.db, storage, owner, card.id)).toMatch(
+        /report_card/,
+      );
+    expect(
+      await generateReportCards(handle.db, storage, owner, group, institute),
+    ).toEqual({ generated: 0, unchanged: 2, notPublished: 0 });
+
+    // Unfinished work: only students already marked are still listed.
+    const open = await getAttendanceSheet(handle.db, teacherA, draft.id);
+    expect(open!.rows.map((r) => r.enrollmentId)).toEqual([s1]);
+    const sheet = await getMarkSheet(handle.db, teacherA, emptySheet.id);
+    expect(JSON.stringify(sheet)).not.toContain(s1);
+    expect(JSON.stringify(sheet)).not.toContain(s2);
   });
 });
