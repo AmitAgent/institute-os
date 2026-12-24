@@ -5540,6 +5540,34 @@ export const messages = {
     skipNote: "You can leave a question and come back to it.",
     trueLabel: "True",
     falseLabel: "False",
+    trueLabelHi: "सही",
+    falseLabelHi: "गलत",
+    readAloud: {
+      start: "Read aloud",
+      stop: "Stop",
+      startLabel: "Read aloud this question",
+      stopLabel: "Stop reading aloud",
+      noVoice: {
+        "hi-IN":
+          "This device has no Hindi voice, so it cannot read this aloud.",
+        "en-IN":
+          "This device has no English voice, so it cannot read this aloud.",
+      },
+      spoken: {
+        "hi-IN": {
+          blank: "खाली जगह",
+          picture: "चित्र",
+          lookAtPictures: "चित्र देखिए।",
+          hint: "संकेत",
+        },
+        "en-IN": {
+          blank: "blank",
+          picture: "picture",
+          lookAtPictures: "Look at the pictures.",
+          hint: "Hint",
+        },
+      },
+    },
     outcomes: {
       understood: "Understood",
       not_yet: "Not yet: look at it again",
