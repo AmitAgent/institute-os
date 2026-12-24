@@ -124,6 +124,12 @@ export const SUGGESTED_BANDS: {
   types: QuestionType[];
 }[] = [
   {
+    name: "Pre-primary",
+    minAge: 3,
+    maxAge: 5,
+    types: ["true_false", "multiple_choice"],
+  },
+  {
     name: "Primary",
     minAge: 6,
     maxAge: 10,

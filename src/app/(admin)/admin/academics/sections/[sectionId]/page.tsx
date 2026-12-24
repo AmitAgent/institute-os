@@ -11,7 +11,7 @@ import { messages } from "@/lib/messages";
 import {
   getSchoolSection,
   listSectionRoster,
-  listSubjects,
+  listSubjectsForClass,
 } from "@/modules/academics-school";
 import { requirePermission } from "@/modules/identity-access/context";
 import { can } from "@/modules/identity-access/policy";
@@ -63,7 +63,7 @@ export default async function SectionPage({
       ? listTeachableStaff(db, access, section.branchProgramId)
       : [],
     canAssign && !archived
-      ? listSubjects(db, access, { branchProgramId: section.branchProgramId })
+      ? listSubjectsForClass(db, access, section.classId)
       : [],
   ]);
 

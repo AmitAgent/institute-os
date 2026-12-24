@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   ArchiveForm,
+  ClassSubjectsForm,
   CopySectionsForm,
   NameForm,
 } from "@/components/academics/forms";
@@ -15,7 +16,9 @@ import {
   getCurrentAcademicYear,
   getSchoolClass,
   listAcademicYears,
+  listClassSubjectIds,
   listSchoolSections,
+  listSubjects,
 } from "@/modules/academics-school";
 import { requirePermission } from "@/modules/identity-access/context";
 import { can } from "@/modules/identity-access/policy";
@@ -24,6 +27,7 @@ import {
   copySectionsAction,
   createSectionAction,
   restoreClassAction,
+  setClassSubjectsAction,
   updateClassAction,
 } from "../../actions";
 
@@ -68,6 +72,10 @@ export default async function ClassPage({
   );
   const canAddSection =
     canManage && !archived && selected && selected.archivedAt === null;
+  const [allSubjects, chosenSubjects] = await Promise.all([
+    listSubjects(db, access, { branchProgramId: klass.branchProgramId }),
+    listClassSubjectIds(db, access, klass.id),
+  ]);
   const copySources = years.filter((year) => year.id !== selected?.id);
 
   return (
@@ -98,6 +106,24 @@ export default async function ClassPage({
             nameLabel={m.className}
             submitLabel={m.saveClass}
             current={{ name: klass.name, sortOrder: klass.sortOrder }}
+          />
+        </section>
+      ) : null}
+
+      {canManage && !archived && allSubjects.length ? (
+        <section
+          aria-labelledby="class-subjects"
+          className="flex flex-col gap-3"
+        >
+          <h2 id="class-subjects" className="text-lg font-semibold">
+            {m.classSubjectsHeading}
+          </h2>
+          <p className="text-slate-700">{m.classSubjectsIntro}</p>
+          <ClassSubjectsForm
+            action={setClassSubjectsAction}
+            classId={klass.id}
+            subjects={allSubjects.map((s) => ({ value: s.id, label: s.name }))}
+            chosen={chosenSubjects}
           />
         </section>
       ) : null}

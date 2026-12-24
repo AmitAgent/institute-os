@@ -94,7 +94,7 @@ describe("Phase 61: age bands", () => {
     await expect(
       addSuggestedBands(w.handle.db, w.ctx.teacherA),
     ).rejects.toBeInstanceOf(AccessDeniedError);
-    expect(await addSuggestedBands(w.handle.db, w.ctx.owner)).toBe(4);
+    expect(await addSuggestedBands(w.handle.db, w.ctx.owner)).toBe(5);
     expect(await addSuggestedBands(w.handle.db, w.ctx.owner)).toBe(0);
     const bands = await listAgeBands(w.handle.db, w.ids.alpha!);
     w.ids.primary = bands.find((b) => b.name === "Primary")!.id;

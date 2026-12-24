@@ -6,6 +6,7 @@ import {
   index,
   integer,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   unique,
@@ -238,6 +239,45 @@ export const subjects = pgTable(
       sql`btrim(${t.name}) <> '' AND char_length(${t.name}) <= ${sql.raw(String(NAME_MAX))}`,
     ),
     check("subjects_sort_order_valid", sql`${t.sortOrder} BETWEEN 0 AND 1000`),
+  ],
+);
+
+/**
+ * Which subjects a class studies (ADR-0087). A class with no rows studies every subject of its program, so
+ * institutes set up before this table keep working. Both composite keys carry the branch-program pair, so a class
+ * can never be given another program's subject.
+ */
+export const classSubjects = pgTable(
+  "class_subjects",
+  {
+    tenantId: tenantIdColumn(),
+    classId: uuid("class_id").notNull(),
+    subjectId: uuid("subject_id").notNull(),
+    branchProgramId: uuid("branch_program_id").notNull(),
+    branchId: uuid("branch_id").notNull(),
+    createdAt: createdAtColumn(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.tenantId, t.classId, t.subjectId] }),
+    foreignKey({
+      name: "class_subjects_class_fk",
+      columns: [t.tenantId, t.classId, t.branchProgramId, t.branchId],
+      foreignColumns: [
+        schoolClasses.tenantId,
+        schoolClasses.id,
+        schoolClasses.branchProgramId,
+        schoolClasses.branchId,
+      ],
+    }),
+    foreignKey({
+      name: "class_subjects_subject_fk",
+      columns: [t.tenantId, t.subjectId, t.branchProgramId],
+      foreignColumns: [
+        subjects.tenantId,
+        subjects.id,
+        subjects.branchProgramId,
+      ],
+    }),
   ],
 );
 

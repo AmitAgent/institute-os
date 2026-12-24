@@ -907,6 +907,11 @@ export const messages = {
     saveSection: "Save section",
     sectionSaved: "Section saved.",
     noYearsForSections: "Add an academic year first, then add sections to it.",
+    classSubjectsHeading: "Subjects for this class",
+    classSubjectsIntro:
+      "Tick what this class studies. If nothing is ticked, the class has all subjects.",
+    classSubjectsSave: "Save subjects",
+    classSubjectsSaved: "Subjects saved.",
     copyHeading: "Copy sections from another year",
     copyIntro:
       "Copies every active section of every active class to the year you are looking at. Sections that already exist are left alone. Nobody is placed in the new sections.",
@@ -6266,7 +6271,7 @@ export const messages = {
       "Each class or batch has one age band. An activity is made for one band and can only be given to classes of that band; each band allows only the question types ticked here.",
     bandsNone: "No age bands yet.",
     suggested:
-      "Add the suggested bands (Primary, Middle, Secondary, Senior secondary)",
+      "Add the suggested bands (Pre-primary, Primary, Middle, Secondary, Senior secondary)",
     suggesting: "Adding…",
     suggestedDone:
       "Bands added. Change their question types below if you like.",
