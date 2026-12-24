@@ -1,6 +1,6 @@
 # Class-wise visual practice: implementation plan
 
-Status: planned. Nothing in "Steps" is built yet.
+Status: step 1 is built, except the check by hand on phones. Steps 2 to 4 are not built yet.
 
 ## Goal
 
@@ -25,16 +25,18 @@ and homework do not follow class subjects yet.
 
 ### 1. Read aloud (no database change)
 
-- [ ] Speaker button per question, using the browser's `speechSynthesis`. No paid service, no new package.
-- [ ] Read prompt, then options; hint and feedback only when already visible.
-- [ ] Voice from the attempt's language (`hi-IN` or `en-IN`), including True/False labels.
-- [ ] Speak on tap; tap again to stop; stop on question change and on leaving the page.
-- [ ] Hide if unsupported; short message if no matching voice; handle `voiceschanged`.
-- [ ] Student and parent views; 44px target; accessible label; text in `src/lib/messages.ts`.
-- [ ] Tests: spoken text (no answer leak), language choice, unsupported browser.
+- [x] Speaker button per question, using the browser's `speechSynthesis`. No paid service, no new package.
+- [x] Read prompt, then options; hint and feedback only when already visible.
+- [x] Voice from the attempt's language (`hi-IN` or `en-IN`), including True/False labels.
+- [x] Speak on tap; tap again to stop; stop on question change and on leaving the page.
+- [x] Hide if unsupported; short message if no matching voice; handle `voiceschanged`.
+- [x] Student and parent views; 44px target; accessible label; text in `src/lib/messages.ts`.
+- [x] Tests: spoken text (no answer leak), language choice, unsupported browser.
 
 Start in `src/components/education/practice-view.tsx` and `src/modules/education/practice.ts`.
-Check by hand on Android and iPhone: Hindi, English, numbers, emojis.
+Emojis are never spoken, so a counting question does not give away its count. Speech is a little slower than normal.
+
+- [ ] Check by hand on Android and iPhone: Hindi, English, numbers, emojis.
 
 ### 2. Large tap buttons for Pre-primary
 

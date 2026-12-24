@@ -1,5 +1,11 @@
 # Implementation status
 
+2026-12-24: Class-wise visual practice, step 1 (read aloud) built: a button on each practice question for students and
+parents reads the prompt, the options, and a hint or feedback already on the screen, with the browser's own voice in
+Hindi or Indian English. Emojis and the expected answer are never spoken. Hindi activities now show True/False as
+सही/गलत; saved values are unchanged. No migration, no new package. Tests: `read-aloud.test.tsx`. Not done: the check by
+hand on Android and iPhone.
+
 2026-12-24: Phase 55 (one database per institute) built behind the switch `DATABASE_MODE=per_institute`; `single`
 stays the default (ADR-0086, migration 0092 `institute_databases` in the control database). `getDb()` routes each
 query to the request's institute database; cron, health, webhooks and the render worker loop over institutes
