@@ -9,6 +9,7 @@ import {
   type SQL,
 } from "drizzle-orm";
 import { z } from "zod";
+import { billingPlacement } from "./billing-placement";
 import { concessionLines, concessionRulesFor } from "./concessions";
 import { schema, type Database } from "@/lib/db";
 import {
@@ -51,9 +52,9 @@ import { idSchema } from "./validators";
  *
  * Which structures apply to the account in a month, per fee head:
  *   - active (not archived), same branch-program pair as the enrollment;
- *   - a year, if set, must cover the month; a class, if set, must be the class the enrollment was placed in during the
- *     month (the earliest placement overlapping it); a course, if set, must be a course of a batch the enrollment was
- *     in during the month;
+ *   - a year, if set, must cover the month; a class, if set, must be the class the enrollment was placed in for the
+ *     month (`billingPlacement`: the placement in the month's own academic year first); a course, if set, must be a
+ *     course of a batch the enrollment was in during the month;
  *   - one_time: only if this account was never charged from that structure; recurring every N months: only in months
  *     N, 2N, ... after the anchor (the year's first month if the structure has a year, otherwise the month the
  *     enrollment began);
@@ -220,23 +221,34 @@ export async function generateFeeInvoice(
       throw new FeePeriodInvalidError("before_enrollment");
     }
 
-    // What the enrollment was in during the month: its first class placement, and every course it had a batch in.
+    // What the enrollment was in during the month: its class (see billingPlacement), and every course it had a batch in.
     const from = sql`(${periodMonth}::timestamp at time zone ${timezone})`;
     const to = sql`(${nextMonth}::timestamp at time zone ${timezone})`;
     const p = schema.enrollmentPlacements;
-    const [placement] = await tx
-      .select({ classId: p.classId })
-      .from(p)
-      .where(
-        and(
-          eq(p.tenantId, tenantId),
-          eq(p.enrollmentId, account.enrollmentId),
-          sql`${p.placedAt} < ${to}`,
-          sql`(${p.endedAt} is null or ${p.endedAt} > ${from})`,
-        ),
-      )
-      .orderBy(asc(p.placedAt))
-      .limit(1);
+    const ay = schema.academicYears;
+    const placement = billingPlacement(
+      await tx
+        .select({
+          classId: p.classId,
+          inForce: sql<boolean>`(${p.endedAt} is null or ${p.endedAt} > ${from})`,
+          yearStartsOn: ay.startsOn,
+          yearEndsOn: ay.endsOn,
+        })
+        .from(p)
+        .innerJoin(
+          ay,
+          and(eq(ay.tenantId, p.tenantId), eq(ay.id, p.academicYearId)),
+        )
+        .where(
+          and(
+            eq(p.tenantId, tenantId),
+            eq(p.enrollmentId, account.enrollmentId),
+            sql`${p.placedAt} < ${to}`,
+          ),
+        )
+        .orderBy(asc(p.placedAt)),
+      period,
+    );
     const b = schema.enrollmentBatchAssignments;
     const courseRows = await tx
       .selectDistinct({ courseId: b.courseId })

@@ -137,6 +137,14 @@ export default async function SectionPage({
         ) : (
           <Alert variant="info">{m.rosterNeedsPermission}</Alert>
         )}
+        {canSeeStudents && can(access, "enrollments.manage") ? (
+          <Link
+            href={`/admin/academics/sections/${section.id}/promote`}
+            className="inline-flex min-h-11 items-center self-start underline"
+          >
+            {m.promotion.title}
+          </Link>
+        ) : null}
       </section>
 
       <section

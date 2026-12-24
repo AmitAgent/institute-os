@@ -1,5 +1,11 @@
 # Implementation status
 
+2026-12-24: "Promote section" built (ADR-0088, no migration): from a section's page, ticked students get a place in the
+next class for a later year and their old placement ends, with a preview, counts, audit and one transaction per run.
+Fees now bill a month with the class of its own academic year (`billingPlacement`). Tests: `promotion.test.ts`,
+`billing-placement.test.ts`, and additions to `invoices.test.ts` and `phase41.test.ts`. Not done: bulk completion of the
+highest class, holding a student back, and a try in a real browser.
+
 2026-12-24: Class-wise visual practice, step 1 (read aloud) built: a button on each practice question for students and
 parents reads the prompt, the options, and a hint or feedback already on the screen, with the browser's own voice in
 Hindi or Indian English. Emojis and the expected answer are never spoken. Hindi activities now show True/False as

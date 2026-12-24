@@ -6,6 +6,7 @@ export * from "./errors";
 export * from "./format";
 export * from "./options";
 export * from "./placements";
+export * from "./promotion";
 export * from "./sections";
 export * from "./subjects";
 export * from "./years";
@@ -16,6 +17,7 @@ export type {
   CreateSectionInput,
   CreateSubjectInput,
   PlaceEnrollmentInput,
+  PromoteSectionInput,
   RemovePlacementInput,
   UpdateClassInput,
   UpdateSectionInput,

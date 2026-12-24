@@ -951,6 +951,38 @@ export const messages = {
     archivedDone: "Archived.",
     restoredDone: "Restored.",
     inYear: "in",
+    promotion: {
+      title: "Promote section",
+      backToSection: "Back to the section",
+      nextClass: "Next class",
+      noNextClass: "No next class",
+      noNextClassText:
+        "This is the highest class of its program, so there is nowhere to promote these students. When a student finishes, mark their enrollment as completed on the student's page.",
+      noTargets:
+        "The next class has no sections in a later year yet. Add the next academic year, then add or copy its sections from the class page.",
+      nobody: "Nobody is placed in this section now.",
+      target: "Promote to",
+      chooseTarget: "Choose a year and section",
+      students: "Students",
+      studentsHint:
+        "Untick anyone who should not move. Nothing changes for them.",
+      preview: "Show preview",
+      previewHeading: "Check before you confirm",
+      fromTo: "{from} → {to}",
+      willPromote: "Will be promoted",
+      alreadyPlaced:
+        "Already have a place in that year (it is kept; only the old place ends)",
+      unticked: "Not ticked, stay where they are",
+      gone: "{count} ticked students are no longer in this section and will be left out.",
+      warning:
+        "Promoted students leave the old section's attendance and marks lists, unless they are already marked there. Promote after final results are entered.",
+      early: "The year {year} has not ended yet (it ends on {date}).",
+      confirm: "Confirm promotion",
+      change: "Go back and change",
+      working: "Working…",
+      done: "Promoted: {promoted}. Already placed in that year: {already}. Left out because they changed meanwhile: {skipped}.",
+      retry: "Something went wrong. Please try again.",
+    },
   },
   staff: {
     title: "Staff",
