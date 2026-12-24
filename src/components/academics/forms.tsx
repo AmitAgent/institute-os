@@ -254,6 +254,47 @@ export function CopySectionsForm({
   );
 }
 
+/** The subjects one class studies, as tick boxes. */
+export function ClassSubjectsForm({
+  action,
+  classId,
+  subjects,
+  chosen,
+}: {
+  action: FormAction;
+  classId: string;
+  subjects: Option[];
+  chosen: string[];
+}) {
+  return (
+    <ActionForm
+      action={action}
+      submitLabel={m.classSubjectsSave}
+      pendingLabel={m.classSubjectsSave}
+      variant="secondary"
+      className="flex max-w-xl flex-col gap-3"
+    >
+      {() => (
+        <>
+          <input type="hidden" name="classId" value={classId} />
+          {subjects.map((s) => (
+            <label key={s.value} className="flex min-h-11 items-center gap-2">
+              <input
+                type="checkbox"
+                name="subjectId"
+                value={s.value}
+                defaultChecked={chosen.includes(s.value)}
+                className="size-5"
+              />
+              {s.label}
+            </label>
+          ))}
+        </>
+      )}
+    </ActionForm>
+  );
+}
+
 /** Place a student in one section for that section's year, or move them there. The reason may be left empty. */
 export function PlacementForm({
   action,

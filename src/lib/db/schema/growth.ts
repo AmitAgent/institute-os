@@ -39,6 +39,8 @@ export type InstitutePresetConfig = {
     classes: string[];
     sections: string[];
     subjects: string[];
+    /** Subjects per class name. A class left out studies all of the program's subjects. */
+    classSubjects?: Record<string, string[]>;
   }[];
   /** Education switches turned on at creation. Every switch a listed one needs must be listed too. */
   features: string[];

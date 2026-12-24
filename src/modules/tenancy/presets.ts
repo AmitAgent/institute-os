@@ -42,6 +42,7 @@ const programSchema = z
     classes: z.array(name(40)).max(15),
     sections: z.array(name(20)).max(10),
     subjects: z.array(name(60)).min(1).max(20),
+    classSubjects: z.record(name(40), z.array(name(60)).min(1)).optional(),
   })
   .superRefine((p, ctx) => {
     if (
@@ -60,6 +61,15 @@ const programSchema = z
         code: "custom",
         message: `${p.code}: a coaching program has no classes or sections (batches are set up on the Coaching screens).`,
       });
+    for (const [klass, list] of Object.entries(p.classSubjects ?? {}))
+      if (
+        !p.classes.includes(klass) ||
+        list.some((s) => !p.subjects.includes(s))
+      )
+        ctx.addIssue({
+          code: "custom",
+          message: `${p.code}: classSubjects for ${klass} names an unknown class or subject.`,
+        });
     for (const [label, list] of [
       ["classes", p.classes],
       ["sections", p.sections],

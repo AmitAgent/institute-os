@@ -690,6 +690,13 @@ export async function addPaper(
             ? sql`exists (select 1 from ${schema.coachingCourseSubjects} cs where cs.tenant_id = ${subj.tenantId}
                 and cs.subject_id = ${subj.id} and cs.course_id = ${exam.courseId})`
             : undefined,
+          // A class with a subject list takes papers only from it (ADR-0087).
+          exam.classId
+            ? sql`(not exists (select 1 from class_subjects k where k.tenant_id = ${subj.tenantId}
+                and k.class_id = ${exam.classId})
+              or exists (select 1 from class_subjects k where k.tenant_id = ${subj.tenantId}
+                and k.class_id = ${exam.classId} and k.subject_id = ${subj.id}))`
+            : undefined,
         ),
       );
     if (!s) throw new ExamTargetUnavailableError();
