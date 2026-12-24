@@ -1050,9 +1050,9 @@ parallel as soon as the institute agrees.
 ## Demo script lines to keep as “planned” until built
 
 - [x] Scene 4: absent notifications to parents → Phase 39.
-- [ ] Scene 5: payment gateway, remaining balance on the receipt, concessions → Phases 42, 43, 49.
-- [ ] Scenes 2, 6, 8: parent results, report cards, student portal → Phases 40, 41, 47 (parent fees and receipts are
-      real and can be shown).
-- [ ] Scene 7: leave requests and substitutes → Phase 44.
-- [ ] Scene 9: AI Institute Assistant → Phase 48. Live chat assistance, transcription, notes and Shorts already work:
-      move them out of “future”.
+- [x] Scene 5: payment gateway, remaining balance on the receipt, concessions → Phases 42, 43, 49 (built).
+- [x] Scenes 2, 6, 8: parent results, report cards, student portal → Phases 40, 41, 47 (built; parent fees and
+      receipts are real and can be shown).
+- [x] Scene 7: leave requests and substitutes → Phase 44 (built).
+- [x] Scene 9: AI Institute Assistant → Phase 48 (built). Live chat assistance, transcription, notes and Shorts
+      already work: show them as working, not as “future”.
