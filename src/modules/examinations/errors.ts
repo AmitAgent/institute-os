@@ -34,6 +34,16 @@ export class ExaminationHasMarksError extends Error {
   }
 }
 
+/** Parents have seen marks of this class test, so it cannot become a term or final examination (ADR-0089). */
+export class ExaminationTypeFixedError extends Error {
+  constructor() {
+    super(
+      "Marks of this class test were shared with parents, so it must stay a class test.",
+    );
+    this.name = "ExaminationTypeFixedError";
+  }
+}
+
 export class ExaminationArchivedError extends Error {
   constructor() {
     super("This examination is archived.");

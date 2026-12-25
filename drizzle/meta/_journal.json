@@ -705,8 +705,15 @@
     {
       "idx": 100,
       "version": "7",
-      "when": 1798205304678,
-      "tag": "0100_partnership_ledger",
+      "when": 1798197315899,
+      "tag": "0100_class_test_shares",
+      "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1798205801081,
+      "tag": "0101_partnership_ledger",
       "breakpoints": true
     }
   ]

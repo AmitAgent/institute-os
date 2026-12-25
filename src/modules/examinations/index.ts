@@ -9,3 +9,4 @@ export * from "./workflow";
 export * from "./publications";
 export * from "./distribution";
 export * from "./analysis";
+export * from "./class-test-shares";

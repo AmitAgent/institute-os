@@ -3807,6 +3807,10 @@ export const messages = {
       no_recipient: "no one to send to now",
       result_withdrawn: "result withdrawn",
       result_superseded: "result replaced by a newer version",
+      already_told: "already told about this mark",
+      no_whatsapp_account: "WhatsApp not set up",
+      email_not_set_up: "email not set up",
+      feature_off: "sharing was switched off",
       cancelled: "stopped",
     } as Record<string, string>,
     historyHeading: "Who did what",
@@ -4216,7 +4220,7 @@ export const messages = {
       "These are the starting choices: nothing is turned on until you choose it.",
     resultsTitle: "Results",
     resultsIntro:
-      "Results the institute has published. Marks still being checked are never shown here.",
+      "Results the institute has published, and class-test marks a teacher has shared with you.",
     resultsFor: "Results: {name}",
     resultsChildPicker: "Child",
     resultsNotShared:
@@ -4245,6 +4249,65 @@ export const messages = {
     feesOutstandingLine: "Still to pay {amount}",
     feesOverdueLine: "Overdue {amount}",
     feesAllPaid: "Nothing to pay",
+  },
+  classTestShare: {
+    heading: "Share with parents",
+    intro:
+      "Parents see this subject's mark for their own child now, before approval. The marks still need approval for the report card.",
+    who: "Who to share",
+    whole: "Whole class or batch ({count} students)",
+    preview: "Show preview",
+    working: "Working…",
+    previewHeading: "Check before sharing",
+    willShare: "Parents will see",
+    already: "Already shared",
+    leftOut: "Left out",
+    withdrawnState: "withdrawn",
+    hiddenState: "hidden from parents",
+    messageCount: "messages: {count}",
+    noMessage: "no message will be sent",
+    noWhatsAppAccount:
+      "Parents get no WhatsApp message, because WhatsApp is not set up for this institute. They still see the marks in the parent portal.",
+    messagesNote:
+      "Messages to send: {count}. They say a result is ready and never include marks.",
+    nothingNew:
+      "Parents already see these marks. There is nothing new to share.",
+    confirm: "Share with parents",
+    back: "Go back",
+    done: "Shared: {shared}. Already shared: {already}. Left out: {leftOut}. Messages queued: {queued}.",
+    released:
+      "The results of this test are released, so parents see the released results.",
+    statusHeading: "What parents see",
+    statusShared: "Shared {date}",
+    statusCorrected: "Corrected {date}",
+    statusNone: "Not shared",
+    statusWithdrawn: "Withdrawn",
+    correctHeading: "Correct a shared mark",
+    correctIntro:
+      "Until the marks are approved you can correct a mark you shared. Parents see the correction and get one message.",
+    withdrawHeading: "Withdraw from parents",
+    withdrawIntro:
+      "Parents stop seeing the mark at once and unsent messages are stopped. The teacher cannot share it again until you allow it.",
+    withdrawWho: "What to withdraw",
+    withdrawAll: "The whole test",
+    withdrawReason: "Reason",
+    withdraw: "Withdraw",
+    withdrawn: "Withdrawn: {count}. Messages stopped: {messages}.",
+    allowAgain: "Allow sharing again",
+    allowed: "The teacher can share this test again.",
+    listTitle: "Shared class tests",
+    listIntro:
+      "Class tests teachers shared with parents before approval. Open one to see each student or to withdraw it.",
+    listEmpty: "No class test has been shared yet.",
+    listSharedBy: "Shared by {name}, last on {date}",
+    listCounts:
+      "Visible to parents: {visible} · corrected: {corrected} · withdrawn: {withdrawn}",
+    listMessages:
+      "Messages: {sent} sent, {waiting} waiting, {failed} failed, {skipped} not sent",
+    parentLabel: "Class test",
+    parentShared: "Shared by the teacher on {date}",
+    parentCorrected: "Corrected mark, {date}",
+    parentNote: "The teacher shared this mark before the final check.",
   },
   whatsapp: {
     heading: "WhatsApp receipt",
@@ -5823,6 +5886,11 @@ export const messages = {
         name: "Visitors and pickup",
         about:
           "A visitor log per branch whose personal details are erased after the retention period, the people authorised to collect each student (added by the office or a verified guardian), and a record of every release and refused attempt at the gate. Guardians see their own child's pickup history.",
+      },
+      "exams.class_test_share": {
+        name: "Share class tests without approval",
+        about:
+          "Subject teachers can show parents the marks of a class test (unit, chapter or weekly test) before anyone approves them, for their own subject and classes only. Term and final exams are not affected, and report cards still need approval. You can see and withdraw everything that was shared.",
       },
       "identity.two_factor_required": {
         name: "Two-factor sign-in for owner and principal",
