@@ -6,6 +6,7 @@ import {
   SETUP_FEE_MAX_PAISE,
   SETUP_FEE_MIN_PAISE,
 } from "@/lib/db/schema";
+import { formatPaise } from "@/modules/finance/money";
 import { auditedAction, type ProviderActor } from "./audit";
 import {
   optionalDay,
@@ -14,8 +15,10 @@ import {
   optionalText,
   parseInput,
   rupeesField,
+  SuperInputError,
 } from "./input";
 import { withInstitute } from "./institutes";
+import { oldFeeWaiting, setupPayments } from "./ledger";
 
 /**
  * The provider's own record of an institute (Phase 84, ADR-0095): contact, one-time fee, notes. In the control database;
@@ -44,8 +47,6 @@ export const detailsFields = {
 export const detailsSchema = z
   .object({
     ...detailsFields,
-    setupPaidOn: optionalPastDay,
-    setupReference: optionalText(100),
     trainingDoneOn: optionalPastDay,
   })
   .superRefine((v, ctx) => {
@@ -53,12 +54,6 @@ export const detailsSchema = z
       ctx.addIssue({ code: "custom", path: [path], message });
     if (v.kind !== "customer" && v.setupFee !== null)
       issue("setupFee", "Only a customer pays the one-time fee.");
-    if (v.setupPaidOn && v.setupFee === null)
-      issue("setupFee", "Give the fee that was paid.");
-    if (v.setupPaidOn && !v.setupReference)
-      issue("setupReference", "Give the reference of the payment.");
-    if (!v.setupPaidOn && v.setupReference)
-      issue("setupPaidOn", "Give the day it was paid.");
   });
 export type DetailsInput = z.input<typeof detailsSchema>;
 export type InstituteDetails = Omit<
@@ -91,6 +86,18 @@ export async function getInstituteDetails(
 
 export const listInstituteDetails = () => getControlDb().select().from(pi);
 
+/** What came in of the one-time fee: in the ledger, or recorded here before the ledger existed (Phase 88). */
+async function setupReceived(slug: string): Promise<number> {
+  const [saved] = await getControlDb()
+    .select()
+    .from(pi)
+    .where(eq(pi.slug, slug));
+  const inLedger = await setupPayments(getControlDb(), slug);
+  return (
+    (inLedger.get(slug) ?? 0) + (await oldFeeWaiting(getControlDb(), saved))
+  );
+}
+
 export async function saveInstituteDetails(
   actor: ProviderActor,
   slug: string,
@@ -98,6 +105,11 @@ export async function saveInstituteDetails(
 ): Promise<void> {
   const { setupFee, ...rest } = parseInput(detailsSchema, input);
   const values = { ...rest, setupFeePaise: setupFee };
+  const received = await setupReceived(slug);
+  if ((setupFee ?? 0) < received)
+    throw new SuperInputError("More than this was already received.", {
+      setupFee: `${formatPaise(received)} was already received.`,
+    });
   // The institute must exist: a wrong slug would make a record nobody finds.
   await withInstitute(slug, async () => {});
   await auditedAction(
@@ -110,7 +122,6 @@ export async function saveInstituteDetails(
       details: {
         kind: values.kind,
         setupFeePaise: values.setupFeePaise,
-        setupPaidOn: values.setupPaidOn,
         trainingDoneOn: values.trainingDoneOn,
       },
     },
@@ -121,7 +132,7 @@ export async function saveInstituteDetails(
 export const writeDetails = (
   control: Database,
   slug: string,
-  values: Omit<InstituteDetails, "slug">,
+  values: Omit<InstituteDetails, "slug" | "setupPaidOn" | "setupReference">,
 ) =>
   control
     .insert(pi)

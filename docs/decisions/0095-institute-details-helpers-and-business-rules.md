@@ -1,6 +1,6 @@
 # ADR-0095: Institute details, helpers and business rules
 
-- **Status:** Accepted. The closing dates in decision 7 are a proposal until the provider confirms them.
+- **Status:** Accepted; the helper parts are replaced by ADR-0097. The closing dates in decision 7 are a proposal until the provider confirms them.
 - **Date:** 2026-12-25
 - **Builds on:** ADR-0062 (recharge), ADR-0084 (leaving), ADR-0092 (super admin)
 

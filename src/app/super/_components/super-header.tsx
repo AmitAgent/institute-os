@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { messages } from "@/lib/messages";
-import { ProviderSignOut } from "./provider-auth";
+import { isPartnerEmail } from "@/modules/super-admin/partners";
+import { ProviderSignOut } from "@/components/super/provider-auth";
 
 const m = messages.superAdmin;
 
-export function SuperHeader({ email }: { email: string }) {
+export async function SuperHeader({ email }: { email: string }) {
+  const finance = await isPartnerEmail(email);
   return (
     <header className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-slate-300 pb-3">
       <strong>{m.title}</strong>
@@ -12,10 +14,9 @@ export function SuperHeader({ email }: { email: string }) {
         {(
           [
             ["/super", m.nav.institutes],
-            ["/super/helpers", m.nav.helpers],
             ["/super/support", m.nav.support],
-            ["/super/reports", m.nav.reports],
             ["/super/activity", m.nav.activity],
+            ...(finance ? [["/super/finance", m.nav.finance] as const] : []),
           ] as const
         ).map(([href, label]) => (
           <Link

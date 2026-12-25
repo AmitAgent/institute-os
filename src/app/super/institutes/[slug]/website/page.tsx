@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/organisation/action-form";
 import { PhotoForm } from "@/components/super/photo-form";
-import { SuperHeader } from "@/components/super/super-header";
+import { SuperHeader } from "@/app/super/_components/super-header";
 import { WEBSITE_TEMPLATES } from "@/lib/db/schema";
 import { messages } from "@/lib/messages";
 import { InstituteNotFoundError } from "@/modules/super-admin/institutes";

@@ -19,8 +19,6 @@ export async function saveDetailsAction(
       address: f("address"),
       joinedOn: f("joinedOn"),
       setupFee: f("setupFee"),
-      setupPaidOn: f("setupPaidOn"),
-      setupReference: f("setupReference"),
       trainingDoneOn: f("trainingDoneOn"),
       notes: f("notes"),
     }),

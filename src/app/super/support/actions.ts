@@ -11,7 +11,6 @@ import {
 
 const m = messages.superAdmin;
 const progress = (form: FormData) => ({
-  helper: field(form, "helper"),
   technical: ticked(form, "technical"),
   status: field(form, "status") as never,
   minutes: field(form, "minutes"),

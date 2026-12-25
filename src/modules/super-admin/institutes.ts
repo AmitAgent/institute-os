@@ -180,14 +180,15 @@ export async function listInstitutes(
 }
 
 export type PaidRechargeRow = {
+  id: string;
   slug: string;
-  startsOn: string;
-  months: number;
   amountPaise: number;
   paidOn: string;
+  reference: string | null;
+  cancelled: boolean;
 };
 
-/** Every paid recharge that was not cancelled, and the institutes that could not be read. */
+/** Every paid recharge, also a cancelled one, and the institutes that could not be read. */
 export async function listPaidRecharges(): Promise<{
   recharges: PaidRechargeRow[];
   unreachable: string[];
@@ -197,22 +198,22 @@ export async function listPaidRecharges(): Promise<{
   const found = await readInstitutes((db, slug) =>
     db
       .select({
+        id: mr.id,
         slug: t.slug,
-        startsOn: mr.startsOn,
-        months: mr.months,
         amountPaise: mr.amountPaise,
         paidOn: sql<string>`${mr.paidOn}::text`,
+        reference: mr.reference,
+        cancelled: sql<boolean>`${mr.status} <> 'active'`,
       })
       .from(mr)
       .innerJoin(t, eq(t.id, mr.tenantId))
       .where(
         and(
           eq(mr.kind, "paid"),
-          eq(mr.status, "active"),
           slug === undefined ? undefined : eq(t.slug, slug),
         ),
       )
-      .orderBy(t.slug, mr.startsOn),
+      .orderBy(mr.paidOn, mr.createdAt),
   );
   return {
     recharges: found.flatMap((f) => f.rows ?? []),

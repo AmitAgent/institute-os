@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { detailFields } from "@/components/super/detail-fields";
 import { FieldsForm } from "@/components/super/fields";
-import { SuperHeader } from "@/components/super/super-header";
+import { SuperHeader } from "@/app/super/_components/super-header";
 import { messages } from "@/lib/messages";
 import { getInstituteDetails } from "@/modules/super-admin/details";
 import {
@@ -30,29 +30,13 @@ export default async function DetailsPage({
   );
   const saved = await getInstituteDetails(slug);
   const fields = detailFields(saved);
-  // The payment and training come right after the fee; the notes stay last.
-  fields.splice(
-    -1,
-    0,
-    {
-      name: "setupPaidOn",
-      label: d.setupPaidOn,
-      type: "date",
-      saved: saved.setupPaidOn ?? "",
-    },
-    {
-      name: "setupReference",
-      label: d.setupReference,
-      maxLength: 100,
-      saved: saved.setupReference ?? "",
-    },
-    {
-      name: "trainingDoneOn",
-      label: d.trainingDoneOn,
-      type: "date",
-      saved: saved.trainingDoneOn ?? "",
-    },
-  );
+  // Training comes right after the fee; the notes stay last.
+  fields.splice(-1, 0, {
+    name: "trainingDoneOn",
+    label: d.trainingDoneOn,
+    type: "date",
+    saved: saved.trainingDoneOn ?? "",
+  });
   return (
     <>
       <SuperHeader email={provider.email} />

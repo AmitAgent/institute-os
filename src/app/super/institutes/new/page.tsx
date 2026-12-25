@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { detailFields } from "@/components/super/detail-fields";
 import { FieldsForm } from "@/components/super/fields";
-import { SuperHeader } from "@/components/super/super-header";
+import { SuperHeader } from "@/app/super/_components/super-header";
 import { Alert } from "@/components/ui/alert";
 import { messages } from "@/lib/messages";
-import { listHelpers } from "@/modules/super-admin/helpers";
 import { providerToday } from "@/modules/super-admin/input";
 import { listFormPresets } from "@/modules/super-admin/new-institute";
 import { requireProvider } from "@/modules/super-admin/session";
@@ -15,10 +14,7 @@ const a = m.add;
 
 export default async function AddInstitutePage() {
   const provider = await requireProvider();
-  const [presets, helpers] = await Promise.all([
-    listFormPresets(),
-    listHelpers(),
-  ]);
+  const presets = await listFormPresets();
   const [kind, ...details] = detailFields({
     kind: "customer",
     contactName: null,
@@ -106,20 +102,6 @@ export default async function AddInstitutePage() {
                 max: 12,
                 required: true,
                 saved: "1",
-              },
-              {
-                name: "helper",
-                label: m.helper.choose,
-                type: "select",
-                options: [
-                  { value: "", label: m.helper.noHelper },
-                  ...helpers
-                    .filter((h) => !h.leftOn)
-                    .map((h) => ({
-                      value: String(h.number),
-                      label: `${h.name} (#${h.number})`,
-                    })),
-                ],
               },
               ...details,
             ]}

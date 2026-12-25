@@ -4,8 +4,6 @@ import { parseEnv, type ServerEnv } from "../src/lib/env";
 import { recordRecharge } from "../src/modules/maintenance";
 import { writeProviderAudit } from "../src/modules/super-admin/audit";
 import { writeDetails } from "../src/modules/super-admin/details";
-import { linkHelper } from "../src/modules/super-admin/helpers";
-import { providerToday } from "../src/modules/super-admin/input";
 import { createInstitute } from "./lib/create-institute";
 import { openInstituteDb } from "./lib/institute-db";
 import { loadLocalEnv } from "./lib/load-env";
@@ -92,26 +90,8 @@ async function make(
     if (!known)
       await writeDetails(db, job.slug, {
         ...input.details,
-        setupPaidOn: null,
-        setupReference: null,
         trainingDoneOn: null,
       });
-    const pl = schema.providerHelperLinks;
-    const [linked] = await tx
-      .select({ id: pl.id })
-      .from(pl)
-      .where(eq(pl.instituteSlug, job.slug))
-      .limit(1);
-    const [helper] =
-      input.helper === null
-        ? []
-        : await tx
-            .select()
-            .from(schema.providerHelpers)
-            .where(eq(schema.providerHelpers.number, input.helper));
-    // A helper who left in the meantime is not linked: the provider sees "No helper yet" and chooses another.
-    if (!linked && helper && !helper.leftOn)
-      await linkHelper(tx, job.slug, helper.number, providerToday());
     await tx
       .update(pj)
       .set({ status: "done", ownerPasswordHash: null })

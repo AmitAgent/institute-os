@@ -1,4 +1,4 @@
-import { SuperHeader } from "@/components/super/super-header";
+import { SuperHeader } from "@/app/super/_components/super-header";
 import { Table } from "@/components/ui/table";
 import { getControlDb } from "@/lib/db";
 import { messages } from "@/lib/messages";

@@ -62,3 +62,4 @@ export * from "./service-accounts";
 export * from "./provider";
 export * from "./branding";
 export * from "./provider-business";
+export * from "./partnership";

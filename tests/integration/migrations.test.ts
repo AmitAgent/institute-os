@@ -162,6 +162,7 @@ describe("clean database rebuild", () => {
         "fee_invoices",
         "fee_refunds",
         "fee_structures",
+        "finance_approvals",
         "gateway_events",
         "gateway_refunds",
         "grade_scale_bands",
@@ -201,6 +202,9 @@ describe("clean database rebuild", () => {
         "learning_recommendations",
         "leave_requests",
         "leave_types",
+        "ledger_accounts",
+        "ledger_entries",
+        "ledger_transactions",
         "lesson_concept_references",
         "lesson_concepts",
         "lesson_progress",
@@ -228,6 +232,7 @@ describe("clean database rebuild", () => {
         "parent_update_opt_outs",
         "parent_update_settings",
         "parent_updates",
+        "partners",
         "payment_allocation_reversals",
         "payment_allocations",
         "payment_intents",
@@ -327,7 +332,7 @@ describe("clean database rebuild", () => {
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(100);
+      expect(applied.rows[0].n).toBe(101);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );
@@ -914,6 +919,7 @@ describe("conventions", () => {
       "0097_website_templates",
       "0098_provider_business",
       "0099_add_institute_and_reports",
+      "0100_partnership_ledger",
     ]
       .reverse()
       .map((name) => readFileSync(`drizzle/down/${name}.down.sql`, "utf8"));

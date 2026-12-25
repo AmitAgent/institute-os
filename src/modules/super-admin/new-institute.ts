@@ -64,10 +64,6 @@ const formSchema = z
       .transform((v) => emailSchema.parse(v)),
     ownerPassword: passwordSchema,
     freeMonths: wholeNumber(12).refine((n) => n >= 1, "At least 1 month."),
-    helper: z
-      .string()
-      .regex(/^\d{0,6}$/, "Choose a helper.")
-      .transform((v) => (v ? Number(v) : null)),
   })
   .superRefine((v, ctx) => {
     if (v.kind !== "customer" && v.setupFee !== null)
@@ -158,7 +154,6 @@ export async function requestInstitute(
         kind: data.kind,
         setupFeePaise: data.setupFee,
         freeMonths: data.freeMonths,
-        helper: data.helper,
       },
     },
     async () => {
@@ -177,7 +172,6 @@ export async function requestInstitute(
             ownerEmail: data.ownerEmail,
             ownerName: data.ownerName,
             freeMonths: data.freeMonths,
-            helper: data.helper,
             details: {
               kind: data.kind,
               contactName: data.contactName,

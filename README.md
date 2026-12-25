@@ -3134,9 +3134,9 @@ The following details are intentionally not treated as confirmed.
 
 Do not build these assumptions into the database before product discovery.
 
-## 40.5 Partnership business model and Partnership Finance (proposed, not built)
+## 40.5 Partnership business model and Partnership Finance
 
-**Status:** design only. This section replaces the helper/commission model (ADR-0095, helper parts) as the business
+**Status:** phases 85 to 90 are built (ADR-0097, which lists what differs from this plan). This section replaces the helper/commission model (ADR-0095, helper parts) as the business
 model. Where it differs from docs/ROADMAP.md Phase 84, this section wins. 40.4 stays true for other pricing ideas.
 
 ### Partnership
@@ -3257,12 +3257,12 @@ UI:
 
 Each phase: ADR first (next: supersede the helper parts of ADR-0095), new migrations only, tests, STATUS.md.
 
-- [ ] 85: retire the helper model (hide pages, stop new dues, keep history).
-- [ ] 86: partners, `requirePartner()`, ledger tables and triggers. Tests: balance, immutability, access, concurrency.
-- [ ] 87: investment, withdrawal, expense, reimbursement, history and filters.
-- [ ] 88: institute payments (setup part payments, method), recharge sync, backfill of old payments and costs, reconciliation.
-- [ ] 89: dashboard and reports from the ledger.
-- [ ] 90: approvals, reversals, profit share and distributions.
+- [x] 85: retire the helper model (hide pages, stop new dues, keep history).
+- [x] 86: partners, `requirePartner()`, ledger tables and triggers. Tests: balance, immutability, access, concurrency.
+- [x] 87: investment, withdrawal, expense, reimbursement, history and filters.
+- [x] 88: institute payments (setup part payments, method), recharge sync, backfill of old payments and costs, reconciliation.
+- [x] 89: dashboard and reports from the ledger.
+- [x] 90: approvals, reversals, profit share and distributions.
 
 ### To confirm before building
 

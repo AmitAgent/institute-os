@@ -701,6 +701,13 @@
       "when": 1798195499007,
       "tag": "0099_add_institute_and_reports",
       "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1798205304678,
+      "tag": "0100_partnership_ledger",
+      "breakpoints": true
     }
   ]
 }
