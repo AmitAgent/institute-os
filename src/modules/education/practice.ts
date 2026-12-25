@@ -460,7 +460,9 @@ export type PracticeQuestionView = {
   index: number;
   type: Question["type"];
   prompt: string;
+  picture?: string;
   options: string[];
+  optionPictures?: string[];
   response: string;
   /** The hint, only once asked for. */
   hint: string | null;
@@ -579,7 +581,9 @@ async function viewOf(
       index,
       type: q.type,
       prompt: q.prompt,
+      picture: q.picture,
       options: q.options,
+      optionPictures: q.optionPictures,
       response: a.responses[index] ?? "",
       hint: shown && q.hint ? q.hint : null,
       canAskHint: !!q.hint && !shown && !done,

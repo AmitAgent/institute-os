@@ -5,6 +5,7 @@ import {
   type ActivityType,
   type QuestionType,
 } from "@/lib/db/schema/activities";
+import { parsePicture, PICTURE_HELP, pictureWords } from "./pictures";
 
 /**
  * Learning activity content (Phase 61, ADR-0066): one schema per activity type, a plain-text authoring format a
@@ -20,6 +21,7 @@ import {
  *     Material: paper strips            (offline worksheet)
  *     Q: the question
  *     Type: multiple_choice             (optional; worked out from the rest)
+ *     Picture: 3 red apples             (optional, built-in pictures; after Q: for the question, after Option: for it)
  *     Option: one choice                (multiple choice, 2 to 6)
  *     A: the expected answer            (or Rubric: what a good answer contains)
  *     Hint: a nudge
@@ -57,11 +59,23 @@ export function isConstructiveFeedback(text: string): boolean {
 export const itemSchema = z.object({ text: line(500), sources });
 export type ContentItem = z.infer<typeof itemSchema>;
 
+/** Words for built-in pictures (ADR-0098). */
+const picture = z
+  .string()
+  .trim()
+  .max(200)
+  .refine((v) => !v || parsePicture(v) !== null, {
+    message: `We cannot draw that picture. ${PICTURE_HELP}`,
+  });
+
 export const questionSchema = z
   .object({
     type: z.enum(QUESTION_TYPES),
     prompt: line(500),
+    picture: picture.optional(),
     options: z.array(line(200)).max(6).default([]),
+    /** One entry per option, "" for an option without a picture. Left out when no option has one. */
+    optionPictures: z.array(picture).max(6).optional(),
     answer: z.string().trim().max(500).default(""),
     rubric: z.string().trim().max(1000).default(""),
     hint: z.string().trim().max(300).default(""),
@@ -192,6 +206,7 @@ const KEYS = [
   "q",
   "type",
   "option",
+  "picture",
   "a",
   "answer",
   "rubric",
@@ -237,6 +252,9 @@ export function parseActivityText(
       prompt: string;
     };
     q.type = q.type || inferType(q);
+    const pictures = question.optionPictures as string[] | undefined;
+    if (pictures)
+      question.optionPictures = q.options.map((_, i) => pictures[i] ?? "");
     content.questions.push(question);
     question = null;
   };
@@ -326,7 +344,16 @@ export function parseActivityText(
           );
         }
         if (key === "option") (question.options as string[]).push(value);
-        else if (key === "type")
+        else if (key === "picture") {
+          const count = (question.options as string[]).length;
+          if (!count) question.picture = value;
+          else {
+            const pictures = (question.optionPictures as string[]) ?? [];
+            question.optionPictures = Array.from({ length: count }, (_, i) =>
+              i === count - 1 ? value : (pictures[i] ?? ""),
+            );
+          }
+        } else if (key === "type")
           question.type = value.toLowerCase().replace(/[\s-]+/g, "_");
         else question[key === "a" ? "answer" : key] = value;
       }
@@ -383,11 +410,19 @@ export function activityText(
   for (const l of content.labels ?? [])
     out.push(`Label: ${l.text}`, ...src(l.sources));
   for (const m of content.materials ?? []) out.push(`Material: ${m}`);
+  // Without answers, "3 apples" would give away "How many apples?".
+  const pictureText = (spec: string) =>
+    options.answers ? spec : pictureWords(spec);
   for (const q of content.questions ?? []) {
     out.push("");
     out.push(`Q: ${q.prompt}`);
+    if (q.picture) out.push(`Picture: ${pictureText(q.picture)}`);
     if (options.answers) out.push(`Type: ${q.type}`);
-    for (const o of q.options) out.push(`Option: ${o}`);
+    q.options.forEach((o, i) => {
+      out.push(`Option: ${o}`);
+      const picture = q.optionPictures?.[i];
+      if (picture) out.push(`Picture: ${pictureText(picture)}`);
+    });
     if (q.hint) out.push(`Hint: ${q.hint}`);
     if (options.answers) {
       if (q.answer) out.push(`A: ${q.answer}`);

@@ -1,5 +1,9 @@
 # Implementation status
 
+2026-12-25: Picture practice for Nursery to UKG (ADR-0098, no migration): `Picture:` lines in questions and options, one-tap
+picture answers, pictures on the printed worksheet, and ready samples to start a draft from. Tests:
+`picture-practice.test.ts`, `phase62.test.ts`. Not done: trying it with children on a real phone.
+
 2026-12-25: Phases 85 to 90 (partnership finance) done: ADR-0097, migration `0101_partnership_ledger`. Helpers retired;
 partners, double-entry ledger, one-time fee in parts, recharge sync, reports from the ledger, approvals by the other
 partner. Tests: `partnership-finance.test.ts`, `provider-report.test.ts`. Not done: partners and cron on a real server.
