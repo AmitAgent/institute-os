@@ -84,7 +84,11 @@ function Preview({ preview }: { preview: SharePreview }) {
             .join(", ")}
         </p>
       ) : null}
-      {fresh.length ? (
+      {fresh.length && preview.noWhatsAppAccount ? (
+        <Alert variant="warning">{m.noWhatsAppAccount}</Alert>
+      ) : null}
+      {fresh.length &&
+      (preview.counts.messages > 0 || !preview.noWhatsAppAccount) ? (
         <Alert variant="info">
           {m.messagesNote.replace("{count}", String(preview.counts.messages))}
         </Alert>

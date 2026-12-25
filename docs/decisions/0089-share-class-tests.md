@@ -31,7 +31,9 @@ slow. Term and final examinations need that check.
    share; if they are withdrawn, the share does not come back.
 9. **Messages** use the `result` and `result_corrected` events, so their templates, consent, opt-out and quiet-hour rules
    apply. They name the student, the test and the subject, never a mark. `class_test_share_messages` has one row per
-   guardian, channel and version (unique).
+   guardian, channel and version (unique). An institute without its own WhatsApp account (ADR-0091) sends none: the
+   preview says so and counts none, nothing is queued, and parents still see the marks in the portal. An account added
+   later does not send messages for marks already shared.
 10. **Sharing again** adds only students not shared yet. After a withdrawal is lifted, sharing an unchanged mark shows it
     again but does not message a guardian who was already told.
 11. **Corrections.** The teacher may correct a mark they shared until the sheet is approved, with a reason

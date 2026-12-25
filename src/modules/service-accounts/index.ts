@@ -269,6 +269,22 @@ export async function loadServiceAccount<K extends ServiceKind>(
   }
 }
 
+/**
+ * Would a message to parents on this channel leave the server for this institute? The same decision as `whatsAppFor`
+ * and `getEmail`, without making a provider, so a preview does not promise messages that cannot be sent.
+ */
+export async function canMessageParents(
+  db: Database,
+  tenantId: string,
+  channel: "whatsapp" | "email",
+): Promise<boolean> {
+  const env = getEnv();
+  if (env.APP_ENV === "test") return true;
+  if (channel === "email") return env.EMAIL_DRIVER !== "off";
+  if (env.WHATSAPP_DRIVER !== "cloud") return env.WHATSAPP_DRIVER === "mock";
+  return (await loadServiceAccount(db, tenantId, "whatsapp")) !== null;
+}
+
 /** After a key rotation: seals every account of this database with the current key. Returns how many changed. */
 export async function resealServiceAccounts(
   db: Database,

@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import {
   afterAll,
   beforeAll,
@@ -11,6 +12,7 @@ import { offEmail } from "@/integrations/email/types";
 import { MockStorage } from "@/integrations/storage/mock";
 import { MockWhatsApp } from "@/integrations/whatsapp/mock";
 import { runJobs } from "@/jobs/runner";
+import { parseEnv } from "@/lib/env";
 import {
   CLASS_TEST_CATEGORIES,
   COACHING_TEST_CATEGORIES,
@@ -59,6 +61,12 @@ import {
   withdrawResult,
 } from "@/modules/examinations";
 import { generateReportCards } from "@/modules/examinations/report-cards";
+import {
+  saveServiceAccount,
+  serviceKeys,
+  setServiceAccountEnabled,
+} from "@/modules/service-accounts";
+import { whatsAppFor } from "@/modules/service-accounts/providers";
 import { resolveAccess } from "@/modules/identity-access/access";
 import type { AccessContext } from "@/modules/identity-access/policy";
 import {
@@ -87,6 +95,22 @@ import { createGuardianPortalAccess } from "@/modules/students/portal-access";
 import { educationWorld, type EducationWorld } from "./education-setup";
 
 vi.mock("server-only", () => ({}));
+/** The server's settings, so a test can be a server whose institutes need their own WhatsApp account (ADR-0091). */
+const live = vi.hoisted(() => ({ env: {} as Record<string, unknown> }));
+vi.mock("@/lib/env", async (original) => ({
+  ...(await original<typeof import("@/lib/env")>()),
+  getEnv: () => live.env,
+}));
+const SECRETS_KEY = randomBytes(32).toString("base64");
+const server = (extra: Record<string, string> = {}) => {
+  live.env = parseEnv({
+    DATABASE_URL: process.env.DATABASE_URL,
+    APP_ENV: "local",
+    WHATSAPP_DRIVER: "mock",
+    ...extra,
+  });
+};
+const cloud = { WHATSAPP_DRIVER: "cloud", INSTITUTE_SECRETS_KEY: SECRETS_KEY };
 
 /**
  * ADR-0089: a subject teacher shares class-test marks with parents before approval. Who may share and what; one share
@@ -323,6 +347,7 @@ const insertDirectly = (sheetId: string, marks = "45.00", k = "aarav") =>
   );
 
 beforeAll(async () => {
+  server();
   w = await educationWorld("cts");
   kids.aarav = {
     enrollmentId: w.ids.enrollmentA!,
@@ -429,6 +454,7 @@ beforeAll(async () => {
 afterAll(async () => w?.close());
 
 beforeEach(async () => {
+  server();
   mock.reset();
   await setSwitch(true);
   await w.sql(
@@ -712,6 +738,74 @@ describe("preview, sharing and messages", () => {
       }),
     ).rejects.toMatchObject({ reason: "changed" });
     expect(await shareRows(sheetId)).toEqual([]);
+  });
+});
+
+describe("an institute without a WhatsApp account", () => {
+  const preview = (sheetId: string) =>
+    previewClassTestShare(db(), w.ctx.teacherA, {
+      sheetId,
+      enrollmentIds: null,
+    });
+  const kind = async () => (await whatsAppFor(db(), w.ids.alpha!)).kind;
+
+  it("the preview counts no messages and says why; sharing queues none; parents still see marks and corrections", async () => {
+    server(cloud);
+    expect(await kind()).toBe("off");
+    const { sheetId, name } = await exam();
+    const p = await preview(sheetId);
+    expect(p).toMatchObject({
+      noWhatsAppAccount: true,
+      counts: { share: 2, messages: 0 },
+    });
+    for (const s of p.students)
+      expect(new Set(s.skipped)).toEqual(new Set(["no_whatsapp_account"]));
+    expect(await share(sheetId)).toMatchObject({ shared: 2, queued: 0 });
+    expect(await seen("aarav", "aarav", name)).toMatchObject([{ marks: "45" }]);
+
+    await correct(w.ctx.teacherA, sheetId, "aarav", "42");
+    expect(await seen("aarav", "aarav", name)).toMatchObject([
+      { marks: "42", corrected: true },
+    ]);
+    const jobs = await w.sql(
+      `select j.id from notification_jobs j join class_test_share_messages m on m.job_id = j.id
+         join class_test_shares c on c.id = m.share_id where c.mark_sheet_id = $1`,
+      [sheetId],
+    );
+    expect(jobs).toEqual([]);
+    const [row] = await listSharedClassTests(db(), w.ctx.owner);
+    expect(row).toMatchObject({
+      sheetId,
+      visible: 2,
+      messages: { waiting: 0 },
+    });
+  });
+
+  it("agrees with sending: counted with an account, not when it is switched off or is another institute's", async () => {
+    server(cloud);
+    const { sheetId } = await exam();
+    const save = (tenantId: string) =>
+      saveServiceAccount(db(), serviceKeys(), tenantId, "whatsapp", {
+        accessToken: "made-up-access-token-for-tests",
+        phoneNumberId: "100000000000001",
+        appSecret: "made-up-app-secret-for-tests",
+        verifyToken: "made-up-verify-token-for-tests",
+      });
+    await save(w.ids.beta!);
+    expect(await kind()).toBe("off");
+    expect((await preview(sheetId)).noWhatsAppAccount).toBe(true);
+    await save(w.ids.alpha!);
+    expect(await kind()).not.toBe("off");
+    expect(await preview(sheetId)).toMatchObject({
+      noWhatsAppAccount: false,
+      counts: { messages: 2 },
+    });
+    await setServiceAccountEnabled(db(), w.ids.alpha!, "whatsapp", false);
+    expect(await kind()).toBe("off");
+    expect(await preview(sheetId)).toMatchObject({
+      noWhatsAppAccount: true,
+      counts: { messages: 0 },
+    });
   });
 });
 

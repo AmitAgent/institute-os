@@ -3728,6 +3728,8 @@ export const messages = {
       result_withdrawn: "result withdrawn",
       result_superseded: "result replaced by a newer version",
       already_told: "already told about this mark",
+      no_whatsapp_account: "WhatsApp not set up",
+      email_not_set_up: "email not set up",
       feature_off: "sharing was switched off",
       cancelled: "stopped",
     } as Record<string, string>,
@@ -4184,6 +4186,8 @@ export const messages = {
     hiddenState: "hidden from parents",
     messageCount: "messages: {count}",
     noMessage: "no message will be sent",
+    noWhatsAppAccount:
+      "Parents get no WhatsApp message, because WhatsApp is not set up for this institute. They still see the marks in the parent portal.",
     messagesNote:
       "Messages to send: {count}. They say a result is ready and never include marks.",
     nothingNew:

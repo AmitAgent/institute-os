@@ -12,7 +12,7 @@ const student = {
   messages: 0,
   skipped: [] as string[],
 };
-const preview: ClassTestShareState = {
+const preview: Extract<ClassTestShareState, { step: "preview" }> = {
   step: "preview",
   who: "all",
   preview: {
@@ -44,6 +44,7 @@ const preview: ClassTestShareState = {
       },
     ],
     counts: { share: 2, already: 1, leftOut: 0, messages: 1 },
+    noWhatsAppAccount: false,
   },
 };
 
@@ -79,6 +80,41 @@ describe("sharing a class test (ADR-0089)", () => {
       who: "all",
       fingerprint: "f1",
     });
+  });
+
+  it("says parents get no WhatsApp message when the institute has no account, and promises none", async () => {
+    const off: ClassTestShareState = {
+      ...preview,
+      preview: {
+        ...preview.preview,
+        students: preview.preview.students.map((s) => ({
+          ...s,
+          messages: 0,
+          skipped: s.state === "new" ? ["no_whatsapp_account"] : [],
+        })),
+        counts: { ...preview.preview.counts, messages: 0 },
+        noWhatsAppAccount: true,
+      },
+    };
+    render(
+      <ClassTestShareForm
+        action={async () => off}
+        sheetId="s1"
+        students={[]}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Show preview" }));
+    expect(
+      await screen.findByText(
+        /Parents get no WhatsApp message.*still see the marks in the parent portal/,
+      ),
+    ).toBeTruthy();
+    expect(screen.getAllByText(/\(WhatsApp not set up\)/)).toHaveLength(2);
+    expect(screen.queryByText(/Messages to send/)).toBeNull();
+    // Sharing itself is still offered.
+    expect(
+      screen.getByRole("button", { name: "Share with parents" }),
+    ).toHaveProperty("disabled", false);
   });
 
   it("shows a parent a corrected class test as a correction", () => {

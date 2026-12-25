@@ -28,6 +28,7 @@ import {
   assertFeature,
   isFeatureEnabled,
 } from "@/modules/operations/feature-flags";
+import { canMessageParents } from "@/modules/service-accounts";
 import { canTeachGroup } from "@/modules/staff";
 import { maskDestination } from "./distribution";
 import { MarkSheetUnavailableError } from "./errors";
@@ -357,6 +358,21 @@ function skipReasonFor(
   return null;
 }
 
+/** Why nobody gets a message on this channel, or null. Parents see shared marks in the portal either way. */
+const NOT_SET_UP = {
+  whatsapp: "no_whatsapp_account",
+  email: "email_not_set_up",
+} as const;
+async function channelClosed(
+  db: DbExecutor,
+  tenantId: string,
+  channel: NotificationChannel,
+): Promise<string | null> {
+  return (await canMessageParents(db as Database, tenantId, channel))
+    ? null
+    : NOT_SET_UP[channel];
+}
+
 export type SharePreview = {
   sheetId: string;
   fingerprint: string;
@@ -372,6 +388,8 @@ export type SharePreview = {
     skipped: string[];
   }[];
   counts: { share: number; already: number; leftOut: number; messages: number };
+  /** The institute cannot send WhatsApp messages: parents only see the marks in the portal. */
+  noWhatsAppAccount: boolean;
 };
 
 /** What sharing would do now, for one student, several, or the whole sheet (`null`). Reads only. */
@@ -389,11 +407,17 @@ export async function previewClassTestShare(
   const lines = choose(await sheetLines(db, context.tenantId, s.id), ids);
   if (lines.length === 0) throw new ClassTestShareError("nobody");
   const channels = await channelsFor(db, context.tenantId, "result");
+  const closed = new Map<NotificationChannel, string | null>();
+  for (const channel of ["whatsapp", ...channels] as const)
+    if (!closed.has(channel))
+      closed.set(channel, await channelClosed(db, context.tenantId, channel));
   const at = new Date();
   const students: SharePreview["students"] = [];
   for (const l of lines) {
     let count = 0;
-    const skipped: string[] = [];
+    // Result messages switched off for the whole institute: say so, not "no one to send to".
+    const skipped: string[] =
+      l.state === "new" && channels.length === 0 ? ["institute_off"] : [];
     if (l.state === "new")
       for (const channel of channels)
         for (const r of await checkRecipients(db, {
@@ -403,7 +427,7 @@ export async function previewClassTestShare(
           channel,
           at,
         })) {
-          const reason = skipReasonFor(channel, r);
+          const reason = closed.get(channel) ?? skipReasonFor(channel, r);
           if (reason) skipped.push(reason);
           else count += 1;
         }
@@ -430,6 +454,7 @@ export async function previewClassTestShare(
       leftOut: having("withdrawn") + having("hidden"),
       messages: students.reduce((n, x) => n + x.messages, 0),
     },
+    noWhatsAppAccount: Boolean(closed.get("whatsapp")),
   };
 }
 
@@ -448,7 +473,8 @@ async function queueMessages(
 ): Promise<MessageCounts> {
   const counts: MessageCounts = { queued: 0, skipped: 0 };
   const at = new Date();
-  for (const channel of await channelsFor(tx, input.tenantId, input.event))
+  for (const channel of await channelsFor(tx, input.tenantId, input.event)) {
+    const closed = await channelClosed(tx, input.tenantId, channel);
     for (const r of await checkRecipients(tx, {
       tenantId: input.tenantId,
       studentId: input.studentId,
@@ -457,6 +483,7 @@ async function queueMessages(
       at,
     })) {
       const skipReason =
+        closed ??
         skipReasonFor(channel, r) ??
         ((await alreadyTold(tx, input, r.guardianId, channel))
           ? "already_told"
@@ -498,6 +525,7 @@ async function queueMessages(
         .where(and(eq(msg.tenantId, input.tenantId), eq(msg.id, created.id)));
       counts.queued += 1;
     }
+  }
   return counts;
 }
 
