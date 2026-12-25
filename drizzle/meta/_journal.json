@@ -680,6 +680,27 @@
       "when": 1798185101859,
       "tag": "0096_institute_logos",
       "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1798193725526,
+      "tag": "0097_website_templates",
+      "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1798194710043,
+      "tag": "0098_provider_business",
+      "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1798195499007,
+      "tag": "0099_add_institute_and_reports",
+      "breakpoints": true
     }
   ]
 }

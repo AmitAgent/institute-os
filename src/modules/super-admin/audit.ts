@@ -29,7 +29,8 @@ export async function auditedAction<T>(
   actor: ProviderActor,
   entry: {
     action: string;
-    instituteSlug: string;
+    /** Null: not about one institute. */
+    instituteSlug: string | null;
     details?: Record<string, unknown>;
   },
   work: () => Promise<T>,

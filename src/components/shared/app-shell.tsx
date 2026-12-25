@@ -29,6 +29,8 @@ export function AppShell({
   const { branding, settings } = tenant;
   // On the public website the place name is a contact detail: show it only once the owner approved it.
   const showPlace = role !== "public" || settings.publicContactApproved;
+  // The "modern" website has a white header (Phase 82). The staff and family screens keep the coloured one.
+  const light = role === "public" && branding.websiteTemplate === "modern";
   const contactLine = showPlace
     ? [settings.city, settings.state].filter(Boolean).join(", ")
     : "";
@@ -40,7 +42,13 @@ export function AppShell({
       >
         {messages.skipToContent}
       </a>
-      <header className="border-b-4 border-[var(--brand-accent)] bg-[var(--brand-primary)] text-[var(--brand-on-primary)]">
+      <header
+        className={
+          light
+            ? "border-b-4 border-[var(--brand-primary)] bg-white text-slate-950"
+            : "border-b-4 border-[var(--brand-accent)] bg-[var(--brand-primary)] text-[var(--brand-on-primary)]"
+        }
+      >
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
           <Link href="/" className="flex min-h-11 items-center gap-3">
             {branding.logoPath ? (

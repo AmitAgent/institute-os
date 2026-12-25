@@ -22,6 +22,10 @@ const ROUTE_ALLOW_LIST: Record<string, string> = {
     "The provider's own sign-in (Phase 80, ADR-0092). Public by design and rate limited, but 404 on every host except SUPER_ADMIN_HOST.",
   "src/app/branding/logo/[file]/route.ts":
     "The institute's logo (Phase 81, ADR-0093). Public like the website it is on; only the logo of the institute whose host was asked, found by its hash.",
+  "src/app/branding/photos/[file]/route.ts":
+    "A website photo (Phase 82, ADR-0094). Public like the website it is on; only the photos of the institute whose host was asked, found by their hash.",
+  "src/app/super/institutes/[slug]/photos/[file]/route.ts":
+    "The provider's preview of a website photo (Phase 82). Starts with requireProvider: right host, provider session, two-step sign-in.",
   "src/app/super/institutes/[slug]/logo/route.ts":
     "The provider's logo preview (Phase 81). Starts with requireProvider: right host, provider session, two-step sign-in.",
   "src/app/api/cron/jobs/route.ts":
@@ -148,12 +152,15 @@ describe("the provider's site (Phase 80)", () => {
     }
   });
 
-  it("its own route handler asks for the provider first", () => {
-    const source = readFileSync(
-      "src/app/super/institutes/[slug]/logo/route.ts",
-      "utf8",
+  it("its own route handlers ask for the provider first", () => {
+    const routes = files.filter((f) =>
+      /^src\/app\/super\/.*route\.ts$/.test(f),
     );
-    expect(source).toMatch(/\{\s*await requireProvider\(\);/);
+    expect(routes.length).toBeGreaterThan(1);
+    for (const route of routes)
+      expect(readFileSync(route, "utf8")).toMatch(
+        /\{\s*await requireProvider\(\);/,
+      );
   });
 
   it("nothing outside it can use it or record a recharge", () => {
@@ -173,6 +180,12 @@ describe("the provider's site (Phase 80)", () => {
       expect(readFileSync(f, "utf8")).not.toMatch(
         /@\/modules\/super-admin\/(?!host")/,
       );
+    // Institutes never see the provider's own records (Phase 84).
+    expect(
+      uses(
+        /\bprovider(Institutes|InstituteJobs|Helper\w*|SupportRequests|Costs)\b/,
+      ).filter((f) => !f.startsWith("src/lib/db/schema/")),
+    ).toEqual([]);
     expect(uses(/\b(recordRecharge|cancelLatestRecharge)\(/)).toEqual([
       "src/modules/maintenance/index.ts",
     ]);

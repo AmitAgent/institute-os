@@ -1,5 +1,17 @@
 # Implementation status
 
+2026-12-25: Phase 83 (add institute and reports) done: ADR-0096, migration `0099_add_institute_and_reports`. A form asks
+for an institute and `npm run institute:jobs` (cron) makes it; website requests from institutes with answers; monthly
+income and cost. Tests: `phase83.test.ts`, `provider-report.test.ts`. Not done: the cron on a real server.
+
+2026-12-25: Phase 84 (institute details, helpers, business rules) done: ADR-0095, migration `0098_provider_business`.
+Provider-only records in the control database: contact and one-time fee, helpers with history, support requests with time
+and travel, and helper payments worked out by rule. Tests: `phase84.test.ts`, `helper-dues.test.ts`.
+
+2026-12-25: Phase 82 (website templates) done: ADR-0094, migration `0097_website_templates`. School, coaching and modern
+templates with a preview, and up to 8 photos without camera data, at `/super/institutes/<slug>/website`. Tests:
+`phase82.test.ts`, `website-templates.test.tsx`, `photo.test.ts`.
+
 2026-12-25: Phase 81 (branding from the super admin) done: ADR-0093, migration `0096_institute_logos`. Name, tagline, two
 colours and logo with a live preview at `/super/institutes/<slug>/branding`; the logo is kept in the institute's
 database and served on its own host, so no redeploy. Tests: `phase81.test.ts`, `logo.test.ts`.

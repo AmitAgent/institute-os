@@ -11,6 +11,7 @@ step 6.
 --owner-name "…" [--domain …]`. This makes the institute, its owner, one branch, the academic year, classes,
    sections and subjects of the board, and the preset's switches. No code changes. Use `npm run create-owner` only to
    add another owner later. The owner signs in and changes the password.
+   Or use the form on the super admin site (`super-admin.md`), which does the same and records the free first month.
    Then, for each institute: name, colours and logo on the super admin site (`super-admin.md`), and its own WhatsApp,
    AI and payment accounts if it uses them (`npm run service-accounts`, ADR-0091).
 4. **Structure:** the owner follows Getting started (`/admin/onboarding`): checks the classes, sections and subjects,

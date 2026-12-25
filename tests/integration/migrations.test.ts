@@ -240,8 +240,15 @@ describe("clean database rebuild", () => {
         "programs",
         "provider_accounts",
         "provider_audit_logs",
+        "provider_costs",
+        "provider_helper_links",
+        "provider_helper_payments",
+        "provider_helpers",
+        "provider_institute_jobs",
+        "provider_institutes",
         "provider_rate_limits",
         "provider_sessions",
+        "provider_support_requests",
         "provider_two_factors",
         "provider_users",
         "provider_verifications",
@@ -312,6 +319,7 @@ describe("clean database rebuild", () => {
         "verifications",
         "visitor_entries",
         "visitor_settings",
+        "website_photos",
         "weekly_learning_notes",
         "youtube_channels",
         "youtube_credentials",
@@ -319,7 +327,7 @@ describe("clean database rebuild", () => {
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(97);
+      expect(applied.rows[0].n).toBe(100);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );
@@ -903,6 +911,9 @@ describe("conventions", () => {
       "0094_service_accounts",
       "0095_super_admin",
       "0096_institute_logos",
+      "0097_website_templates",
+      "0098_provider_business",
+      "0099_add_institute_and_reports",
     ]
       .reverse()
       .map((name) => readFileSync(`drizzle/down/${name}.down.sql`, "utf8"));
