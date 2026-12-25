@@ -228,6 +228,19 @@ describe("Phase 57.1: maintenance recharge", () => {
     ]);
   });
 
+  it("works out the same end date as the database for every start day of four years, 1 to 12 months", async () => {
+    // The expression is the one in the CHECK `maintenance_recharges_dates_valid`: a difference would refuse a recharge.
+    const rows = await sql<{ starts: string; months: number; ends: string }>(
+      `select d::date::text as starts, n as months,
+         (d::date + make_interval(months => n) - interval '1 day')::date::text as ends
+       from generate_series('2026-01-01'::date, '2029-12-31'::date, interval '1 day') d, generate_series(1, 12) n`,
+    );
+    expect(rows).toHaveLength(1461 * 12);
+    expect(
+      rows.filter((r) => rechargeEndsOn(r.starts, r.months) !== r.ends),
+    ).toEqual([]);
+  });
+
   it("never crosses institutes", async () => {
     const beta = await getMaintenanceView(handle.db, ownerBeta);
     expect(beta.status.state).toBe("not_started");
