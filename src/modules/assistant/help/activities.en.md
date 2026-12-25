@@ -12,6 +12,8 @@ A teacher makes an activity for one concept and one age band: an explanation, a 
 4. Add the classes or batches (only those of the activity's age band) and press Publish.
 5. Print the worksheet (with or without the answer key), open the text-only copy, or preview it as a student of a band.
 
+For young children (Nursery to UKG), add a line such as `Picture: 3 red apples` under a question or an option. The child answers by tapping a big tile and can press Listen to hear the question. Ready samples are in “Start from picture practice” on the new activity page.
+
 ## Who can do it
 
 activities.manage (teachers for the subjects they teach, coordinators and the principal for their branches) makes, approves and publishes activities. activities.configure (owner, principal) sets the age bands, the question types each band allows and the age band of each class and batch.

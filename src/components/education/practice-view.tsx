@@ -2,9 +2,14 @@ import type {
   PracticeAttemptView,
   PracticeListItem,
 } from "@/modules/education/practice";
+import { pictureList } from "@/modules/education/pictures";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/cn";
 import { messages } from "@/lib/messages";
+
+import { ListenButton } from "./listen-button";
+import { Picture } from "./picture";
 
 /**
  * Student-facing practice screens (Phase 62, ADR-0067), shared by the student portal and the parent portal. Plain
@@ -112,6 +117,73 @@ export function PracticeList({
   );
 }
 
+type PracticeQuestion = PracticeAttemptView["questions"][number];
+
+/** A closed question with pictures is answered with one tap on a big tile (ADR-0088). */
+const isPictureQuestion = (q: PracticeQuestion) =>
+  (q.type === "multiple_choice" || q.type === "true_false") &&
+  !!(q.picture || q.optionPictures?.some(Boolean));
+
+/** Each tile is a submit button carrying its answer, so tapping saves without any script. */
+function PictureChoices({ q }: { q: PracticeQuestion }) {
+  const values = q.type === "true_false" ? ["True", "False"] : q.options;
+  const labels =
+    q.type === "true_false" ? [m.trueLabel, m.falseLabel] : q.options;
+  return (
+    <div
+      role="group"
+      aria-label={m.tapAnswer}
+      className="grid grid-cols-2 gap-3 sm:grid-cols-3"
+    >
+      {values.map((value, i) => {
+        const chosen = q.response.toLowerCase() === value.toLowerCase();
+        const right = chosen && q.outcome === "understood";
+        const spec = q.optionPictures?.[i];
+        const many = pictureList(spec).length > 1;
+        return (
+          <button
+            key={value}
+            type="submit"
+            name="response"
+            value={value}
+            aria-pressed={chosen}
+            className={cn(
+              "relative flex min-h-28 flex-col items-center justify-center gap-2 rounded-2xl border-4 bg-white p-3 text-slate-900 hover:bg-slate-50",
+              right
+                ? "border-green-700 bg-green-50"
+                : chosen
+                  ? "border-amber-600 bg-amber-50"
+                  : "border-slate-300",
+            )}
+          >
+            {right ? (
+              <span
+                aria-hidden="true"
+                className="absolute -right-3 -top-3 flex h-9 w-9 items-center justify-center rounded-full bg-green-700 text-xl font-bold text-white"
+              >
+                ✓
+              </span>
+            ) : null}
+            <Picture
+              spec={spec}
+              className="justify-center"
+              itemClassName={many ? "h-10 w-10" : "h-24 w-24"}
+            />
+            <span
+              className={cn(
+                "text-wrap-name font-semibold",
+                spec ? "text-lg" : "text-4xl",
+              )}
+            >
+              {labels[i]}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function AnswerInput({ q }: { q: PracticeAttemptView["questions"][number] }) {
   if (q.type === "true_false" || q.type === "multiple_choice") {
     const options =
@@ -178,6 +250,7 @@ export function PracticeRunner({
   const q = attempt.questions[attempt.currentIndex]!;
   const last = attempt.currentIndex === attempt.questionCount - 1;
   const base = { ...extra, attemptId: attempt.attemptId };
+  const pictures = isPictureQuestion(q);
   return (
     <div className="flex flex-col gap-4" lang={lang}>
       <p className="text-sm text-slate-700">
@@ -186,13 +259,35 @@ export function PracticeRunner({
           total: attempt.questionCount,
         })}
       </p>
-      <p className="text-wrap-name whitespace-pre-line text-lg">{q.prompt}</p>
+      <p
+        className={cn(
+          "text-wrap-name whitespace-pre-line",
+          pictures ? "text-2xl font-semibold" : "text-lg",
+        )}
+      >
+        {q.prompt}
+      </p>
+      {pictures ? (
+        <ListenButton
+          key={q.index}
+          text={q.prompt}
+          lang={lang}
+          label={m.listen}
+        />
+      ) : null}
+      <Picture spec={q.picture} />
       <form action={actions.save} className="flex flex-col gap-3">
         {hidden({ ...base, index: String(q.index) })}
-        <AnswerInput q={q} />
-        <Button type="submit" className="self-start">
-          {m.saveAnswer}
-        </Button>
+        {pictures ? (
+          <PictureChoices q={q} />
+        ) : (
+          <>
+            <AnswerInput q={q} />
+            <Button type="submit" className="self-start">
+              {m.saveAnswer}
+            </Button>
+          </>
+        )}
       </form>
       {q.hint ? (
         <Alert variant="info" title={m.hintLabel}>
@@ -282,6 +377,7 @@ export function PracticeSummary({
             <p className="text-wrap-name whitespace-pre-line font-medium">
               {q.index + 1}. {q.prompt}
             </p>
+            <Picture spec={q.picture} itemClassName="h-10 w-10" />
             <p>
               {m.yourAnswer}:{" "}
               <span className="text-wrap-name">

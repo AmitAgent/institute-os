@@ -1,5 +1,6 @@
 import { messages } from "@/lib/messages";
 import type { ActivityContent } from "@/modules/education/activity-content";
+import { Picture } from "./picture";
 
 const m = messages.activities;
 
@@ -57,11 +58,16 @@ export function ActivityContentView({
           {content.questions.map((q, i) => (
             <li key={i} className="flex flex-col gap-1">
               <span className="font-medium">{q.prompt}</span>
+              <Picture spec={q.picture} itemClassName="h-12 w-12" />
               {q.options.length ? (
                 <ul className="pl-2">
                   {q.options.map((o, j) => (
                     <li key={j}>
                       {String.fromCharCode(65 + j)}. {o}
+                      <Picture
+                        spec={q.optionPictures?.[j]}
+                        itemClassName="h-12 w-12"
+                      />
                     </li>
                   ))}
                 </ul>

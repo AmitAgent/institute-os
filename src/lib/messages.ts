@@ -5524,6 +5524,8 @@ export const messages = {
     question: "Question {n} of {total}",
     yourAnswer: "Your answer",
     saveAnswer: "Save my answer",
+    tapAnswer: "Tap your answer",
+    listen: "Listen",
     saving: "Saving…",
     hint: "Show a hint",
     hintLabel: "Hint",
@@ -6199,12 +6201,13 @@ export const messages = {
     titleLabel: "Title",
     body: "Activity",
     bodyHint:
-      "One item per line: Text:, Point:, Step:, Answer:, Label:, Material:, and for questions Q:, Option:, A: (or Rubric:), Hint:, Feedback:. Leave a blank line between questions. Feedback names the likely mistake and the next step.",
+      "One item per line: Text:, Point:, Step:, Answer:, Label:, Material:, and for questions Q:, Picture:, Option:, A: (or Rubric:), Hint:, Feedback:. Leave a blank line between questions. Feedback names the likely mistake and the next step. For young children add Picture: 3 red apples under a question or an option; they answer by tapping.",
     offline: "Without a screen",
     offlineHint:
       "How a child does this on paper, with objects or by talking to you. Shown to students beside the activity. Leave as it is for the plain paper route.",
     template: "Start from a template (optional)",
     useTemplate: "Use template",
+    sample: "Start from picture practice (Nursery to UKG, optional)",
     create: "Save as draft",
     creating: "Saving…",
     save: "Save changes",

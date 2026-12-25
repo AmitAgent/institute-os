@@ -12,6 +12,7 @@ import {
   listAgeBands,
   listTemplates,
 } from "@/modules/education/activities";
+import { PICTURE_SAMPLES } from "@/modules/education/picture-samples";
 import { getConcept, listReferences } from "@/modules/education/curriculum";
 import { requirePermission } from "@/modules/identity-access/context";
 import { isFeatureEnabled } from "@/modules/operations/feature-flags";
@@ -28,7 +29,11 @@ const m = messages.activities;
 export default async function NewActivityPage({
   searchParams,
 }: {
-  searchParams: Promise<{ concept?: string; template?: string }>;
+  searchParams: Promise<{
+    concept?: string;
+    template?: string;
+    sample?: string;
+  }>;
 }) {
   const access = await requirePermission("activities.manage");
   const db = getDb();
@@ -44,6 +49,9 @@ export default async function NewActivityPage({
   const concept = sp.concept ? await getConcept(db, access, sp.concept) : null;
   if (sp.concept && !concept?.canEdit) notFound();
   const template = templates.find((t) => t.id === sp.template);
+  const sample = template
+    ? undefined
+    : PICTURE_SAMPLES.find((s) => s.id === sp.sample);
   const bandOptions = bands.map((b) => ({
     value: b.id,
     label: `${b.name} (${b.minAge}–${b.maxAge})`,
@@ -100,6 +108,21 @@ export default async function NewActivityPage({
             </select>
           </label>
         ) : null}
+        <label className="flex flex-col gap-1">
+          <span className="text-sm font-medium">{m.sample}</span>
+          <select
+            name="sample"
+            defaultValue={sample?.id ?? ""}
+            className="min-h-11 max-w-full rounded-md border border-slate-500 px-3"
+          >
+            <option value="">—</option>
+            {PICTURE_SAMPLES.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.stage}: {s.title}
+              </option>
+            ))}
+          </select>
+        </label>
         <button
           type="submit"
           className="min-h-11 rounded-md border border-slate-500 px-3"
@@ -123,7 +146,9 @@ export default async function NewActivityPage({
                 bands={bandOptions}
                 templateId={template?.id}
                 type={template?.type}
-                body={template?.body ?? ""}
+                body={template?.body ?? sample?.body ?? ""}
+                title={sample?.title}
+                language={sample?.language}
               />
               {ai ? (
                 <section className="flex flex-col gap-2 border-t border-slate-300 pt-4">

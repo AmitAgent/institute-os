@@ -30,6 +30,8 @@ export function ActivityForm({
   templateId,
   type = "question_set",
   body = "",
+  title = "",
+  language = "en",
 }: {
   action: FormAction;
   conceptId: string;
@@ -38,6 +40,8 @@ export function ActivityForm({
   templateId?: string;
   type?: string;
   body?: string;
+  title?: string;
+  language?: string;
 }) {
   return (
     <ActionForm
@@ -71,7 +75,7 @@ export function ActivityForm({
             label={m.language}
             name="language"
             options={languageOptions}
-            value={fieldValue(state, "language", "en")}
+            value={fieldValue(state, "language", language)}
             error={fieldError(state, "language")}
           />
           {objectives.length ? (
@@ -90,7 +94,7 @@ export function ActivityForm({
             name="title"
             maxLength={150}
             required
-            defaultValue={fieldValue(state, "title", "")}
+            defaultValue={fieldValue(state, "title", title)}
             error={fieldError(state, "title")}
           />
           <TextArea

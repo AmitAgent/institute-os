@@ -60,6 +60,7 @@ import {
   startMyPractice,
   submitMyAttempt,
 } from "@/modules/student-portal";
+import { PICTURE_SAMPLES } from "@/modules/education/picture-samples";
 import { createGuardian } from "@/modules/students/guardians";
 import { linkGuardian, verifyLink } from "@/modules/students/links";
 import { educationWorld, type EducationWorld } from "./education-setup";
@@ -821,6 +822,36 @@ describe("Phase 62: tenant isolation", () => {
 });
 
 describe("Phase 62: retention", () => {
+  it("a child practises a picture sample: pictures arrive, answers do not, and the tapped option is checked (ADR-0088)", async () => {
+    const sample = PICTURE_SAMPLES.find((s) => s.id === "lkg-counting")!;
+    const activity = await publish(
+      w.ctx.teacherA,
+      "question_set",
+      sample.title,
+      sample.body,
+      key5A(),
+    );
+    const started = await startMyPractice(
+      db(),
+      studentA,
+      activity,
+      "key-pictures-01",
+    );
+    const id = started!.attemptId;
+    const view = (await myAttempt(db(), studentA, id))!;
+    expect(view.questions[0]!.picture).toBe("3 apples");
+    expect(view.questions[1]!.optionPictures).toEqual([
+      "3 stars",
+      "5 stars",
+      "4 stars",
+    ]);
+    expect(view.questions.every((q) => q.expectedAnswer === null)).toBe(true);
+    const missed = (await saveMyAnswer(db(), studentA, id, 1, "Group 1"))!;
+    expect(missed.questions[1]!.outcome).toBe("not_yet");
+    const right = (await saveMyAnswer(db(), studentA, id, 1, "Group 2"))!;
+    expect(right.questions[1]!.outcome).toBe("understood");
+  });
+
   it("is set by the owner or principal; no rule keeps everything; the rule erases after the months", async () => {
     await expect(
       getPracticeSettings(db(), w.ctx.teacherA),

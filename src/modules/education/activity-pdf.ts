@@ -7,6 +7,7 @@ import { writeAuditLog } from "@/modules/audit";
 import type { AccessContext } from "@/modules/identity-access/policy";
 import { getActivity } from "./activities";
 import type { ActivityContent } from "./activity-content";
+import { pictureList, picturePaths } from "./pictures";
 
 /**
  * Printable worksheet of an activity (Phase 61, ADR-0066): A4, Latin and Devanagari text each in its own font,
@@ -14,7 +15,8 @@ import type { ActivityContent } from "./activity-content";
  * Built on demand, never stored; every download is audited.
  */
 export type Block = {
-  kind: "title" | "heading" | "text" | "muted" | "space";
+  /** `picture`: the text is the words for built-in pictures (ADR-0088). */
+  kind: "title" | "heading" | "text" | "muted" | "space" | "picture";
   text: string;
 };
 
@@ -54,12 +56,15 @@ export function worksheetBlocks(
     });
   (content.questions ?? []).forEach((q, i) => {
     page.push({ kind: "heading", text: `${i + 1}. ${q.prompt}` });
-    q.options.forEach((o, j) =>
+    if (q.picture) page.push({ kind: "picture", text: q.picture });
+    q.options.forEach((o, j) => {
       page.push({
         kind: "text",
         text: `   ${String.fromCharCode(65 + j)}. ${o}`,
-      }),
-    );
+      });
+      const picture = q.optionPictures?.[j];
+      if (picture) page.push({ kind: "picture", text: picture });
+    });
     if (q.hint) page.push({ kind: "muted", text: `Hint: ${q.hint}` });
     page.push({
       kind: "space",
@@ -73,6 +78,39 @@ export function worksheetBlocks(
     key.push({ kind: "muted", text: `If wrong: ${q.feedback}` });
   });
   return [page, key];
+}
+
+const PICTURE_SIZE = 40;
+const PICTURES_PER_ROW = 10;
+
+function drawPictures(pdf: PDFKit.PDFDocument, spec: string) {
+  const items = pictureList(spec);
+  for (let start = 0; start < items.length; start += PICTURES_PER_ROW) {
+    if (pdf.y + PICTURE_SIZE > pdf.page.height - 48) pdf.addPage();
+    const top = pdf.y;
+    items.slice(start, start + PICTURES_PER_ROW).forEach((item, i) => {
+      const size = PICTURE_SIZE * item.scale;
+      pdf.save();
+      pdf.translate(
+        60 + i * (PICTURE_SIZE + 6) + (PICTURE_SIZE - size) / 2,
+        top + PICTURE_SIZE - size,
+      );
+      pdf.scale(size / 100);
+      for (const p of picturePaths(item)) {
+        const fill = p.fill === "main" ? item.color : p.fill;
+        pdf
+          .path(p.d)
+          .lineCap("round")
+          .lineWidth(p.width ?? 1);
+        if (fill === "none") pdf.stroke(p.stroke);
+        else if (p.stroke) pdf.fillAndStroke(fill, p.stroke);
+        else pdf.fill(fill);
+      }
+      pdf.restore();
+    });
+    pdf.x = 48;
+    pdf.y = top + PICTURE_SIZE + 6;
+  }
 }
 
 export async function renderWorksheetPdf(
@@ -110,6 +148,10 @@ export async function renderWorksheetPdf(
     for (const block of blocks) {
       if (block.kind === "space") {
         pdf.moveDown(Number(block.text));
+        continue;
+      }
+      if (block.kind === "picture") {
+        drawPictures(pdf, block.text);
         continue;
       }
       const s = style[block.kind];
