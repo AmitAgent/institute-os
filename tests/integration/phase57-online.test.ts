@@ -1,7 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { MockGateway } from "@/integrations/payments/mock";
 import { MockWhatsApp } from "@/integrations/whatsapp/mock";
-import { addDays, getMaintenanceStatus } from "@/modules/maintenance";
+import {
+  addDays,
+  getMaintenanceStatus,
+  rechargeEndsOn,
+} from "@/modules/maintenance";
 import {
   confirmRechargePayment,
   handleRechargeWebhook,
@@ -214,18 +218,20 @@ describe("Phase 57.1: recharge reminder to the owner", () => {
 
   it("sends once per step, in the daytime, to the number the provider set", async () => {
     const whatsapp = new MockWhatsApp();
-    // Beta: a recharge ending 5 days after today, no number yet.
+    // Beta: a one-month recharge from today, seen with 5 days left, no number yet. The clock moves, not the end date:
+    // some dates (30 December) are never the end of a one-month recharge, so "ends 4 days from today" cannot be made.
     const [{ today }] = await w.sql<{ today: string }>(
       "select (now() at time zone 'Asia/Kolkata')::date::text as today",
     );
-    const endsOn = addDays(today!, 4);
+    const endsOn = rechargeEndsOn(today!, 1);
+    const day = addDays(endsOn, -4);
     await w.sql(
       `insert into maintenance_recharges (tenant_id, months, kind, amount_paise, starts_on, ends_on, note)
-       values ($1, 1, 'free', 0, ($2::date - interval '1 month' + interval '1 day')::date, $2::date, 'test')`,
-      [w.ids.beta, endsOn],
+       values ($1, 1, 'free', 0, $2::date, $3::date, 'test')`,
+      [w.ids.beta, today, endsOn],
     );
     const at = (hour: number) => {
-      const d = new Date(`${today}T00:00:00+05:30`);
+      const d = new Date(`${day}T00:00:00+05:30`);
       d.setUTCHours(d.getUTCHours() + hour);
       return d;
     };
