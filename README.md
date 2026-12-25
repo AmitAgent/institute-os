@@ -1,5 +1,7 @@
 # Institute OS — Product Vision, Requirements & Technical Blueprint
 
+**Live demo:** https://amitagent.github.io/institute-os-demo/
+
 > **Pilot institute:** Amit Coaching Institute Hansi  
 > **Product vision:** A reusable, multi-tenant Institute Management SaaS platform with an integrated, independently operated AI CarryON content platform.  
 > **Document status:** Consolidated product vision, requirements, architecture-generation brief and GitHub-first phased implementation blueprint — Version 3.0  
