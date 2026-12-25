@@ -15,10 +15,10 @@ import { carryonContentProjects } from "@/lib/db/schema/carryon-content";
 import { tenantSettings } from "@/lib/db/schema/tenancy";
 import {
   costMicroUsd,
-  getTextProvider,
   worstCaseMicroUsd,
   type TextProvider,
 } from "@/integrations/ai-providers";
+import { textProviderFor } from "@/modules/service-accounts/providers";
 import { writeAuditLog } from "@/modules/audit";
 import { loadAccessContext } from "@/modules/identity-access/access";
 import {
@@ -154,10 +154,8 @@ const FINAL = new Set([
   "branding_too_long",
 ]);
 
-export type AutopilotDeps = { provider: TextProvider };
-export const defaultAutopilotDeps = (): AutopilotDeps => ({
-  provider: getTextProvider(),
-});
+/** Without `provider`, each run uses its own institute's AI account (ADR-0091). */
+export type AutopilotDeps = { provider?: TextProvider };
 
 async function workspaceIdOf(db: Database, tenantId: string): Promise<string> {
   const workspace = await loadWorkspace(db, tenantId);
@@ -855,7 +853,7 @@ async function doStage(
 /** Moves due runs forward, each under a lease so two cron calls never work on the same run. */
 export async function advanceAutopilotRuns(
   db: Database,
-  deps: AutopilotDeps = defaultAutopilotDeps(),
+  deps: AutopilotDeps = {},
   now = new Date(),
   limit = 5,
 ): Promise<{ advanced: number; ready: number; failed: number }> {
@@ -906,6 +904,8 @@ async function advanceRun(
   now: Date,
 ): Promise<"ready" | "failed" | "waiting" | "stopped"> {
   let run = claimed;
+  const provider =
+    deps.provider ?? (await textProviderFor(db, claimed.tenantId));
   while (run.stage !== "done") {
     const settings = await loadSettings(db, run.tenantId, run.workspaceId);
     // Switched off meanwhile: disable already cancelled the run; never start another stage.
@@ -918,7 +918,7 @@ async function advanceRun(
       : null;
     const attempt = run.attempts + 1;
     const spentMonth = await monthSpent(db, run.tenantId, run.workspaceId);
-    const capped = cappedProvider(deps.provider, {
+    const capped = cappedProvider(provider, {
       run: settings.runBudgetMicroUsd - run.costMicroUsd,
       month: settings.monthBudgetMicroUsd - spentMonth,
     });
@@ -1008,7 +1008,7 @@ async function advanceRun(
 /** Cron entry: schedule this week's runs, then move due runs forward. */
 export async function autopilotTick(
   db: Database,
-  deps: AutopilotDeps = defaultAutopilotDeps(),
+  deps: AutopilotDeps = {},
   now = new Date(),
 ): Promise<{
   created: number;

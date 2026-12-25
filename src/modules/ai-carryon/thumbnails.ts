@@ -9,7 +9,6 @@ import {
   type CarryonThumbnailState,
 } from "@/lib/db/schema/carryon-publishing";
 import {
-  getTextProvider,
   noThumbnailProvider,
   type TextProvider,
   type ThumbnailProvider,
@@ -92,7 +91,7 @@ export async function generateThumbnailBrief(
   db: Database,
   context: AccessContext,
   projectId: string,
-  provider: TextProvider = getTextProvider(),
+  provider?: TextProvider,
 ): Promise<{ brief: string }> {
   assertCanAcrossAllBranches(context, "carryon.manage");
   const [project] = await db

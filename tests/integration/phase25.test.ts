@@ -834,7 +834,7 @@ describe("webhook states, resend and usage (25B.2)", () => {
     const { delivery } = await sentReceipt("110");
     const pid = delivery.provider_message_id;
     expect(
-      await applyStatusUpdates(handle.db, [
+      await applyStatusUpdates(handle.db, owner.tenantId, [
         { providerMessageId: pid, status: "read", at: at(3) },
         { providerMessageId: pid, status: "sent", at: at(1) },
         { providerMessageId: pid, status: "delivered", at: at(2) },
@@ -843,7 +843,7 @@ describe("webhook states, resend and usage (25B.2)", () => {
     expect(await state(delivery.id)).toMatchObject({ status: "read" });
     // Replays and backward moves after read do nothing.
     expect(
-      await applyStatusUpdates(handle.db, [
+      await applyStatusUpdates(handle.db, owner.tenantId, [
         { providerMessageId: pid, status: "delivered", at: at(4) },
         { providerMessageId: pid, status: "failed", at: at(5) },
         { providerMessageId: "wamid.unknown", status: "read", at: at(6) },
@@ -864,7 +864,7 @@ describe("webhook states, resend and usage (25B.2)", () => {
   it("a provider failure after hand-off is recorded on the delivery only", async () => {
     const { paymentId, delivery } = await sentReceipt("120");
     const before = await snapshot(paymentId);
-    await applyStatusUpdates(handle.db, [
+    await applyStatusUpdates(handle.db, owner.tenantId, [
       {
         providerMessageId: delivery.provider_message_id,
         status: "failed",

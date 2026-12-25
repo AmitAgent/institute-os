@@ -140,7 +140,7 @@ feature.
 
 Do these in order, the same hour:
 
-1. **Contain:** rotate the database passwords, `AUTH_SECRET`, `CARRYON_TOKEN_KEY`, storage and WhatsApp keys; revoke
+1. **Contain:** rotate the database passwords, `AUTH_SECRET`, `CARRYON_TOKEN_KEY`, `INSTITUTE_SECRETS_KEY`, storage and WhatsApp keys; revoke
    suspicious sessions; close any open port or public link.
 2. **Find out:** what was exposed, which institutes, since when (server logs, database logs, `audit_logs`, the
    storage bucket's access logs). Write everything down with times.

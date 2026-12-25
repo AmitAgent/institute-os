@@ -130,19 +130,10 @@ const serverEnvSchema = z
      * test only); `cloud` uses the WhatsApp Cloud API with the settings below. Never commit real values.
      */
     WHATSAPP_DRIVER: z.enum(["off", "mock", "cloud"]).default("off"),
-    WHATSAPP_ACCESS_TOKEN: z.string().min(1).optional(),
-    WHATSAPP_PHONE_NUMBER_ID: z
-      .string()
-      .regex(/^\d{5,30}$/, "must be digits")
-      .optional(),
     WHATSAPP_API_VERSION: z
       .string()
       .regex(/^v\d{1,3}\.\d$/, "must look like v21.0")
       .default("v21.0"),
-    /** Signs the provider's webhook calls (X-Hub-Signature-256). */
-    WHATSAPP_APP_SECRET: z.string().min(16).optional(),
-    /** Answers the provider's webhook verification challenge. */
-    WHATSAPP_VERIFY_TOKEN: z.string().min(16).optional(),
     /**
      * Notification email (Phase 26B, ADR-0033). `off` (default) sends nothing and deliveries say so; `mock` keeps mail in
      * memory (local and test only). A real provider is chosen later (docs/development/notifications.md).
@@ -195,8 +186,20 @@ const serverEnvSchema = z
       .string()
       .regex(/^[a-z0-9_]{1,100}$/)
       .default("institute_os_recharge_reminder"),
+    /** The provider's own WhatsApp number for those reminders (Phase 79): never used for an institute's messages. */
+    MAINTENANCE_WHATSAPP_ACCESS_TOKEN: z.string().min(20).optional(),
+    MAINTENANCE_WHATSAPP_PHONE_NUMBER_ID: z
+      .string()
+      .regex(/^\d{5,30}$/, "must be digits")
+      .optional(),
+    /**
+     * Encrypts each institute's own WhatsApp, AI and payment accounts (Phase 79, ADR-0091): 32 random bytes, base64
+     * (openssl rand -base64 32). To rotate: move the old value to INSTITUTE_SECRETS_KEY_PREVIOUS, set a new one, run
+     * `npm run service-accounts -- --reseal`, then remove the previous key.
+     */
+    INSTITUTE_SECRETS_KEY: tokenKey.optional(),
+    INSTITUTE_SECRETS_KEY_PREVIOUS: tokenKey.optional(),
     AI_TEXT_DRIVER: z.enum(["off", "mock", "grok"]).default("off"),
-    XAI_API_KEY: z.string().min(20, "looks too short").optional(),
     XAI_MODEL: z
       .string()
       .regex(/^[A-Za-z0-9._/-]{1,100}$/, "must be a model name")
@@ -233,13 +236,6 @@ const serverEnvSchema = z
      * PAYMENT_GATEWAY_LIVE=true. Never commit real values.
      */
     PAYMENT_GATEWAY_DRIVER: z.enum(["off", "mock", "razorpay"]).default("off"),
-    RAZORPAY_KEY_ID: z
-      .string()
-      .regex(/^rzp_(test|live)_[A-Za-z0-9]{6,40}$/, "must be a Razorpay key id")
-      .optional(),
-    RAZORPAY_KEY_SECRET: z.string().min(10).optional(),
-    /** The secret set on the Razorpay webhook (Dashboard → Webhooks), for X-Razorpay-Signature. */
-    RAZORPAY_WEBHOOK_SECRET: z.string().min(10).optional(),
     PAYMENT_GATEWAY_LIVE: z
       .enum(["true", "false"])
       .default("false")
@@ -256,28 +252,28 @@ const serverEnvSchema = z
         message:
           "must be off or razorpay when APP_ENV is staging or production",
       });
-    if (value.PAYMENT_GATEWAY_DRIVER === "razorpay") {
-      for (const key of [
-        "RAZORPAY_KEY_ID",
-        "RAZORPAY_KEY_SECRET",
-        "RAZORPAY_WEBHOOK_SECRET",
-      ] as const)
-        if (value[key] === undefined)
-          ctx.addIssue({
-            code: "custom",
-            path: [key],
-            message: "is required when PAYMENT_GATEWAY_DRIVER is razorpay",
-          });
-      if (
-        value.RAZORPAY_KEY_ID?.startsWith("rzp_live_") &&
-        !value.PAYMENT_GATEWAY_LIVE
-      )
-        ctx.addIssue({
-          code: "custom",
-          path: ["PAYMENT_GATEWAY_LIVE"],
-          message: "must be true to use a live Razorpay key (test mode first)",
-        });
-    }
+    // Phase 79 (ADR-0091): institutes' own accounts are stored encrypted with this key.
+    if (
+      (value.WHATSAPP_DRIVER === "cloud" ||
+        value.AI_TEXT_DRIVER === "grok" ||
+        value.PAYMENT_GATEWAY_DRIVER === "razorpay") &&
+      value.INSTITUTE_SECRETS_KEY === undefined
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["INSTITUTE_SECRETS_KEY"],
+        message:
+          "is required when WhatsApp, AI or fee payments use a real provider",
+      });
+    if (
+      value.INSTITUTE_SECRETS_KEY_PREVIOUS !== undefined &&
+      value.INSTITUTE_SECRETS_KEY_PREVIOUS === value.INSTITUTE_SECRETS_KEY
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["INSTITUTE_SECRETS_KEY_PREVIOUS"],
+        message: "must differ from INSTITUTE_SECRETS_KEY",
+      });
     if (
       value.DATABASE_MODE === "per_institute" &&
       value.INSTITUTE_DB_PASSWORD_KEY === undefined
@@ -418,7 +414,6 @@ const serverEnvSchema = z
     }
     if (value.AI_TEXT_DRIVER === "grok") {
       for (const key of [
-        "XAI_API_KEY",
         "XAI_MODEL",
         "XAI_INPUT_USD_PER_MTOK",
         "XAI_OUTPUT_USD_PER_MTOK",
@@ -473,21 +468,6 @@ const serverEnvSchema = z
         path: ["CARRYON_TOKEN_KEY_PREVIOUS"],
         message: "must differ from CARRYON_TOKEN_KEY",
       });
-    if (value.WHATSAPP_DRIVER === "cloud") {
-      for (const key of [
-        "WHATSAPP_ACCESS_TOKEN",
-        "WHATSAPP_PHONE_NUMBER_ID",
-        "WHATSAPP_APP_SECRET",
-        "WHATSAPP_VERIFY_TOKEN",
-      ] as const) {
-        if (value[key] === undefined)
-          ctx.addIssue({
-            code: "custom",
-            path: [key],
-            message: "is required when WHATSAPP_DRIVER is cloud",
-          });
-      }
-    }
     if (
       value.DEFAULT_TENANT_SLUG !== undefined &&
       (value.APP_ENV === "production" || value.APP_ENV === "staging")

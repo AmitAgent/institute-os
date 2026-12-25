@@ -1,6 +1,5 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { getPaymentGateway } from "@/integrations/payments";
 import { getStorage } from "@/integrations/storage";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
@@ -19,6 +18,7 @@ import {
   requeueGatewayRefund,
   sendGatewayRefunds,
 } from "@/modules/finance/online";
+import { paymentGatewayFor } from "@/modules/service-accounts/providers";
 import { requirePermission } from "@/modules/identity-access/context";
 import {
   successState,
@@ -74,11 +74,15 @@ export async function decideRefundAction(
     return feesFailureState(error, form);
   }
   // Phase 49: an approved online refund goes to the gateway now; the cron retries if this fails.
-  await sendGatewayRefunds(getDb(), getPaymentGateway(), {
-    tenantId: access.tenantId,
-    refundId,
-    limit: 1,
-  }).catch(() => undefined);
+  await sendGatewayRefunds(
+    getDb(),
+    await paymentGatewayFor(getDb(), access.tenantId),
+    {
+      tenantId: access.tenantId,
+      refundId,
+      limit: 1,
+    },
+  ).catch(() => undefined);
   return done(m.decided);
 }
 
@@ -94,11 +98,15 @@ export async function requeueGatewayRefundAction(
   } catch (error) {
     return feesFailureState(error, form);
   }
-  await sendGatewayRefunds(getDb(), getPaymentGateway(), {
-    tenantId: access.tenantId,
-    refundId,
-    limit: 1,
-  }).catch(() => undefined);
+  await sendGatewayRefunds(
+    getDb(),
+    await paymentGatewayFor(getDb(), access.tenantId),
+    {
+      tenantId: access.tenantId,
+      refundId,
+      limit: 1,
+    },
+  ).catch(() => undefined);
   return done(m.decided);
 }
 

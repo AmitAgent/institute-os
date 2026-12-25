@@ -9,11 +9,11 @@ import {
 import { tenantSettings } from "@/lib/db/schema/tenancy";
 import {
   costMicroUsd,
-  getTextProvider,
   worstCaseMicroUsd,
   type TextProvider,
   type TextRequest,
 } from "@/integrations/ai-providers";
+import { textProviderFor } from "@/modules/service-accounts/providers";
 import { writeAuditLog, type DbExecutor } from "@/modules/audit";
 import {
   assertCanAcrossAllBranches,
@@ -63,8 +63,9 @@ export async function runAssistantModel(
   actor: Pick<AccessContext, "tenantId" | "userId">,
   request: TextRequest,
   toolsOf: (text: string) => AssistantToolName[],
-  provider: TextProvider = getTextProvider(),
+  given?: TextProvider,
 ): Promise<{ text: string; usageId: string }> {
+  const provider = given ?? (await textProviderFor(db, actor.tenantId));
   if (provider.kind === "off") throw new AssistantError("provider_off");
   const worstCase = worstCaseMicroUsd(provider.pricing, request);
   const label = {

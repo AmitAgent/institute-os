@@ -165,6 +165,8 @@ export async function exportInstitute(
     (await db.execute(sql`select * from tenants where id = ${tenant.id}`)).rows,
   );
   for (const table of await tenantTables(db)) {
+    // Keys to the institute's paid accounts: it has its own copy, and the sealed ones open only here (ADR-0091).
+    if (table === "institute_service_accounts") continue;
     const rows = await db.execute(
       sql`select * from ${sql.identifier(table)} where tenant_id = ${tenant.id} order by 1`,
     );

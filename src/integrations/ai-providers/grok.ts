@@ -17,7 +17,7 @@ type Fetcher = (input: string, init: RequestInit) => Promise<Response>;
 
 /**
  * xAI Grok adapter (Phase 29B, ADR-0036): the chat completions endpoint. Grok is only the first provider (README
- * §28.1); nothing outside this file knows it. The key comes only from the environment. Disabled unless
+ * §28.1); nothing outside this file knows it. The key is the institute's own (ADR-0091). Disabled unless
  * AI_TEXT_DRIVER=grok; tests pass a fake fetcher, so no test can reach the real API. Rate limits, server errors and
  * network failures may be retried; any other refusal may not. The provider's error text is never kept, only a code.
  */

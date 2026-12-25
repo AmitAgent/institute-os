@@ -1068,9 +1068,11 @@ Code done (ADR-0090). The open boxes need the real server: go-live checklist S10
 
 ## Phase 79 — Separate paid accounts per institute
 
-- [ ] Today WhatsApp, AI and fee payment gateway keys are one set per deployment. Make them per institute.
-- [ ] Store secrets encrypted; never show or log them. Route webhooks to the right institute.
-- [ ] No fallback to the provider's or another institute's account; missing settings mean "off".
+Done (ADR-0091). Not yet tried with real accounts.
+
+- [x] Today WhatsApp, AI and fee payment gateway keys are one set per deployment. Make them per institute.
+- [x] Store secrets encrypted; never show or log them. Route webhooks to the right institute.
+- [x] No fallback to the provider's or another institute's account; missing settings mean "off".
 
 ## Phase 80 — Super admin: institutes and payments
 

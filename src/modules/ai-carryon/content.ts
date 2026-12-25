@@ -12,10 +12,7 @@ import {
   carryonLiveBroadcasts,
   carryonUploads,
 } from "@/lib/db/schema/carryon-publishing";
-import {
-  getTextProvider,
-  type TextProvider,
-} from "@/integrations/ai-providers";
+import { type TextProvider } from "@/integrations/ai-providers";
 import { writeAuditLog, type DbExecutor } from "@/modules/audit";
 import {
   assertCan,
@@ -324,7 +321,7 @@ export async function generateMetadata(
   db: Database,
   context: AccessContext,
   projectId: string,
-  provider: TextProvider = getTextProvider(),
+  provider?: TextProvider,
 ): Promise<{ version: number }> {
   assertCanAcrossAllBranches(context, "carryon.manage");
   const before = await db.transaction(async (tx) => {

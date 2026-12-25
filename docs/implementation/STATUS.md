@@ -1,5 +1,11 @@
 # Implementation status
 
+2026-12-25: Phase 79 (separate paid accounts per institute) done: ADR-0091, migration `0094_service_accounts`. WhatsApp,
+AI and fee payment keys are per institute, encrypted with `INSTITUTE_SECRETS_KEY`, entered with
+`npm run service-accounts`; webhooks go by host and are checked with that institute's secret; no account means off. The
+old server-wide `WHATSAPP_*`, `XAI_API_KEY` and `RAZORPAY_*` keys are ignored. Tests: `phase79.test.ts`. Not tried with
+real accounts.
+
 2026-12-25: Phase 78 (database gaps) done in code: ADR-0090, no migration. `institute:create` refuses a shared database
 on servers; provider scripts work in `per_institute` mode; `backup-files.sh`, `files-restore-check.sh`,
 `institute:restore`; pgBackRest configuration, cron file and runbook; new `ops:check` alerts. Fixed: `backup_reader`

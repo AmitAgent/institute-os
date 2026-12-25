@@ -178,6 +178,7 @@ export async function confirmOnlinePayment(
   )
     return { status: "processing" };
   const settled = await settleCapturedPayment(db, {
+    tenantId: context.tenantId,
     provider: gateway.kind,
     orderId: input.orderId,
     providerPaymentId: payment.value.paymentId,

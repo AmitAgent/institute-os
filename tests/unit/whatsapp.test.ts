@@ -158,7 +158,7 @@ describe("webhook signature (25B.2)", () => {
 });
 
 describe("WhatsApp settings", () => {
-  it("default off, mock refused in production, cloud needs every credential", () => {
+  it("default off, mock refused in production, cloud needs the key that seals institute accounts", () => {
     expect(parseEnv({ DATABASE_URL: url }).WHATSAPP_DRIVER).toBe("off");
     const prod = {
       DATABASE_URL: url,
@@ -175,16 +175,13 @@ describe("WhatsApp settings", () => {
       /WHATSAPP_DRIVER/,
     );
     expect(() => parseEnv({ ...prod, WHATSAPP_DRIVER: "cloud" })).toThrow(
-      /WHATSAPP_ACCESS_TOKEN/,
+      /INSTITUTE_SECRETS_KEY/,
     );
     expect(
       parseEnv({
         ...prod,
         WHATSAPP_DRIVER: "cloud",
-        WHATSAPP_ACCESS_TOKEN: "token",
-        WHATSAPP_PHONE_NUMBER_ID: "1234567890",
-        WHATSAPP_APP_SECRET: "a".repeat(16),
-        WHATSAPP_VERIFY_TOKEN: "v".repeat(16),
+        INSTITUTE_SECRETS_KEY: Buffer.alloc(32, 7).toString("base64"),
       }).WHATSAPP_DRIVER,
     ).toBe("cloud");
   });

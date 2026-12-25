@@ -15,11 +15,14 @@
 
 ## Switching on Razorpay (test mode first)
 
-1. In the Razorpay dashboard, Test mode: copy the key id and secret into `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET`.
-2. Add a webhook to `https://<institute host>/api/webhooks/payments` with events `payment.captured`, `order.paid`,
-   `payment.failed`, `refund.processed`, `refund.failed`, and a secret; put it in `RAZORPAY_WEBHOOK_SECRET`.
+Each institute has its **own** Razorpay account; the money goes there (ADR-0091).
+
+1. In the institute's Razorpay dashboard, Test mode: copy the key id and secret. Add a webhook to
+   `https://<that institute's host>/api/webhooks/payments` with events `payment.captured`, `order.paid`,
+   `payment.failed`, `refund.processed`, `refund.failed`, and a secret.
+2. On the server: `INSTITUTE_SECRETS_KEY` (once), then `npm run service-accounts -- --tenant <slug> --set payments`.
 3. `PAYMENT_GATEWAY_DRIVER=razorpay`. Pay a test invoice with Razorpay's test UPI id or card; check the receipt, the
    WhatsApp message, the allocation, then a refund (request, approve by someone else) and the cron (`/api/cron/jobs`).
-4. Only after that: live keys and `PAYMENT_GATEWAY_LIVE=true`, and the live webhook with its own secret.
+4. Only after that: `--set payments` again with the live keys, and `PAYMENT_GATEWAY_LIVE=true`, and the live webhook with its own secret.
 
 Never commit keys. Logs carry error codes only, never bodies.
