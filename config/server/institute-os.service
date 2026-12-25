@@ -1,0 +1,26 @@
+# /etc/systemd/system/institute-os.service: the web app (docs/operations/server-setup.md). It runs as its own user, so it
+# cannot read jobs.env, which holds the database superuser. systemd reads app.env itself: no `export` in that file.
+[Unit]
+Description=Institute OS
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=institute-web
+Group=institute
+WorkingDirectory=/opt/institute-os
+Environment=NODE_ENV=production
+EnvironmentFile=/etc/institute-os/app.env
+# Only the reverse proxy on this machine may reach it.
+ExecStart=/usr/bin/node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000
+Restart=always
+RestartSec=3
+UMask=0007
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/opt/institute-os/.next/cache
+
+[Install]
+WantedBy=multi-user.target

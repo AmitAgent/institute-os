@@ -18,7 +18,6 @@ const noStore = { "Cache-Control": "no-store" };
 async function handleGET(request: Request) {
   const header = request.headers.get("authorization");
   const secret = getEnv().CRON_SECRET;
-  if (!header) return Response.json({ status: "ok" }, { headers: noStore });
   if (!secret || !bearerMatches(header, secret))
     return Response.json(
       { error: "unauthorized" },
@@ -48,4 +47,11 @@ async function handleGET(request: Request) {
 }
 
 /** Works across institutes (row-level security ADR-0085; one database per institute ADR-0086). */
-export const GET = acrossAllInstitutes(handleGET);
+const checkAll = acrossAllInstitutes(handleGET);
+
+export async function GET(request: Request) {
+  // Answered here, before any institute is looked up: the anonymous answer must never name them.
+  if (!request.headers.get("authorization"))
+    return Response.json({ status: "ok" }, { headers: noStore });
+  return checkAll(request);
+}

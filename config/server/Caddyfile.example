@@ -1,0 +1,7 @@
+# /etc/caddy/Caddyfile: HTTPS for every host name (docs/operations/server-setup.md). Caddy gets and renews the
+# certificates, passes the original Host, and replaces any X-Forwarded-For a visitor sends. Add each institute's
+# domain to the list once its DNS points here, then: sudo systemctl reload caddy
+admin.example.in, institute-one.example.in {
+	encode gzip
+	reverse_proxy 127.0.0.1:3000
+}

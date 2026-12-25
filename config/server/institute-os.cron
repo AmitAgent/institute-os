@@ -18,5 +18,9 @@ OWNER=owner@example.in
 * * * * *    institute  cd /opt/institute-os && . /etc/institute-os/jobs.env && npm run --silent institute:jobs > /tmp/institute-os-jobs.txt 2>&1 || mail -s "Institute OS: ADDING AN INSTITUTE FAILED" $PROVIDER < /tmp/institute-os-jobs.txt
 # Recharges into the partnership ledger (Phase 88), every hour. ops.env must hold what the app's own environment has.
 20 * * * *   institute  cd /opt/institute-os && . /etc/institute-os/ops.env && npm run --silent ledger:sync > /tmp/institute-os-ledger.txt 2>&1 || mail -s "Institute OS: LEDGER SYNC FAILED" $PROVIDER < /tmp/institute-os-ledger.txt
+# The app's own background work: messages, reminders, refunds, retention. If it stops, ops:check mails `cron_silent`.
+* * * * *    institute  . /etc/institute-os/ops.env && echo "Authorization: Bearer $CRON_SECRET" | curl -fsS -m 110 -o /dev/null -X POST -H @- http://127.0.0.1:3000/api/cron/jobs >> /var/log/institute-os/jobs.log 2>&1
+# Only when AI CarryON is used (YOUTUBE_DRIVER=google): take away the # in front.
+# * * * * *  institute  . /etc/institute-os/ops.env && echo "Authorization: Bearer $CRON_SECRET" | curl -fsS -m 110 -o /dev/null -X POST -H @- http://127.0.0.1:3000/api/cron/carryon >> /var/log/institute-os/jobs.log 2>&1
 # Everything else, and a missed night: every 10 minutes.
 */10 * * * * institute  cd /opt/institute-os && . /etc/institute-os/ops.env && npm run --silent ops:check > /tmp/institute-os-ops.txt 2>&1 || mail -s "Institute OS alert" $PROVIDER < /tmp/institute-os-ops.txt

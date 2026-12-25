@@ -1,5 +1,7 @@
 # Backup, restore and incident runbook
 
+Setting up a new server from nothing: `server-setup.md` gives the order; this file has the details.
+
 Decisions: ADR-0061, ADR-0090. Keep this file short and true; update the "last good drill" line every month.
 
 **Last good restore drill:** 2026-12-18 (local dev database, PostgreSQL 16, age post-quantum key)
@@ -33,12 +35,13 @@ Decisions: ADR-0061, ADR-0090. Keep this file short and true; update the "last g
 4. **Read-only database role for backups:** `backup_reader`, made by `npm run db:roles` with the app's other roles
    (see `docs/operations/database-security.md`). It reads every table, including those later migrations add, and
    cannot write anything.
-5. **Server environment** (in the host's settings or `/etc/institute-os/backup.env`, mode 600, never in Git):
+5. **Server environment** (in the host's settings or `/etc/institute-os/backup.env`, mode 600, never in Git). Every line needs
+   `export`, or the scripts do not see it:
    ```bash
-   BACKUP_DATABASE_URLS="postgresql://backup_reader:...@localhost:5432/institute_os"
-   BACKUP_AGE_RECIPIENT="age1..."          # the public key from step 2
-   BACKUP_REMOTE="backup:institute-os-backups"
-   BACKUP_LOCAL_DIR="/var/backups/institute-os"
+   export BACKUP_DATABASE_URLS="postgresql://backup_reader:...@localhost:5432/institute_os"
+   export BACKUP_AGE_RECIPIENT="age1..."          # the public key from step 2
+   export BACKUP_REMOTE="backup:institute-os-backups"
+   export BACKUP_LOCAL_DIR="/var/backups/institute-os"
    ```
    `BACKUP_DATABASE_URLS` takes several URLs separated by spaces. With `DATABASE_MODE=per_institute` there is one per
    institute plus the control database: `npm run institute:databases -- --backup-urls <backup_reader URL>` prints them.
@@ -66,8 +69,8 @@ Homework, bills, report cards and recordings are in the storage bucket, not in P
    paper: without them the copy cannot be read.
 2. Add to `/etc/institute-os/backup.env`:
    ```bash
-   FILES_SOURCE="files:institute-files"
-   FILES_BACKUP_REMOTE="files-backup:"
+   export FILES_SOURCE="files:institute-files"
+   export FILES_BACKUP_REMOTE="files-backup:"
    ```
 3. Run `scripts/backup-files.sh`, then `FILES_SAMPLE=0 scripts/files-restore-check.sh` (every file) once by hand.
 
