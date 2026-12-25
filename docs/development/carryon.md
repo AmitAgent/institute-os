@@ -36,7 +36,8 @@ AI_TEXT_DRIVER="mock"   # answers "MOCK: ..." in memory, costs are pretend
 
 Then open `/admin/carryon` as the owner, set up CarryON, set a budget (for example 1) and press "Check now".
 
-To try the real provider (paid): set `AI_TEXT_DRIVER="grok"`, `XAI_API_KEY`, `XAI_MODEL` and both
+To try the real provider (paid): set `AI_TEXT_DRIVER="grok"`, `INSTITUTE_SECRETS_KEY`, the institute's key
+(`npm run service-accounts -- --tenant <slug> --set ai`), `XAI_MODEL` and both
 `XAI_*_USD_PER_MTOK` prices from xAI's current pricing page. Use a small budget.
 
 ## Connecting YouTube locally

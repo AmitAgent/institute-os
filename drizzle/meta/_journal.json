@@ -652,6 +652,69 @@
       "when": 1798055148823,
       "tag": "0092_institute_databases",
       "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1798088481703,
+      "tag": "0093_class_subjects",
+      "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1798184285389,
+      "tag": "0094_service_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1798184779134,
+      "tag": "0095_super_admin",
+      "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1798185101859,
+      "tag": "0096_institute_logos",
+      "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1798193725526,
+      "tag": "0097_website_templates",
+      "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1798194710043,
+      "tag": "0098_provider_business",
+      "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1798195499007,
+      "tag": "0099_add_institute_and_reports",
+      "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1798197315899,
+      "tag": "0100_class_test_shares",
+      "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1798205801081,
+      "tag": "0101_partnership_ledger",
+      "breakpoints": true
     }
   ]
 }

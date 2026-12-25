@@ -9,7 +9,11 @@ import {
   type SQL,
 } from "drizzle-orm";
 import { schema, type Database } from "@/lib/db";
-import type { ExaminationCategory, ExaminationKind } from "@/lib/db/schema";
+import {
+  CLASS_TEST_CATEGORIES,
+  type ExaminationCategory,
+  type ExaminationKind,
+} from "@/lib/db/schema";
 import { writeAuditLog, type DbExecutor } from "@/modules/audit";
 import {
   assertCan,
@@ -21,6 +25,7 @@ import {
   ExaminationArchivedError,
   ExaminationHasMarksError,
   ExaminationNotFoundError,
+  ExaminationTypeFixedError,
   ExamTargetUnavailableError,
   GradeScaleUnavailableError,
   PaperExistsError,
@@ -609,6 +614,34 @@ export async function updateExamination(
       endsOn: data.endsOn,
     });
     if (!check.success) throw check.error;
+    const isClassTest = (category: string) =>
+      (CLASS_TEST_CATEGORIES as readonly string[]).includes(category);
+    if (isClassTest(before.category) && !isClassTest(data.category)) {
+      const [shared] = await tx
+        .select({ id: schema.classTestShares.id })
+        .from(schema.classTestShares)
+        .innerJoin(
+          schema.examinationSubjects,
+          and(
+            eq(
+              schema.examinationSubjects.tenantId,
+              schema.classTestShares.tenantId,
+            ),
+            eq(
+              schema.examinationSubjects.id,
+              schema.classTestShares.examinationSubjectId,
+            ),
+          ),
+        )
+        .where(
+          and(
+            eq(schema.classTestShares.tenantId, context.tenantId),
+            eq(schema.examinationSubjects.examinationId, before.id),
+          ),
+        )
+        .limit(1);
+      if (shared) throw new ExaminationTypeFixedError();
+    }
     if (data.gradeScaleId !== before.gradeScaleId) {
       await openScale(tx, context.tenantId, data.gradeScaleId);
       if (await examHasMarks(tx, context.tenantId, before.id))
@@ -689,6 +722,13 @@ export async function addPaper(
           exam.courseId
             ? sql`exists (select 1 from ${schema.coachingCourseSubjects} cs where cs.tenant_id = ${subj.tenantId}
                 and cs.subject_id = ${subj.id} and cs.course_id = ${exam.courseId})`
+            : undefined,
+          // A class with a subject list takes papers only from it (ADR-0087).
+          exam.classId
+            ? sql`(not exists (select 1 from class_subjects k where k.tenant_id = ${subj.tenantId}
+                and k.class_id = ${exam.classId})
+              or exists (select 1 from class_subjects k where k.tenant_id = ${subj.tenantId}
+                and k.class_id = ${exam.classId} and k.subject_id = ${subj.id}))`
             : undefined,
         ),
       );

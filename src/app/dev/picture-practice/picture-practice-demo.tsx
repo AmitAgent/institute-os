@@ -14,7 +14,7 @@ import type { PracticeAttemptView } from "@/modules/education/practice";
 import { checkAnswer, encouragement } from "@/modules/education/practice-check";
 
 /**
- * Picture practice as a Nursery to UKG child sees it (ADR-0088): the real practice screens and the real answer check
+ * Picture practice as a Nursery to UKG child sees it (ADR-0098): the real practice screens and the real answer check
  * on the sample questions, kept in this page only. No sign-in, no database, nothing saved.
  */
 type State = {

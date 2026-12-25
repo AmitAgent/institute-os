@@ -17,6 +17,7 @@ import {
   restoreSchoolClass,
   restoreSchoolSection,
   restoreSubject,
+  setClassSubjects,
   updateAcademicYear,
   updateSchoolClass,
   updateSubject,
@@ -128,6 +129,27 @@ export async function createClassAction(
   }
   refresh();
   return successState(m.classSaved);
+}
+
+export async function setClassSubjectsAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("academics.manage");
+  try {
+    await setClassSubjects(
+      getDb(),
+      access,
+      text(form, "classId") ?? "",
+      form
+        .getAll("subjectId")
+        .filter((v): v is string => typeof v === "string"),
+    );
+  } catch (error) {
+    return academicsFailureState(error, form);
+  }
+  refresh();
+  return successState(m.classSubjectsSaved);
 }
 
 export async function updateClassAction(

@@ -1,4 +1,4 @@
-# ADR-0088: Picture practice for Nursery to UKG
+# ADR-0098: Picture practice for Nursery to UKG
 
 - **Status:** Accepted
 - **Date:** 2026-12-24
@@ -16,7 +16,8 @@ Practice was text, radio buttons and a separate Save button. Children in Nursery
    worksheet. No uploads, image files or outside requests, so nothing to license, host or moderate.
 3. A choice or true/false question with a picture is answered with one tap. Each tile is a submit button, so it saves
    on the server without script, like every other practice step.
-4. Listen reads the question with the device's own voice. It is an extra: hidden when there is no matching voice.
+4. The read-aloud button that every practice question has reads picture questions too. It is an extra: practice works
+   without it.
 5. The ADR-0067 rules stay: server-side checking, reviewed feedback only, no points, ranks or timers.
 6. Content is JSON with two new optional fields (`picture`, `optionPictures`), so there is no migration and activities
    already published do not change.

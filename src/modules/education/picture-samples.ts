@@ -1,5 +1,5 @@
 /**
- * Ready picture practice for Nursery, LKG and UKG (ADR-0088), in the authoring format. A teacher starts a draft from
+ * Ready picture practice for Nursery, LKG and UKG (ADR-0098), in the authoring format. A teacher starts a draft from
  * one and still reviews, approves and publishes it. Also shown at /dev/picture-practice in development.
  */
 export type PictureSample = {

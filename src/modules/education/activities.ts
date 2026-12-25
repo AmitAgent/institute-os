@@ -124,6 +124,12 @@ export const SUGGESTED_BANDS: {
   types: QuestionType[];
 }[] = [
   {
+    name: "Pre-primary",
+    minAge: 3,
+    maxAge: 5,
+    types: ["true_false", "multiple_choice"],
+  },
+  {
     name: "Primary",
     minAge: 6,
     maxAge: 10,
@@ -744,6 +750,21 @@ export async function assignActivity(
       !(await mayAssign(tx, context, row.concept, group, info.branchId))
     )
       throw new ActivityNotFoundError();
+    // A class with a subject list gets activities only from those subjects (ADR-0087).
+    if ("sectionId" in group) {
+      const { rows } = await tx.execute<{ allowed: boolean }>(sql`
+        select not exists (select 1 from class_subjects k
+                 where k.tenant_id = s.tenant_id and k.class_id = s.class_id)
+          or exists (select 1 from class_subjects k
+               where k.tenant_id = s.tenant_id and k.class_id = s.class_id
+                 and k.subject_id = ${row.concept.subjectId}) as allowed
+        from school_sections s
+        where s.tenant_id = ${context.tenantId} and s.id = ${group.sectionId}`);
+      if (!rows[0]?.allowed)
+        throw new ActivityStateError(
+          `${info.label} does not study this subject. Change the class's subjects under Academics.`,
+        );
+    }
     const target =
       "sectionId" in group
         ? { sectionId: group.sectionId, batchId: null }

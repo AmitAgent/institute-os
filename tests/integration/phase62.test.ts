@@ -822,7 +822,7 @@ describe("Phase 62: tenant isolation", () => {
 });
 
 describe("Phase 62: retention", () => {
-  it("a child practises a picture sample: pictures arrive, answers do not, and the tapped option is checked (ADR-0088)", async () => {
+  it("a child practises a picture sample: pictures arrive, answers do not, and the tapped option is checked (ADR-0098)", async () => {
     const sample = PICTURE_SAMPLES.find((s) => s.id === "lkg-counting")!;
     const activity = await publish(
       w.ctx.teacherA,

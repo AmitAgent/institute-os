@@ -84,6 +84,13 @@ describe("Phase 54: database roles", () => {
       MIGRATION_DATABASE_URL: migratorUrl,
     });
     expect(out).toMatch(/Migrations applied/);
+    // backup_reader can dump it all at once, before db:roles runs again: the migration journal came later (Phase 78).
+    await as(backupUrl, async (c) => {
+      await c.query("select count(*) from drizzle.__drizzle_migrations");
+      await c.query(
+        "select last_value from drizzle.__drizzle_migrations_id_seq",
+      );
+    });
     // Re-running is safe and needs no passwords once the roles exist.
     await setUpRoles(ownerUrl, names, {});
   }, 180_000);

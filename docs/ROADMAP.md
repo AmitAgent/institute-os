@@ -1047,6 +1047,90 @@ screen time, covert monitoring or emotion recognition, microservices.
 Phases 68 to 73 start after Phases 59, 62 and 63. Phases 53 to 56 (data safety) come before any real student data; Phase 58 closes them. Run the WhatsApp setup in
 parallel as soon as the institute agrees.
 
+## Several institutes on one system — Phases 78 to 84 (planned, not built)
+
+Goal: one codebase; each institute sees its own website; the provider manages them all from one place.
+For every phase: read the related ADR first, add tests, update STATUS.md. New migrations only; never edit old ones.
+
+## Phase 78 — Close the database gaps (before real student data)
+
+Code done (ADR-0090). The open boxes need the real server: go-live checklist S10 to S15.
+
+- [x] New deployments set `DATABASE_MODE=per_institute` (ADR-0086), before the first real institute is created:
+      `institute:create` refuses a shared database on staging and production.
+- [x] Staging and production run as `app_rw`; `ops:check` alerts if the role is too powerful, in every database.
+- [x] Back up uploaded files (private storage), not only PostgreSQL, with a restore check.
+- [ ] Nightly cron, off-site copy and failure alert set up and proven on the server. (Cron file and scripts are ready.)
+- [ ] Point-in-time recovery, so less than 24 hours can be lost. (Configuration, alert and runbook ready and drilled in
+      a container; not set up on a server.)
+- [x] Restore drill with two institutes that both hold sample data; restore one, the other stays unchanged
+      (`phase78.test.ts`; repeat on the server, S14).
+
+## Phase 79 — Separate paid accounts per institute
+
+Done (ADR-0091). Not yet tried with real accounts.
+
+- [x] Today WhatsApp, AI and fee payment gateway keys are one set per deployment. Make them per institute.
+- [x] Store secrets encrypted; never show or log them. Route webhooks to the right institute.
+- [x] No fallback to the provider's or another institute's account; missing settings mean "off".
+
+## Phase 80 — Super admin: institutes and payments
+
+Done (ADR-0092). Not yet set up on a real server.
+
+- [x] Separate host, provider-only sign-in, two-step login required, every action audit-logged.
+- [x] Institute list: name, domain, status, student count, paid-till date. No student personal data.
+- [x] Record, view and cancel recharges (same rules as `npm run maintenance`); institute owners cannot.
+- [x] Price change from 1,111 to 2,000 rupees a month: amend ADR-0062, new migration for both amount
+      checks, keep old records valid, update help text and tests.
+
+## Phase 81 — Branding from the super admin
+
+Done (ADR-0093).
+
+- [x] Change name, tagline, two colours and logo with a preview. Logo upload must not need a redeploy.
+- [x] Same branding on the public site, sign-in, staff, parent and student screens.
+
+## Phase 82 — Website templates per institute
+
+Done (ADR-0094).
+
+- [x] Three public website templates (school, coaching, modern) chosen per institute, with photos.
+- [x] Same data and public/private rules (ADR-0007) in every template; works at 360 px width.
+
+## Phase 83 — Add institute and reports
+
+Done (ADR-0096). Not yet set up on a real server.
+
+- [x] Create an institute from a form (same steps as `institute:create`, safe to retry).
+- [x] Monthly cost and income per institute; requests from institutes (layout, colour, logo) with status.
+
+## Phase 84 — Institute details, helpers and business rules (build with Phase 80)
+
+Done (ADR-0095). Closing dates confirmed on 2026-12-25 (reminder at 30 days, notice at 60, closed at 90).
+
+Provider-only data, kept in the control database. Never visible to institutes, students or parents.
+
+- [x] Institute page: institute ID, slug, name, domain, address, contact person and phone, joined date, status,
+      paid-till date, one-time fee, monthly charge, free-until date, notes.
+- [x] Helper record: helper ID, name, phone, preferred language, active or left. Each institute links to one current
+      helper; keep the history of changes.
+- [x] From an institute, one tap to call or WhatsApp its helper. From a helper, see their institutes.
+- [x] Support requests: institute, helper, problem, technical or not, status, time spent.
+- [x] Helper payments: joining and monthly amounts set per helper (starting plan: joining 30% of the one-time fee,
+      half after the institute pays and half after staff training; 400 rupees a month; family helper 500 a month).
+      A payment is due only after the institute's money is received, and monthly only while support continues.
+- [x] Review helper rates after 3 months using hours and travel. Helpers get no super admin login in this phase.
+
+Business rules to keep:
+
+- [x] One-time fee of 3,000 to 5,000 rupees includes setup and the first month. Record that month as a free
+      recharge at setup, so blocking works later. Monthly payment starts from the second month.
+- [x] Non-payment keeps the current rule (ADR-0062): 7-day reminder, 7-day grace, admin blocked, parent and
+      student portals open, no data deleted.
+- [x] Own and demo institutes: no setup fee and a free period with an end date.
+- [x] Write down when an institute that never pays again is closed, after data export and notice (ADR-0084).
+
 ## Demo script lines to keep as “planned” until built
 
 - [x] Scene 4: absent notifications to parents → Phase 39.

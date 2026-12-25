@@ -8,9 +8,9 @@ import {
 import { maintenanceBlocks } from "@/modules/maintenance/gate";
 
 describe("Phase 57.1: maintenance recharge rules", () => {
-  it("prices any 1–12 months at ₹1,111 a month", () => {
-    expect(rechargePricePaise(1)).toBe(111_100);
-    expect(rechargePricePaise(12)).toBe(1_333_200);
+  it("prices any 1–12 months at ₹2,000 a month", () => {
+    expect(rechargePricePaise(1)).toBe(200_000);
+    expect(rechargePricePaise(12)).toBe(2_400_000);
   });
 
   it("ends the day before the same date n months later, clamped like PostgreSQL", () => {

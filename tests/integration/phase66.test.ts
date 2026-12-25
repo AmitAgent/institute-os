@@ -71,6 +71,7 @@ describe("Phase 66: institutes from configuration", () => {
     expect(presets.map((p) => p.key)).toEqual([
       "bihar-board-school",
       "cbse-school",
+      "haryana-board-nursery-10",
       "haryana-board-school",
       "icse-school",
       "school-and-coaching",
@@ -217,6 +218,31 @@ describe("Phase 66: institutes from configuration", () => {
         [result.tenantId],
       ),
     ).rejects.toMatchObject({ constraint: "institute_profiles_frozen" });
+  });
+
+  it("creates Nursery to Class 10 with subjects for each class", async () => {
+    const ownerId = await newUser("nursery-owner@example.in", "Nursery Owner");
+    const result = await provisionInstitute(db(), {
+      slug: "nursery-school",
+      name: "Nursery School",
+      presetKey: "haryana-board-nursery-10",
+      startYear: 2027,
+      ownerUserId: ownerId,
+    });
+    expect(result.counts).toMatchObject({ classes: 13, sections: 26 });
+    const rows = await w.sql<{ name: string }>(
+      `select s.name from class_subjects k
+       join school_classes c on c.id = k.class_id join subjects s on s.id = k.subject_id
+       where k.tenant_id = $1 and c.name = 'Nursery' order by s.sort_order`,
+      [result.tenantId],
+    );
+    expect(rows.map((r) => r.name)).toEqual([
+      "Hindi",
+      "English",
+      "Mathematics",
+      "Surroundings",
+      "Art and Play",
+    ]);
   });
 
   it("finishes an institute an earlier run left half made, and never takes another institute's slug", async () => {

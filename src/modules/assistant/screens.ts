@@ -347,6 +347,17 @@ export const SCREENS: readonly Screen[] = [
     },
   ),
   s(
+    "section-promote",
+    "/admin/academics/sections/[sectionId]/promote",
+    "Promote section",
+    "सेक्शन को अगली कक्षा में भेजें",
+    "enrollments.manage",
+    "school-structure",
+    {
+      record: { sectionId: "section" },
+    },
+  ),
+  s(
     "academic-year",
     "/admin/academics/years/[yearId]",
     "Academic year",
@@ -595,6 +606,14 @@ export const SCREENS: readonly Screen[] = [
     {
       record: { sheetId: "other" },
     },
+  ),
+  s(
+    "shared-class-tests",
+    "/admin/exams/shared",
+    "Shared class tests",
+    "साझा किए गए class test",
+    "exams.publish",
+    "marks",
   ),
   s(
     "exam-analysis",

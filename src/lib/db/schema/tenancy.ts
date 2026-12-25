@@ -140,6 +140,10 @@ export const tenantSettings = pgTable(
 );
 
 /** Public identity: names, logo and colours (README §3.1, §22.3). One row per tenant. */
+/** How the public website looks (Phase 82, ADR-0094). The content and its rules are the same in each. */
+export const WEBSITE_TEMPLATES = ["school", "coaching", "modern"] as const;
+export type WebsiteTemplate = (typeof WEBSITE_TEMPLATES)[number];
+
 export const tenantBranding = pgTable(
   "tenant_branding",
   {
@@ -156,6 +160,10 @@ export const tenantBranding = pgTable(
     logoPath: text("logo_path"),
     primaryColor: text("primary_color").notNull().default("#1e3a8a"),
     accentColor: text("accent_color").notNull().default("#b45309"),
+    websiteTemplate: text("website_template")
+      .$type<WebsiteTemplate>()
+      .notNull()
+      .default("school"),
     createdAt: createdAtColumn(),
     updatedAt: updatedAtColumn(),
   },
@@ -169,6 +177,10 @@ export const tenantBranding = pgTable(
     check(
       "tenant_branding_accent_color_hex",
       sql`${t.accentColor} ~ '^#[0-9a-fA-F]{6}$'`,
+    ),
+    check(
+      "tenant_branding_website_template_valid",
+      sql`${t.websiteTemplate} IN ('school', 'coaching', 'modern')`,
     ),
     check(
       "tenant_branding_logo_path_local",

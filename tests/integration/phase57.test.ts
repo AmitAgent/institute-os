@@ -132,7 +132,7 @@ afterAll(async () => {
 describe("Phase 57.1: maintenance recharge", () => {
   it("starts as not started: nothing recorded, nothing blocked", async () => {
     const view = await getMaintenanceView(handle.db, owner);
-    expect(view.feePaise).toBe(111_100);
+    expect(view.feePaise).toBe(200_000);
     expect(view.status).toMatchObject({
       state: "not_started",
       validUntil: null,
@@ -146,7 +146,7 @@ describe("Phase 57.1: maintenance recharge", () => {
     ).rejects.toBeInstanceOf(AccessDeniedError);
   });
 
-  it("a paid recharge needs a date and reference, costs months × ₹1,111, starts today, and is audit-logged as the provider's script", async () => {
+  it("a paid recharge needs a date and reference, costs months × ₹2,000, starts today, and is audit-logged as the provider's script", async () => {
     await expect(
       recordRecharge(handle.db, {
         tenantId: ids.alpha!,
@@ -174,7 +174,7 @@ describe("Phase 57.1: maintenance recharge", () => {
     });
     expect(recharge).toMatchObject({
       months: 3,
-      amountPaise: 333_300,
+      amountPaise: 600_000,
       startsOn: today,
       endsOn: rechargeEndsOn(today, 3),
     });
@@ -284,19 +284,19 @@ describe("Phase 57.1: maintenance recharge", () => {
     ).rejects.toThrow(/kept/);
     await expect(
       sql(
-        "insert into maintenance_recharges (tenant_id, months, kind, amount_paise, starts_on, ends_on, paid_on, reference) values ($1, 2, 'paid', 111100, '2027-01-01', '2027-02-28', '2027-01-01', 'X')",
+        "insert into maintenance_recharges (tenant_id, months, kind, amount_paise, starts_on, ends_on, paid_on, reference) values ($1, 2, 'paid', 200000, '2027-01-01', '2027-02-28', '2027-01-01', 'X')",
         [ids.alpha],
       ),
     ).rejects.toThrow(/maintenance_recharges_amount_valid/);
     await expect(
       sql(
-        "insert into maintenance_recharges (tenant_id, months, kind, amount_paise, starts_on, ends_on, paid_on, reference) values ($1, 1, 'paid', 111100, '2027-01-01', '2027-03-01', '2027-01-01', 'X')",
+        "insert into maintenance_recharges (tenant_id, months, kind, amount_paise, starts_on, ends_on, paid_on, reference) values ($1, 1, 'paid', 200000, '2027-01-01', '2027-03-01', '2027-01-01', 'X')",
         [ids.alpha],
       ),
     ).rejects.toThrow(/maintenance_recharges_dates_valid/);
     await expect(
       sql(
-        "insert into maintenance_recharges (tenant_id, months, kind, amount_paise, starts_on, ends_on) values ($1, 1, 'paid', 111100, '2027-01-01', '2027-01-31')",
+        "insert into maintenance_recharges (tenant_id, months, kind, amount_paise, starts_on, ends_on) values ($1, 1, 'paid', 200000, '2027-01-01', '2027-01-31')",
         [ids.alpha],
       ),
     ).rejects.toThrow(/maintenance_recharges_paid_valid/);

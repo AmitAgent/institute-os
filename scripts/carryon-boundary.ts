@@ -37,6 +37,8 @@ export const ALLOWED: Record<(typeof CARRYON_ROOTS)[number], string[]> = {
     "@/lib/db/schema/tenancy",
     "@/lib/db/schema/identity",
     "@/modules/audit",
+    // The institute's own AI key (ADR-0091): a platform module that reads only its own table.
+    "@/modules/service-accounts/providers",
     "@/modules/identity-access/policy",
     "@/modules/identity-access/permissions",
     "@/integrations/ai-providers",

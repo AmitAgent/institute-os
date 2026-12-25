@@ -124,7 +124,8 @@ export const gatewayEvents = pgTable(
     receivedAt: createdAtColumn(),
   },
   (t) => [
-    unique("gateway_events_event_key").on(t.provider, t.eventId),
+    // Per institute: each has its own gateway account, and one must not be able to block another's event.
+    unique("gateway_events_event_key").on(t.tenantId, t.provider, t.eventId),
     check("gateway_events_provider_valid", providerCheck(t.provider)),
     check(
       "gateway_events_values_valid",

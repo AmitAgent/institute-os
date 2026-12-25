@@ -44,6 +44,9 @@ export type PublicSite = {
   branches: PublicBranch[];
 };
 
+/** A website photo (Phase 82). The address holds the file's hash, not a database id. */
+export type PublicPhoto = { src: string; description: string };
+
 /** A published website announcement (Phase 46). No ids: the newest are listed in order. */
 export type PublicAnnouncement = {
   title: string;

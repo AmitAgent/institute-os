@@ -1,5 +1,67 @@
 # Implementation status
 
+2026-12-25: Picture practice for Nursery to UKG (ADR-0098, no migration): `Picture:` lines in questions and options, one-tap
+picture answers, pictures on the printed worksheet, and ready samples to start a draft from. Tests:
+`picture-practice.test.ts`, `phase62.test.ts`. Not done: trying it with children on a real phone.
+
+2026-12-25: Phases 85 to 90 (partnership finance) done: ADR-0097, migration `0101_partnership_ledger`. Helpers retired;
+partners, double-entry ledger, one-time fee in parts, recharge sync, reports from the ledger, approvals by the other
+partner. Tests: `partnership-finance.test.ts`, `provider-report.test.ts`. Not done: partners and cron on a real server.
+
+2026-12-25: Sharing class-test marks with parents without approval built behind the switch `exams.class_test_share`,
+off by default (ADR-0089, migration 0100). The subject teacher previews and shares a submitted unit, chapter or weekly
+test for one student or the whole group, and may correct a mark they shared until the sheet is approved. The owner and
+principal see and withdraw shares under Exams → Shared class tests. Term and final examinations, approval and report
+cards are unchanged. The correction form now refuses a typed mark when Absent is ticked. Tests:
+`class-test-shares.test.ts`. The desktop browser check passed on 25 December 2026, before that last fix to the
+correction form, which was not checked in a browser. Not done: showing shares in the student portal.
+
+2026-12-25: Phase 83 (add institute and reports) done: ADR-0096, migration `0099_add_institute_and_reports`. A form asks
+for an institute and `npm run institute:jobs` (cron) makes it; website requests from institutes with answers; monthly
+income and cost. Tests: `phase83.test.ts`, `provider-report.test.ts`. Not done: the cron on a real server.
+
+2026-12-25: Phase 84 (institute details, helpers, business rules) done: ADR-0095, migration `0098_provider_business`.
+Provider-only records in the control database: contact and one-time fee, helpers with history, support requests with time
+and travel, and helper payments worked out by rule. Tests: `phase84.test.ts`, `helper-dues.test.ts`.
+
+2026-12-25: Phase 82 (website templates) done: ADR-0094, migration `0097_website_templates`. School, coaching and modern
+templates with a preview, and up to 8 photos without camera data, at `/super/institutes/<slug>/website`. Tests:
+`phase82.test.ts`, `website-templates.test.tsx`, `photo.test.ts`.
+
+2026-12-25: Phase 81 (branding from the super admin) done: ADR-0093, migration `0096_institute_logos`. Name, tagline, two
+colours and logo with a live preview at `/super/institutes/<slug>/branding`; the logo is kept in the institute's
+database and served on its own host, so no redeploy. Tests: `phase81.test.ts`, `logo.test.ts`.
+
+2026-12-25: Phase 80 (super admin: institutes and payments) done: ADR-0092, migration `0095_super_admin`. Own host
+(`SUPER_ADMIN_HOST`), own accounts (`npm run provider:user`), required two-step sign-in, append-only audit log; list of
+institutes; record, view and cancel recharges. The recharge price is ₹2,000 a month (ADR-0062, amendment 2); old
+records keep ₹1,111. Tests: `phase80.test.ts`, page and action guards in `permission-enforcement.test.ts`.
+
+2026-12-25: Phase 79 (separate paid accounts per institute) done: ADR-0091, migration `0094_service_accounts`. WhatsApp,
+AI and fee payment keys are per institute, encrypted with `INSTITUTE_SECRETS_KEY`, entered with
+`npm run service-accounts`; webhooks go by host and are checked with that institute's secret; no account means off. The
+old server-wide `WHATSAPP_*`, `XAI_API_KEY` and `RAZORPAY_*` keys are ignored. Tests: `phase79.test.ts`. Not tried with
+real accounts.
+
+2026-12-25: Phase 78 (database gaps) done in code: ADR-0090, no migration. `institute:create` refuses a shared database
+on servers; provider scripts work in `per_institute` mode; `backup-files.sh`, `files-restore-check.sh`,
+`institute:restore`; pgBackRest configuration, cron file and runbook; new `ops:check` alerts. Fixed: `backup_reader`
+could not dump any database migrated after `db:roles`. Tests: `phase78.test.ts` (two institutes, one restored). The
+file scripts and a restore to a chosen moment were tried by hand in a container. Not done: everything on the real
+server (go-live S10 to S15).
+
+2026-12-24: "Promote section" built (ADR-0088, no migration): from a section's page, ticked students get a place in the
+next class for a later year and their old placement ends, with a preview, counts, audit and one transaction per run.
+Fees now bill a month with the class of its own academic year (`billingPlacement`). Tests: `promotion.test.ts`,
+`billing-placement.test.ts`, and additions to `invoices.test.ts` and `phase41.test.ts`. The desktop browser check
+passed on 25 December 2026. Not done: bulk completion of the highest class, and holding a student back.
+
+2026-12-24: Class-wise visual practice, step 1 (read aloud) built: a button on each practice question for students and
+parents reads the prompt, the options, and a hint or feedback already on the screen, with the browser's own voice in
+Hindi or Indian English. Emojis and the expected answer are never spoken. Hindi activities now show True/False as
+सही/गलत; saved values are unchanged. No migration, no new package. Tests: `read-aloud.test.tsx`. The desktop
+browser check passed on 25 December 2026, in English and Hindi. Not done: the check by hand on Android and iPhone.
+
 2026-12-24: Phase 55 (one database per institute) built behind the switch `DATABASE_MODE=per_institute`; `single`
 stays the default (ADR-0086, migration 0092 `institute_databases` in the control database). `getDb()` routes each
 query to the request's institute database; cron, health, webhooks and the render worker loop over institutes

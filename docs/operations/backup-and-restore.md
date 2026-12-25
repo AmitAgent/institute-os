@@ -1,6 +1,6 @@
 # Backup, restore and incident runbook
 
-Decision: ADR-0061. Keep this file short and true; update the "last good drill" line every month.
+Decisions: ADR-0061, ADR-0090. Keep this file short and true; update the "last good drill" line every month.
 
 **Last good restore drill:** 2026-12-18 (local dev database, PostgreSQL 16, age post-quantum key)
 
@@ -40,12 +40,12 @@ Decision: ADR-0061. Keep this file short and true; update the "last good drill" 
    BACKUP_REMOTE="backup:institute-os-backups"
    BACKUP_LOCAL_DIR="/var/backups/institute-os"
    ```
-   `BACKUP_DATABASE_URLS` takes several URLs separated by spaces: after Phase 55 there is one per institute.
-6. **Nightly cron** (02:30 institute time), mailing the owner on failure:
-
-   ```cron
-   30 2 * * * . /etc/institute-os/backup.env && /opt/institute-os/scripts/backup-db.sh >> /var/log/institute-os-backup.log 2>&1 || echo "Institute OS backup FAILED $(date)" | mail -s "BACKUP FAILED" owner@example.in
-   ```
+   `BACKUP_DATABASE_URLS` takes several URLs separated by spaces. With `DATABASE_MODE=per_institute` there is one per
+   institute plus the control database: `npm run institute:databases -- --backup-urls <backup_reader URL>` prints them.
+   **Run it again after every `institute:create`.**
+6. **Cron:** copy `config/server/institute-os.cron` to `/etc/cron.d/institute-os` and set the addresses and paths. It
+   runs the database and files backups every night, a files restore check every Sunday, and `ops:check` every 10
+   minutes. Every line mails on failure.
 
 7. **Check the setup** before the first night, and after any change:
    ```bash
@@ -56,6 +56,61 @@ Decision: ADR-0061. Keep this file short and true; update the "last good drill" 
    failure mail can be sent. Then run `backup-db.sh` once by hand.
 8. **Missed nights:** with `BACKUP_LOCAL_DIR` set in the environment of `npm run ops:check`, it alerts
    `backup_missing` or `backup_stale` (newest backup older than 26 hours), so a silently broken cron is noticed.
+
+## Uploaded files (Phase 78)
+
+Homework, bills, report cards and recordings are in the storage bucket, not in PostgreSQL.
+
+1. `rclone config` on the server: a remote `files` for the app's bucket with a **read-only** key, and a `crypt` remote
+   `files-backup` on top of a bucket in **another account**. Keep both crypt passwords in the password manager and on
+   paper: without them the copy cannot be read.
+2. Add to `/etc/institute-os/backup.env`:
+   ```bash
+   FILES_SOURCE="files:institute-files"
+   FILES_BACKUP_REMOTE="files-backup:"
+   ```
+3. Run `scripts/backup-files.sh`, then `FILES_SAMPLE=0 scripts/files-restore-check.sh` (every file) once by hand.
+
+A file deleted from the app stays in the backup for 30 days. To bring one back, `rclone copyto` it from
+`files-backup:current/<key>` or `files-backup:deleted/<date>/<key>` to the bucket under the same key.
+
+## Point-in-time recovery (Phase 78)
+
+The nightly dump alone can lose almost a day. pgBackRest archives the write-ahead log at least every 5 minutes.
+
+1. `sudo apt install pgbackrest`; fill in `config/server/pgbackrest.conf.example` as `/etc/pgbackrest/pgbackrest.conf`
+   and the three lines it names in `postgresql.conf`; restart PostgreSQL.
+2. As `postgres`: `pgbackrest --stanza=institute-os stanza-create`, `… check`, then `… --type=full backup`.
+3. `npm run ops:check` alerts `wal_archive_off` or `wal_archive_failing`. With a managed database that has its own
+   point-in-time recovery, switch that on and set `PITR_MANAGED=true` for `ops:check`.
+
+**To go back to a moment** (for example 10:42, just before a mistake), into a spare folder, with the live server still
+running:
+
+```bash
+sudo -u postgres pgbackrest --stanza=institute-os --pg1-path=/var/lib/postgresql/pitr --type=time \
+  "--target=2027-01-05 10:42:00+05:30" --target-action=promote --archive-mode=off restore
+# set another port in /var/lib/postgresql/pitr/postgresql.conf, then start it with pg_ctl
+```
+
+For one institute, dump it from that copy (`pg_dump --format=custom -p <port> io_<slug>`) and continue below.
+
+## Restoring one institute (per_institute mode)
+
+```bash
+npm run institute:restore -- --slug <slug> --file <decrypted dump>                       # beside the live one: look
+npm run institute:restore -- --slug <slug> --file <decrypted dump> --swap --confirm <slug>
+npm run db:migrate                                                                      # the backup may be older
+```
+
+It refuses a dump that holds another institute, never touches the other institutes, and keeps the replaced database as
+`io_<slug>_old_<time>`. Drop that by hand once the institute has agreed that the restored data is right. Work done
+after the backup is only in the old one.
+
+## Prove the alert works
+
+Once after setup and after any change to mail: put a wrong `BACKUP_REMOTE` in the environment for one run of the cron
+line, and see the mail arrive at both addresses. Write the date in the go-live checklist.
 
 ## Every month: restore drill (about 15 minutes)
 
@@ -85,7 +140,7 @@ feature.
 
 Do these in order, the same hour:
 
-1. **Contain:** rotate the database passwords, `AUTH_SECRET`, `CARRYON_TOKEN_KEY`, storage and WhatsApp keys; revoke
+1. **Contain:** rotate the database passwords, `AUTH_SECRET`, `CARRYON_TOKEN_KEY`, `INSTITUTE_SECRETS_KEY`, storage and WhatsApp keys; revoke
    suspicious sessions; close any open port or public link.
 2. **Find out:** what was exposed, which institutes, since when (server logs, database logs, `audit_logs`, the
    storage bucket's access logs). Write everything down with times.

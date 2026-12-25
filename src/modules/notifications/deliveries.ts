@@ -91,6 +91,7 @@ export function parseStatusUpdates(body: unknown): StatusUpdate[] {
 /** Applies one update. Returns whether a delivery moved. */
 export async function applyStatusUpdate(
   db: Database,
+  tenantId: string,
   update: StatusUpdate,
 ): Promise<boolean> {
   const at = update.at;
@@ -107,6 +108,8 @@ export async function applyStatusUpdate(
     .set(values)
     .where(
       and(
+        // Only this institute's messages: the call was signed with its secret (ADR-0091).
+        eq(dl.tenantId, tenantId),
         eq(dl.providerMessageId, update.providerMessageId),
         inArray(dl.status, FORWARD_FROM[update.status]),
       ),
@@ -117,6 +120,7 @@ export async function applyStatusUpdate(
 
 export async function applyStatusUpdates(
   db: Database,
+  tenantId: string,
   updates: StatusUpdate[],
 ): Promise<{ applied: number; ignored: number }> {
   let applied = 0;
@@ -124,7 +128,7 @@ export async function applyStatusUpdates(
   for (const update of [...updates].sort(
     (a, b) => a.at.getTime() - b.at.getTime(),
   )) {
-    if (await applyStatusUpdate(db, update)) applied += 1;
+    if (await applyStatusUpdate(db, tenantId, update)) applied += 1;
   }
   return { applied, ignored: updates.length - applied };
 }

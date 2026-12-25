@@ -12,6 +12,7 @@ import {
   createSchoolClass,
   createSchoolSection,
   placeEnrollmentInSection,
+  promoteSection,
 } from "@/modules/academics-school";
 import { confirmNewStudent } from "@/modules/admissions/application-duplicates";
 import {
@@ -1054,5 +1055,134 @@ describe("what the database refuses (16B)", () => {
     await expect(copyInvoice("X-REV0", 0)).rejects.toThrow(
       /live invoice|fee_invoices_account_period_revision_key/,
     );
+  });
+});
+
+describe("fees after a promotion (ADR-0088)", () => {
+  /** The class whose tuition fee a month was billed with; null for the fee that suits every class. */
+  const priceOf = async (accountId: string, period: string) => {
+    const made = await generate(accountId, period);
+    if (made.status === "nothing_due") throw new Error("expected an invoice");
+    const [line] = await sql<{ class_id: string | null }>(
+      `select s.class_id from fee_invoice_items i join fee_structures s on s.id = i.fee_structure_id
+        where i.invoice_id = $1 and i.fee_head_id = $2`,
+      [made.invoiceId, ids.tuition],
+    );
+    return {
+      status: made.status,
+      id: made.invoiceId,
+      classId: line!.class_id,
+    };
+  };
+
+  /** A student enrolled and placed `months` ago in a section (an enrollment's own dates can never be edited). */
+  async function pupil(sectionId: string, months: number) {
+    const since = `${shift(current, -months)}-02`;
+    const [student] = await sql<{ id: string }>(
+      "insert into students (tenant_id, full_name) values ($1, $2) returning id",
+      [ids.alpha, `Earlier Child ${++child}`],
+    );
+    const [enrollment] = await sql<{ id: string }>(
+      "insert into student_enrollments (tenant_id, student_id, branch_program_id, branch_id, activated_by_user_id, activated_at) values ($1, $2, $3, $4, $5, $6::date) returning id",
+      [
+        ids.alpha,
+        student!.id,
+        ids.pNorthSchool,
+        ids.north,
+        owner.userId,
+        since,
+      ],
+    );
+    const enrollmentId = enrollment!.id;
+    const [account] = await sql<{ id: string }>(
+      "insert into fee_accounts (tenant_id, enrollment_id, branch_program_id, branch_id) values ($1, $2, $3, $4) returning id",
+      [ids.alpha, enrollmentId, ids.pNorthSchool, ids.north],
+    );
+    const accountId = account!.id;
+    await sql(
+      `insert into enrollment_placements (tenant_id, enrollment_id, branch_program_id, branch_id, academic_year_id, class_id, section_id, placed_by_user_id, placed_at)
+       select tenant_id, $1, branch_program_id, branch_id, academic_year_id, class_id, id, $3, $4::date from school_sections where id = $2`,
+      [enrollmentId, sectionId, owner.userId, since],
+    );
+    return { enrollmentId, accountId };
+  }
+  const makeYear = async (name: string, from: string, before: string) =>
+    (
+      await createAcademicYear(handle.db, owner, {
+        name,
+        startsOn: `${from}-01`,
+        endsOn: (
+          await sql<{ d: string }>("select (($1::date) - 1)::text as d", [
+            `${before}-01`,
+          ])
+        )[0]!.d,
+      })
+    ).id;
+
+  it("promoted after the new year began: that month bills the new class; earlier months and old invoices do not change", async () => {
+    // `ids.year` starts this month, as the school year does in April.
+    const lastYear = await makeYear("Last year", shift(current, -12), current);
+    const old = (
+      await createSchoolSection(handle.db, owner, {
+        classId: ids.class5!,
+        academicYearId: lastYear,
+        name: "A",
+      })
+    ).id;
+    const { enrollmentId, accountId } = await pupil(old, 3);
+    const before = await priceOf(accountId, shift(current, -2));
+    expect(before).toMatchObject({
+      status: "created",
+      classId: ids.class5,
+    });
+    const frozen = await getFeeInvoice(handle.db, owner, before.id);
+
+    await promoteSection(handle.db, owner, {
+      sectionId: old,
+      targetSectionId: ids.section6!,
+      enrollmentIds: [enrollmentId],
+    });
+
+    expect((await priceOf(accountId, current)).classId).toBe(ids.class6);
+    // A month of the old year that is billed only now still uses the old class.
+    expect((await priceOf(accountId, shift(current, -1))).classId).toBe(
+      ids.class5,
+    );
+    expect(await priceOf(accountId, shift(current, -2))).toMatchObject({
+      status: "existing",
+      id: before.id,
+    });
+    expect(await getFeeInvoice(handle.db, owner, before.id)).toEqual(frozen);
+  });
+
+  it("promoted before the year ended: the rest of the old year still bills the old class", async () => {
+    const nextYear = await makeYear(
+      "Next year",
+      shift(current, 12),
+      shift(current, 24),
+    );
+    const next = (
+      await createSchoolSection(handle.db, owner, {
+        classId: ids.class6!,
+        academicYearId: nextYear,
+        name: "A",
+      })
+    ).id;
+    const { enrollmentId, accountId } = await enrol(owner, ids.pNorthSchool!);
+    await placeEnrollmentInSection(handle.db, owner, {
+      enrollmentId,
+      sectionId: ids.section5!,
+    });
+    await promoteSection(handle.db, owner, {
+      sectionId: ids.section5!,
+      targetSectionId: next,
+      enrollmentIds: [enrollmentId],
+    });
+    for (const ahead of [0, 1, 2])
+      expect((await priceOf(accountId, shift(current, ahead))).classId).toBe(
+        ids.class5,
+      );
+    // The first month of the new year has no class 6 fee set for that year, so the general one applies.
+    expect((await priceOf(accountId, shift(current, 12))).classId).toBeNull();
   });
 });

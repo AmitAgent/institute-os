@@ -15,7 +15,7 @@ import { checkAnswer } from "@/modules/education/practice-check";
 
 vi.mock("server-only", () => ({}));
 
-describe("picture words (ADR-0088)", () => {
+describe("picture words (ADR-0098)", () => {
   it("reads counts, plurals, colours and sizes", () => {
     expect(pictureList("3 apples")).toHaveLength(3);
     expect(pictureList("2 mangoes, 1 small red star")).toHaveLength(3);

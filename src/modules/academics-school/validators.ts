@@ -131,6 +131,16 @@ export const removePlacementSchema = z.object({
   academicYearId: idSchema,
   reason: reasonText,
 });
+/** Promote a section. Class, year and branch come from the two sections, never from the input. */
+export const promoteSectionSchema = z.object({
+  sectionId: idSchema,
+  targetSectionId: z.uuid("Choose where the students go."),
+  enrollmentIds: z
+    .array(idSchema)
+    .min(1, "Tick at least one student.")
+    .max(500, "Promote at most 500 students at a time.")
+    .transform((ids) => [...new Set(ids)].sort()),
+});
 export const copySectionsSchema = z.object({
   fromYearId: idSchema,
   toYearId: idSchema,
@@ -146,4 +156,5 @@ export type CreateSubjectInput = z.input<typeof createSubjectSchema>;
 export type UpdateSubjectInput = z.input<typeof updateSubjectSchema>;
 export type PlaceEnrollmentInput = z.input<typeof placeEnrollmentSchema>;
 export type RemovePlacementInput = z.input<typeof removePlacementSchema>;
+export type PromoteSectionInput = z.input<typeof promoteSectionSchema>;
 export type CopySectionsInput = z.input<typeof copySectionsSchema>;

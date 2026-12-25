@@ -11,7 +11,7 @@ import { messages } from "@/lib/messages";
 import {
   getSchoolSection,
   listSectionRoster,
-  listSubjects,
+  listSubjectsForClass,
 } from "@/modules/academics-school";
 import { requirePermission } from "@/modules/identity-access/context";
 import { can } from "@/modules/identity-access/policy";
@@ -63,7 +63,7 @@ export default async function SectionPage({
       ? listTeachableStaff(db, access, section.branchProgramId)
       : [],
     canAssign && !archived
-      ? listSubjects(db, access, { branchProgramId: section.branchProgramId })
+      ? listSubjectsForClass(db, access, section.classId)
       : [],
   ]);
 
@@ -137,6 +137,14 @@ export default async function SectionPage({
         ) : (
           <Alert variant="info">{m.rosterNeedsPermission}</Alert>
         )}
+        {canSeeStudents && can(access, "enrollments.manage") ? (
+          <Link
+            href={`/admin/academics/sections/${section.id}/promote`}
+            className="inline-flex min-h-11 items-center self-start underline"
+          >
+            {m.promotion.title}
+          </Link>
+        ) : null}
       </section>
 
       <section

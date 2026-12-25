@@ -17,6 +17,8 @@ describe("classifyPath", () => {
     ["/api/auth/sign-in/email", "public-api"],
     ["/api/cron/jobs", "public-api"],
     ["/api/webhooks/whatsapp", "public-api"],
+    ["/api/super/auth/sign-in/email", "public-api"],
+    ["/api/super", "private-api"],
     ["/api/cronx", "private-api"],
     ["/dev/components", "dev"],
     ["/", "open"],

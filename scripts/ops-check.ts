@@ -1,7 +1,8 @@
-import { createDb } from "../src/lib/db";
+import { createDb, type Database } from "../src/lib/db";
 import { parseEnv } from "../src/lib/env";
 import { dataSafetyAlerts } from "../src/modules/operations/data-safety";
 import { checkSystemHealth } from "../src/modules/operations/health";
+import { forEachInstituteDb } from "./lib/institute-db";
 import { loadLocalEnv } from "./lib/load-env";
 
 /**
@@ -15,32 +16,65 @@ import { loadLocalEnv } from "./lib/load-env";
 async function main() {
   loadLocalEnv();
   const env = parseEnv();
-  const { db, pool } = createDb(env.DATABASE_URL, { max: 1 });
-  try {
-    const health = await checkSystemHealth(db);
-    // Phases 53 and 54: the app's role is app_rw on servers; the newest backup is recent when this machine keeps them.
-    const safety = await dataSafetyAlerts(db, {
-      serverEnv: env.APP_ENV === "staging" || env.APP_ENV === "production",
-      backupDir: process.env.BACKUP_LOCAL_DIR || undefined,
-    });
-    const alerts = [...health.alerts, ...safety];
-    for (const h of health.heartbeats)
+  const serverEnv = env.APP_ENV === "staging" || env.APP_ENV === "production";
+  const found: string[] = [];
+  const report = (
+    label: string | null,
+    alerts: { code: string; message: string }[],
+  ) => {
+    for (const a of alerts)
+      found.push(`ALERT ${a.code}: ${label ? `[${label}] ` : ""}${a.message}`);
+  };
+  const health = async (db: Database, label: string | null) => {
+    const result = await checkSystemHealth(db);
+    if (label) console.log(`== ${label}`);
+    for (const h of result.heartbeats)
       console.log(
         `${h.key.padEnd(14)} ${h.minutesAgo === null ? "never" : `${h.minutesAgo} min ago`}`,
       );
-    const q = health.queue;
+    const q = result.queue;
     console.log(
       `queue          overdue ${q.overdue}, failed (24 h) ${q.failedLast24h}, renders waiting ${q.renderQueued}, abandoned ${q.renderLeaseExpired}`,
     );
-    if (!alerts.length) {
-      console.log("OK: no alerts");
-      return;
-    }
-    for (const a of alerts) console.log(`ALERT ${a.code}: ${a.message}`);
-    process.exitCode = 1;
+    report(label, result.alerts);
+  };
+
+  // DATABASE_URL: every institute in single mode, the control database in per_institute mode (Phase 78, ADR-0090).
+  const perInstitute = env.DATABASE_MODE === "per_institute";
+  const { db, pool } = createDb(env.DATABASE_URL, { max: 1 });
+  try {
+    if (!perInstitute) await health(db, null);
+    // Phases 53, 54 and 78: app_rw on servers, recent backups of rows and files, and the log archived.
+    report(
+      perInstitute ? "control" : null,
+      await dataSafetyAlerts(db, {
+        serverEnv,
+        backupDir: process.env.BACKUP_LOCAL_DIR || undefined,
+        filesStored: env.STORAGE_DRIVER === "s3",
+        walArchive: serverEnv && process.env.PITR_MANAGED !== "true",
+      }),
+    );
   } finally {
     await pool.end();
   }
+  if (perInstitute)
+    // Each institute's own jobs, queue and database role. One that cannot be reached does not hide the others.
+    await forEachInstituteDb(env, async (handle, label) => {
+      try {
+        await health(handle.db, label);
+        report(label, await dataSafetyAlerts(handle.db, { serverEnv }));
+      } catch (error) {
+        report(label, [
+          {
+            code: "database_unreachable",
+            message: error instanceof Error ? error.name : "error",
+          },
+        ]);
+      }
+    });
+  if (!found.length) console.log("OK: no alerts");
+  for (const line of found) console.log(line);
+  if (found.length) process.exitCode = 1;
 }
 
 main().catch((error: unknown) => {

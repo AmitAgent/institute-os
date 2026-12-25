@@ -50,3 +50,16 @@ institute's id, its stored files and the logins that belong to no other institut
 4. **Erasure:** after the grace period the provider deletes the institute's database, stored files and its
    backups as they age out (at most 12 months for monthly copies, ADR-0061), and confirms in writing. Records the law
    requires the institute to keep are the institute's own responsibility, from its export.
+
+## When an institute stops paying
+
+Decided in ADR-0095 and confirmed by the provider on 2026-12-25; put it in each agreement. Counted from the last paid day:
+
+| Day | What happens                                                                                            |
+| --- | ------------------------------------------------------------------------------------------------------- |
+| 7   | The staff site is blocked until a recharge. Parent and student screens stay open (automatic, ADR-0062). |
+| 30  | The provider writes to the owner.                                                                       |
+| 60  | The provider gives written notice of the closing date and offers a full export.                         |
+| 90  | The institute is closed: `institute:leave`, export, 30 days of grace, then `institute:erase` as above.  |
+
+A payment on any day before closing ends this. Only a person takes the steps from day 30 on.

@@ -119,6 +119,12 @@ export const COACHING_TEST_CATEGORIES = [
   "mock_test",
   "full_syllabus",
 ] as const;
+/** Small class tests: the only types a subject teacher may share with parents before approval (ADR-0089). */
+export const CLASS_TEST_CATEGORIES = [
+  "unit_test",
+  "chapter_test",
+  "weekly_test",
+] as const;
 export type ExaminationCategory =
   | (typeof SCHOOL_EXAM_CATEGORIES)[number]
   | (typeof COACHING_TEST_CATEGORIES)[number];

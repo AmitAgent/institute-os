@@ -7,14 +7,19 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { messages } from "@/lib/messages";
-
-import { ListenButton } from "./listen-button";
+import {
+  speechLanguage,
+  spokenParts,
+  trueFalseLabel,
+} from "@/modules/education/read-aloud";
 import { Picture } from "./picture";
+import { ReadAloudButton } from "./read-aloud-button";
 
 /**
  * Student-facing practice screens (Phase 62, ADR-0067), shared by the student portal and the parent portal. Plain
- * forms with no script: every step is a POST that saves, so a weak connection or a reload loses nothing. Nothing here
- * shows points, ranks, timers or other children.
+ * forms with no script: every step is a POST that saves, so a weak connection or a reload loses nothing. Only the
+ * read-aloud button needs script, and it is absent without it. Nothing here shows points, ranks, timers or other
+ * children.
  */
 const m = messages.practice;
 
@@ -119,16 +124,24 @@ export function PracticeList({
 
 type PracticeQuestion = PracticeAttemptView["questions"][number];
 
-/** A closed question with pictures is answered with one tap on a big tile (ADR-0088). */
+/** A closed question with pictures is answered with one tap on a big tile (ADR-0098). */
 const isPictureQuestion = (q: PracticeQuestion) =>
   (q.type === "multiple_choice" || q.type === "true_false") &&
   !!(q.picture || q.optionPictures?.some(Boolean));
 
 /** Each tile is a submit button carrying its answer, so tapping saves without any script. */
-function PictureChoices({ q }: { q: PracticeQuestion }) {
+function PictureChoices({
+  q,
+  language,
+}: {
+  q: PracticeQuestion;
+  language: string;
+}) {
   const values = q.type === "true_false" ? ["True", "False"] : q.options;
   const labels =
-    q.type === "true_false" ? [m.trueLabel, m.falseLabel] : q.options;
+    q.type === "true_false"
+      ? values.map((v) => trueFalseLabel(v, language))
+      : q.options;
   return (
     <div
       role="group"
@@ -184,11 +197,19 @@ function PictureChoices({ q }: { q: PracticeQuestion }) {
   );
 }
 
-function AnswerInput({ q }: { q: PracticeAttemptView["questions"][number] }) {
+function AnswerInput({
+  q,
+  language,
+}: {
+  q: PracticeAttemptView["questions"][number];
+  language: string;
+}) {
   if (q.type === "true_false" || q.type === "multiple_choice") {
-    const options =
-      q.type === "true_false" ? [m.trueLabel, m.falseLabel] : q.options;
     const values = q.type === "true_false" ? ["True", "False"] : q.options;
+    const options =
+      q.type === "true_false"
+        ? values.map((v) => trueFalseLabel(v, language))
+        : q.options;
     return (
       <fieldset className="flex flex-col gap-1">
         <legend className="sr-only">{m.yourAnswer}</legend>
@@ -267,22 +288,19 @@ export function PracticeRunner({
       >
         {q.prompt}
       </p>
-      {pictures ? (
-        <ListenButton
-          key={q.index}
-          text={q.prompt}
-          lang={lang}
-          label={m.listen}
-        />
-      ) : null}
+      <ReadAloudButton
+        key={`${attempt.attemptId}-${q.index}`}
+        parts={spokenParts(q, attempt.language)}
+        language={speechLanguage(q, attempt.language)}
+      />
       <Picture spec={q.picture} />
       <form action={actions.save} className="flex flex-col gap-3">
         {hidden({ ...base, index: String(q.index) })}
         {pictures ? (
-          <PictureChoices q={q} />
+          <PictureChoices q={q} language={attempt.language} />
         ) : (
           <>
-            <AnswerInput q={q} />
+            <AnswerInput q={q} language={attempt.language} />
             <Button type="submit" className="self-start">
               {m.saveAnswer}
             </Button>
@@ -350,6 +368,8 @@ export function PracticeSummary({
   lang: string;
 }) {
   const c = attempt.counts;
+  const shown = (q: PracticeAttemptView["questions"][number], text: string) =>
+    q.type === "true_false" ? trueFalseLabel(text, attempt.language) : text;
   return (
     <div className="flex flex-col gap-4" lang={lang}>
       {attempt.encouragement ? (
@@ -381,7 +401,7 @@ export function PracticeSummary({
             <p>
               {m.yourAnswer}:{" "}
               <span className="text-wrap-name">
-                {q.response || m.notAnswered}
+                {shown(q, q.response) || m.notAnswered}
               </span>
             </p>
             {q.outcome ? (
@@ -395,7 +415,9 @@ export function PracticeSummary({
             {q.expectedAnswer ? (
               <p className="text-sm">
                 {m.expected}:{" "}
-                <span className="text-wrap-name">{q.expectedAnswer}</span>
+                <span className="text-wrap-name">
+                  {shown(q, q.expectedAnswer)}
+                </span>
               </p>
             ) : null}
           </li>

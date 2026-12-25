@@ -1,5 +1,5 @@
 /**
- * Built-in pictures for young children's practice (ADR-0088). Each picture is a few filled paths on a 100 by 100
+ * Built-in pictures for young children's practice (ADR-0098). Each picture is a few filled paths on a 100 by 100
  * square, so the same drawing is used on the screen (SVG) and on the printed worksheet (PDF), with no image files,
  * uploads or outside requests. Pure data and functions.
  *

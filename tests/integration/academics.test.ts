@@ -28,6 +28,8 @@ import {
   listSchoolClasses,
   listSchoolSections,
   listSubjects,
+  listSubjectsForClass,
+  setClassSubjects,
   renameSchoolSection,
   restoreAcademicYear,
   restoreSchoolClass,
@@ -1305,5 +1307,38 @@ describe("development seed", () => {
     expect(await n("subjects")).toBe(9);
     expect(await n("coaching_courses")).toBe(2);
     expect(await n("coaching_batches")).toBe(3);
+  });
+});
+
+describe("class subjects", () => {
+  it("shows all subjects until a list is set, then only those, within one program", async () => {
+    const classId = await makeClass();
+    const make = async (pair = ids.pNorthSchool!) =>
+      (
+        await createSubject(handle.db, owner, {
+          branchProgramId: pair,
+          name: unique("Subject"),
+        })
+      ).id;
+    const a = await make();
+    const b = await make();
+    const seen = async () =>
+      (await listSubjectsForClass(handle.db, owner, classId)).map((x) => x.id);
+    expect(await seen()).toEqual(expect.arrayContaining([a, b]));
+
+    await setClassSubjects(handle.db, owner, classId, [a]);
+    expect(await seen()).toEqual([a]);
+
+    const otherClass = await makeClass();
+    await archiveSubject(handle.db, owner, b);
+    await expect(
+      setClassSubjects(handle.db, owner, otherClass, [b]),
+    ).rejects.toThrow(AcademicsNotFoundError);
+    await expect(
+      setClassSubjects(handle.db, ownerBeta, classId, []),
+    ).rejects.toThrow(AcademicsNotFoundError);
+
+    await setClassSubjects(handle.db, owner, classId, []);
+    expect(await seen()).toContain(a);
   });
 });

@@ -1,20 +1,20 @@
-import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull } from "drizzle-orm";
 import { schema, type Database } from "@/lib/db";
 import { writeAuditLog } from "@/modules/audit";
 import {
   assertCan,
-  canAccessBranch,
   type AccessContext,
 } from "@/modules/identity-access/policy";
 import { EnrollmentNotFoundError } from "@/modules/students/errors";
-import { lockSchoolClass } from "./classes";
 import {
-  EnrollmentNotActiveError,
-  ParentArchivedError,
-  PlacementMismatchError,
-} from "./errors";
-import { lockAcademicYearShared, lockSchoolSection } from "./sections";
-import { auditBase, branchVisibility, lockUsablePair } from "./shared";
+  assertPlaceable,
+  endPlacement,
+  insertPlacement,
+  lockCurrentPlacement,
+  lockEnrollment,
+  lockPlacementTarget,
+} from "./placement-rules";
+import { auditBase, branchVisibility } from "./shared";
 import {
   idSchema,
   placeEnrollmentSchema,
@@ -233,90 +233,35 @@ export async function placeEnrollmentInSection(
   assertCan(context, "academics.read");
   const data = placeEnrollmentSchema.parse(input);
   return db.transaction(async (tx) => {
-    const section = await lockSchoolSection(
+    const target = await lockPlacementTarget(tx, context, data.sectionId);
+    const { section, klass, year } = target;
+    const enrollment = await lockEnrollment(tx, context, data.enrollmentId);
+    assertPlaceable(enrollment, target);
+    const reason = data.reason ?? null;
+    const current = await lockCurrentPlacement(
       tx,
       context,
-      data.sectionId,
-      "share",
+      enrollment.id,
+      year.id,
     );
-    if (section.archivedAt) throw new ParentArchivedError("section");
-    const klass = await lockSchoolClass(tx, context, section.classId, "share");
-    if (klass.archivedAt) throw new ParentArchivedError("class");
-    const pair = await lockUsablePair(tx, context, section.branchProgramId, {
-      requireSchoolModel: true,
-    });
-    const year = await lockAcademicYearShared(
-      tx,
-      context.tenantId,
-      section.academicYearId,
-    );
-    if (year.archivedAt) throw new ParentArchivedError("academic year");
-
-    const [enrollment] = await tx
-      .select({
-        id: e.id,
-        branchId: e.branchId,
-        branchProgramId: e.branchProgramId,
-        status: e.status,
-      })
-      .from(e)
-      .where(and(eq(e.tenantId, context.tenantId), eq(e.id, data.enrollmentId)))
-      .for("update");
-    if (!enrollment || !canAccessBranch(context, enrollment.branchId)) {
-      throw new EnrollmentNotFoundError();
-    }
-    if (enrollment.status !== "active") throw new EnrollmentNotActiveError();
-    if (enrollment.branchProgramId !== pair.id) {
-      throw new PlacementMismatchError();
-    }
-
-    const [current] = await tx
-      .select({ id: p.id, sectionId: p.sectionId })
-      .from(p)
-      .where(
-        and(
-          eq(p.tenantId, context.tenantId),
-          eq(p.enrollmentId, enrollment.id),
-          eq(p.academicYearId, year.id),
-          isNull(p.endedAt),
-        ),
-      )
-      .for("update");
     if (current && current.sectionId === section.id) {
       return { change: "none" as const, id: current.id };
     }
-    if (current) {
-      // `now()` is the database's clock, so an ended row can never look older than its start.
-      await tx
-        .update(p)
-        .set({
-          endedAt: sql`now()`,
-          endedByUserId: context.userId,
-          endedReason: data.reason ?? null,
-        })
-        .where(and(eq(p.tenantId, context.tenantId), eq(p.id, current.id)));
-    }
-    const [created] = await tx
-      .insert(p)
-      .values({
-        tenantId: context.tenantId,
-        enrollmentId: enrollment.id,
-        branchProgramId: pair.id,
-        branchId: pair.branchId,
-        academicYearId: year.id,
-        classId: klass.id,
-        sectionId: section.id,
-        placedByUserId: context.userId,
-        reason: data.reason ?? null,
-      })
-      .returning({ id: p.id });
+    if (current) await endPlacement(tx, context, current.id, reason);
+    const created = await insertPlacement(
+      tx,
+      context,
+      target,
+      enrollment.id,
+      reason,
+    );
     await writeAuditLog(tx, {
       ...auditBase(context),
       action: current
         ? "enrollment_placement.moved"
         : "enrollment_placement.placed",
       resourceType: "enrollment_placement",
-      resourceId: created!.id,
+      resourceId: created.id,
       previousValues: current ? { sectionId: current.sectionId } : null,
       newValues: {
         enrollmentId: enrollment.id,
@@ -324,11 +269,11 @@ export async function placeEnrollmentInSection(
         classId: klass.id,
         sectionId: section.id,
       },
-      reason: data.reason ?? null,
+      reason,
     });
     return {
       change: current ? ("moved" as const) : ("placed" as const),
-      id: created!.id,
+      id: created.id,
     };
   });
 }
@@ -346,35 +291,15 @@ export async function removeEnrollmentPlacement(
   assertCan(context, "enrollments.manage");
   const data = removePlacementSchema.parse(input);
   return db.transaction(async (tx) => {
-    const [enrollment] = await tx
-      .select({ id: e.id, branchId: e.branchId })
-      .from(e)
-      .where(and(eq(e.tenantId, context.tenantId), eq(e.id, data.enrollmentId)))
-      .for("update");
-    if (!enrollment || !canAccessBranch(context, enrollment.branchId)) {
-      throw new EnrollmentNotFoundError();
-    }
-    const [current] = await tx
-      .select({ id: p.id, sectionId: p.sectionId })
-      .from(p)
-      .where(
-        and(
-          eq(p.tenantId, context.tenantId),
-          eq(p.enrollmentId, enrollment.id),
-          eq(p.academicYearId, data.academicYearId),
-          isNull(p.endedAt),
-        ),
-      )
-      .for("update");
+    const enrollment = await lockEnrollment(tx, context, data.enrollmentId);
+    const current = await lockCurrentPlacement(
+      tx,
+      context,
+      enrollment.id,
+      data.academicYearId,
+    );
     if (!current) return { change: "none" as const };
-    await tx
-      .update(p)
-      .set({
-        endedAt: sql`now()`,
-        endedByUserId: context.userId,
-        endedReason: data.reason,
-      })
-      .where(and(eq(p.tenantId, context.tenantId), eq(p.id, current.id)));
+    await endPlacement(tx, context, current.id, data.reason);
     await writeAuditLog(tx, {
       ...auditBase(context),
       action: "enrollment_placement.removed",

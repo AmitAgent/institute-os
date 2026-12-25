@@ -59,7 +59,7 @@ export function isConstructiveFeedback(text: string): boolean {
 export const itemSchema = z.object({ text: line(500), sources });
 export type ContentItem = z.infer<typeof itemSchema>;
 
-/** Words for built-in pictures (ADR-0088). */
+/** Words for built-in pictures (ADR-0098). */
 const picture = z
   .string()
   .trim()

@@ -1,7 +1,7 @@
 import { parseArgs } from "node:util";
-import { createDb } from "../src/lib/db";
 import { parseEnv } from "../src/lib/env";
 import { providerCostReport } from "../src/modules/growth/costs";
+import { forEachInstituteDb } from "./lib/institute-db";
 import { loadLocalEnv } from "./lib/load-env";
 
 /**
@@ -18,9 +18,8 @@ async function main() {
   loadLocalEnv();
   const { values } = parseArgs({ options: { months: { type: "string" } } });
   const env = parseEnv();
-  const { db, pool } = createDb(env.DATABASE_URL, { max: 1 });
   let alert = false;
-  try {
+  await forEachInstituteDb(env, async ({ db }) => {
     for (const i of await providerCostReport(db, Number(values.months ?? 3))) {
       console.log(
         `\n${i.slug}  caps: lessons AI ${i.educationCapMicroUsd === null ? "none" : usd(i.educationCapMicroUsd)}, assistant ${i.assistantCapMicroUsd === null ? "none" : usd(i.assistantCapMicroUsd)}`,
@@ -37,9 +36,7 @@ async function main() {
         );
       }
     }
-  } finally {
-    await pool.end();
-  }
+  });
   if (alert) process.exit(1);
 }
 

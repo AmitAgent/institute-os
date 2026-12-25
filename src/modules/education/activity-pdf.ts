@@ -15,7 +15,7 @@ import { pictureList, picturePaths } from "./pictures";
  * Built on demand, never stored; every download is audited.
  */
 export type Block = {
-  /** `picture`: the text is the words for built-in pictures (ADR-0088). */
+  /** `picture`: the text is the words for built-in pictures (ADR-0098). */
   kind: "title" | "heading" | "text" | "muted" | "space" | "picture";
   text: string;
 };

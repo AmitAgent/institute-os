@@ -50,11 +50,11 @@ describe("Phase 57.1: online recharge payment", () => {
       months: 3,
     });
     expect(started).toMatchObject({
-      amountPaise: 333_300,
+      amountPaise: 600_000,
       months: 3,
       gateway: "mock",
     });
-    expect(gateway.orders.get(started.orderId)!.amountPaise).toBe(333_300);
+    expect(gateway.orders.get(started.orderId)!.amountPaise).toBe(600_000);
   });
 
   it("a paid order makes exactly one recharge, from the checkout or the webhook", async () => {
@@ -85,7 +85,7 @@ describe("Phase 57.1: online recharge payment", () => {
     const hook = gateway.webhook("payment.captured", {
       id: paid.paymentId,
       order_id: paid.orderId,
-      amount: 111_100,
+      amount: 200_000,
     });
     for (let i = 0; i < 2; i++)
       expect(
@@ -121,7 +121,7 @@ describe("Phase 57.1: online recharge payment", () => {
     const hookA = gateway.webhook("order.paid", {
       id: paidA.paymentId,
       order_id: a.orderId,
-      amount: 666_600,
+      amount: 1_200_000,
     });
     expect(
       await handleRechargeWebhook(

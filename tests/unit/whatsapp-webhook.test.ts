@@ -3,19 +3,28 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const SECRET = "s".repeat(32);
 const VERIFY = "v".repeat(20);
-const env = {
-  WHATSAPP_APP_SECRET: SECRET as string | undefined,
-  WHATSAPP_VERIFY_TOKEN: VERIFY as string | undefined,
+const ACCOUNT = { appSecret: SECRET, verifyToken: VERIFY };
+/** What the institute of the called host has. */
+const state = {
+  account: ACCOUNT as typeof ACCOUNT | null,
+  institute: { id: "tenant-a" } as { id: string } | Response,
 };
-const applied = vi.fn(async (_db: unknown, updates: unknown[]) => ({
-  applied: updates.length,
-  ignored: 0,
-}));
+const applied = vi.fn(
+  async (_db: unknown, _tenantId: string, updates: unknown[]) => ({
+    applied: updates.length,
+    ignored: 0,
+  }),
+);
 
-vi.mock("@/lib/env", () => ({ getEnv: () => env }));
 vi.mock("@/lib/db", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/db")>()),
   getDb: () => "db",
+}));
+vi.mock("@/modules/tenancy/webhook", () => ({
+  webhookInstitute: async () => state.institute,
+}));
+vi.mock("@/modules/service-accounts", () => ({
+  loadServiceAccount: async () => state.account,
 }));
 vi.mock("@/modules/notifications/deliveries", async (importOriginal) => {
   const actual =
@@ -65,8 +74,8 @@ const post = (raw: string, signature?: string) =>
 
 beforeEach(() => {
   applied.mockClear();
-  env.WHATSAPP_APP_SECRET = SECRET;
-  env.WHATSAPP_VERIFY_TOKEN = VERIFY;
+  state.account = ACCOUNT;
+  state.institute = { id: "tenant-a" };
 });
 
 describe("WhatsApp webhook (25B.2)", () => {
@@ -92,11 +101,18 @@ describe("WhatsApp webhook (25B.2)", () => {
     const response = await post(body, sign(body));
     expect(response.status).toBe(200);
     expect(applied).toHaveBeenCalledTimes(1);
-    expect(applied.mock.calls[0]![1]).toHaveLength(2);
+    expect(applied.mock.calls[0]![1]).toBe("tenant-a");
+    expect(applied.mock.calls[0]![2]).toHaveLength(2);
 
-    env.WHATSAPP_APP_SECRET = undefined;
+    state.account = null;
     expect((await post(body, sign(body))).status).toBe(404);
     expect(applied).toHaveBeenCalledTimes(1);
+  });
+
+  it("an unknown host is 404 even with a good signature", async () => {
+    state.institute = Response.json({}, { status: 404 });
+    expect((await post(body, sign(body))).status).toBe(404);
+    expect(applied).not.toHaveBeenCalled();
   });
 
   it("a signed body that is not JSON is a 400", async () => {
@@ -123,7 +139,7 @@ describe("WhatsApp webhook (25B.2)", () => {
         )
       ).status,
     ).toBe(403);
-    env.WHATSAPP_VERIFY_TOKEN = undefined;
+    state.account = null;
     expect(
       (
         await get(

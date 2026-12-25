@@ -1,0 +1,116 @@
+{
+  "key": "haryana-board-nursery-10",
+  "name": "Haryana Board school (Nursery to Class 10)",
+  "board": "Haryana Board (BSEH)",
+  "defaultLanguage": "hi",
+  "languages": ["hi", "en"],
+  "academicYearStartMonth": 4,
+  "programs": [
+    {
+      "code": "school",
+      "name": "School",
+      "academicModel": "school",
+      "classes": [
+        "Nursery",
+        "LKG",
+        "UKG",
+        "Class 1",
+        "Class 2",
+        "Class 3",
+        "Class 4",
+        "Class 5",
+        "Class 6",
+        "Class 7",
+        "Class 8",
+        "Class 9",
+        "Class 10"
+      ],
+      "sections": ["A", "B"],
+      "subjects": [
+        "Hindi",
+        "English",
+        "Mathematics",
+        "Surroundings",
+        "Art and Play",
+        "EVS",
+        "Science",
+        "Social Science",
+        "Sanskrit"
+      ],
+      "classSubjects": {
+        "Nursery": [
+          "Hindi",
+          "English",
+          "Mathematics",
+          "Surroundings",
+          "Art and Play"
+        ],
+        "LKG": [
+          "Hindi",
+          "English",
+          "Mathematics",
+          "Surroundings",
+          "Art and Play"
+        ],
+        "UKG": [
+          "Hindi",
+          "English",
+          "Mathematics",
+          "Surroundings",
+          "Art and Play"
+        ],
+        "Class 1": ["Hindi", "English", "Mathematics"],
+        "Class 2": ["Hindi", "English", "Mathematics"],
+        "Class 3": ["Hindi", "English", "Mathematics", "EVS"],
+        "Class 4": ["Hindi", "English", "Mathematics", "EVS"],
+        "Class 5": ["Hindi", "English", "Mathematics", "EVS"],
+        "Class 6": [
+          "Hindi",
+          "English",
+          "Mathematics",
+          "Science",
+          "Social Science",
+          "Sanskrit"
+        ],
+        "Class 7": [
+          "Hindi",
+          "English",
+          "Mathematics",
+          "Science",
+          "Social Science",
+          "Sanskrit"
+        ],
+        "Class 8": [
+          "Hindi",
+          "English",
+          "Mathematics",
+          "Science",
+          "Social Science",
+          "Sanskrit"
+        ],
+        "Class 9": [
+          "Hindi",
+          "English",
+          "Mathematics",
+          "Science",
+          "Social Science",
+          "Sanskrit"
+        ],
+        "Class 10": [
+          "Hindi",
+          "English",
+          "Mathematics",
+          "Science",
+          "Social Science",
+          "Sanskrit"
+        ]
+      }
+    }
+  ],
+  "features": [
+    "education.lessons",
+    "education.concepts",
+    "education.activities",
+    "education.practice"
+  ]
+}

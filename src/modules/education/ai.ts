@@ -9,11 +9,11 @@ import {
 import { tenantSettings } from "@/lib/db/schema/tenancy";
 import {
   costMicroUsd,
-  getTextProvider,
   worstCaseMicroUsd,
   type TextProvider,
   type TextRequest,
 } from "@/integrations/ai-providers";
+import { textProviderFor } from "@/modules/service-accounts/providers";
 import { writeAuditLog, type DbExecutor } from "@/modules/audit";
 import {
   assertCanAcrossAllBranches,
@@ -74,8 +74,9 @@ export async function runEducationModel(
   actor: Pick<AccessContext, "tenantId" | "userId">,
   purpose: EducationAiPurpose,
   request: TextRequest,
-  provider: TextProvider = getTextProvider(),
+  given?: TextProvider,
 ): Promise<string> {
+  const provider = given ?? (await textProviderFor(db, actor.tenantId));
   if (provider.kind === "off") throw new EducationAiBudgetError("provider_off");
   const worstCase = worstCaseMicroUsd(provider.pricing, request);
   const label = {

@@ -94,7 +94,7 @@ describe("Phase 61: age bands", () => {
     await expect(
       addSuggestedBands(w.handle.db, w.ctx.teacherA),
     ).rejects.toBeInstanceOf(AccessDeniedError);
-    expect(await addSuggestedBands(w.handle.db, w.ctx.owner)).toBe(4);
+    expect(await addSuggestedBands(w.handle.db, w.ctx.owner)).toBe(5);
     expect(await addSuggestedBands(w.handle.db, w.ctx.owner)).toBe(0);
     const bands = await listAgeBands(w.handle.db, w.ids.alpha!);
     w.ids.primary = bands.find((b) => b.name === "Primary")!.id;
@@ -137,6 +137,27 @@ describe("Phase 61: a teacher's activity", () => {
       objectiveId: w.ids.objective,
     });
     w.ids.activity = id;
+  });
+
+  it("is refused for a class whose subject list leaves the subject out", async () => {
+    const assign = () =>
+      assignActivity(w.handle.db, w.ctx.teacherA, w.ids.activity!, key5A());
+    await w.sql(
+      `insert into class_subjects (tenant_id, class_id, subject_id, branch_program_id, branch_id)
+       select c.tenant_id, c.id, u.id, c.branch_program_id, c.branch_id
+       from school_sections s
+       join school_classes c on c.id = s.class_id
+       join subjects u on u.branch_program_id = c.branch_program_id
+       where s.id = $1 and u.id <> $2 limit 1`,
+      [w.ids.sec5A, w.ids.maths],
+    );
+    await expect(assign()).rejects.toThrow("does not study this subject");
+    await w.sql(
+      `delete from class_subjects where class_id =
+         (select class_id from school_sections where id = $1)`,
+      [w.ids.sec5A],
+    );
+    await assign();
   });
 
   it("never reaches students before a teacher approved and published it", async () => {

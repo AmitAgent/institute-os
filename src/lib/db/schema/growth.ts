@@ -39,6 +39,8 @@ export type InstitutePresetConfig = {
     classes: string[];
     sections: string[];
     subjects: string[];
+    /** Subjects per class name. A class left out studies all of the program's subjects. */
+    classSubjects?: Record<string, string[]>;
   }[];
   /** Education switches turned on at creation. Every switch a listed one needs must be listed too. */
   features: string[];
@@ -142,6 +144,8 @@ export const SUPPORT_TOPICS = [
   "problem",
   "training",
   "data",
+  // Layout, colours or logo: shown to the provider on the super admin site (Phase 83).
+  "website",
 ] as const;
 export type SupportTopic = (typeof SUPPORT_TOPICS)[number];
 export const SUPPORT_STATUSES = ["open", "answered", "closed"] as const;
@@ -179,7 +183,7 @@ export const supportRequests = pgTable(
     ),
     check(
       "support_requests_topic_valid",
-      sql`${t.topic} IN ('question', 'problem', 'training', 'data')`,
+      sql`${t.topic} IN ('question', 'problem', 'training', 'data', 'website')`,
     ),
     check(
       "support_requests_text_valid",

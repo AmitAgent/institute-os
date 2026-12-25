@@ -1,4 +1,8 @@
-import type { SupportedLanguage, TenantStatus } from "@/lib/db/schema";
+import type {
+  SupportedLanguage,
+  TenantStatus,
+  WebsiteTemplate,
+} from "@/lib/db/schema";
 
 /** Everything the UI may know about a tenant. Plain, serialisable data only. */
 export type TenantConfig = {
@@ -29,6 +33,8 @@ export type TenantConfig = {
     logoPath: string | null;
     primaryColor: string;
     accentColor: string;
+    /** How the public website looks (Phase 82). */
+    websiteTemplate: WebsiteTemplate;
   };
 };
 

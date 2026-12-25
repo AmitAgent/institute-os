@@ -1,7 +1,7 @@
 import { cn } from "@/lib/cn";
 import { pictureList, picturePaths } from "@/modules/education/pictures";
 
-/** Built-in pictures drawn as SVG (ADR-0088). The words the teacher wrote are the text alternative. */
+/** Built-in pictures drawn as SVG (ADR-0098). The words the teacher wrote are the text alternative. */
 export function Picture({
   spec,
   itemClassName = "h-16 w-16 sm:h-20 sm:w-20",

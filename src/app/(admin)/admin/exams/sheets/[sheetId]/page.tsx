@@ -19,6 +19,7 @@ import {
   listSheetCorrections,
   plainNumber,
   publishEffect,
+  sheetShareView,
   touchedSheet,
 } from "@/modules/examinations";
 import { attendanceTimeZone } from "@/modules/attendance";
@@ -30,6 +31,7 @@ import {
   publishSheetAction,
   saveMarksAction,
 } from "../../actions";
+import { SharePanel } from "./share-panel";
 
 export const dynamic = "force-dynamic";
 
@@ -76,6 +78,7 @@ export default async function MarkSheetPage({
     view.status === "draft"
       ? []
       : ((await listSheetCorrections(db, access, view.id)) ?? []);
+  const share = await sheetShareView(db, access, view.id);
   const timeZone = await attendanceTimeZone(db, access.tenantId);
   const when = (value: Date) =>
     new Intl.DateTimeFormat("en-IN", {
@@ -175,6 +178,9 @@ export default async function MarkSheetPage({
               }))}
           />
         </section>
+      ) : null}
+      {share ? (
+        <SharePanel view={view} share={share} when={when} markLabel={value} />
       ) : null}
       {view.status !== "draft" ? (
         <section aria-labelledby="history" className="flex flex-col gap-3">

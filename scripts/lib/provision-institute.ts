@@ -338,6 +338,40 @@ export async function provisionInstitute(
           });
           counts.subjects += 1;
         }
+
+      // Only on the run that made the subjects, so an owner's later changes are never overwritten.
+      if (!anySubject && program.classSubjects) {
+        const classRows = await tx
+          .select()
+          .from(schema.schoolClasses)
+          .where(
+            and(
+              eq(schema.schoolClasses.tenantId, tenantId),
+              eq(schema.schoolClasses.branchProgramId, pairId),
+            ),
+          );
+        const subjectRows = await tx
+          .select()
+          .from(schema.subjects)
+          .where(
+            and(
+              eq(schema.subjects.tenantId, tenantId),
+              eq(schema.subjects.branchProgramId, pairId),
+            ),
+          );
+        for (const klass of classRows) {
+          const names = program.classSubjects[klass.name] ?? [];
+          for (const subject of subjectRows)
+            if (names.includes(subject.name))
+              await tx.insert(schema.classSubjects).values({
+                tenantId,
+                classId: klass.id,
+                subjectId: subject.id,
+                branchProgramId: pairId,
+                branchId,
+              });
+        }
+      }
     }
 
     for (const key of config.features as FeatureFlagKey[]) {
