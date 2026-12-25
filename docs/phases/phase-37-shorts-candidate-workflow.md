@@ -44,8 +44,8 @@ README §25.1-25.3, §26.4, §35, §38.3 Phase 37
 - Cross-tenant file and job isolation.
 
 ## Acceptance criteria
-- [ ] Selected clips are previewed and approved before upload.
-- [ ] Rendering runs only on the separate worker.
+- [x] Selected clips are previewed and approved before upload (`tests/integration/phase37.test.ts`).
+- [x] Rendering runs only on the separate worker (`tests/integration/phase37.test.ts`: a render is claimed only by the worker, exclusively, bound to its lease; the worker routes need `WORKER_TOKEN`).
 - [ ] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, mobile and desktop check, no secrets or real data, docs and STATUS updated, diff reviewed, pushed.
 
 ## Rollback and recovery

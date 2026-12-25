@@ -117,6 +117,11 @@ export function createDb(
       ? { idleTimeoutMillis: options.idleTimeoutMillis }
       : {}),
   });
+  // An idle connection the server closes (restart, failover, a dropped test database) is reported here instead of
+  // crashing the process; the pool replaces it on the next checkout. Only the error code is logged.
+  pool.on("error", (error: Error & { code?: string }) => {
+    console.error("database_pool_error", error.code ?? error.name);
+  });
   scopePool(
     pool,
     options.scope === "request"

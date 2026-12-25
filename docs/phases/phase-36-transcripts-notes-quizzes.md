@@ -43,7 +43,7 @@ README §17, §23.7, §24.6, §28, §38.3 Phase 36
 - Cross-tenant denial.
 
 ## Acceptance criteria
-- [ ] Generated material has source references and an approval state.
+- [x] Generated material has source references and an approval state (`tests/integration/phase36.test.ts`).
 - [ ] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, mobile and desktop check, no secrets or real data, docs and STATUS updated, diff reviewed, pushed.
 
 ## Rollback and recovery

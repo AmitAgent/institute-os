@@ -43,8 +43,8 @@ README §3.2, §5.5, §10.1-10.3, §10.7, §33.7
 - Cross-tenant references rejected.
 
 ## Acceptance criteria
-- [ ] School and coaching fee accounts remain separate for a student with two enrollments.
-- [ ] Fee rules are data, not code.
+- [x] School and coaching fee accounts remain separate for a student with two enrollments (`tests/integration/finance.test.ts`).
+- [x] Fee rules are data, not code (`finance.test.ts`: “stores integer paise and a schedule that is data”).
 - [ ] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, mobile and desktop check, no secrets or real data, docs and STATUS updated, diff reviewed, pushed.
 
 ## Rollback and recovery

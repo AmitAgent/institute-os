@@ -43,8 +43,8 @@ README §7.1, §32.6, §38.3 Phase 09
 - Public user cannot read any enquiry.
 
 ## Acceptance criteria
-- [ ] Enquiry is recorded and visible only to authorised staff.
-- [ ] No student record is created.
+- [x] Enquiry is recorded and visible only to authorised staff (`tests/integration/admissions.test.ts`: list, other institute, no `admissions.read`, branch limits).
+- [x] No student record is created (`admissions.test.ts`: “creates nothing except the enquiry”).
 - [ ] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, mobile and desktop check, no secrets or real data, docs and STATUS updated, diff reviewed, pushed.
 
 ## Rollback and recovery

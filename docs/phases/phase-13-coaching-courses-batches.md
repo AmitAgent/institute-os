@@ -43,8 +43,8 @@ README §8.2-8.3, §33.4
 - Cross-tenant and wrong-program assignments rejected.
 
 ## Acceptance criteria
-- [ ] Coaching-only students can be enrolled without a school enrollment.
-- [ ] School and coaching logic stay separate in code and data.
+- [x] Coaching-only students can be enrolled without a school enrollment (`tests/integration/enrollment.test.ts`).
+- [x] School and coaching logic stay separate in code and data (`coaching.test.ts` refuses a school program in the service and the database; `enrollment.test.ts` keeps the two enrollments independent).
 - [ ] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, mobile and desktop check, no secrets or real data, docs and STATUS updated, diff reviewed, pushed.
 
 ## Rollback and recovery

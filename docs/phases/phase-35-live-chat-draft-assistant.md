@@ -45,7 +45,7 @@ README §21.2, §23.4-23.6, §28.2-28.3, §38.3 Phase 35
 - Stop switch ends polling. Budget cap stops calls.
 
 ## Acceptance criteria
-- [ ] Replies are drafted for approved academic questions and sensitive or unclear messages are escalated.
+- [x] Replies are drafted for approved academic questions and sensitive or unclear messages are escalated (`tests/unit/carryon-chat-rules.test.ts`, `tests/integration/phase35.test.ts`).
 - [ ] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, mobile and desktop check, no secrets or real data, docs and STATUS updated, diff reviewed, pushed.
 
 ## Rollback and recovery
