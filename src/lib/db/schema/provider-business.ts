@@ -6,6 +6,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   pgTable,
   text,
   uniqueIndex,
@@ -198,6 +199,91 @@ export const providerHelperPayments = pgTable(
         AND ${t.amountPaise} > 0
         AND btrim(${t.reference}) <> '' AND char_length(${t.reference}) <= 100
         AND (${t.cancelNote} IS NULL OR (btrim(${t.cancelNote}) <> '' AND char_length(${t.cancelNote}) <= 300))`,
+    ),
+  ],
+);
+
+export const INSTITUTE_JOB_STATUSES = [
+  "waiting",
+  "running",
+  "done",
+  "failed",
+] as const;
+export type InstituteJobStatus = (typeof INSTITUTE_JOB_STATUSES)[number];
+
+/** What the job needs besides the institute's name. Checked by `instituteFormSchema`. No password. */
+export type InstituteJobInput = {
+  presetKey: string;
+  domain: string | null;
+  branchName: string;
+  startYear: number;
+  ownerEmail: string;
+  ownerName: string;
+  freeMonths: number;
+  helper: number | null;
+  details: {
+    kind: ProviderInstituteKind;
+    contactName: string | null;
+    contactPhone: string | null;
+    address: string | null;
+    joinedOn: string | null;
+    setupFeePaise: number | null;
+    notes: string | null;
+  };
+};
+
+/**
+ * An institute asked for on the super admin site (Phase 83, ADR-0096). The site only writes this row; `npm run
+ * institute:jobs` on the server makes the institute, because that needs a database administrator the site must not have.
+ */
+export const providerInstituteJobs = pgTable(
+  "provider_institute_jobs",
+  {
+    id: idColumn(),
+    slug: text("slug").notNull(),
+    name: text("name").notNull(),
+    input: jsonb("input").$type<InstituteJobInput>().notNull(),
+    /** scrypt hash of the owner's first password. Emptied when the institute is ready. */
+    ownerPasswordHash: text("owner_password_hash"),
+    status: text("status")
+      .$type<InstituteJobStatus>()
+      .notNull()
+      .default("waiting"),
+    attempts: integer("attempts").notNull().default(0),
+    /** What went wrong, in words for the provider. */
+    problem: text("problem"),
+    requestedBy: text("requested_by").notNull(),
+    createdAt: createdAtColumn(),
+    updatedAt: updatedAtColumn(),
+  },
+  (t) => [
+    uniqueIndex("provider_institute_jobs_slug_key").on(t.slug),
+    check(
+      "provider_institute_jobs_valid",
+      sql`${t.status} IN ('waiting', 'running', 'done', 'failed')
+        AND (${t.status} = 'done') = (${t.ownerPasswordHash} IS NULL)
+        AND (${t.status} = 'failed') = (${t.problem} IS NOT NULL)
+        AND coalesce(char_length(${t.problem}), 0) <= 500`,
+    ),
+  ],
+);
+
+/** A cost the provider types in, such as the server: for one institute, or shared (no slug). */
+export const providerCosts = pgTable(
+  "provider_costs",
+  {
+    id: idColumn(),
+    paidOn: day("paid_on").notNull(),
+    instituteSlug: text("institute_slug"),
+    label: text("label").notNull(),
+    amountPaise: paise("amount_paise").notNull(),
+    createdAt: createdAtColumn(),
+  },
+  (t) => [
+    index("provider_costs_paid_on_idx").on(t.paidOn),
+    check(
+      "provider_costs_valid",
+      sql`btrim(${t.label}) <> '' AND char_length(${t.label}) <= 120 AND ${t.amountPaise} > 0`,
     ),
   ],
 );

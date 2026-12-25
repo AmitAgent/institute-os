@@ -2,6 +2,11 @@ import { and, desc, eq, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getControlDb, schema } from "@/lib/db";
 import { PROVIDER_SUPPORT_STATUSES } from "@/lib/db/schema";
+import {
+  answerSupportRequest,
+  providerSupportQueue,
+  SupportNotFoundError,
+} from "@/modules/growth/support";
 import { auditedAction, type ProviderActor } from "./audit";
 import {
   parseInput,
@@ -10,7 +15,7 @@ import {
   SuperInputError,
   wholeNumber,
 } from "./input";
-import { withInstitute } from "./institutes";
+import { readInstitutes, withInstitute } from "./institutes";
 
 /**
  * Support by phone or visit (Phase 84, ADR-0095): what was asked, who helped, how long it took. The provider's own notes,
@@ -136,4 +141,52 @@ export async function countOpenSupport(slug: string): Promise<number> {
     .from(ps)
     .where(and(eq(ps.instituteSlug, slug), ne(ps.status, "done")));
   return row!.n;
+}
+
+/**
+ * What institutes asked for about their website's look (Phase 83, ADR-0096), written on their own Help and support
+ * screen. Only this topic: the others may describe a student and stay with `npm run support`.
+ */
+export async function listWebsiteRequests() {
+  const found = await readInstitutes((db, slug) =>
+    providerSupportQueue(db, "website").then((rows) =>
+      rows.filter((r) => slug === undefined || r.institute === slug),
+    ),
+  );
+  return found
+    .flatMap((f) => f.rows ?? [])
+    .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+}
+
+export async function answerWebsiteRequest(
+  actor: ProviderActor,
+  slug: string,
+  input: { id: string; response: string },
+): Promise<void> {
+  const { response } = parseInput(
+    z.object({ response: requiredText(2000).pipe(z.string().min(2)) }),
+    input,
+  );
+  await auditedAction(
+    getControlDb(),
+    actor,
+    {
+      action: "request.answer",
+      instituteSlug: slug,
+      details: { requestId: input.id },
+    },
+    () =>
+      withInstitute(slug, (db) =>
+        answerSupportRequest(db, {
+          id: input.id,
+          response,
+          source: "app",
+          topic: "website",
+        }).catch((error: unknown) => {
+          if (error instanceof SupportNotFoundError)
+            throw new SuperInputError("This request was closed or not found.");
+          throw error;
+        }),
+      ),
+  );
 }

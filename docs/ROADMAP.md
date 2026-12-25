@@ -1100,8 +1100,10 @@ Done (ADR-0094).
 
 ## Phase 83 — Add institute and reports
 
-- [ ] Create an institute from a form (same steps as `institute:create`, safe to retry).
-- [ ] Monthly cost and income per institute; requests from institutes (layout, colour, logo) with status.
+Done (ADR-0096). Not yet set up on a real server.
+
+- [x] Create an institute from a form (same steps as `institute:create`, safe to retry).
+- [x] Monthly cost and income per institute; requests from institutes (layout, colour, logo) with status.
 
 ## Phase 84 — Institute details, helpers and business rules (build with Phase 80)
 

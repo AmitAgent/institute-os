@@ -14,6 +14,7 @@ export function SuperHeader({ email }: { email: string }) {
             ["/super", m.nav.institutes],
             ["/super/helpers", m.nav.helpers],
             ["/super/support", m.nav.support],
+            ["/super/reports", m.nav.reports],
             ["/super/activity", m.nav.activity],
           ] as const
         ).map(([href, label]) => (

@@ -5,6 +5,7 @@ import { field, formOutcome, ticked } from "@/modules/super-admin/form";
 import { requireProvider } from "@/modules/super-admin/session";
 import {
   addSupportRequest,
+  answerWebsiteRequest,
   saveSupportRequest,
 } from "@/modules/super-admin/support";
 
@@ -38,5 +39,18 @@ export async function saveSupportAction(
   const provider = await requireProvider();
   return formOutcome(form, m.saved, () =>
     saveSupportRequest(provider, field(form, "id"), progress(form)),
+  );
+}
+
+export async function answerRequestAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const provider = await requireProvider();
+  return formOutcome(form, m.support.sent, () =>
+    answerWebsiteRequest(provider, field(form, "slug"), {
+      id: field(form, "id"),
+      response: field(form, "response"),
+    }),
   );
 }

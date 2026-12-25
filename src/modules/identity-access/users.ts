@@ -43,12 +43,26 @@ export async function createUserWithPassword(
   auth: Auth,
   input: CreateUserInput,
 ): Promise<{ id: string; email: string }> {
-  const { name, email, password } = createUserSchema.parse(input);
+  const { password, ...person } = createUserSchema.parse(input);
+  const ctx = await auth.$context;
+  return createUserWithPasswordHash(auth, {
+    ...person,
+    passwordHash: await ctx.password.hash(password),
+  });
+}
+
+/** The same with a password that was hashed earlier, by the same library (Phase 83: an institute asked for by form). */
+export async function createUserWithPasswordHash(
+  auth: Auth,
+  input: { name: string; email: string; passwordHash: string },
+): Promise<{ id: string; email: string }> {
+  const { passwordHash } = input;
+  const name = nameSchema.parse(input.name);
+  const email = emailSchema.parse(input.email);
   const ctx = await auth.$context;
   if (await ctx.internalAdapter.findUserByEmail(email)) {
     throw new UserAlreadyExistsError();
   }
-  const passwordHash = await ctx.password.hash(password);
   const user = await ctx.internalAdapter.createUser(
     { name, email, emailVerified: true },
     { method: "admin" },

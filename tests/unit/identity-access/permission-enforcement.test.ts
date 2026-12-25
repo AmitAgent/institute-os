@@ -182,9 +182,9 @@ describe("the provider's site (Phase 80)", () => {
       );
     // Institutes never see the provider's own records (Phase 84).
     expect(
-      uses(/\bprovider(Institutes|Helper\w*|SupportRequests)\b/).filter(
-        (f) => !f.startsWith("src/lib/db/schema/"),
-      ),
+      uses(
+        /\bprovider(Institutes|InstituteJobs|Helper\w*|SupportRequests|Costs)\b/,
+      ).filter((f) => !f.startsWith("src/lib/db/schema/")),
     ).toEqual([]);
     expect(uses(/\b(recordRecharge|cancelLatestRecharge)\(/)).toEqual([
       "src/modules/maintenance/index.ts",

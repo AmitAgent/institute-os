@@ -132,7 +132,7 @@ async function summaries(
  * Runs `read` on every database that holds institutes: once with no slug when they share one, or once per institute.
  * `rows` is null for an institute whose database does not answer. Erased institutes are left out.
  */
-async function readInstitutes<T>(
+export async function readInstitutes<T>(
   read: (db: Database, slug?: string) => Promise<T[]>,
 ): Promise<{ slug: string | null; domain: string | null; rows: T[] | null }[]> {
   const control = getControlDb();
@@ -151,8 +151,16 @@ async function readInstitutes<T>(
           slug: row.slug,
           domain: row.primaryDomain,
           rows: await withInstituteDatabase(row.databaseName, () =>
-            withAllTenants(() => read(getDb(), row.slug)),
-          ).catch(() => null),
+            // Awaited in here: a query starts only when it is awaited, and must start inside this institute's scope.
+            withAllTenants(async () => await read(getDb(), row.slug)),
+          ).catch((error: unknown) => {
+            console.error(
+              "institute_unreachable",
+              row.slug,
+              (error as Error)?.name ?? "unknown",
+            );
+            return null;
+          }),
         })),
       )),
     );
