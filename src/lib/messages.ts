@@ -247,7 +247,7 @@ export const messages = {
       sending: "Sending…",
       sent: "Sent.",
       openInstitute: "Open the institute",
-      openCount: "{count} open support requests",
+      openCount: "Open support requests: {count}",
     },
     add: {
       open: "Add an institute",
