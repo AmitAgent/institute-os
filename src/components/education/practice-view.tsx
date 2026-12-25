@@ -142,6 +142,8 @@ function PictureChoices({
     q.type === "true_false"
       ? values.map((v) => trueFalseLabel(v, language))
       : q.options;
+  // Very large type only suits answers like "3" or "U"; a word would break in the middle on a phone.
+  const short = labels.every((label) => [...label].length <= 3);
   return (
     <div
       role="group"
@@ -185,7 +187,7 @@ function PictureChoices({
             <span
               className={cn(
                 "text-wrap-name font-semibold",
-                spec ? "text-lg" : "text-4xl",
+                !spec && short ? "text-4xl" : "text-lg",
               )}
             >
               {labels[i]}

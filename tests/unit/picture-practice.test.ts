@@ -10,7 +10,11 @@ import {
   worksheetBlocks,
 } from "@/modules/education/activity-pdf";
 import { PICTURE_SAMPLES } from "@/modules/education/picture-samples";
-import { parsePicture, pictureList } from "@/modules/education/pictures";
+import {
+  parsePicture,
+  pictureList,
+  pictureWords,
+} from "@/modules/education/pictures";
 import { checkAnswer } from "@/modules/education/practice-check";
 
 vi.mock("server-only", () => ({}));
@@ -49,6 +53,23 @@ describe("picture questions", () => {
     ).questions!;
     expect(q!.picture).toBe("sun");
     expect(q!.optionPictures).toEqual(["", "2 cats", ""]);
+  });
+
+  it("the copy without answers names each drawing, so it does not give the number away", () => {
+    expect(pictureWords("2 small red apples, 1 big star")).toBe(
+      "small red apple, small red apple, big star",
+    );
+    const content = parseActivityText(
+      "question_set",
+      "Q: How many apples?\nPicture: 3 apples\nOption: 2\nOption: 3\nPicture: 2 leaves\nA: 3\nFeedback: Count again and touch each apple once.",
+    );
+    const student = activityText("question_set", content, { answers: false });
+    expect(student).toContain("Picture: apple, apple, apple");
+    expect(student).toContain("Picture: leaf, leaf");
+    expect(student).not.toContain("3 apples");
+    expect(activityText("question_set", content, { answers: true })).toContain(
+      "Picture: 3 apples",
+    );
   });
 
   it("tells the teacher what can be drawn", () => {

@@ -325,6 +325,24 @@ export function pictureList(spec: string | undefined): PictureItem[] {
   );
 }
 
+/**
+ * The words with every drawing named one by one: `3 red apples` is "red apple, red apple, red apple". A child reading
+ * the text-only copy can still count, and is not told the number.
+ */
+export function pictureWords(spec: string): string {
+  if (!parsePicture(spec)) return spec;
+  return spec
+    .toLowerCase()
+    .split(",")
+    .flatMap((part) => {
+      const [item] = parsePicture(part)!;
+      const words = part.trim().split(/\s+/).slice(0, -1);
+      const one = [...words.filter((w) => !/^\d+$/.test(w)), item!.name];
+      return Array.from({ length: item!.count }, () => one.join(" "));
+    })
+    .join(", ");
+}
+
 export const picturePaths = (item: PictureItem): readonly PicturePath[] =>
   PICTURES[item.name].paths;
 

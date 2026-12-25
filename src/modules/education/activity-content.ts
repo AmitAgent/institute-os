@@ -5,7 +5,7 @@ import {
   type ActivityType,
   type QuestionType,
 } from "@/lib/db/schema/activities";
-import { parsePicture, PICTURE_HELP } from "./pictures";
+import { parsePicture, PICTURE_HELP, pictureWords } from "./pictures";
 
 /**
  * Learning activity content (Phase 61, ADR-0066): one schema per activity type, a plain-text authoring format a
@@ -410,14 +410,18 @@ export function activityText(
   for (const l of content.labels ?? [])
     out.push(`Label: ${l.text}`, ...src(l.sources));
   for (const m of content.materials ?? []) out.push(`Material: ${m}`);
+  // Without answers, "3 apples" would give away "How many apples?".
+  const pictureText = (spec: string) =>
+    options.answers ? spec : pictureWords(spec);
   for (const q of content.questions ?? []) {
     out.push("");
     out.push(`Q: ${q.prompt}`);
-    if (q.picture) out.push(`Picture: ${q.picture}`);
+    if (q.picture) out.push(`Picture: ${pictureText(q.picture)}`);
     if (options.answers) out.push(`Type: ${q.type}`);
     q.options.forEach((o, i) => {
       out.push(`Option: ${o}`);
-      if (q.optionPictures?.[i]) out.push(`Picture: ${q.optionPictures[i]}`);
+      const picture = q.optionPictures?.[i];
+      if (picture) out.push(`Picture: ${pictureText(picture)}`);
     });
     if (q.hint) out.push(`Hint: ${q.hint}`);
     if (options.answers) {
