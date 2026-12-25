@@ -3132,6 +3132,142 @@ The following details are intentionally not treated as confirmed.
 
 Do not build these assumptions into the database before product discovery.
 
+## 40.5 Partnership business model and Partnership Finance (proposed, not built)
+
+**Status:** design only. This section replaces the helper/commission model (ADR-0095, helper parts) as the business
+model. Where it differs from docs/ROADMAP.md Phase 84, this section wins. 40.4 stays true for other pricing ideas.
+
+### Partnership
+
+The two partners are Amit Kumar and Parveen Kumar. Below, "Amit" means Amit Kumar and "business partner" means
+Parveen Kumar.
+
+| Topic | Amit Kumar | Parveen Kumar (business partner) |
+|---|---|---|
+| Ownership, profit, expenses, losses | 50% | 50% |
+| Work | Software, servers, database, backups, security, bug fixes, super admin, finance records | Finding and visiting institutes, demos, onboarding, staff training, relationships, first-line support |
+
+Major decisions need both partners. Amit is a student: no 24/7 support is promised. The partner handles routine business
+work alone; technical support hours are agreed between the partners. A written partnership agreement, checked by a CA,
+is still needed (including what happens if a partner leaves).
+
+Starting prices: one-time setup 3,000 rupees, maintenance 2,000 rupees a month.
+
+### What exists today (checked in the code)
+
+- Super admin site under `/super` on `SUPER_ADMIN_HOST`: own accounts, required two-step sign-in (ADR-0092), server
+  actions; only `/api/super/auth` is an API route. Pages: institutes, helpers, support, reports, activity, security.
+- `provider_audit_logs`: append-only (triggers). `auditedAction()` in `src/modules/super-admin/audit.ts`.
+- `maintenance_recharges` (in each institute's database): 2,000 rupees a month, paid or free, cancel with a reason,
+  paid-till dates; online payment in `maintenance_orders`.
+- `provider_institutes` (control database): fee of 3,000 to 5,000, one payment date and reference.
+- `provider_costs`, reports of income and cost per month (ADR-0096). A cost can be deleted.
+- Helper tables, pages and helper payments (ADR-0095).
+- `src/modules/finance` is the institute's student fees. It is **not** the provider's ledger and must stay separate.
+
+**Missing:** partners, roles between provider accounts (all are equal today), double-entry ledger, investments,
+withdrawals, partly paid fees, payment method, approvals.
+
+### Reuse, change, create
+
+| Action | Items |
+|---|---|
+| Reuse | super admin host, sign-in, `requireProvider()`, audit log, money helpers, institute list, recharge service |
+| Change | reports read the ledger; costs post to it and are reversed, not deleted; setup fee allows part payments |
+| Create | partners, ledger, institute payments, approvals, Partnership Finance pages |
+| Retire | helper pages and new helper dues. Keep old rows as history; post past helper payments as expenses once |
+
+### Money rules
+
+- An investment is not revenue. A withdrawal is not an expense.
+- A business expense paid from a partner's own pocket is a debt the business owes that partner, not an investment.
+- Profit distribution is a separate, approved step, not a withdrawal.
+- Amounts are integer paise. Cash basis: unpaid fees are shown as pending but are not revenue.
+- Nothing is edited or deleted. A mistake gets a reversal that points to the original.
+
+| Event | Debit | Credit |
+|---|---|---|
+| Partner invests | Business cash | Partner capital |
+| Partner withdraws | Partner drawings | Business cash |
+| Institute pays setup or maintenance | Business cash | Revenue |
+| Business pays an expense | Expense | Business cash |
+| Partner pays an expense personally | Expense | Owed to partner |
+| Business reimburses the partner | Owed to partner | Business cash |
+| Approved profit share (loss: reverse) | Retained earnings | Partner current account |
+| Approved profit is paid out | Partner current account | Business cash |
+
+- Business cash = balance of the cash account, never the sum of the two investments. It may not go below zero.
+- Net profit or loss = revenue − expenses.
+- Net contribution = invested − withdrawn.
+- Partner ledger balance = capital + current account − drawings. "Owed to partner" is shown separately.
+- Expenses and losses are shared 50/50 through the profit or loss. Unequal cash put in stays visible on each account.
+
+### Proposed schema (control database only, next free migration)
+
+| Table | Main columns |
+|---|---|
+| `partners` | id, provider_user_id (unique), name, share_bps (5000; active total 10000), active |
+| `ledger_accounts` | id, code (unique), type (asset, liability, equity, income, expense), partner_id |
+| `ledger_transactions` | id, number (unique, shown as TXN-000001), type, effective_on, created_at (timestamptz), created_by, partner_id, institute_slug, purpose, description, reference, method, source_type, source_id, reverses_id (unique), idempotency_key (unique) |
+| `ledger_entries` | id, transaction_id, account_id, debit_paise, credit_paise, balance_before_paise, balance_after_paise |
+| `institute_payments` | id, institute_slug, kind (setup, maintenance), amount_paise, paid_on, method, reference, transaction_id |
+| `finance_approvals` | id, action, payload, requested_by, decided_by, status, decided_at |
+
+- Database triggers refuse update and delete on transactions and entries, and check debits equal credits.
+- `(source_type, source_id)` is unique, so one recharge or cost is posted once.
+- Lock the account rows while posting, so previous and new balances are correct.
+- `decided_by` must differ from `requested_by`.
+- Store times in UTC; show India time.
+
+**Two databases:** recharges live in the institute's database and the ledger in the control database, so one
+transaction cannot cover both. A repeatable sync posts each paid recharge by its source id, posts a reversal for a
+cancelled one, and a reconciliation view lists anything missing. It never posts twice.
+
+### Server actions and pages
+
+Follow the existing pattern (server actions, each starting with `requireProvider()` plus a new `requirePartner()`).
+
+| Page | Actions |
+|---|---|
+| `/super/finance` | read dashboard |
+| `/super/finance/transactions` | `recordInvestment`, `recordWithdrawal`, `recordExpense`, `recordReimbursement`, `requestReversal` |
+| `/super/finance/institutes` | `recordInstitutePayment` |
+| `/super/finance/approvals` | `proposeProfitShare`, `payDistribution`, `decideApproval` |
+
+UI:
+
+- Dashboard: revenue, expenses, profit or loss, cash balance, then two partner cards (invested, withdrawn, net
+  contribution, ledger balance, owed to partner).
+- Form: partner, type, amount, date, purpose, optional description and reference; confirm before saving.
+- History, newest first: transaction number, partner, type, amount, previous and new balance, purpose, description,
+  date and time, created by, reference. Filters: partner, investments, withdrawals, date range.
+- Institutes: name, setup fee, monthly fee, received, pending, payment dates, method, next due date, payment history.
+
+### Permissions
+
+- Only signed-in provider accounts linked to an active partner see finance pages. Others get "not found".
+- Both partners see the whole ledger. A partner records their own investment, withdrawal and personal expense;
+  `created_by` is always kept.
+- Both must approve: reversals, profit share, distributions, price or ownership changes.
+- Institute owners, teachers, students and parents have no access. Every write goes through `auditedAction()`.
+
+### Phases
+
+Each phase: ADR first (next: supersede the helper parts of ADR-0095), new migrations only, tests, STATUS.md.
+
+- [ ] 85: retire the helper model (hide pages, stop new dues, keep history).
+- [ ] 86: partners, `requirePartner()`, ledger tables and triggers. Tests: balance, immutability, access, concurrency.
+- [ ] 87: investment, withdrawal, expense, reimbursement, history and filters.
+- [ ] 88: institute payments (setup part payments, method), recharge sync, backfill of old payments and costs, reconciliation.
+- [ ] 89: dashboard and reports from the ledger.
+- [ ] 90: approvals, reversals, profit share and distributions.
+
+### To confirm before building
+
+- Does the setup fee still include the first month (the current rule)? Is 3,000 only the starting point of 3,000 to 5,000?
+- How is a shortage of cash funded: equal investments from both?
+- How often is profit shared, and how much cash is kept back?
+
 ---
 
 # 41. Glossary
