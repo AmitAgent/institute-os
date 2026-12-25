@@ -202,6 +202,7 @@ async function settleLocked(
 
 async function lockIntentByOrder(
   tx: DbExecutor,
+  tenantId: string,
   provider: string,
   orderId: string,
 ): Promise<IntentRow | null> {
@@ -210,6 +211,7 @@ async function lockIntentByOrder(
     .from(pi)
     .where(
       and(
+        eq(pi.tenantId, tenantId),
         eq(pi.provider, provider as IntentRow["provider"]),
         eq(pi.providerOrderId, orderId),
       ),
@@ -225,6 +227,7 @@ async function lockIntentByOrder(
 export async function settleCapturedPayment(
   db: Database,
   input: {
+    tenantId: string;
     provider: string;
     orderId: string;
     providerPaymentId: string;
@@ -232,7 +235,12 @@ export async function settleCapturedPayment(
   },
 ): Promise<{ outcome: SettleOutcome; paymentId: string } | null> {
   return db.transaction(async (tx) => {
-    const intent = await lockIntentByOrder(tx, input.provider, input.orderId);
+    const intent = await lockIntentByOrder(
+      tx,
+      input.tenantId,
+      input.provider,
+      input.orderId,
+    );
     if (!intent) return null;
     return settleLocked(tx, intent, input.providerPaymentId, input.amountPaise);
   });
@@ -243,9 +251,13 @@ export type WebhookResult =
   | { status: "bad_request" }
   | { status: "ok"; outcome: string };
 
-/** A gateway webhook call (raw body as received). Verified first; applied once per event id. */
+/**
+ * A gateway webhook call (raw body as received) for ONE institute, signed with that institute's webhook secret. Verified
+ * first; applied once per event id. An order or refund of any other institute is never touched (ADR-0091).
+ */
 export async function handleGatewayWebhook(
   db: Database,
+  tenantId: string,
   gateway: PaymentGateway,
   raw: Uint8Array,
   signature: string | null,
@@ -267,19 +279,28 @@ export async function handleGatewayWebhook(
       const [seen] = await tx
         .select({ id: ge.id })
         .from(ge)
-        .where(and(eq(ge.provider, provider), eq(ge.eventId, event.eventId)));
+        .where(
+          and(
+            eq(ge.tenantId, tenantId),
+            eq(ge.provider, provider),
+            eq(ge.eventId, event.eventId),
+          ),
+        );
       if (seen) return { status: "ok" as const, outcome: "duplicate_event" };
       let outcome = "ignored";
-      let tenantId: string | null = null;
       let orderId: string | null = null;
       let paymentId: string | null = null;
       if (event.type === "payment.captured" || event.type === "order.paid") {
         orderId = event.orderId;
         paymentId = event.paymentId;
-        const intent = await lockIntentByOrder(tx, provider, event.orderId);
+        const intent = await lockIntentByOrder(
+          tx,
+          tenantId,
+          provider,
+          event.orderId,
+        );
         if (!intent) outcome = "unmatched";
         else {
-          tenantId = intent.tenantId;
           outcome = (
             await settleLocked(tx, intent, event.paymentId, event.amountPaise)
           ).outcome;
@@ -288,11 +309,10 @@ export async function handleGatewayWebhook(
         orderId = event.orderId;
         paymentId = event.paymentId;
         const intent = event.orderId
-          ? await lockIntentByOrder(tx, provider, event.orderId)
+          ? await lockIntentByOrder(tx, tenantId, provider, event.orderId)
           : null;
         if (!intent) outcome = "unmatched";
         else {
-          tenantId = intent.tenantId;
           if (intent.status === "created")
             await tx
               .update(pi)
@@ -310,6 +330,7 @@ export async function handleGatewayWebhook(
           .from(gr)
           .where(
             and(
+              eq(gr.tenantId, tenantId),
               eq(gr.provider, provider),
               eq(gr.providerRefundId, event.refundId),
             ),
@@ -317,7 +338,6 @@ export async function handleGatewayWebhook(
           .for("update");
         if (!row) outcome = "unmatched";
         else {
-          tenantId = row.tenantId;
           const next =
             event.type === "refund.processed" ? "processed" : "failed";
           if (row.status === "sent")
@@ -466,6 +486,29 @@ export async function sendGatewayRefunds(
     });
   }
   return result;
+}
+
+/** Cron: every institute's waiting refunds, each through that institute's own gateway (ADR-0091). */
+export async function sendAllGatewayRefunds(
+  db: Database,
+  gatewayFor: (db: Database, tenantId: string) => Promise<PaymentGateway>,
+  limitPerInstitute = 10,
+): Promise<{ sent: number; failed: number; retry: number }> {
+  const total = { sent: 0, failed: 0, retry: 0 };
+  const waiting = await db
+    .selectDistinct({ tenantId: gr.tenantId })
+    .from(gr)
+    .where(eq(gr.status, "pending"));
+  for (const { tenantId } of waiting) {
+    const done = await sendGatewayRefunds(db, await gatewayFor(db, tenantId), {
+      tenantId,
+      limit: limitPerInstitute,
+    });
+    total.sent += done.sent;
+    total.failed += done.failed;
+    total.retry += done.retry;
+  }
+  return total;
 }
 
 /**

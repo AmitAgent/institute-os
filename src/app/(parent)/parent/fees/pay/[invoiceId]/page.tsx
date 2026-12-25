@@ -2,10 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PayOnline } from "@/components/parent/pay-online";
 import { Alert } from "@/components/ui/alert";
-import { getPaymentGateway } from "@/integrations/payments";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { formatPaise } from "@/modules/finance/money";
+import { paymentGatewayFor } from "@/modules/service-accounts/providers";
 import { requirePermission } from "@/modules/identity-access/context";
 import { getMyChildFees, getMyChild } from "@/modules/parent-portal";
 import { requireTenant } from "@/modules/tenancy/current";
@@ -42,7 +42,7 @@ export default async function PayInvoicePage({
     .find((i) => i.invoiceId === invoiceId);
   if (!invoice) notFound();
   const tenant = await requireTenant();
-  const gateway = getPaymentGateway();
+  const gateway = await paymentGatewayFor(db, access.tenantId);
   return (
     <div className="flex max-w-xl flex-col gap-6">
       <Link

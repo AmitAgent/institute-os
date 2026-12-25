@@ -1,7 +1,8 @@
 "use server";
-import { getPaymentGateway, MockGateway } from "@/integrations/payments";
+import { MockGateway } from "@/integrations/payments";
 import { getDb } from "@/lib/db";
 import { getEnv } from "@/lib/env";
+import { paymentGatewayFor } from "@/modules/service-accounts/providers";
 import { requirePermission } from "@/modules/identity-access/context";
 import {
   confirmOnlinePayment,
@@ -34,10 +35,15 @@ export async function startOnlinePaymentAction(input: {
   try {
     return {
       status: "ok",
-      payment: await startOnlinePayment(getDb(), access, getPaymentGateway(), {
-        studentId: String(input.studentId),
-        invoiceId: String(input.invoiceId),
-      }),
+      payment: await startOnlinePayment(
+        getDb(),
+        access,
+        await paymentGatewayFor(getDb(), access.tenantId),
+        {
+          studentId: String(input.studentId),
+          invoiceId: String(input.invoiceId),
+        },
+      ),
     };
   } catch (error) {
     return { status: "error", message: message(error) };
@@ -51,11 +57,16 @@ export async function confirmOnlinePaymentAction(input: {
 }): Promise<ConfirmState> {
   const access = await requirePermission("portal.parent.access");
   try {
-    return await confirmOnlinePayment(getDb(), access, getPaymentGateway(), {
-      orderId: String(input.orderId),
-      paymentId: String(input.paymentId),
-      signature: String(input.signature),
-    });
+    return await confirmOnlinePayment(
+      getDb(),
+      access,
+      await paymentGatewayFor(getDb(), access.tenantId),
+      {
+        orderId: String(input.orderId),
+        paymentId: String(input.paymentId),
+        signature: String(input.signature),
+      },
+    );
   } catch (error) {
     return { status: "error", message: message(error) };
   }
@@ -64,7 +75,7 @@ export async function confirmOnlinePaymentAction(input: {
 /** Local and test only, with the mock gateway: stands in for the payer completing the gateway's window. */
 export async function mockPayAction(orderId: string): Promise<ConfirmState> {
   const access = await requirePermission("portal.parent.access");
-  const gateway = getPaymentGateway();
+  const gateway = await paymentGatewayFor(getDb(), access.tenantId);
   if (
     !(gateway instanceof MockGateway) ||
     !["local", "test"].includes(getEnv().APP_ENV)

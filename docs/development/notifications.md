@@ -51,9 +51,9 @@ the owner's approval on that screen, a reminder switch on, and (WhatsApp) an act
 ## Going live (needs the business account)
 
 - Template parameters, in order: student name, receipt number, amount, date received, institute name.
-- `WHATSAPP_DRIVER="cloud"` with `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`,
-  `WHATSAPP_VERIFY_TOKEN` (environment only, never in the repository).
-- Webhook URL in the Meta app: `https://<host>/api/webhooks/whatsapp`, verify token = `WHATSAPP_VERIFY_TOKEN`,
+- `WHATSAPP_DRIVER="cloud"` and `INSTITUTE_SECRETS_KEY` on the server, then this institute's own access token, phone
+  number ID, app secret and verify token: `npm run service-accounts -- --tenant <slug> --set whatsapp` (ADR-0091).
+- Webhook URL in the Meta app: `https://<host>/api/webhooks/whatsapp`, `<host>` is this institute's own, verify token = the one saved,
   subscribe to `messages` (status updates).
 - The host's cron calls `POST /api/cron/jobs` every few minutes; the interval is the delivery delay.
 

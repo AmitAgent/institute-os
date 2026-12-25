@@ -1,10 +1,11 @@
 import { parseArgs } from "node:util";
-import { createDb } from "../src/lib/db";
 import { parseEnv } from "../src/lib/env";
 import {
   answerSupportRequest,
   providerSupportQueue,
+  SupportNotFoundError,
 } from "../src/modules/growth/support";
+import { forEachInstituteDb } from "./lib/institute-db";
 import { loadLocalEnv } from "./lib/load-env";
 
 /**
@@ -21,26 +22,34 @@ async function main() {
     options: { answer: { type: "string" }, text: { type: "string" } },
   });
   const env = parseEnv();
-  const { db, pool } = createDb(env.DATABASE_URL, { max: 1 });
-  try {
+  let answered = false;
+  let open = 0;
+  await forEachInstituteDb(env, async ({ db }) => {
     if (values.answer) {
       if (!values.text) throw new Error('Add --text "your answer".');
-      await answerSupportRequest(db, {
-        id: values.answer,
-        response: values.text,
-      });
-      console.log("Answered.");
+      // One database per institute: the request is in one of them.
+      try {
+        await answerSupportRequest(db, {
+          id: values.answer,
+          response: values.text,
+        });
+        answered = true;
+      } catch (error) {
+        if (!(error instanceof SupportNotFoundError)) throw error;
+      }
       return;
     }
     const queue = await providerSupportQueue(db);
-    if (!queue.length) console.log("No open requests.");
+    open += queue.length;
     for (const r of queue)
       console.log(
         `\n${r.id}  ${r.institute}  ${r.status}  ${r.createdAt.toISOString().slice(0, 16)}  [${r.topic}] ${r.subject}${r.screen ? `  (${r.screen})` : ""}\n  ${r.body.replace(/\n/g, "\n  ")}`,
       );
-  } finally {
-    await pool.end();
-  }
+  });
+  if (values.answer) {
+    if (!answered) throw new SupportNotFoundError();
+    console.log("Answered.");
+  } else if (!open) console.log("No open requests.");
 }
 
 main().catch((error: unknown) => {

@@ -305,27 +305,14 @@ describe("mock gateway", () => {
 
 describe("environment", () => {
   const url = "postgresql://u:p@localhost:5432/db";
-  it("live keys need an explicit switch; the mock never runs in production; razorpay needs its keys", () => {
-    const razorpay = {
-      DATABASE_URL: url,
-      PAYMENT_GATEWAY_DRIVER: "razorpay",
-      RAZORPAY_KEY_SECRET: "secret_value_123",
-      RAZORPAY_WEBHOOK_SECRET: "webhook_value_123",
-    };
-    expect(
-      parseEnv({ ...razorpay, RAZORPAY_KEY_ID: "rzp_test_abcdef123456" })
-        .PAYMENT_GATEWAY_DRIVER,
-    ).toBe("razorpay");
-    expect(() =>
-      parseEnv({ ...razorpay, RAZORPAY_KEY_ID: "rzp_live_abcdef123456" }),
-    ).toThrow(EnvValidationError);
+  it("the mock never runs in production; razorpay needs the secrets key; live is off by default", () => {
     expect(
       parseEnv({
-        ...razorpay,
-        RAZORPAY_KEY_ID: "rzp_live_abcdef123456",
-        PAYMENT_GATEWAY_LIVE: "true",
+        DATABASE_URL: url,
+        PAYMENT_GATEWAY_DRIVER: "razorpay",
+        INSTITUTE_SECRETS_KEY: Buffer.alloc(32, 7).toString("base64"),
       }).PAYMENT_GATEWAY_LIVE,
-    ).toBe(true);
+    ).toBe(false);
     expect(() =>
       parseEnv({ DATABASE_URL: url, PAYMENT_GATEWAY_DRIVER: "razorpay" }),
     ).toThrow(EnvValidationError);

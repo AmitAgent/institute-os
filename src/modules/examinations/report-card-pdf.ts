@@ -25,7 +25,7 @@ export type ReportCardDocument = {
 
 const PAGE = { width: 595, height: 842, margin: 40 }; // A4 portrait, in points.
 
-/** A logo from the institute's branding: only a PNG or JPEG under /public, read from disk, never fetched. */
+/** A logo that ships with the app: only a PNG or JPEG under /public, read from disk, never fetched. */
 function logoBytes(logoPath: string | null): Buffer | null {
   if (
     !logoPath ||
@@ -46,6 +46,8 @@ function logoBytes(logoPath: string | null): Buffer | null {
 export async function renderReportCardPdf(
   document: ReportCardDocument,
   createdAt: Date,
+  /** The institute's uploaded logo (Phase 81), when it has one. */
+  uploadedLogo: Buffer | null = null,
 ): Promise<Buffer> {
   const pdf = new PDFDocument({
     size: [PAGE.width, PAGE.height],
@@ -69,7 +71,7 @@ export async function renderReportCardPdf(
   const width = PAGE.width - PAGE.margin * 2;
   const { write, rule } = createWriter(pdf, { left, width });
 
-  const logo = logoBytes(document.institute.logoPath);
+  const logo = uploadedLogo ?? logoBytes(document.institute.logoPath);
   const top = pdf.y;
   let textLeft = left;
   if (logo) {

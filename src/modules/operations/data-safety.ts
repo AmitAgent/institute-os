@@ -8,7 +8,14 @@ import type { Database } from "@/lib/db";
  * passwords or rows.
  */
 export type DataSafetyAlert = {
-  code: "db_role_too_powerful" | "backup_stale" | "backup_missing";
+  code:
+    | "db_role_too_powerful"
+    | "backup_stale"
+    | "backup_missing"
+    | "files_backup_missing"
+    | "files_backup_stale"
+    | "wal_archive_off"
+    | "wal_archive_failing";
   message: string;
 };
 
@@ -68,12 +75,67 @@ export function newestBackupAgeHours(
   return newest === 0 ? null : (now.getTime() - newest) / 3_600_000;
 }
 
+/** `scripts/backup-files.sh` touches this file in BACKUP_LOCAL_DIR after a complete, checked run (Phase 78). */
+export const FILES_BACKUP_MARKER = "files-backup.ok";
+
+/** Hours since the last complete backup of the uploaded files, or null when there was none. */
+export function filesBackupAgeHours(
+  dir: string,
+  now: Date = new Date(),
+): number | null {
+  try {
+    const at = statSync(join(dir, FILES_BACKUP_MARKER)).mtimeMs;
+    return (now.getTime() - at) / 3_600_000;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Point-in-time recovery (Phase 78, ADR-0090) needs every write-ahead-log file copied off the server. PostgreSQL's
+ * own statistics say whether that works; any role may read them.
+ */
+export async function walArchiveAlert(
+  db: Database,
+): Promise<DataSafetyAlert | null> {
+  const result = await db.execute<{
+    on: boolean;
+    failing: boolean;
+    failed: string;
+  }>(sql`
+    select current_setting('archive_mode') in ('on', 'always') as on,
+      coalesce(last_failed_time > coalesce(last_archived_time, '-infinity'), false) as failing,
+      failed_count::text as failed
+    from pg_stat_archiver`);
+  const row = result.rows[0]!;
+  if (!row.on)
+    return {
+      code: "wal_archive_off",
+      message:
+        "point-in-time recovery is off (archive_mode): up to a day of work can be lost. See backup-and-restore.md",
+    };
+  if (row.failing)
+    return {
+      code: "wal_archive_failing",
+      message: `the database log is not being archived (${row.failed} failure(s)): point-in-time recovery has stopped`,
+    };
+  return null;
+}
+
 /** The nightly backup runs at 02:30; more than 26 hours without a new file means at least one night was missed. */
 export const BACKUP_MAX_AGE_HOURS = 26;
 
 export async function dataSafetyAlerts(
   db: Database,
-  options: { serverEnv: boolean; backupDir?: string; now?: Date },
+  options: {
+    serverEnv: boolean;
+    backupDir?: string;
+    /** Uploaded files are in a bucket (STORAGE_DRIVER=s3), so they need a backup of their own. */
+    filesStored?: boolean;
+    /** Check that the write-ahead log is archived (off when the database host does it: PITR_MANAGED=true). */
+    walArchive?: boolean;
+    now?: Date;
+  },
 ): Promise<DataSafetyAlert[]> {
   const alerts: DataSafetyAlert[] = [];
   if (options.serverEnv) {
@@ -82,6 +144,24 @@ export async function dataSafetyAlerts(
       alerts.push({
         code: "db_role_too_powerful",
         message: `the app's database role should be app_rw (npm run db:roles): ${issues.join(", ")}`,
+      });
+  }
+  if (options.walArchive) {
+    const alert = await walArchiveAlert(db);
+    if (alert) alerts.push(alert);
+  }
+  if (options.backupDir && options.filesStored) {
+    const age = filesBackupAgeHours(options.backupDir, options.now);
+    if (age === null)
+      alerts.push({
+        code: "files_backup_missing",
+        message:
+          "uploaded files have never been backed up (scripts/backup-files.sh)",
+      });
+    else if (age > BACKUP_MAX_AGE_HOURS)
+      alerts.push({
+        code: "files_backup_stale",
+        message: `the uploaded files were last backed up ${Math.floor(age)} hours ago (more than ${BACKUP_MAX_AGE_HOURS})`,
       });
   }
   if (options.backupDir) {

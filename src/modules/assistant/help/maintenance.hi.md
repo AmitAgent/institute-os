@@ -2,7 +2,7 @@
 
 ## यह क्या करता है
 
-दिखाता है कि Institute OS कब तक के लिए चालू है। यह फ़ोन रिचार्ज जैसा है: 1 से 12 महीने तक, ₹1,111 प्रति महीना, पहले से भुगतान करें। इसमें server, आपका अपना database, रोज़ का encrypted backup, updates और support शामिल हैं। WhatsApp मैसेज, AI का उपयोग, आपका domain और online payment की fees अलग से, सीधे संस्थान देता है।
+दिखाता है कि Institute OS कब तक के लिए चालू है। यह फ़ोन रिचार्ज जैसा है: 1 से 12 महीने तक, ₹2,000 प्रति महीना, पहले से भुगतान करें। इसमें server, आपका अपना database, रोज़ का encrypted backup, updates और support शामिल हैं। WhatsApp मैसेज, AI का उपयोग, आपका domain और online payment की fees अलग से, सीधे संस्थान देता है।
 
 ## कैसे करें
 

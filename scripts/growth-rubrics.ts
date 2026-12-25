@@ -1,11 +1,12 @@
 import { parseArgs } from "node:util";
 import { eq } from "drizzle-orm";
-import { createDb, schema } from "../src/lib/db";
+import { schema } from "../src/lib/db";
 import { parseEnv } from "../src/lib/env";
 import {
   loadDefaultRubrics,
   readRubricFiles,
 } from "../src/modules/growth-profile/rubrics";
+import { openInstituteDb } from "./lib/institute-db";
 import { loadLocalEnv } from "./lib/load-env";
 
 /**
@@ -25,7 +26,7 @@ async function main() {
   if (values.check) return;
   if (!values.tenant) throw new Error("Give --tenant <slug> or --check.");
   const env = parseEnv();
-  const { db, pool } = createDb(env.DATABASE_URL, { max: 1 });
+  const { db, pool } = await openInstituteDb(env, values.tenant);
   try {
     const [tenant] = await db
       .select({ id: schema.tenants.id })

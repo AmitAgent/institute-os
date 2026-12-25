@@ -97,7 +97,7 @@ export default async function CarryonPage() {
     getUsageSummary(db, access),
   ]);
   const timeZone = tenant.settings.timezone;
-  const providerKind = textProviderKind();
+  const providerKind = await textProviderKind(db, access);
 
   return (
     <div className="flex max-w-4xl flex-col gap-8">

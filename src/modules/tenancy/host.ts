@@ -49,7 +49,18 @@ export type LookupContext = {
   appEnv: string;
   /** Development convenience (DEFAULT_TENANT_SLUG). Ignored outside local/test. */
   defaultTenantSlug?: string | undefined;
+  /** SUPER_ADMIN_HOST (Phase 80): the provider's site. It never belongs to an institute, even if one claims it. */
+  superAdminHost?: string | undefined;
 };
+
+/** Is this request for the provider's own site (Phase 80, ADR-0092)? False whenever SUPER_ADMIN_HOST is not set. */
+export function isSuperAdminHost(
+  rawHost: string | null | undefined,
+  superAdminHost: string | undefined,
+): boolean {
+  const wanted = normalizeHost(superAdminHost);
+  return wanted !== null && normalizeHost(rawHost) === wanted;
+}
 
 const DEV_ENVS = new Set(["local", "test"]);
 
@@ -67,6 +78,7 @@ export function planTenantLookup(
 ): TenantLookup | null {
   const host = normalizeHost(rawHost);
   if (host === null) return null;
+  if (isSuperAdminHost(rawHost, ctx.superAdminHost)) return null;
 
   if (DEV_ENVS.has(ctx.appEnv)) {
     if (LOOPBACK.has(host)) {

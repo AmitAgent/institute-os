@@ -1,6 +1,5 @@
 import { and, asc, desc, eq, inArray, lte, max } from "drizzle-orm";
 import type { TextProvider } from "@/integrations/ai-providers";
-import { getTextProvider } from "@/integrations/ai-providers";
 import type { Database } from "@/lib/db";
 import { carryonContentProjects } from "@/lib/db/schema/carryon-content";
 import {
@@ -482,7 +481,7 @@ export async function generateLearningDraft(
   context: AccessContext,
   projectId: string,
   kind: string,
-  provider: TextProvider = getTextProvider(),
+  provider?: TextProvider,
 ): Promise<{ id: string; version: number; dropped: number }> {
   assertCanAcrossAllBranches(context, "carryon.manage");
   if (!(LEARNING_KINDS as readonly string[]).includes(kind))

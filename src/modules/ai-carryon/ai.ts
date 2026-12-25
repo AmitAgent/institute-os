@@ -9,11 +9,11 @@ import {
 import { tenantSettings } from "@/lib/db/schema/tenancy";
 import {
   costMicroUsd,
-  getTextProvider,
   worstCaseMicroUsd,
   type TextProvider,
   type TextRequest,
 } from "@/integrations/ai-providers";
+import { textProviderFor } from "@/modules/service-accounts/providers";
 import { type DbExecutor } from "@/modules/audit";
 import {
   assertCan,
@@ -80,7 +80,7 @@ export async function runAiText(
   db: Database,
   actor: Pick<AccessContext, "tenantId" | "userId">,
   input: AiCallInput,
-  provider: TextProvider = getTextProvider(),
+  given?: TextProvider,
 ): Promise<AiCallResult> {
   if (!/^[a-z][a-z_]{0,39}$/.test(input.purpose))
     throw new Error("purpose must be lowercase letters and _");
@@ -90,6 +90,7 @@ export async function runAiText(
     input.request.maxOutputTokens > 8000
   )
     throw new Error("maxOutputTokens must be 1 to 8000");
+  const provider = given ?? (await textProviderFor(db, actor.tenantId));
   if (provider.kind === "off") throw new CarryonError("provider_off");
 
   const workspace = await loadWorkspace(db, actor.tenantId);
@@ -323,7 +324,10 @@ export async function getUsageSummary(
   };
 }
 
-/** Which kind of text provider this server uses (off, mock or grok), for the settings screen. */
-export function textProviderKind(): TextProvider["kind"] {
-  return getTextProvider().kind;
+/** Which kind of text provider this institute has (off, mock or grok), for the settings screen. */
+export async function textProviderKind(
+  db: Database,
+  context: Pick<AccessContext, "tenantId">,
+): Promise<TextProvider["kind"]> {
+  return (await textProviderFor(db, context.tenantId)).kind;
 }

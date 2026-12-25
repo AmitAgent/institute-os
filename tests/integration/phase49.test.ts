@@ -199,6 +199,7 @@ const webhook = (
   const call = gateway.webhook(event, entity, eventId);
   return handleGatewayWebhook(
     handle.db,
+    owner.tenantId,
     gateway,
     call.raw,
     call.signature,
@@ -404,6 +405,7 @@ describe("Phase 49: online fee payment", () => {
     expect(
       await handleGatewayWebhook(
         handle.db,
+        owner.tenantId,
         gateway,
         forged.raw,
         "f".repeat(64),
@@ -414,6 +416,7 @@ describe("Phase 49: online fee payment", () => {
     expect(
       await handleGatewayWebhook(
         handle.db,
+        owner.tenantId,
         gateway,
         first.raw,
         first.signature,
@@ -423,6 +426,7 @@ describe("Phase 49: online fee payment", () => {
     expect(
       await handleGatewayWebhook(
         handle.db,
+        owner.tenantId,
         gateway,
         first.raw,
         first.signature,

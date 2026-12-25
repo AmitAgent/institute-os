@@ -50,7 +50,7 @@ export function AppShell({
                 width={48}
                 height={48}
                 unoptimized
-                className="h-12 w-12 shrink-0"
+                className="h-12 w-12 shrink-0 object-contain"
               />
             ) : null}
             <span className="flex flex-col leading-tight">

@@ -145,15 +145,15 @@ describe("mock and off providers", () => {
 });
 
 describe("AI environment (29B)", () => {
-  it("is off by default; grok needs a key, a model and both prices", () => {
+  it("is off by default; grok needs the secrets key, a model and both prices", () => {
     expect(parseEnv({ DATABASE_URL: url }).AI_TEXT_DRIVER).toBe("off");
     expect(() =>
       parseEnv({ DATABASE_URL: url, AI_TEXT_DRIVER: "grok" }),
-    ).toThrow(/XAI_API_KEY[\s\S]*XAI_MODEL[\s\S]*XAI_INPUT_USD_PER_MTOK/);
+    ).toThrow(/XAI_MODEL[\s\S]*XAI_INPUT_USD_PER_MTOK/);
     const env = parseEnv({
       DATABASE_URL: url,
       AI_TEXT_DRIVER: "grok",
-      XAI_API_KEY: "xai-test-key-not-real-000000",
+      INSTITUTE_SECRETS_KEY: Buffer.alloc(32, 7).toString("base64"),
       XAI_MODEL: "grok-test",
       XAI_INPUT_USD_PER_MTOK: "0.20",
       XAI_OUTPUT_USD_PER_MTOK: "0.5",

@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
-import { getPaymentGateway } from "@/integrations/payments";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { formatDay, formatPeriod } from "@/modules/finance/format";
 import { formatPaise } from "@/modules/finance/money";
+import { paymentGatewayFor } from "@/modules/service-accounts/providers";
 import { requirePermission } from "@/modules/identity-access/context";
 import {
   getMyChild,
@@ -48,7 +48,8 @@ export default async function ChildPage({
   ]);
   const others = children.filter((c) => c.studentId !== child.studentId);
   // Phase 49: "Pay online" only when the institute has a payment gateway switched on.
-  const payOnline = getPaymentGateway().kind !== "off";
+  const payOnline =
+    (await paymentGatewayFor(db, access.tenantId)).kind !== "off";
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">

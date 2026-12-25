@@ -659,6 +659,27 @@
       "when": 1798088481703,
       "tag": "0093_class_subjects",
       "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1798184285389,
+      "tag": "0094_service_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1798184779134,
+      "tag": "0095_super_admin",
+      "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1798185101859,
+      "tag": "0096_institute_logos",
+      "breakpoints": true
     }
   ]
 }

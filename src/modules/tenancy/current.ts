@@ -39,7 +39,11 @@ export const getCurrentTenantResult = cache(async (): Promise<TenantResult> => {
       return { ok: false, reason: "not_found" };
     const service = createTenantService(
       createDrizzleTenantRepository(getDb()),
-      { appEnv: env.APP_ENV, defaultTenantSlug: env.DEFAULT_TENANT_SLUG },
+      {
+        appEnv: env.APP_ENV,
+        defaultTenantSlug: env.DEFAULT_TENANT_SLUG,
+        superAdminHost: env.SUPER_ADMIN_HOST,
+      },
     );
     // Finding the institute reads only `tenants`, before any scope exists.
     const result = await withAllTenants(() => service.getByHost(host));
@@ -127,6 +131,7 @@ async function requestDatabase(): Promise<string | null> {
   const lookup = planTenantLookup(host, {
     appEnv: env.APP_ENV,
     defaultTenantSlug: env.DEFAULT_TENANT_SLUG,
+    superAdminHost: env.SUPER_ADMIN_HOST,
   });
   const row = lookup
     ? await findInstituteDatabase(getControlDb(), lookup)

@@ -21,6 +21,7 @@ import {
 } from "@/modules/identity-access/policy";
 import { canTeachGroup } from "@/modules/staff";
 import { formatDate } from "@/modules/students/format";
+import { loadLogo } from "@/modules/tenancy/logo";
 import type { TenantConfig } from "@/modules/tenancy/types";
 import { ExaminationNotFoundError } from "./errors";
 import {
@@ -81,6 +82,13 @@ export function cardInstitute(config: TenantConfig): CardInstitute {
     logoPath: config.branding.logoPath,
   };
 }
+
+/** The logo uploaded on the super admin site (Phase 81), or null when the institute has none or one from /public. */
+const uploadedLogo = async (
+  db: Database,
+  tenantId: string,
+  institute: CardInstitute,
+) => (await loadLogo(db, tenantId, institute.logoPath))?.bytes ?? null;
 
 export class ReportCardError extends Error {
   constructor(
@@ -993,7 +1001,11 @@ export async function previewReportCardPdf(
   );
   return {
     fileName: cardFileName(student.fullName, card.title),
-    bytes: await renderReportCardPdf(document, now),
+    bytes: await renderReportCardPdf(
+      document,
+      now,
+      await uploadedLogo(db, context.tenantId, institute),
+    ),
   };
 }
 
@@ -1039,6 +1051,7 @@ export async function generateReportCards(
     unchanged: 0,
     notPublished: students.length - ready.length,
   };
+  const logo = await uploadedLogo(db, context.tenantId, institute);
   for (const student of ready) {
     const remark = card.remarksEnabled
       ? (remarks.get(student.enrollmentId) ?? null)
@@ -1064,7 +1077,7 @@ export async function generateReportCards(
       remark,
       now,
     );
-    const bytes = await renderReportCardPdf(document, now);
+    const bytes = await renderReportCardPdf(document, now, logo);
     await db.transaction(async (tx) => {
       // One generation at a time per card and student: versions never collide.
       await tx.execute(

@@ -14,6 +14,7 @@ import {
 import { institutionToday } from "@/modules/staff";
 import {
   insertRecharge,
+  MAINTENANCE_FEE_PAISE,
   maintenanceStatusOn,
   rechargePricePaise,
 } from "./index";
@@ -81,6 +82,7 @@ export async function startRechargePayment(
       .values({
         tenantId: context.tenantId,
         months,
+        monthlyPaise: MAINTENANCE_FEE_PAISE,
         amountPaise,
         provider: gateway.kind,
         providerOrderId: order.value.orderId,
@@ -158,6 +160,7 @@ export async function applyRechargePayment(
         paidOn: today,
         reference: input.paymentId,
         note: "Paid online",
+        monthlyPaise: order.monthlyPaise,
       },
     );
     await settle(tx, order, "paid", input.paymentId, recharge.id);

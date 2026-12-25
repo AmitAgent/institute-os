@@ -1,5 +1,27 @@
 # Implementation status
 
+2026-12-25: Phase 81 (branding from the super admin) done: ADR-0093, migration `0096_institute_logos`. Name, tagline, two
+colours and logo with a live preview at `/super/institutes/<slug>/branding`; the logo is kept in the institute's
+database and served on its own host, so no redeploy. Tests: `phase81.test.ts`, `logo.test.ts`.
+
+2026-12-25: Phase 80 (super admin: institutes and payments) done: ADR-0092, migration `0095_super_admin`. Own host
+(`SUPER_ADMIN_HOST`), own accounts (`npm run provider:user`), required two-step sign-in, append-only audit log; list of
+institutes; record, view and cancel recharges. The recharge price is ₹2,000 a month (ADR-0062, amendment 2); old
+records keep ₹1,111. Tests: `phase80.test.ts`, page and action guards in `permission-enforcement.test.ts`.
+
+2026-12-25: Phase 79 (separate paid accounts per institute) done: ADR-0091, migration `0094_service_accounts`. WhatsApp,
+AI and fee payment keys are per institute, encrypted with `INSTITUTE_SECRETS_KEY`, entered with
+`npm run service-accounts`; webhooks go by host and are checked with that institute's secret; no account means off. The
+old server-wide `WHATSAPP_*`, `XAI_API_KEY` and `RAZORPAY_*` keys are ignored. Tests: `phase79.test.ts`. Not tried with
+real accounts.
+
+2026-12-25: Phase 78 (database gaps) done in code: ADR-0090, no migration. `institute:create` refuses a shared database
+on servers; provider scripts work in `per_institute` mode; `backup-files.sh`, `files-restore-check.sh`,
+`institute:restore`; pgBackRest configuration, cron file and runbook; new `ops:check` alerts. Fixed: `backup_reader`
+could not dump any database migrated after `db:roles`. Tests: `phase78.test.ts` (two institutes, one restored). The
+file scripts and a restore to a chosen moment were tried by hand in a container. Not done: everything on the real
+server (go-live S10 to S15).
+
 2026-12-24: "Promote section" built (ADR-0088, no migration): from a section's page, ticked students get a place in the
 next class for a later year and their old placement ends, with a preview, counts, audit and one transaction per run.
 Fees now bill a month with the class of its own academic year (`billingPlacement`). Tests: `promotion.test.ts`,

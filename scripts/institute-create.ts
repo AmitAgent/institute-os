@@ -29,6 +29,7 @@ import { readNewPassword } from "./lib/password-prompt";
  *
  * DATABASE_MODE=per_institute (Phase 55, ADR-0086): also creates the institute's own database and role (needs
  * DB_ADMIN_URL, a superuser), migrates it, loads the presets into it and registers it in the control database.
+ * On staging and production this mode is required, unless --shared-database is given (Phase 78, ADR-0090).
  */
 async function main() {
   loadLocalEnv();
@@ -42,6 +43,7 @@ async function main() {
       domain: { type: "string" },
       branch: { type: "string" },
       year: { type: "string" },
+      "shared-database": { type: "boolean" },
     },
   });
   if (
@@ -57,6 +59,15 @@ async function main() {
   const env = parseEnv();
   if (!env.AUTH_SECRET)
     throw new Error("AUTH_SECRET is not set (see .env.example).");
+  // Phase 78 (ADR-0090): on servers a new institute gets its own database, unless the provider says otherwise.
+  if (
+    (env.APP_ENV === "staging" || env.APP_ENV === "production") &&
+    env.DATABASE_MODE !== "per_institute" &&
+    !values["shared-database"]
+  )
+    throw new Error(
+      "Set DATABASE_MODE=per_institute (and INSTITUTE_DB_PASSWORD_KEY) before creating an institute on a server: moving one to its own database later is manual work. To keep every institute in one database on purpose, add --shared-database.",
+    );
   const now = new Date();
   // Academic years here start in spring: before April the current one started last year.
   const startYear = values.year

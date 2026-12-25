@@ -32,6 +32,8 @@ const ALLOWED = new Set([
   "@/modules/education/practice-notices",
   // Phase 75: draws a certificate or card PDF from data the parent-portal module already checked. No data access.
   "@/modules/students/certificate-pdf",
+  // Phase 79: the institute's own payment gateway (is it on, and the keys the server uses). No student data.
+  "@/modules/service-accounts/providers",
 ]);
 
 describe("parent portal boundaries (Phase 19A.2)", () => {

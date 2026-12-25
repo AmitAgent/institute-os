@@ -3,9 +3,10 @@ import { schema, type Database } from "@/lib/db";
 import type { NotificationEvent } from "@/lib/db/schema/notifications";
 import type { EmailProvider } from "@/integrations/email/types";
 import { toWhatsAppNumber } from "@/integrations/whatsapp/phone";
-import type {
-  SendResult,
-  WhatsAppProvider,
+import {
+  offProvider,
+  type SendResult,
+  type WhatsAppProvider,
 } from "@/integrations/whatsapp/types";
 import type { ClaimedJob, JobOutcome } from "@/jobs/runner";
 import { checkRecipients, type RecipientCheck } from "./consent";
@@ -18,7 +19,13 @@ import { checkRecipients, type RecipientCheck } from "./consent";
 const dl = schema.notificationDeliveries;
 const DONE = ["queued", "sent", "delivered", "read", "failed"] as const;
 
-export type Providers = { whatsapp: WhatsAppProvider; email: EmailProvider };
+/** WhatsApp is chosen per job: each institute sends from its own account (ADR-0091). */
+export type Providers = {
+  whatsapp:
+    | WhatsAppProvider
+    | ((db: Database, tenantId: string) => Promise<WhatsAppProvider>);
+  email: EmailProvider;
+};
 
 /** What to send, per channel. Built by the event's handler from the resource it read. */
 export type Content = {
@@ -99,6 +106,15 @@ export async function deliver(
       .limit(1);
   }
 
+  const providers = {
+    email: input.providers.email,
+    whatsapp:
+      typeof input.providers.whatsapp !== "function"
+        ? input.providers.whatsapp
+        : channel === "whatsapp"
+          ? await input.providers.whatsapp(db, job.tenantId)
+          : offProvider,
+  };
   let deferUntil = null as Date | null;
   let retryCode = null as string | null;
   let gaveUp = false;
@@ -140,7 +156,10 @@ export async function deliver(
         failedAt: new Date(),
         attempts,
       });
-    const result = await sendOne(channel, r, template, input);
+    const result = await sendOne(channel, r, template, {
+      providers,
+      content: input.content,
+    });
     if (
       result === "template_missing" ||
       result === "phone_invalid" ||
@@ -180,7 +199,10 @@ async function sendOne(
   channel: "whatsapp" | "email",
   r: RecipientCheck,
   template: { name: string; language: string } | undefined,
-  input: { providers: Providers; content: Content },
+  input: {
+    providers: { whatsapp: WhatsAppProvider; email: EmailProvider };
+    content: Content;
+  },
 ): Promise<SendResult | "template_missing" | "phone_invalid" | "no_email"> {
   try {
     if (channel === "whatsapp") {
