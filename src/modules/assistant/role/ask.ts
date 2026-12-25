@@ -54,7 +54,7 @@ export type RoleAnswer = {
 const ANSWER_MAX = 6_000;
 
 /**
- * Whether this person has this assistant now: the owner's switch, and a teacher with a class today (who does not
+ * Whether this person has this assistant now: the owner's switch, and a teacher with an assigned class or batch (who does not
  * already have the owner's assistant) or a sign-in linked to a student. Parents never do.
  */
 export async function hasRoleAssistant(

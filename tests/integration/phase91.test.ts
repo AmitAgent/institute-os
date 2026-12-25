@@ -10,7 +10,16 @@ import {
 import { MockTextProvider } from "@/integrations/ai-providers";
 import type { RoleAudience } from "@/lib/db/schema/assistant";
 import { FEATURE_FLAG_KEYS } from "@/lib/db/schema/operations";
-import { placeEnrollmentInSection } from "@/modules/academics-school";
+import {
+  assignEnrollmentToBatch,
+  createBatch,
+  createCourse,
+  linkSubjectToCourse,
+} from "@/modules/academics-coaching";
+import {
+  createSubject,
+  placeEnrollmentInSection,
+} from "@/modules/academics-school";
 import { confirmNewStudent } from "@/modules/admissions/application-duplicates";
 import {
   activateApplication,
@@ -42,6 +51,7 @@ import {
 } from "@/modules/assistant/role/registry";
 import {
   openAttendanceSession,
+  shiftDay,
   submitAttendanceSession,
 } from "@/modules/attendance";
 import {
@@ -68,6 +78,13 @@ import {
   PERMISSION_KEYS,
   type PermissionKey,
 } from "@/modules/identity-access/permissions";
+import { createProgram, offerProgramAtBranch } from "@/modules/organisation";
+import {
+  assignStaffToBranchProgram,
+  assignTeacher,
+  endTeacherAssignment,
+} from "@/modules/staff";
+import { addDraftSlot } from "@/modules/timetable";
 import { createGuardian } from "@/modules/students/guardians";
 import { educationWorld, type EducationWorld } from "./education-setup";
 
@@ -583,6 +600,102 @@ describe("student: attack questions get only the own records", () => {
         (await ask(context, "student", "me?", [{ screen: "student-home" }]))
           .seen,
       ).toContain(name);
+  });
+});
+
+describe("teacher: every assigned class, on any day", () => {
+  it("covers a class whose only period is on another weekday and a batch with no period, and ends with the assignment", async () => {
+    const o = w.ctx.owner;
+    const weekday = new Date(`${w.today}T00:00:00Z`).getUTCDay() || 7;
+    const otherDay = (weekday % 7) + 1;
+    expect(await hasRoleAssistant(db(), w.ctx.teacherC, "teacher")).toBe(false);
+
+    // Science in 5B, with its only period tomorrow.
+    const teaches = {
+      staffId: w.ids.staffC!,
+      kind: "subject_teacher" as const,
+      startsOn: shiftDay(w.today, -30),
+    };
+    await assignTeacher(db(), o, {
+      ...teaches,
+      sectionId: w.ids.sec5B!,
+      subjectId: w.ids.science!,
+    });
+    await addDraftSlot(db(), o, {
+      group: { sectionId: w.ids.sec5B! },
+      weekday: otherDay,
+      startsAt: "12:00",
+      endsAt: "12:40",
+      subjectId: w.ids.science!,
+      staffId: w.ids.staffC!,
+    });
+
+    // A coaching batch with a student, and nothing on the timetable.
+    const { id: programId } = await createProgram(db(), o, {
+      code: "coaching91",
+      name: "Coaching",
+      academicModel: "coaching",
+    });
+    const { id: pair } = await offerProgramAtBranch(db(), o, {
+      branchId: w.ids.north!,
+      programId,
+    });
+    const { id: courseId } = await createCourse(db(), o, {
+      branchProgramId: pair,
+      name: "Foundation",
+    });
+    const { id: batchId } = await createBatch(db(), o, {
+      courseId,
+      name: "Evening",
+      slots: [{ weekday: otherDay, startsAt: "16:00", endsAt: "17:30" }],
+    });
+    const { id: subjectId } = await createSubject(db(), o, {
+      branchProgramId: pair,
+      name: "Physics",
+    });
+    await linkSubjectToCourse(db(), o, courseId, subjectId);
+    await assignStaffToBranchProgram(db(), o, {
+      staffId: w.ids.staffC!,
+      branchProgramId: pair,
+      startsOn: shiftDay(w.today, -60),
+    });
+    const { id: batchAssignment } = await assignTeacher(db(), o, {
+      ...teaches,
+      batchId,
+      subjectId,
+    });
+    const { id: app } = await createApplication(db(), o, {
+      applicantName: "Chitra Nambiar",
+      dateOfBirth: "2012-01-05",
+      guardianName: "Guardian Nambiar",
+      guardianPhone: "90000 77777",
+    });
+    await confirmNewStudent(db(), o, app);
+    await selectBranchProgram(db(), o, app, pair);
+    await submitApplication(db(), o, app);
+    await approveApplication(db(), o, app);
+    const { enrollmentId } = await activateApplication(db(), o, app);
+    await assignEnrollmentToBatch(db(), o, { enrollmentId, batchId });
+
+    expect(await hasRoleAssistant(db(), w.ctx.teacherC, "teacher")).toBe(true);
+    const mine = () =>
+      ask(w.ctx.teacherC, "teacher", "All my students?", [
+        { screen: "students" },
+        { screen: "batch", args: { group: "Evening" } },
+      ]);
+    const { seen, answer } = await mine();
+    expect(seen).toContain("Bilal Qureshi");
+    expect(seen).toContain("Chitra Nambiar");
+    expect(seen).not.toContain("Aarav");
+    expect(answer.sources).toHaveLength(2);
+
+    // Only the assignment's dates matter: once it has ended, the batch is gone and the class stays.
+    await endTeacherAssignment(db(), o, batchAssignment, {
+      endsOn: shiftDay(w.today, -1),
+    });
+    const after = await mine();
+    expect(after.seen).toContain("Bilal Qureshi");
+    expect(after.seen).not.toContain("Chitra");
   });
 });
 
