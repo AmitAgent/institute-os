@@ -79,3 +79,60 @@ export function AssistantSettingsForm({
     </ActionForm>
   );
 }
+
+/** The teacher and student assistants (Phase 91, ADR-0100): both start off; the server audits each change. */
+export function RoleSettingsForm({
+  action,
+  values,
+}: {
+  action: FormAction;
+  values: {
+    teacherAssistant: boolean;
+    studentAssistant: boolean;
+    roleDailyLimit: number;
+  };
+}) {
+  return (
+    <ActionForm
+      action={action}
+      submitLabel={m.settingsSave}
+      pendingLabel={m.settingsSaving}
+      className="flex max-w-2xl flex-col gap-3"
+    >
+      {(state) => (
+        <>
+          <fieldset className="flex flex-col gap-3">
+            <legend className="sr-only">{m.role.settingsHeading}</legend>
+            {(["teacherAssistant", "studentAssistant"] as const).map((key) => (
+              <label key={key} className="flex min-h-11 items-start gap-3">
+                <input
+                  type="checkbox"
+                  name={key}
+                  defaultChecked={values[key]}
+                  className="mt-1 h-5 w-5"
+                />
+                <span>{m.role[key]}</span>
+              </label>
+            ))}
+          </fieldset>
+          <FormField
+            label={m.role.dailyLimit}
+            name="roleDailyLimit"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={200}
+            step="1"
+            required
+            defaultValue={fieldValue(
+              state,
+              "roleDailyLimit",
+              String(values.roleDailyLimit),
+            )}
+            error={fieldError(state, "roleDailyLimit")}
+          />
+        </>
+      )}
+    </ActionForm>
+  );
+}

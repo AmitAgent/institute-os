@@ -40,8 +40,17 @@ export {
   listMyRecentQuestions,
   listQuestionRequests,
   loadAssistantSettings,
+  loadRoleSettings,
   QuestionRequestsOffError,
   requestQuestion,
   setAssistantSettings,
+  setRoleSettings,
   type AssistantSettingsView,
+  type RoleSettingsView,
 } from "./settings";
+export {
+  askRoleAssistant,
+  hasRoleAssistant,
+  RoleQuestionError,
+  type RoleAnswer,
+} from "./role";

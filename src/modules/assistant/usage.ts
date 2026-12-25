@@ -5,6 +5,8 @@ import {
   assistantBudgets,
   assistantUsage,
   type AssistantToolName,
+  type RoleAudience,
+  type RoleStep,
 } from "@/lib/db/schema/assistant";
 import { tenantSettings } from "@/lib/db/schema/tenancy";
 import {
@@ -27,7 +29,11 @@ import {
  * stored; only counts, cost and the tool chosen.
  */
 export type AssistantErrorCode =
-  "no_budget" | "over_budget" | "provider_off" | "provider_failed";
+  | "no_budget"
+  | "over_budget"
+  | "daily_limit"
+  | "provider_off"
+  | "provider_failed";
 
 export class AssistantError extends Error {
   constructor(readonly code: AssistantErrorCode) {
@@ -38,6 +44,39 @@ export class AssistantError extends Error {
 
 const monthStart = (tenantId: string) =>
   sql`(SELECT date_trunc('month', now() AT TIME ZONE ${tenantSettings.timezone}) AT TIME ZONE ${tenantSettings.timezone} FROM ${tenantSettings} WHERE ${tenantSettings.tenantId} = ${tenantId})`;
+
+const dayStart = (tenantId: string) =>
+  sql`(SELECT date_trunc('day', now() AT TIME ZONE ${tenantSettings.timezone}) AT TIME ZONE ${tenantSettings.timezone} FROM ${tenantSettings} WHERE ${tenantSettings.tenantId} = ${tenantId})`;
+
+/** A call by the teacher or student assistant (Phase 91, ADR-0100). */
+export type RoleCall = {
+  audience: RoleAudience;
+  step: RoleStep;
+  /** Questions this person may ask today; checked on the `choose` call, under the budget lock. */
+  dailyLimit: number;
+  /** The screens this call chose (`choose`) or read (`answer`): keys only. */
+  screensOf: (text: string) => string[];
+};
+
+/** Questions this person asked the role assistants today, in the institute's time zone. Unsent and free failed ones do not count. */
+export async function roleQuestionsToday(
+  db: DbExecutor,
+  actor: Pick<AccessContext, "tenantId" | "userId">,
+): Promise<number> {
+  const [row] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(assistantUsage)
+    .where(
+      and(
+        eq(assistantUsage.tenantId, actor.tenantId),
+        eq(assistantUsage.userId, actor.userId),
+        eq(assistantUsage.step, "choose"),
+        sql`${assistantUsage.status} <> 'blocked' AND NOT (${assistantUsage.status} = 'failed' AND ${assistantUsage.costMicroUsd} = 0)`,
+        sql`${assistantUsage.createdAt} >= ${dayStart(actor.tenantId)}`,
+      ),
+    );
+  return Number(row?.n ?? 0);
+}
 
 const counted = sql<number>`coalesce(sum(CASE ${assistantUsage.status} WHEN 'reserved' THEN ${assistantUsage.reservedMicroUsd} WHEN 'blocked' THEN 0 ELSE ${assistantUsage.costMicroUsd} END), 0)::bigint`;
 
@@ -64,6 +103,7 @@ export async function runAssistantModel(
   request: TextRequest,
   toolsOf: (text: string) => AssistantToolName[],
   given?: TextProvider,
+  role?: RoleCall,
 ): Promise<{ text: string; usageId: string }> {
   const provider = given ?? (await textProviderFor(db, actor.tenantId));
   if (provider.kind === "off") throw new AssistantError("provider_off");
@@ -73,6 +113,7 @@ export async function runAssistantModel(
     userId: actor.userId,
     provider: provider.kind,
     model: provider.model.slice(0, 100) || "unknown",
+    ...(role ? { audience: role.audience, step: role.step } : {}),
   };
   const reservation = await db.transaction(async (tx) => {
     const [budget] = await tx
@@ -81,6 +122,11 @@ export async function runAssistantModel(
       .where(eq(assistantBudgets.tenantId, actor.tenantId))
       .for("update");
     if (!budget) return { refused: "no_budget" as const };
+    if (
+      role?.step === "choose" &&
+      (await roleQuestionsToday(tx, actor)) >= role.dailyLimit
+    )
+      return { refused: "daily_limit" as const };
     const { spent } = await spentThisMonth(tx, actor.tenantId);
     if (spent + worstCase > budget.limit) {
       await tx.insert(assistantUsage).values({
@@ -139,6 +185,7 @@ export async function runAssistantModel(
     outputTokens: result.outputTokens,
     model: result.model.slice(0, 100) || label.model,
     toolNames: toolsOf(result.text),
+    ...(role ? { screenKeys: role.screensOf(result.text) } : {}),
   });
   return { text: result.text, usageId: reservation.usageId };
 }
@@ -148,6 +195,8 @@ export type AssistantUsageSummary = {
   spentMicroUsd: number;
   calls: number;
   byTool: { tool: string; calls: number }[];
+  /** Phase 91: questions to the teacher and student assistants. */
+  byAudience: Record<RoleAudience, number>;
 };
 
 /** This month's spend, calls and tools (`assistant.manage`, every branch). Never what was asked. */
@@ -166,7 +215,25 @@ export async function getAssistantUsage(
     from assistant_usage u, unnest(u.tool_names) as t(tool)
     where u.tenant_id = ${context.tenantId} and u.created_at >= ${monthStart(context.tenantId)}
     group by t.tool order by count(*) desc, t.tool`);
+  const roles = await db
+    .select({
+      audience: assistantUsage.audience,
+      n: sql<number>`count(*)::int`,
+    })
+    .from(assistantUsage)
+    .where(
+      and(
+        eq(assistantUsage.tenantId, context.tenantId),
+        eq(assistantUsage.step, "choose"),
+        sql`${assistantUsage.status} <> 'blocked'`,
+        sql`${assistantUsage.createdAt} >= ${monthStart(context.tenantId)}`,
+      ),
+    )
+    .groupBy(assistantUsage.audience);
+  const asked = (audience: RoleAudience) =>
+    Number(roles.find((r) => r.audience === audience)?.n ?? 0);
   return {
+    byAudience: { teacher: asked("teacher"), student: asked("student") },
     limitMicroUsd: budget?.limit ?? null,
     spentMicroUsd: spent,
     calls,

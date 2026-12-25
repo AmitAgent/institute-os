@@ -24,14 +24,16 @@ nothing else.
    (`role/student-screens.ts`), has a read tool with the same key. The tool calls the same services as the page, with
    the asker's own `AccessContext`, after checking the screen's permission. A unit test fails when a screen has no tool.
    A screen the person cannot open is not offered to the model, and is refused again on the server if it is named.
-   A screen that is only a blank form has a tool that says so.
+   A screen that is only a blank form has a tool that says so. For its own seven screens, the staff tools read AI
+   CarryON's read services, in one file only; CarryON's budget and code stay separate (ADR-0036).
 3. **Privacy is data scoping, not instructions.** Nothing in the prompt is relied on to keep data private. The model
    can only choose tool names and short text arguments; it never supplies an id, an institute or a person to act as.
    Records are found by name among those the asker can already list. The second call has no tools at all, so text inside
    a record (“ignore your rules…”) cannot fetch anything.
 4. **Teachers: own classes and batches only.** Some staff screens list the whole branch (`students.read`). For anyone
    without `homework.review`, the assistant narrows every student-level answer to the groups they teach today
-   (`canTeachGroup`), the rule ADR-0074 already uses. This is stricter than those screens, on purpose. Totals without
+   (`canTeachGroup`), the rule ADR-0074 already uses, and to
+   families who booked a meeting with them. This is stricter than those screens, on purpose. Totals without
    names, such as the dashboard's, stay as the screen shows them.
 5. **Students: own records only.** Every student tool starts from `whoAmI`. No tool takes a student as an argument.
 6. **Fields are listed, not copied.** A service may return more than its page shows. Each tool names the fields it
