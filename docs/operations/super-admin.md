@@ -17,6 +17,8 @@ For the Institute OS provider only. Institutes never get an account here.
   reference; free: a reason) or to cancel the latest one.
 - **Name, colours and logo** (on an institute's page): the preview shows the change; **Save** makes it live at once on
   the website, sign-in, staff, parent and student screens. Logo: PNG or JPG, at most 200 KB.
+- **Website look and photos** (on an institute's page): preview and choose a template; add up to 8 photos. Add a photo
+  only when the institute has written agreement from everyone in it (parents for a child).
 - **Activity:** every sign-in and action. Look at it once a week; an entry you do not know is an incident
   (`incident-response.md`).
 

@@ -1093,8 +1093,10 @@ Done (ADR-0093).
 
 ## Phase 82 — Website templates per institute
 
-- [ ] Three public website templates (school, coaching, modern) chosen per institute, with photos.
-- [ ] Same data and public/private rules (ADR-0007) in every template; works at 360 px width.
+Done (ADR-0094).
+
+- [x] Three public website templates (school, coaching, modern) chosen per institute, with photos.
+- [x] Same data and public/private rules (ADR-0007) in every template; works at 360 px width.
 
 ## Phase 83 — Add institute and reports
 

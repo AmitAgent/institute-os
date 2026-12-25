@@ -1,8 +1,12 @@
 import { cache } from "react";
 import { getDb } from "@/lib/db";
 import { requireTenant } from "@/modules/tenancy/current";
-import { getPublicAnnouncements, getPublicSite } from "./public-queries";
-import type { PublicAnnouncement, PublicSite } from "./types";
+import {
+  getPublicAnnouncements,
+  getPublicPhotos,
+  getPublicSite,
+} from "./public-queries";
+import type { PublicAnnouncement, PublicPhoto, PublicSite } from "./types";
 
 /**
  * The public content for the institute that owns this request's host. Cached for the duration of one request
@@ -20,3 +24,9 @@ export const loadPublicAnnouncements = cache(
     return getPublicAnnouncements(getDb(), tenant.id);
   },
 );
+
+/** The institute's website photos (Phase 82), cached for one request. */
+export const loadPublicPhotos = cache(async (): Promise<PublicPhoto[]> => {
+  const tenant = await requireTenant();
+  return getPublicPhotos(getDb(), tenant.id);
+});

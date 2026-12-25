@@ -1,9 +1,11 @@
 import { and, asc, desc, eq, gte, isNull, or, sql } from "drizzle-orm";
 import { schema, type Database } from "@/lib/db";
+import { photoPath } from "@/modules/tenancy/photo";
 import type {
   PublicAddress,
   PublicAnnouncement,
   PublicBranch,
+  PublicPhoto,
   PublicProgram,
   PublicSite,
 } from "./types";
@@ -184,4 +186,24 @@ export async function getPublicAnnouncements(
     .orderBy(desc(schema.publicAnnouncements.publishedAt))
     .limit(limit);
   return rows.map((r) => ({ ...r, publishedAt: r.publishedAt! }));
+}
+
+/** The website's photos, main one first (Phase 82, ADR-0094). Every photo in this table is public. */
+export async function getPublicPhotos(
+  db: Database,
+  tenantId: string,
+): Promise<PublicPhoto[]> {
+  const wp = schema.websitePhotos;
+  const rows = await db
+    .select({
+      sha256: schema.websitePhotos.sha256,
+      description: schema.websitePhotos.description,
+    })
+    .from(wp)
+    .where(eq(wp.tenantId, tenantId))
+    .orderBy(asc(wp.position), asc(wp.createdAt));
+  return rows.map((r) => ({
+    src: photoPath(r.sha256),
+    description: r.description,
+  }));
 }

@@ -56,6 +56,7 @@ export function createDrizzleTenantRepository(db: Database): TenantRepository {
           logoPath: tenantBranding.logoPath,
           primaryColor: tenantBranding.primaryColor,
           accentColor: tenantBranding.accentColor,
+          websiteTemplate: tenantBranding.websiteTemplate,
         },
       })
       .from(tenants)

@@ -59,6 +59,13 @@ export default async function InstitutePage({
           >
             {m.branding.open}
           </Link>
+          <br />
+          <Link
+            href={`/super/institutes/${tenant.slug}/website`}
+            className="inline-flex min-h-11 items-center underline"
+          >
+            {m.website.open}
+          </Link>
         </div>
         <section className="flex flex-col gap-3">
           <h2 className="text-xl font-semibold">{m.recharges}</h2>

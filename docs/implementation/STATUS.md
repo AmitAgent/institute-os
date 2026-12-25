@@ -1,5 +1,9 @@
 # Implementation status
 
+2026-12-25: Phase 82 (website templates) done: ADR-0094, migration `0097_website_templates`. School, coaching and modern
+templates with a preview, and up to 8 photos without camera data, at `/super/institutes/<slug>/website`. Tests:
+`phase82.test.ts`, `website-templates.test.tsx`, `photo.test.ts`.
+
 2026-12-25: Phase 81 (branding from the super admin) done: ADR-0093, migration `0096_institute_logos`. Name, tagline, two
 colours and logo with a live preview at `/super/institutes/<slug>/branding`; the logo is kept in the institute's
 database and served on its own host, so no redeploy. Tests: `phase81.test.ts`, `logo.test.ts`.

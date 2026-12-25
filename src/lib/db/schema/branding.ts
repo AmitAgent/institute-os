@@ -1,5 +1,12 @@
 import { sql } from "drizzle-orm";
-import { check, customType, pgTable, text, unique } from "drizzle-orm/pg-core";
+import {
+  check,
+  customType,
+  integer,
+  pgTable,
+  text,
+  unique,
+} from "drizzle-orm/pg-core";
 import { createdAtColumn, idColumn } from "../conventions";
 import { tenantIdColumn } from "./tenancy";
 
@@ -27,6 +34,37 @@ export const instituteLogos = pgTable(
       sql`${t.sha256} ~ '^[0-9a-f]{64}$' AND ${t.contentType} IN ('image/png', 'image/jpeg')
         AND octet_length(${t.bytes}) BETWEEN 1 AND 204800
         AND ${t.sha256} = encode(sha256(${t.bytes}), 'hex')`,
+    ),
+  ],
+);
+
+export const WEBSITE_PHOTO_LIMIT = 8;
+export const WEBSITE_PHOTO_MAX_BYTES = 400 * 1024;
+
+/**
+ * Photos of the public website (Phase 82, ADR-0094): JPEG without camera data (place, time), in the institute's own
+ * database like the logo. Public on purpose, so the provider adds them only with the institute's word that everyone in
+ * them agreed. The first one is the main photo.
+ */
+export const websitePhotos = pgTable(
+  "website_photos",
+  {
+    id: idColumn(),
+    tenantId: tenantIdColumn(),
+    sha256: text("sha256").notNull(),
+    bytes: bytea("bytes").notNull(),
+    /** What the photo shows: read aloud to people who cannot see it, and shown under it. */
+    description: text("description").notNull(),
+    position: integer("position").notNull(),
+    createdAt: createdAtColumn(),
+  },
+  (t) => [
+    unique("website_photos_file_key").on(t.tenantId, t.sha256),
+    check(
+      "website_photos_valid",
+      sql`${t.sha256} ~ '^[0-9a-f]{64}$' AND ${t.sha256} = encode(sha256(${t.bytes}), 'hex')
+        AND octet_length(${t.bytes}) BETWEEN 1 AND 409600
+        AND btrim(${t.description}) <> '' AND char_length(${t.description}) <= 120`,
     ),
   ],
 );

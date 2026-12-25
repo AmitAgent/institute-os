@@ -26,7 +26,7 @@ function pngSize(b: Buffer): [number, number] | null {
 }
 
 /** Walks the JPEG's segments to the frame header, which holds the size. */
-function jpegSize(b: Buffer): [number, number] | null {
+export function jpegSize(b: Buffer): [number, number] | null {
   if (b.length < 4 || b[0] !== 0xff || b[1] !== 0xd8) return null;
   let at = 2;
   while (at + 9 < b.length) {
