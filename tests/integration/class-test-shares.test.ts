@@ -12,7 +12,9 @@ import { offEmail } from "@/integrations/email/types";
 import { MockStorage } from "@/integrations/storage/mock";
 import { MockWhatsApp } from "@/integrations/whatsapp/mock";
 import { runJobs } from "@/jobs/runner";
+import { correctMarkAction } from "@/app/(admin)/admin/exams/actions";
 import { parseEnv } from "@/lib/env";
+import { IDLE_FORM_STATE } from "@/modules/organisation/form-state";
 import {
   CLASS_TEST_CATEGORIES,
   COACHING_TEST_CATEGORIES,
@@ -101,6 +103,20 @@ vi.mock("@/lib/env", async (original) => ({
   ...(await original<typeof import("@/lib/env")>()),
   getEnv: () => live.env,
 }));
+/** Who is signed in and which database the server actions use. */
+const app = vi.hoisted(() => ({
+  db: null as unknown,
+  access: null as unknown,
+}));
+vi.mock("@/lib/db", async (original) => ({
+  ...(await original<typeof import("@/lib/db")>()),
+  getDb: () => app.db,
+}));
+vi.mock("@/modules/identity-access/context", async (original) => ({
+  ...(await original<typeof import("@/modules/identity-access/context")>()),
+  requirePermission: async () => app.access,
+}));
+vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 const SECRETS_KEY = randomBytes(32).toString("base64");
 const server = (extra: Record<string, string> = {}) => {
   live.env = parseEnv({
@@ -876,6 +892,65 @@ describe("corrections", () => {
     expect(mock.sent).toHaveLength(1);
     expect(await seen("aarav", "aarav", name)).toMatchObject([
       { marks: "39", corrected: true },
+    ]);
+  });
+
+  it("the form refuses Absent together with a typed mark: a clear error, what was typed is kept, nothing is saved", async () => {
+    const { sheetId, name } = await exam();
+    await share(sheetId, only("aarav"));
+    app.db = db();
+    app.access = w.ctx.teacherA;
+    const send = async (fields: Record<string, string>) => {
+      const form = new FormData();
+      form.set("markId", await markId(sheetId, "aarav"));
+      form.set("reason", "Added up wrongly");
+      for (const [k, v] of Object.entries(fields)) form.set(k, v);
+      return correctMarkAction(IDLE_FORM_STATE, form);
+    };
+    const saved = async () => ({
+      marks: await w.sql(
+        "select absent, marks_obtained, correction_id from marks where mark_sheet_id = $1 order by id",
+        [sheetId],
+      ),
+      corrections: await w.sql(
+        "select id from mark_corrections where mark_sheet_id = $1",
+        [sheetId],
+      ),
+      shares: await shareRows(sheetId),
+      jobs: await w.sql(
+        "select id, status from notification_jobs where tenant_id = $1 order by id",
+        [w.ids.alpha],
+      ),
+      audit: await w.sql(
+        "select id from audit_logs where resource_id = $1 order by id",
+        [sheetId],
+      ),
+    });
+    const before = await saved();
+    for (const marks of ["42", "0", "abc"])
+      expect(await send({ absent: "on", marks })).toMatchObject({
+        status: "error",
+        fieldErrors: { marks: expect.any(String) },
+        values: { absent: "on", marks },
+      });
+    expect(await send({ absent: "on", marks: "42" })).toMatchObject({
+      fieldErrors: {
+        marks:
+          "You ticked Absent and also entered marks. Clear the marks, or untick Absent.",
+      },
+    });
+    expect(await saved()).toEqual(before);
+    expect(await seen("aarav", "aarav", name)).toMatchObject([
+      { marks: "45", absent: false, corrected: false },
+    ]);
+
+    // Either one alone still works.
+    expect(await send({ marks: "42" })).toMatchObject({ status: "success" });
+    expect(await send({ absent: "on", marks: " " })).toMatchObject({
+      status: "success",
+    });
+    expect(await seen("aarav", "aarav", name)).toMatchObject([
+      { marks: null, absent: true, corrected: true },
     ]);
   });
 

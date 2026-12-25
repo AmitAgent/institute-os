@@ -4,6 +4,7 @@ import {
   ClassTestShareForm,
   type ClassTestShareState,
 } from "@/components/exams/class-test-share-form";
+import { MarkCorrectionForm } from "@/components/exams/marks-forms";
 import { ClassTestCard } from "@/components/portal/class-test-card";
 
 const student = {
@@ -115,6 +116,39 @@ describe("sharing a class test (ADR-0089)", () => {
     expect(
       screen.getByRole("button", { name: "Share with parents" }),
     ).toHaveProperty("disabled", false);
+  });
+
+  it("shows the refusal beside the marks and keeps what was typed when Absent is ticked too", async () => {
+    render(
+      <MarkCorrectionForm
+        action={async (_, form) => ({
+          status: "error",
+          message: "Please check the highlighted fields.",
+          fieldErrors: { marks: "You ticked Absent and also entered marks." },
+          values: Object.fromEntries(form) as Record<string, string>,
+        })}
+        students={[{ value: "m1", label: "Aarav (45)" }]}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("Student"), {
+      target: { value: "m1" },
+    });
+    fireEvent.change(screen.getByLabelText("Correct marks"), {
+      target: { value: "42" },
+    });
+    fireEvent.click(screen.getByLabelText("Absent"));
+    fireEvent.change(screen.getByLabelText("Reason"), {
+      target: { value: "Added up wrongly" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save correction" }));
+    expect(
+      await screen.findByText("You ticked Absent and also entered marks."),
+    ).toBeTruthy();
+    expect(screen.getByLabelText("Correct marks")).toHaveProperty(
+      "value",
+      "42",
+    );
+    expect(screen.getByLabelText("Absent")).toHaveProperty("checked", true);
   });
 
   it("shows a parent a corrected class test as a correction", () => {

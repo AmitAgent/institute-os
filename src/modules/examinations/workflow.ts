@@ -254,7 +254,8 @@ export const correctionSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["marks"],
-        message: "A student marked absent has no marks.",
+        message:
+          "You ticked Absent and also entered marks. Clear the marks, or untick Absent.",
       });
     if (!c.absent && c.marks === null)
       ctx.addIssue({

@@ -254,11 +254,11 @@ export async function correctMarkAction(
 ): Promise<FormState> {
   const access = await requirePermission("exams.read");
   try {
-    const absent = form.get("absent") === "on";
     await correctMark(getDb(), access, {
       markId: text(form, "markId"),
-      absent,
-      marks: absent ? null : text(form, "marks"),
+      absent: form.get("absent") === "on",
+      // As typed, even with Absent ticked: the service refuses both together rather than dropping a mark silently.
+      marks: text(form, "marks"),
       reason: text(form, "reason"),
     });
   } catch (error) {

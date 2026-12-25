@@ -4,8 +4,9 @@
 off by default (ADR-0089, migration 0100). The subject teacher previews and shares a submitted unit, chapter or weekly
 test for one student or the whole group, and may correct a mark they shared until the sheet is approved. The owner and
 principal see and withdraw shares under Exams → Shared class tests. Term and final examinations, approval and report
-cards are unchanged. Tests: `class-test-shares.test.ts`. Not done: a try in a real browser, and showing shares in the
-student portal.
+cards are unchanged. The correction form now refuses a typed mark when Absent is ticked. Tests:
+`class-test-shares.test.ts`. The desktop browser check passed on 25 December 2026, before that last fix to the
+correction form, which was not checked in a browser. Not done: showing shares in the student portal.
 
 2026-12-25: Phase 83 (add institute and reports) done: ADR-0096, migration `0099_add_institute_and_reports`. A form asks
 for an institute and `npm run institute:jobs` (cron) makes it; website requests from institutes with answers; monthly
