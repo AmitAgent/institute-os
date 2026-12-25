@@ -18,8 +18,8 @@ import { loadLocalEnv } from "./lib/load-env";
 
 /**
  * Provider-only: Institute OS maintenance recharge for one institute (Phase 57.1, ADR-0062 amended). Like a phone recharge:
- * 1 to 12 months at ₹1,111 a month, added on after the current recharge ends. The app only shows it; this script is
- * the only writer, so nobody at an institute can recharge their own system.
+ * 1 to 12 months at ₹2,000 a month, added on after the current recharge ends. The institute only sees it;
+ * this script and the super admin site are the only writers, so nobody at an institute can recharge their own system.
  *
  *   npm run maintenance -- --tenant <slug> --list
  *   npm run maintenance -- --tenant <slug> --recharge 3 --reference UTR123456 [--paid-on 2026-12-19]

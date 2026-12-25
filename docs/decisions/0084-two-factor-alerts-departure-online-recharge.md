@@ -38,7 +38,7 @@ recharge had to be paid by UPI by hand and recorded by the provider, with no rem
      ADR-0061.
 4. **Online recharge payment** goes into the provider's own gateway account. It uses separate
    `MAINTENANCE_RAZORPAY_*` keys, never an institute's fee keys. The owner picks 1, 3, 6 or 12 months and the server
-   fixes the amount (months × ₹1,111). The recharge is made only when the gateway's own record shows the order's
+   fixes the amount (months × the monthly price, ADR-0062). The recharge is made only when the gateway's own record shows the order's
    payment captured for exactly that amount. That can come from the checkout's return or from the signed webhook
    `/api/webhooks/maintenance-payments`. The order row is locked, so it happens once. A different amount goes to
    `review` and makes nothing. The database requires every paid order to point to exactly one recharge. UPI by hand

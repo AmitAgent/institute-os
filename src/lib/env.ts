@@ -193,6 +193,19 @@ const serverEnvSchema = z
       .regex(/^\d{5,30}$/, "must be digits")
       .optional(),
     /**
+     * The provider's own site (Phase 80, ADR-0092): a host name that belongs to no institute, e.g. admin.example.in
+     * (locally super.localhost). Not set: there is no super admin site at all.
+     */
+    SUPER_ADMIN_HOST: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .regex(
+        /^(?!www\.)[a-z0-9-]+(\.[a-z0-9-]+)+$/,
+        "must be a host name without https://, port or www., e.g. admin.example.in",
+      )
+      .optional(),
+    /**
      * Encrypts each institute's own WhatsApp, AI and payment accounts (Phase 79, ADR-0091): 32 random bytes, base64
      * (openssl rand -base64 32). To rotate: move the old value to INSTITUTE_SECRETS_KEY_PREVIOUS, set a new one, run
      * `npm run service-accounts -- --reseal`, then remove the previous key.

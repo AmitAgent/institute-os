@@ -24,6 +24,8 @@ export const PUBLIC_API_PREFIXES = [
   "/api/cron",
   "/api/webhooks",
   "/api/health",
+  // The provider's own sign-in (Phase 80): answers only on SUPER_ADMIN_HOST; it has its own cookie and session.
+  "/api/super/auth",
 ];
 
 /** Where a signed-in user without access to this institute or page is sent. Not a protected path. */

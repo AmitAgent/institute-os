@@ -1,4 +1,4 @@
-# ADR-0062: Institute OS maintenance charge — fixed ₹1,111 a month, shown to the owner, recorded by the provider
+# ADR-0062: Institute OS maintenance charge — fixed ₹1,111 a month (₹2,000 since Phase 80), shown to the owner, recorded by the provider
 
 - **Status:** Accepted, amended 2026-12-19 (Phase 57.1: prepaid recharge replaces the monthly bill; see the amendment at the end)
 - **Date:** 2026-12-18
@@ -73,3 +73,15 @@ runs until the last paid day, and an unpaid institute stops being served instead
 - An institute is never surprised: 7 days of reminders, 7 days of grace, and the exact block date on every page.
 - Families are never cut off because of the institute's bill.
 - Each new institute needs its first recharge recorded at setup; until then it is not blocked.
+
+## Amendment 2 (Phase 80, 2026-12-25): ₹2,000 a month
+
+- The price is ₹2,000 a month (`MAINTENANCE_FEE_PAISE = 200000`). Still fixed in code and in the database, so another
+  change needs a migration and an amendment here.
+- `maintenance_recharges` and `maintenance_orders` have `monthly_paise`, the price of one month when the row was made
+  (111100 or 200000), and the amount must be months × that. Rows from before keep ₹1,111 and stay valid. Days already
+  paid for are not shortened.
+- A trigger lets new rows use only ₹2,000. One exception: an online order opened at ₹1,111 and paid after the change
+  makes its recharge at the price the owner was shown.
+- Recharges are also recorded and cancelled on the super admin site (ADR-0092), with the same rules. An institute still
+  cannot.

@@ -1076,10 +1076,12 @@ Done (ADR-0091). Not yet tried with real accounts.
 
 ## Phase 80 — Super admin: institutes and payments
 
-- [ ] Separate host, provider-only sign-in, two-step login required, every action audit-logged.
-- [ ] Institute list: name, domain, status, student count, paid-till date. No student personal data.
-- [ ] Record, view and cancel recharges (same rules as `npm run maintenance`); institute owners cannot.
-- [ ] Price change from 1,111 to 2,000 rupees a month: amend ADR-0062, new migration for both amount
+Done (ADR-0092). Not yet set up on a real server.
+
+- [x] Separate host, provider-only sign-in, two-step login required, every action audit-logged.
+- [x] Institute list: name, domain, status, student count, paid-till date. No student personal data.
+- [x] Record, view and cancel recharges (same rules as `npm run maintenance`); institute owners cannot.
+- [x] Price change from 1,111 to 2,000 rupees a month: amend ADR-0062, new migration for both amount
       checks, keep old records valid, update help text and tests.
 
 ## Phase 81 — Branding from the super admin

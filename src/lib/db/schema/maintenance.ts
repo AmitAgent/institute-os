@@ -10,6 +10,7 @@ import {
   timestamp,
   unique,
   uuid,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import { createdAtColumn, idColumn, updatedAtColumn } from "../conventions";
 import { users } from "./identity";
@@ -17,13 +18,15 @@ import { tenantIdColumn } from "./tenancy";
 
 /**
  * Institute OS maintenance recharge (Phase 57.1, ADR-0062 amended; replaces the monthly bill of Phase 57). Like a phone recharge:
- * the institute pays in advance for 1 to 12 months at ₹1,111 a month, and the system runs until the last day.
+ * the institute pays in advance for 1 to 12 months at ₹2,000 a month, and the system runs until the last day.
  * After that there are 7 days of grace, then the admin site is blocked until the next recharge. Data is never deleted.
  *
- * Only the provider records a recharge (`npm run maintenance`); the app reads these rows and never writes them.
- * The price is fixed in a CHECK as well, so it cannot change without a migration and a decision record.
+ * Only the provider records a recharge (`npm run maintenance`, or the super admin site); an institute never does.
+ * The price is fixed in a CHECK as well, so it cannot change without a migration and a decision record. It was ₹1,111 until
+ * Phase 80; every row keeps the monthly price it was made at, and a trigger lets new rows use only today's.
  */
-export const MAINTENANCE_FEE_PAISE = 111_100;
+export const MAINTENANCE_FEE_PAISE = 200_000;
+const priceCheck = (column: AnyPgColumn) => sql`${column} IN (111100, 200000)`;
 export const MAINTENANCE_MAX_MONTHS = 12;
 export const MAINTENANCE_GRACE_DAYS = 7;
 export const MAINTENANCE_KINDS = ["paid", "free"] as const;
@@ -39,7 +42,11 @@ export const maintenanceRecharges = pgTable(
     tenantId: tenantIdColumn(),
     months: integer("months").notNull(),
     kind: text("kind").notNull(),
-    /** months × ₹1,111 when paid, 0 when free. */
+    /** The price of one month when this row was made. */
+    monthlyPaise: integer("monthly_paise")
+      .notNull()
+      .default(MAINTENANCE_FEE_PAISE),
+    /** months × the monthly price when paid, 0 when free. */
     amountPaise: bigint("amount_paise", { mode: "number" }).notNull(),
     /** First day this recharge covers. */
     startsOn: date("starts_on", { mode: "string" }).notNull(),
@@ -68,8 +75,9 @@ export const maintenanceRecharges = pgTable(
     ),
     check(
       "maintenance_recharges_amount_valid",
-      sql`${t.amountPaise} = CASE WHEN ${t.kind} = 'paid' THEN ${t.months} * 111100 ELSE 0 END`,
+      sql`${t.amountPaise} = CASE WHEN ${t.kind} = 'paid' THEN ${t.months} * ${t.monthlyPaise} ELSE 0 END`,
     ),
+    check("maintenance_recharges_price_valid", priceCheck(t.monthlyPaise)),
     check(
       "maintenance_recharges_dates_valid",
       sql`${t.endsOn} = (${t.startsOn} + make_interval(months => ${t.months}) - interval '1 day')::date`,
@@ -171,6 +179,9 @@ export const maintenanceOrders = pgTable(
     id: idColumn(),
     tenantId: tenantIdColumn(),
     months: integer("months").notNull(),
+    monthlyPaise: integer("monthly_paise")
+      .notNull()
+      .default(MAINTENANCE_FEE_PAISE),
     amountPaise: bigint("amount_paise", { mode: "number" }).notNull(),
     provider: text("provider").notNull(),
     providerOrderId: text("provider_order_id").notNull(),
@@ -196,8 +207,9 @@ export const maintenanceOrders = pgTable(
     index("maintenance_orders_tenant_idx").on(t.tenantId, t.createdAt),
     check(
       "maintenance_orders_amount_valid",
-      sql`${t.months} BETWEEN 1 AND 12 AND ${t.amountPaise} = ${t.months} * 111100`,
+      sql`${t.months} BETWEEN 1 AND 12 AND ${t.amountPaise} = ${t.months} * ${t.monthlyPaise}`,
     ),
+    check("maintenance_orders_price_valid", priceCheck(t.monthlyPaise)),
     check(
       "maintenance_orders_status_valid",
       sql`${t.status} IN ('created', 'paid', 'failed', 'review') AND ${t.provider} IN ('mock', 'razorpay')

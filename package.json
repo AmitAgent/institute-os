@@ -26,6 +26,7 @@
     "access": "tsx scripts/manage-access.ts",
     "check:boundary": "tsx scripts/carryon-boundary.ts",
     "worker:render": "tsx worker/main.ts",
+    "provider:user": "tsx scripts/provider-user.ts",
     "service-accounts": "tsx scripts/service-accounts.ts",
     "maintenance": "tsx scripts/maintenance.ts",
     "ops:check": "tsx scripts/ops-check.ts",

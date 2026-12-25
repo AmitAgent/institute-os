@@ -1,5 +1,10 @@
 # Implementation status
 
+2026-12-25: Phase 80 (super admin: institutes and payments) done: ADR-0092, migration `0095_super_admin`. Own host
+(`SUPER_ADMIN_HOST`), own accounts (`npm run provider:user`), required two-step sign-in, append-only audit log; list of
+institutes; record, view and cancel recharges. The recharge price is ₹2,000 a month (ADR-0062, amendment 2); old
+records keep ₹1,111. Tests: `phase80.test.ts`, page and action guards in `permission-enforcement.test.ts`.
+
 2026-12-25: Phase 79 (separate paid accounts per institute) done: ADR-0091, migration `0094_service_accounts`. WhatsApp,
 AI and fee payment keys are per institute, encrypted with `INSTITUTE_SECRETS_KEY`, entered with
 `npm run service-accounts`; webhooks go by host and are checked with that institute's secret; no account means off. The

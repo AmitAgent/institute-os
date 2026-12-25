@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { messages } from "@/lib/messages";
 import { brandCssVars } from "@/modules/tenancy";
+import { isSuperAdminRequest } from "@/modules/super-admin/host";
 import { getCurrentTenantResult } from "@/modules/tenancy/current";
 import "./globals.css";
 
@@ -40,7 +41,13 @@ export default async function RootLayout({
   // tenant data. This check lives in the root layout because a notFound() thrown deeper runs after
   // the streamed response has started and would be sent with status 200.
   // A database outage is different: render the shell and let the page's error boundary say so.
-  if (!result.ok && result.reason !== "unavailable") notFound();
+  // The provider's own host (Phase 80) has no institute; only /super answers there.
+  if (
+    !result.ok &&
+    result.reason !== "unavailable" &&
+    !(await isSuperAdminRequest())
+  )
+    notFound();
   return (
     <html lang={result.ok ? result.config.settings.defaultLanguage : "en"}>
       <body
