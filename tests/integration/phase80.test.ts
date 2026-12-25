@@ -590,6 +590,11 @@ describe("price change (80)", () => {
   it("old records stay valid and keep their price; an order opened before the change is honoured; nothing new can use the old price", async () => {
     const database = databases[1]!;
     const file = (path: string) => readFileSync(path, "utf8");
+    // Newest first, as always: partners (0101) point at the provider accounts of 0095.
+    await query(
+      database,
+      file("drizzle/down/0101_partnership_ledger.down.sql"),
+    );
     await query(database, file("drizzle/down/0095_super_admin.down.sql"));
     await query(
       database,
