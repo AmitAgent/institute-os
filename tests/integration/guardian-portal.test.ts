@@ -7,6 +7,7 @@ import {
   createTenantOriginLoader,
   type Auth,
 } from "@/modules/identity-access/auth";
+import { activeTenantDomains } from "@/modules/tenancy/domains";
 import type { PasswordResetMail } from "@/modules/identity-access/mailer";
 import {
   assignRoleUnchecked,
@@ -195,7 +196,10 @@ beforeAll(async () => {
     baseURL: ORIGIN,
     appEnv: "test",
     mailer: { sendPasswordReset: async (mail) => void mails.push(mail) },
-    loadTenantOrigins: createTenantOriginLoader(handle.db, 0),
+    loadTenantOrigins: createTenantOriginLoader(
+      () => activeTenantDomains(handle.db),
+      0,
+    ),
   });
   const ownerId = await makeUser("owner-alpha@example.in");
   await bootstrapOwnerUnchecked(

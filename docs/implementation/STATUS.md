@@ -1,5 +1,10 @@
 # Implementation status
 
+2026-12-25: Institutes on their own domains, and password reset email (ADR-0099, no migration): HTTPS for each institute's
+`primary_domain` only (`/api/tls/allowed`), sign-in and reset links per domain, email through Resend. Tests:
+`institute-domains.test.ts`, `tls-allowed-route.test.ts`, `mailer.test.ts`. Not done: a real Resend account, real
+certificates and real DNS.
+
 2026-12-25: Picture practice for Nursery to UKG (ADR-0098, no migration): `Picture:` lines in questions and options, one-tap
 picture answers, pictures on the printed worksheet, and ready samples to start a draft from. Tests:
 `picture-practice.test.ts`, `phase62.test.ts`. Not done: trying it with children on a real phone.

@@ -1087,6 +1087,11 @@ export const messages = {
     forgotDone:
       "If an account exists for that email address, a reset link has been sent. The link works once and expires in one hour.",
     resetTitle: "Choose a new password",
+    /** Also the first email of a new parent or student account, so it says "choose", not "reset". */
+    resetMail: {
+      subject: "{institute}: choose your password",
+      text: "Open this link to choose your password for {institute}:\n\n{link}\n\nThe link works once, for one hour. If you did not ask for this, you can ignore this email.\n\n{institute} का नया पासवर्ड चुनने के लिए ऊपर दिया गया लिंक खोलें। लिंक एक बार और एक घंटे तक काम करता है। अगर आपने यह नहीं माँगा है, तो इस ईमेल को छोड़ दें।\n",
+    },
     resetButton: "Save new password",
     saving: "Saving…",
     resetDone: "Your password has been changed. Please sign in again.",

@@ -24,6 +24,8 @@ export const PUBLIC_API_PREFIXES = [
   "/api/cron",
   "/api/webhooks",
   "/api/health",
+  // Caddy's question before it gets a certificate (ADR-0099): answers only a direct call on the server itself.
+  "/api/tls",
   // The provider's own sign-in (Phase 80): answers only on SUPER_ADMIN_HOST; it has its own cookie and session.
   "/api/super/auth",
 ];

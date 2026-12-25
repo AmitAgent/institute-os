@@ -1,7 +1,24 @@
-# /etc/caddy/Caddyfile: HTTPS for every host name (docs/operations/server-setup.md). Caddy gets and renews the
-# certificates, passes the original Host, and replaces any X-Forwarded-For a visitor sends. Add each institute's
-# domain to the list once its DNS points here, then: sudo systemctl reload caddy
-admin.example.in, institute-one.example.in {
+# /etc/caddy/Caddyfile: HTTPS for every host name (docs/operations/server-setup.md, ADR-0099). Caddy passes the original
+# Host and replaces any X-Forwarded-For a visitor sends. A new institute needs no change here: once its DNS points at
+# this server, Caddy gets its certificate on the first visit, but only after the app says the domain is an institute's.
+{
+	email you@example.in
+	on_demand_tls {
+		ask http://127.0.0.1:3000/api/tls/allowed
+	}
+}
+
+# Your own site. Named here, so it never depends on the question above.
+admin.example.in {
+	encode gzip
+	reverse_proxy 127.0.0.1:3000
+}
+
+# Every institute.
+https:// {
+	tls {
+		on_demand
+	}
 	encode gzip
 	reverse_proxy 127.0.0.1:3000
 }

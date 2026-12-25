@@ -38,6 +38,8 @@ const ROUTE_ALLOW_LIST: Record<string, string> = {
     "The provider's gateway webhook for online recharge payments (ADR-0084). No session: every POST must carry a valid HMAC of the raw body (X-Razorpay-Signature, constant time, checked before parsing); a paid order makes its recharge once. 404 when not configured.",
   "src/app/api/health/route.ts":
     "Uptime check (Phase 58, ADR-0063). Anonymous callers get only {status: ok} and nothing is read; the detailed check (database, heartbeats, queue counts) needs the CRON_SECRET bearer, checked in constant time.",
+  "src/app/api/tls/allowed/route.ts":
+    "Caddy asks whether a domain may have a certificate (ADR-0099). No session: only a direct call on the server is answered (anything through the proxy gets 404), and the answer is a bare status.",
   "src/app/api/cron/carryon/route.ts":
     "The host's cron runs CarryON background work (ADR-0039, ADR-0042). Same rule as the jobs cron: CRON_SECRET bearer check in constant time, counts only, 404 without a secret.",
   "src/app/api/carryon/mock-upload/[sessionId]/route.ts":

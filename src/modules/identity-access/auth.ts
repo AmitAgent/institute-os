@@ -2,9 +2,9 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { createAuthMiddleware, isAPIError } from "better-auth/api";
 import { twoFactor } from "better-auth/plugins";
-import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import { getDb, schema, type Database } from "@/lib/db";
 import { getEnv } from "@/lib/env";
+import { activeInstituteDomains } from "@/modules/tenancy/domains";
 import { createMailerForEnv, type Mailer } from "./mailer";
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from "./password-policy";
 import { clientIp, recordSignInEvent } from "./security-alerts";
@@ -32,6 +32,11 @@ export type AuthConfig = {
   mailer: Mailer;
   /** Origins (scheme + host) of every active tenant domain. Loaded per request, never taken from the browser. */
   loadTenantOrigins: () => Promise<string[]>;
+  /**
+   * The institute this request is for, from its host: reset links open on its own address (ADR-0099). Null: nothing is
+   * sent. Left out (scripts, tests): links use `baseURL`.
+   */
+  currentInstitute?: () => Promise<{ origin: string; name: string } | null>;
 };
 
 export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
@@ -46,6 +51,7 @@ export const RATE_LIMITS = {
 
 export function createAuth(config: AuthConfig) {
   const { db, secret, baseURL, appEnv, mailer, loadTenantOrigins } = config;
+  const { currentInstitute } = config;
   const isLocal = appEnv === "local" || appEnv === "test";
   return betterAuth({
     appName: "Institute OS",
@@ -78,12 +84,20 @@ export function createAuth(config: AuthConfig) {
       maxPasswordLength: MAX_PASSWORD_LENGTH,
       resetPasswordTokenExpiresIn: RESET_TOKEN_TTL_SECONDS,
       revokeSessionsOnPasswordReset: true,
-      sendResetPassword: async ({ user, url }) => {
-        await mailer.sendPasswordReset({
-          to: user.email,
-          name: user.name,
-          resetUrl: url,
-        });
+      sendResetPassword: async ({ user, url, token }) => {
+        const institute = await currentInstitute?.();
+        if (institute === null) return;
+        // Not awaited: waiting for the email service would show, by the time taken, that the account exists.
+        void mailer
+          .sendPasswordReset({
+            to: user.email,
+            name: user.name,
+            resetUrl: institute
+              ? `${institute.origin}/reset-password?token=${encodeURIComponent(token)}`
+              : url,
+            ...(institute ? { institute: institute.name } : {}),
+          })
+          .catch(() => console.error('{"kind":"auth_mail_failed"}'));
       },
     },
     // Phase 56 (ADR-0084): sign-ins, failed attempts and two-factor switch-offs feed the owner's unusual-activity
@@ -141,9 +155,14 @@ export function createAuth(config: AuthConfig) {
       useSecureCookies: baseURL.startsWith("https://"),
       defaultCookieAttributes: { httpOnly: true, sameSite: "lax" },
     },
-    trustedOrigins: async () => {
+    trustedOrigins: async (request) => {
       const origins = new Set<string>([new URL(baseURL).origin]);
-      for (const origin of await loadTenantOrigins()) origins.add(origin);
+      try {
+        for (const origin of await loadTenantOrigins()) origins.add(origin);
+      } catch (error) {
+        // The library also asks once while starting, without a request, and would never recover from an error there.
+        if (request) throw error;
+      }
       if (isLocal) {
         origins.add("http://localhost:*");
         origins.add("http://127.0.0.1:*");
@@ -169,26 +188,42 @@ export function createAuth(config: AuthConfig) {
 
 export type Auth = ReturnType<typeof createAuth>;
 
-/** Active tenant domains, as origins. Short in-process cache: domains change rarely. */
-export function createTenantOriginLoader(db: Database, ttlMs = 30_000) {
+/**
+ * Active tenant domains, as origins. Short in-process cache: domains change rarely. It is shared by every institute, so
+ * `loadDomains` must give the same answer whoever asks.
+ */
+export function createTenantOriginLoader(
+  loadDomains: () => Promise<string[]>,
+  ttlMs = 30_000,
+) {
   let cache: { at: number; origins: string[] } | undefined;
   return async () => {
     if (cache && Date.now() - cache.at < ttlMs) return cache.origins;
-    const rows = await db
-      .select({ domain: schema.tenants.primaryDomain })
-      .from(schema.tenants)
-      .where(
-        and(
-          eq(schema.tenants.status, "active"),
-          isNull(schema.tenants.archivedAt),
-          isNotNull(schema.tenants.primaryDomain),
-        ),
-      );
-    const origins = rows.flatMap(({ domain }) =>
-      domain ? [`https://${domain}`, `https://www.${domain}`] : [],
-    );
+    const origins = (await loadDomains()).flatMap((domain) => [
+      `https://${domain}`,
+      `https://www.${domain}`,
+    ]);
     cache = { at: Date.now(), origins };
     return origins;
+  };
+}
+
+/** The institute of the current request's host. Loaded on use: scripts import this file outside Next.js. */
+async function requestInstitute() {
+  const [{ getCurrentTenantResult }, { headers }] = await Promise.all([
+    import("@/modules/tenancy/current"),
+    import("next/headers"),
+  ]);
+  const result = await getCurrentTenantResult();
+  if (!result.ok) return null;
+  const { domain, name, branding } = result.config;
+  const isLocal = ["local", "test"].includes(getEnv().APP_ENV);
+  if (!isLocal && !domain) return null;
+  return {
+    origin: isLocal
+      ? `http://${(await headers()).get("host")}`
+      : `https://${domain}`,
+    name: branding.brandName ?? name,
   };
 }
 
@@ -216,8 +251,9 @@ export function getAuth(): Auth {
       secret: env.AUTH_SECRET,
       baseURL: env.AUTH_BASE_URL ?? "http://localhost:3000",
       appEnv: env.APP_ENV,
-      mailer: createMailerForEnv(env.APP_ENV),
-      loadTenantOrigins: createTenantOriginLoader(db),
+      mailer: createMailerForEnv(env),
+      loadTenantOrigins: createTenantOriginLoader(activeInstituteDomains),
+      currentInstitute: requestInstitute,
     });
   }
   return globalForAuth.__instituteOsAuth;
