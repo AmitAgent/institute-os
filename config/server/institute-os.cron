@@ -16,5 +16,7 @@ OWNER=owner@example.in
 0 1 * * 1-6  postgres   pgbackrest --stanza=institute-os --type=diff backup || echo "pgbackrest diff backup failed" | mail -s "Institute OS: PITR BACKUP FAILED" $PROVIDER
 # Institutes asked for on the super admin site (Phase 83). jobs.env holds DB_ADMIN_URL and is readable by this user only.
 * * * * *    institute  cd /opt/institute-os && . /etc/institute-os/jobs.env && npm run --silent institute:jobs > /tmp/institute-os-jobs.txt 2>&1 || mail -s "Institute OS: ADDING AN INSTITUTE FAILED" $PROVIDER < /tmp/institute-os-jobs.txt
+# Recharges into the partnership ledger (Phase 88), every hour. ops.env must hold what the app's own environment has.
+20 * * * *   institute  cd /opt/institute-os && . /etc/institute-os/ops.env && npm run --silent ledger:sync > /tmp/institute-os-ledger.txt 2>&1 || mail -s "Institute OS: LEDGER SYNC FAILED" $PROVIDER < /tmp/institute-os-ledger.txt
 # Everything else, and a missed night: every 10 minutes.
 */10 * * * * institute  cd /opt/institute-os && . /etc/institute-os/ops.env && npm run --silent ops:check > /tmp/institute-os-ops.txt 2>&1 || mail -s "Institute OS alert" $PROVIDER < /tmp/institute-os-ops.txt

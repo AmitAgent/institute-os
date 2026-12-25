@@ -152,6 +152,32 @@ describe("the provider's site (Phase 80)", () => {
     }
   });
 
+  it("every finance page and action asks for a partner next (Phase 86)", () => {
+    const finance = files.filter((f) => f.startsWith("src/app/super/finance/"));
+    expect(finance.length).toBeGreaterThan(5);
+    for (const file of finance) {
+      const source = readFileSync(file, "utf8");
+      const functions = source
+        .split(/(?=export\s+(?:default\s+)?async\s+function\s)/)
+        .slice(1);
+      expect(functions.length, file).toBeGreaterThan(0);
+      for (const body of functions)
+        expect(body).toMatch(
+          /const provider = await requireProvider\(\);\s*const partner = await requirePartner\(provider\);/,
+        );
+    }
+    // Nobody else on the site records or decides anything there.
+    const users = files.filter(
+      (f) =>
+        f.startsWith("src/app/super/") &&
+        !f.startsWith("src/app/super/finance/") &&
+        /super-admin\/(finance|approvals|ledger|ledger-sync|reports)"/.test(
+          readFileSync(f, "utf8"),
+        ),
+    );
+    expect(users).toEqual([]);
+  });
+
   it("its own route handlers ask for the provider first", () => {
     const routes = files.filter((f) =>
       /^src\/app\/super\/.*route\.ts$/.test(f),
@@ -183,7 +209,7 @@ describe("the provider's site (Phase 80)", () => {
     // Institutes never see the provider's own records (Phase 84).
     expect(
       uses(
-        /\bprovider(Institutes|InstituteJobs|Helper\w*|SupportRequests|Costs)\b/,
+        /\bprovider(Institutes|InstituteJobs|Helper\w*|SupportRequests|Costs)\b|\bschema\.(partners|ledger\w+|financeApprovals)\b/,
       ).filter((f) => !f.startsWith("src/lib/db/schema/")),
     ).toEqual([]);
     expect(uses(/\b(recordRecharge|cancelLatestRecharge)\(/)).toEqual([

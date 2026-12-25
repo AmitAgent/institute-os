@@ -53,7 +53,7 @@ institute's id, its stored files and the logins that belong to no other institut
 
 ## When an institute stops paying
 
-Proposed in ADR-0095, for the provider to confirm and put in the agreement. Counted from the last paid day:
+Decided in ADR-0095 and confirmed by the provider on 2026-12-25; put it in each agreement. Counted from the last paid day:
 
 | Day | What happens                                                                                            |
 | --- | ------------------------------------------------------------------------------------------------------- |

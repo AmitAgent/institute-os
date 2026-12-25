@@ -15,12 +15,10 @@ import { createDb, type DbHandle } from "@/lib/db";
 import { closeInstitutePools, urlForDatabase } from "@/lib/db/institutes";
 import { parseEnv, type ServerEnv } from "@/lib/env";
 import { getInstituteDetails } from "@/modules/super-admin/details";
-import { addHelper, listLinks } from "@/modules/super-admin/helpers";
 import { providerToday, SuperInputError } from "@/modules/super-admin/input";
 import {
   getInstituteRecharges,
   listInstitutes,
-  recordInstituteRecharge,
 } from "@/modules/super-admin/institutes";
 import {
   changeInstituteJob,
@@ -28,7 +26,6 @@ import {
   requestInstitute,
   type NewInstituteInput,
 } from "@/modules/super-admin/new-institute";
-import { addCost, getReport, removeCost } from "@/modules/super-admin/reports";
 import {
   answerWebsiteRequest,
   listWebsiteRequests,
@@ -40,7 +37,7 @@ import { freshDatabase } from "./fresh-db";
 
 /**
  * Phase 83 (ADR-0096): the form only writes a request, as the app's own weak role; the server job makes the institute in
- * its own database and can be stopped and run again. Then requests from institutes, and the income and cost report.
+ * its own database and can be stopped and run again. Then requests from institutes.
  */
 const adminUrl = process.env.DATABASE_URL!;
 const tag = `${process.pid}${Date.now() % 100000}`;
@@ -65,7 +62,6 @@ let w: Awaited<ReturnType<typeof freshDatabase>>;
 let env: ServerEnv;
 let app: DbHandle;
 let presetKey: string;
-let helper: number;
 
 const input = (over: Partial<NewInstituteInput> = {}): NewInstituteInput => ({
   name: "Sunrise School",
@@ -77,7 +73,6 @@ const input = (over: Partial<NewInstituteInput> = {}): NewInstituteInput => ({
   ownerEmail: "Owner@School.example",
   ownerPassword: PASSWORD,
   freeMonths: "1",
-  helper: String(helper),
   kind: "customer",
   contactName: "Mr Contact",
   contactPhone: "9876543210",
@@ -134,13 +129,6 @@ beforeAll(async () => {
   const presets = readPresetFiles(resolve("config/institute-presets"));
   await loadPresets(w.handle.db, presets);
   presetKey = presets[0]!.key;
-  helper = await addHelper(actor, {
-    name: "Helper",
-    phone: "9876543211",
-    language: "Hindi",
-    joiningPercent: "30",
-    monthly: "400",
-  });
 }, 200_000);
 
 afterAll(async () => {
@@ -229,7 +217,7 @@ describe("adding an institute from a form (83)", () => {
     log.mockRestore();
   }, 200_000);
 
-  it("the institute is complete: own database, owner, one free month, details and helper", async () => {
+  it("the institute is complete: own database, owner, one free month and details", async () => {
     expect(await listInstituteJobs()).toEqual([]);
     expect(await listInstitutes()).toMatchObject([
       { slug: school, name: "Sunrise School", domain: `${school}.example.in` },
@@ -248,9 +236,6 @@ describe("adding an institute from a form (83)", () => {
       setupPaidOn: null,
       contactPhone: "919876543210",
     });
-    expect(await listLinks(school)).toMatchObject([
-      { helper: { number: helper } },
-    ]);
     const [owner] = await inside<{ email: string; password: string }>(
       school,
       "select u.email, a.password from users u join accounts a on a.user_id = u.id",
@@ -280,12 +265,10 @@ describe("adding an institute from a form (83)", () => {
       kind: "demo",
       setupFee: "",
       freeMonths: "6",
-      helper: "",
     });
     expect(await run()).toEqual({ done: [demo], failed: [] });
     const { view } = await getInstituteRecharges(demo);
     expect(view.recharges).toMatchObject([{ kind: "free", months: 6 }]);
-    expect(await listLinks(demo)).toEqual([]);
   }, 100_000);
 });
 
@@ -322,61 +305,5 @@ describe("requests from institutes (83)", () => {
       "select source from audit_logs where action = 'support_request.answered'",
     );
     expect(log).toEqual([{ source: "app" }]);
-  });
-});
-
-describe("income and cost (83)", () => {
-  it("adds up recharges, one-time fees, helpers and typed costs by month", async () => {
-    const { view } = await getInstituteRecharges(school);
-    await recordInstituteRecharge(actor, school, {
-      kind: "paid",
-      months: 3,
-      paidOn: today,
-      reference: "UTR1",
-      note: "",
-      expectedValidUntil: view.status.validUntil,
-    });
-    await w.sql(
-      "update provider_institutes set setup_paid_on = $1, setup_reference = 'UTR2' where slug = $2",
-      [today, school],
-    );
-    const cost = { paidOn: today, label: "Server", amount: "1,500", slug: "" };
-    await addCost(actor, cost);
-    await addCost(actor, {
-      ...cost,
-      slug: demo,
-      label: "Domain",
-      amount: "700",
-    });
-    for (const bad of [{ amount: "0" }, { label: "" }, { paidOn: "" }])
-      await expect(addCost(actor, { ...cost, ...bad })).rejects.toBeInstanceOf(
-        SuperInputError,
-      );
-    const month = today.slice(0, 7);
-    const report = await getReport(month);
-    expect(report.unreachable).toEqual([]);
-    expect(report.rows.map((r) => [r.slug, r.result])).toEqual([
-      [school, 900_000],
-      [demo, -70_000],
-      [null, -150_000],
-    ]);
-    expect(report.year[0]).toMatchObject({ month, result: 680_000 });
-    await removeCost(actor, report.costs[0]!.id);
-    await expect(removeCost(actor, report.costs[0]!.id)).rejects.toBeInstanceOf(
-      SuperInputError,
-    );
-    expect((await getReport(month)).costs).toHaveLength(1);
-  });
-
-  it("says when an institute's database does not answer", async () => {
-    await w.sql(
-      "update institute_databases set database_name = 'io_missing' where slug = $1",
-      [demo],
-    );
-    expect((await getReport(today.slice(0, 7))).unreachable).toEqual([demo]);
-    await w.sql(
-      "update institute_databases set database_name = $2 where slug = $1",
-      [demo, nameOf(demo)],
-    );
   });
 });

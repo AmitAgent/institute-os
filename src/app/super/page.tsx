@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { FieldsForm } from "@/components/super/fields";
-import { SuperHeader } from "@/components/super/super-header";
+import { SuperHeader } from "@/app/super/_components/super-header";
 import { Table } from "@/components/ui/table";
 import { messages } from "@/lib/messages";
 import { formatDay } from "@/modules/finance/format";

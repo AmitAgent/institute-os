@@ -5,7 +5,6 @@ import {
   successState,
   type FormState,
 } from "@/modules/organisation/form-state";
-import { HelperNotFoundError } from "./helpers";
 import { SuperInputError } from "./input";
 import { InstituteNotFoundError } from "./institutes";
 
@@ -33,7 +32,6 @@ export async function formOutcome(
     const input = error instanceof SuperInputError ? error : null;
     const known =
       input ??
-      (error instanceof HelperNotFoundError ? error : null) ??
       (error instanceof InstituteNotFoundError ? new Error(m.notFound) : null);
     if (!known)
       console.error("super_admin_failed", (error as Error)?.name ?? "unknown");

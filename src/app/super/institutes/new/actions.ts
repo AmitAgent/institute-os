@@ -34,7 +34,6 @@ export async function addInstituteAction(
         ownerEmail: f("ownerEmail"),
         ownerPassword: f("ownerPassword"),
         freeMonths: f("freeMonths"),
-        helper: f("helper"),
         kind: f("kind") as never,
         contactName: f("contactName"),
         contactPhone: f("contactPhone"),

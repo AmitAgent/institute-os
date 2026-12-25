@@ -32,6 +32,8 @@
     "ops:check": "tsx scripts/ops-check.ts",
     "institute:presets": "tsx scripts/institute-presets.ts",
     "institute:create": "tsx scripts/institute-create.ts",
+    "provider:partners": "tsx scripts/provider-partners.ts",
+    "ledger:sync": "tsx scripts/ledger-sync.ts",
     "institute:jobs": "tsx scripts/institute-jobs.ts",
     "institute:databases": "tsx scripts/institute-databases.ts",
     "institute:restore": "tsx scripts/institute-restore.ts",

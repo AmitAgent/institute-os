@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BrandingForm } from "@/components/super/branding-form";
-import { SuperHeader } from "@/components/super/super-header";
+import { SuperHeader } from "@/app/super/_components/super-header";
 import { messages } from "@/lib/messages";
 import { getInstituteBranding } from "@/modules/super-admin/branding";
 import { InstituteNotFoundError } from "@/modules/super-admin/institutes";

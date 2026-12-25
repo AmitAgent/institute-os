@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { FieldsForm, type Field } from "@/components/super/fields";
-import { SuperHeader } from "@/components/super/super-header";
+import { SuperHeader } from "@/app/super/_components/super-header";
 import { PROVIDER_SUPPORT_STATUSES } from "@/lib/db/schema";
 import { messages } from "@/lib/messages";
 import { formatDay } from "@/modules/finance/format";
-import { listHelpers } from "@/modules/super-admin/helpers";
 import { providerToday } from "@/modules/super-admin/input";
 import { listInstitutes } from "@/modules/super-admin/institutes";
 import { requireProvider } from "@/modules/super-admin/session";
@@ -23,28 +22,12 @@ const s = m.support;
 
 export default async function SupportPage() {
   const provider = await requireProvider();
-  const [requests, institutes, helpers, asked] = await Promise.all([
+  const [requests, institutes, asked] = await Promise.all([
     listSupport(),
     listInstitutes(),
-    listHelpers(),
     listWebsiteRequests(),
   ]);
   const progress = (r?: (typeof requests)[number]): Field[] => [
-    {
-      name: "helper",
-      label: s.helper,
-      type: "select",
-      saved: r?.helperNumber ? String(r.helperNumber) : "",
-      options: [
-        { value: "", label: s.nobody },
-        ...helpers
-          .filter((h) => !h.leftOn || h.number === r?.helperNumber)
-          .map((h) => ({
-            value: String(h.number),
-            label: `${h.name} (#${h.number})`,
-          })),
-      ],
-    },
     {
       name: "technical",
       label: s.technical,
@@ -100,8 +83,8 @@ export default async function SupportPage() {
                 </p>
                 <p className="break-words whitespace-pre-line">{r.problem}</p>
                 <p className="text-sm text-slate-700">
-                  {r.helperName ?? s.nobody} · {r.minutesSpent} min ·{" "}
-                  {r.travelKm} km
+                  {r.helperName ? `${r.helperName} · ` : ""}
+                  {r.minutesSpent} min · {r.travelKm} km
                 </p>
                 <details>
                   <summary className="min-h-11 cursor-pointer py-2 underline">

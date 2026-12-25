@@ -13,6 +13,9 @@ For the Institute OS provider only. Institutes never get an account here.
 5. To add institutes from the form: `npm run institute:presets` once per release, and `/etc/institute-os/jobs.env` with the
    app's environment plus `DB_ADMIN_URL` and `MIGRATION_DATABASE_URL` (each line starting with `export`), owned by
    `institute`, mode 0600. The cron line is in `config/server/institute-os.cron`. Never give `DB_ADMIN_URL` to the web app.
+6. For finance: `npm run db:migrate`, make an account for each partner (step 3), then once:
+   `npm run provider:partners -- --partner "<email>,<full name>,50" --partner "<email>,<full name>,50"`. Add the
+   `ledger:sync` cron line. Then each partner records what they put in so far, oldest first, before old costs come in.
 
 ## Use
 
@@ -24,11 +27,15 @@ For the Institute OS provider only. Institutes never get an account here.
 - **Website look and photos** (on an institute's page): preview and choose a template; add up to 8 photos. Add a photo
   only when the institute has written agreement from everyone in it (parents for a child).
 - **Details** (on an institute's page): contact, one-time fee and when it was paid, training date, notes. Only you see it.
-- **Helpers:** add a helper, then choose them on the institute's page. Tap to call or WhatsApp. A helper's page lists what
-  to pay now; pay by UPI first, then record the reference.
 - **Support:** write down each call or visit with the time and travel. No student or parent details.
   Questions from institutes about layout, colours or logo are on the same page.
-- **Reports:** income and cost by month. Type in costs such as the server yourself.
+- **Finance** (partners only):
+  - **Transactions:** record what you put in, took out or paid. Nothing can be changed or deleted afterwards.
+  - **Institute payments:** record the one-time fee, also in parts. Monthly money is a recharge on the institute's page; it
+    comes in every hour, or press **Bring payments in**. A cost that waits for cash needs the investment that paid for it.
+  - **Approvals:** a reversal, sharing profit or loss, paying profit out, and large decisions. One partner asks, the
+    other decides.
+  - **Reports:** income and cost by month.
 - **Activity:** every sign-in and action. Look at it once a week; an entry you do not know is an incident
   (`incident-response.md`).
 
@@ -36,4 +43,5 @@ For the Institute OS provider only. Institutes never get an account here.
 
 - Lost phone: sign in with a backup code, or `npm run provider:user -- --reset --email <you>` (new password, two-step set
   up again, all sessions ended).
-- Someone leaves: `npm run provider:user -- --remove --email <them>`. Their entries in the log stay.
+- Someone leaves: `npm run provider:user -- --remove --email <them>`. Their entries in the log stay. If a partner gets a
+  new account: `npm run provider:partners -- --link "<new email>,<full name>"`.

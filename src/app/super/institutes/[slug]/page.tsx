@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/organisation/action-form";
 import { RechargeFields } from "@/components/super/recharge-fields";
-import { SuperHeader } from "@/components/super/super-header";
+import { SuperHeader } from "@/app/super/_components/super-header";
 import { FormField } from "@/components/ui/form-field";
 import { Table } from "@/components/ui/table";
 import { messages } from "@/lib/messages";
@@ -15,9 +15,7 @@ import {
 } from "@/modules/super-admin/institutes";
 import { requireProvider } from "@/modules/super-admin/session";
 import { getInstituteDetails } from "@/modules/super-admin/details";
-import { listLinks } from "@/modules/super-admin/helpers";
 import { countOpenSupport } from "@/modules/super-admin/support";
-import { HelperContact } from "@/components/super/helper-contact";
 import { cancelRechargeAction, recordRechargeAction } from "./actions";
 
 const m = messages.superAdmin;
@@ -39,12 +37,10 @@ export default async function InstitutePage({
   );
   const latest = view.recharges.find((r) => r.status === "active");
   const { status } = view;
-  const [details, links, openSupport] = await Promise.all([
+  const [details, openSupport] = await Promise.all([
     getInstituteDetails(tenant.slug),
-    listLinks(tenant.slug),
     countOpenSupport(tenant.slug),
   ]);
-  const helper = links.find((l) => l.untilOn === null)?.helper;
   const freeUntil = view.recharges.find(
     (r) => r.status === "active" && r.kind === "free",
   )?.endsOn;
@@ -81,7 +77,7 @@ export default async function InstitutePage({
       d.setupFee,
       details.setupFeePaise === null
         ? m.none
-        : `${formatPaise(details.setupFeePaise)} · ${d.setupPaidOn}: ${day(details.setupPaidOn)}`,
+        : formatPaise(details.setupFeePaise),
     ],
     [d.monthly, formatPaise(view.feePaise)],
     [d.paidTill, day(status.validUntil)],
@@ -142,18 +138,7 @@ export default async function InstitutePage({
             </Link>
           </section>
           <section className={section}>
-            <h2 className="text-xl font-semibold">{m.helper.current}</h2>
-            {helper ? (
-              <HelperContact helper={helper} />
-            ) : (
-              <p>{m.helper.none}</p>
-            )}
-            <Link
-              href={`/super/institutes/${tenant.slug}/helper`}
-              className="inline-flex min-h-11 items-center underline"
-            >
-              {m.helper.open}
-            </Link>
+            <h2 className="text-xl font-semibold">{m.support.title}</h2>
             <Link
               href="/super/support"
               className="inline-flex min-h-11 items-center underline"

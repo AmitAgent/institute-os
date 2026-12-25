@@ -18,15 +18,13 @@ import {
 import { readInstitutes, withInstitute } from "./institutes";
 
 /**
- * Support by phone or visit (Phase 84, ADR-0095): what was asked, who helped, how long it took. The provider's own notes,
+ * Support by phone or visit (Phase 84, ADR-0095): what was asked and how long it took. The provider's own notes,
  * apart from the requests an institute writes inside its admin site (Phase 66).
  */
 const ps = schema.providerSupportRequests;
 const ph = schema.providerHelpers;
 
 const progress = {
-  /** The helper's number, or empty for nobody. */
-  helper: z.string().regex(/^\d{0,6}$/, "Choose a helper."),
   technical: z.boolean(),
   status: z.enum(PROVIDER_SUPPORT_STATUSES, "Choose a status."),
   minutes: wholeNumber(100_000),
@@ -41,27 +39,12 @@ const requestSchema = z.object({
 export type SupportProgress = z.input<typeof progressSchema>;
 export type SupportInput = z.input<typeof requestSchema>;
 
-async function columns(data: z.output<typeof progressSchema>) {
-  let helperId: string | null = null;
-  if (data.helper) {
-    const [row] = await getControlDb()
-      .select({ id: ph.id })
-      .from(ph)
-      .where(eq(ph.number, Number(data.helper)));
-    if (!row)
-      throw new SuperInputError("Choose a helper.", {
-        helper: "Choose a helper.",
-      });
-    helperId = row.id;
-  }
-  return {
-    helperId,
-    technical: data.technical,
-    status: data.status,
-    minutesSpent: data.minutes,
-    travelKm: data.km,
-  };
-}
+const columns = (data: z.output<typeof progressSchema>) => ({
+  technical: data.technical,
+  status: data.status,
+  minutesSpent: data.minutes,
+  travelKm: data.km,
+});
 
 export async function addSupportRequest(
   actor: ProviderActor,
@@ -81,7 +64,7 @@ export async function addSupportRequest(
           instituteSlug: slug,
           openedOn: data.openedOn,
           problem: data.problem,
-          ...(await columns(data)),
+          ...columns(data),
         });
     },
   );
@@ -106,7 +89,7 @@ export async function saveSupportRequest(
     async () => {
       const rows = await getControlDb()
         .update(ps)
-        .set(await columns(data))
+        .set(columns(data))
         .where(eq(ps.id, id))
         .returning({ id: ps.id });
       if (!rows.length)
@@ -127,7 +110,7 @@ export const listSupport = () =>
       status: ps.status,
       minutesSpent: ps.minutesSpent,
       travelKm: ps.travelKm,
-      helperNumber: ph.number,
+      /** Who helped, on requests from before Phase 85. */
       helperName: ph.name,
     })
     .from(ps)

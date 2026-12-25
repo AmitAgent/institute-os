@@ -220,7 +220,8 @@ export type InstituteJobInput = {
   ownerEmail: string;
   ownerName: string;
   freeMonths: number;
-  helper: number | null;
+  /** Only in requests from before Phase 85. Ignored. */
+  helper?: number | null;
   details: {
     kind: ProviderInstituteKind;
     contactName: string | null;

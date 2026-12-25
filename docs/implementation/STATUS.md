@@ -1,5 +1,9 @@
 # Implementation status
 
+2026-12-25: Phases 85 to 90 (partnership finance) done: ADR-0097, migration `0101_partnership_ledger`. Helpers retired;
+partners, double-entry ledger, one-time fee in parts, recharge sync, reports from the ledger, approvals by the other
+partner. Tests: `partnership-finance.test.ts`, `provider-report.test.ts`. Not done: partners and cron on a real server.
+
 2026-12-25: Sharing class-test marks with parents without approval built behind the switch `exams.class_test_share`,
 off by default (ADR-0089, migration 0100). The subject teacher previews and shares a submitted unit, chapter or weekly
 test for one student or the whole group, and may correct a mark they shared until the sheet is approved. The owner and
