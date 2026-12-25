@@ -1,6 +1,6 @@
 import { parseArgs } from "node:util";
 import { and, eq, inArray } from "drizzle-orm";
-import { createDb, schema } from "../src/lib/db";
+import { schema } from "../src/lib/db";
 import { parseEnv } from "../src/lib/env";
 import { createAuth } from "../src/modules/identity-access/auth";
 import { createUnconfiguredMailer } from "../src/modules/identity-access/mailer";
@@ -24,6 +24,7 @@ import {
   createUserWithPassword,
   findUserByEmail,
 } from "../src/modules/identity-access/users";
+import { forEachInstituteDb, openInstituteDb } from "./lib/institute-db";
 import { loadLocalEnv } from "./lib/load-env";
 import { readNewPassword } from "./lib/password-prompt";
 
@@ -73,17 +74,17 @@ async function main() {
   const env = parseEnv();
   if (command === "reset-two-factor") {
     if (!values.email || !values.reason?.trim()) throw new Error(USAGE);
-    const { db, pool } = createDb(env.DATABASE_URL, { max: 1 });
-    try {
-      const done = await resetTwoFactor(db, values.email, values.reason.trim());
+    // One login per institute database: the person may have one in several of them.
+    let found = false;
+    await forEachInstituteDb(env, async ({ db }, label) => {
+      if (!(await resetTwoFactor(db, values.email!, values.reason!.trim())))
+        return;
+      found = true;
       console.log(
-        done
-          ? `Two-factor sign-in removed for ${values.email}; their sessions ended. They sign in with the password and set it up again.`
-          : `No account for ${values.email}.`,
+        `Two-factor sign-in removed for ${values.email}${label ? ` at ${label}` : ""}; their sessions ended. They sign in with the password and set it up again.`,
       );
-    } finally {
-      await pool.end();
-    }
+    });
+    if (!found) console.log(`No account for ${values.email}.`);
     return;
   }
   const isLocal = env.APP_ENV === "local" || env.APP_ENV === "test";
@@ -92,7 +93,7 @@ async function main() {
   if (!command || !tenantSlug) throw new Error(USAGE);
   if (!env.AUTH_SECRET) throw new Error("AUTH_SECRET is not set.");
 
-  const { db, pool } = createDb(env.DATABASE_URL, { max: 1 });
+  const { db, pool } = await openInstituteDb(env, tenantSlug);
   try {
     const [tenant] = await db
       .select({ id: schema.tenants.id, name: schema.tenants.name })

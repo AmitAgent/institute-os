@@ -18,6 +18,16 @@ const posix = (p: string) => p.split("\\").join("/");
 const ROUTE_ALLOW_LIST: Record<string, string> = {
   "src/app/api/auth/[...all]/route.ts":
     "Better Auth endpoints: sign-in, sign-out and password reset. They are public by design and rate limited.",
+  "src/app/api/super/auth/[...all]/route.ts":
+    "The provider's own sign-in (Phase 80, ADR-0092). Public by design and rate limited, but 404 on every host except SUPER_ADMIN_HOST.",
+  "src/app/branding/logo/[file]/route.ts":
+    "The institute's logo (Phase 81, ADR-0093). Public like the website it is on; only the logo of the institute whose host was asked, found by its hash.",
+  "src/app/branding/photos/[file]/route.ts":
+    "A website photo (Phase 82, ADR-0094). Public like the website it is on; only the photos of the institute whose host was asked, found by their hash.",
+  "src/app/super/institutes/[slug]/photos/[file]/route.ts":
+    "The provider's preview of a website photo (Phase 82). Starts with requireProvider: right host, provider session, two-step sign-in.",
+  "src/app/super/institutes/[slug]/logo/route.ts":
+    "The provider's logo preview (Phase 81). Starts with requireProvider: right host, provider session, two-step sign-in.",
   "src/app/api/cron/jobs/route.ts":
     "The host's cron runs background jobs (ADR-0032). No session: it proves itself with CRON_SECRET (constant-time bearer check) and answers only counts; 404 when no secret is set.",
   "src/app/api/webhooks/whatsapp/route.ts":
@@ -108,8 +118,77 @@ describe("server actions", () => {
       .split(/(?=export\s+async\s+function\s)/)
       .filter((p) => /^export\s+async\s+function\s/.test(p));
     for (const action of actions) {
-      expect(action).toMatch(/await requirePermission\(/);
+      // The provider's site has its own check instead; it works for no institute account.
+      expect(action).toMatch(
+        file.startsWith("src/app/super/")
+          ? /^[^{]*(\{[^{]*)?\{\s*const provider = await requireProvider\(\);/
+          : /await requirePermission\(/,
+      );
     }
+  });
+});
+
+describe("the provider's site (Phase 80)", () => {
+  const open = [
+    // The way in: these two check the host and the session themselves.
+    "src/app/super/sign-in/page.tsx",
+    "src/app/super/security/page.tsx",
+  ];
+  const pages = files.filter((f) => /^src\/app\/super\/.*page\.tsx$/.test(f));
+
+  it("every page asks for the provider first", () => {
+    expect(pages.length).toBeGreaterThan(4);
+    for (const page of pages) {
+      const source = readFileSync(page, "utf8");
+      if (open.includes(page))
+        expect(source).toMatch(/await getProviderSession\(\)/);
+      else {
+        const body = source.slice(source.indexOf("export default"));
+        expect(body.indexOf("await requireProvider()")).toBeGreaterThan(0);
+        expect(body.indexOf("await ")).toBe(
+          body.indexOf("await requireProvider()"),
+        );
+      }
+    }
+  });
+
+  it("its own route handlers ask for the provider first", () => {
+    const routes = files.filter((f) =>
+      /^src\/app\/super\/.*route\.ts$/.test(f),
+    );
+    expect(routes.length).toBeGreaterThan(1);
+    for (const route of routes)
+      expect(readFileSync(route, "utf8")).toMatch(
+        /\{\s*await requireProvider\(\);/,
+      );
+  });
+
+  it("nothing outside it can use it or record a recharge", () => {
+    const uses = (pattern: RegExp) =>
+      files
+        .filter(
+          (f) => /\.tsx?$/.test(f) && pattern.test(readFileSync(f, "utf8")),
+        )
+        .filter(
+          (f) =>
+            !f.startsWith("src/app/super/") &&
+            !f.startsWith("src/app/api/super/") &&
+            !f.startsWith("src/modules/super-admin/"),
+        );
+    // Only "is this the provider's host?", which gives no access.
+    for (const f of uses(/@\/modules\/super-admin\//))
+      expect(readFileSync(f, "utf8")).not.toMatch(
+        /@\/modules\/super-admin\/(?!host")/,
+      );
+    // Institutes never see the provider's own records (Phase 84).
+    expect(
+      uses(
+        /\bprovider(Institutes|InstituteJobs|Helper\w*|SupportRequests|Costs)\b/,
+      ).filter((f) => !f.startsWith("src/lib/db/schema/")),
+    ).toEqual([]);
+    expect(uses(/\b(recordRecharge|cancelLatestRecharge)\(/)).toEqual([
+      "src/modules/maintenance/index.ts",
+    ]);
   });
 });
 

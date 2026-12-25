@@ -2,7 +2,7 @@
 
 ## What it does
 
-Help and support is how staff ask the Institute OS provider for help. Choose what the request is about (a question, something not working, training, or data and export), write a subject and what you need, and say which screen it is about if it is about one. The provider answers on the request, and the request and the answer stay with the institute. A request never changes after it is sent; close it when you need nothing more and start a new one for something else. Write only what is needed: a class name is usually enough, not a child's full details.
+Help and support is how staff ask the Institute OS provider for help. Choose what the request is about (a question, something not working, training, data and export, or the layout, colours or logo of your website), write a subject and what you need, and say which screen it is about if it is about one. The provider answers on the request, and the request and the answer stay with the institute. A request never changes after it is sent; close it when you need nothing more and start a new one for something else. Write only what is needed: a class name is usually enough, not a child's full details.
 
 ## Steps
 

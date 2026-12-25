@@ -1,5 +1,5 @@
 {
-  "id": "0e18a28e-b49f-4f0e-9359-0502b21192fe",
+  "id": "15b49b42-bf66-4def-bbcd-dac5010112df",
   "prevId": "a9c6c374-735d-420c-93cd-e3d35c8f2d36",
   "version": "7",
   "dialect": "postgresql",
@@ -15038,574 +15038,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.class_test_share_messages": {
-      "name": "class_test_share_messages",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "tenant_id": {
-          "name": "tenant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "share_id": {
-          "name": "share_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "guardian_id": {
-          "name": "guardian_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "event": {
-          "name": "event",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "channel": {
-          "name": "channel",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "masked_destination": {
-          "name": "masked_destination",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "skip_reason": {
-          "name": "skip_reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "job_id": {
-          "name": "job_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp (3) with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp (3) with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "class_test_share_messages_tenant_id_tenants_id_fk": {
-          "name": "class_test_share_messages_tenant_id_tenants_id_fk",
-          "tableFrom": "class_test_share_messages",
-          "tableTo": "tenants",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "class_test_share_messages_share_fk": {
-          "name": "class_test_share_messages_share_fk",
-          "tableFrom": "class_test_share_messages",
-          "tableTo": "class_test_shares",
-          "columnsFrom": [
-            "tenant_id",
-            "share_id"
-          ],
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "class_test_share_messages_guardian_fk": {
-          "name": "class_test_share_messages_guardian_fk",
-          "tableFrom": "class_test_share_messages",
-          "tableTo": "guardians",
-          "columnsFrom": [
-            "tenant_id",
-            "guardian_id"
-          ],
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "class_test_share_messages_job_fk": {
-          "name": "class_test_share_messages_job_fk",
-          "tableFrom": "class_test_share_messages",
-          "tableTo": "notification_jobs",
-          "columnsFrom": [
-            "tenant_id",
-            "job_id"
-          ],
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "class_test_share_messages_tenant_id_id_key": {
-          "name": "class_test_share_messages_tenant_id_id_key",
-          "nullsNotDistinct": false,
-          "columns": [
-            "tenant_id",
-            "id"
-          ]
-        },
-        "class_test_share_messages_key": {
-          "name": "class_test_share_messages_key",
-          "nullsNotDistinct": false,
-          "columns": [
-            "tenant_id",
-            "share_id",
-            "guardian_id",
-            "channel"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "class_test_share_messages_values_valid": {
-          "name": "class_test_share_messages_values_valid",
-          "value": "\"class_test_share_messages\".\"event\" IN ('result', 'result_corrected')\n        AND \"class_test_share_messages\".\"channel\" IN ('whatsapp', 'email')\n        AND \"class_test_share_messages\".\"status\" IN ('queued', 'skipped', 'cancelled')\n        AND (\"class_test_share_messages\".\"status\" = 'skipped') = (\"class_test_share_messages\".\"skip_reason\" IS NOT NULL)\n        AND (\"class_test_share_messages\".\"status\" <> 'queued' OR \"class_test_share_messages\".\"job_id\" IS NOT NULL)\n        AND (\"class_test_share_messages\".\"skip_reason\" IS NULL OR \"class_test_share_messages\".\"skip_reason\" ~ '^[a-z0-9_]{1,60}$')\n        AND (\"class_test_share_messages\".\"masked_destination\" IS NULL OR char_length(\"class_test_share_messages\".\"masked_destination\") <= 80)"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.class_test_shares": {
-      "name": "class_test_shares",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "tenant_id": {
-          "name": "tenant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "mark_sheet_id": {
-          "name": "mark_sheet_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "examination_subject_id": {
-          "name": "examination_subject_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "branch_program_id": {
-          "name": "branch_program_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "branch_id": {
-          "name": "branch_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "mark_id": {
-          "name": "mark_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "enrollment_id": {
-          "name": "enrollment_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "student_id": {
-          "name": "student_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "version": {
-          "name": "version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "absent": {
-          "name": "absent",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "marks": {
-          "name": "marks",
-          "type": "numeric(6, 2)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "max_marks": {
-          "name": "max_marks",
-          "type": "numeric(6, 2)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "grade": {
-          "name": "grade",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "passed": {
-          "name": "passed",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "correction_id": {
-          "name": "correction_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "shared_by_user_id": {
-          "name": "shared_by_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "shared_at": {
-          "name": "shared_at",
-          "type": "timestamp (3) with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "superseded_at": {
-          "name": "superseded_at",
-          "type": "timestamp (3) with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "withdrawn_by_user_id": {
-          "name": "withdrawn_by_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "withdrawn_at": {
-          "name": "withdrawn_at",
-          "type": "timestamp (3) with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "withdraw_reason": {
-          "name": "withdraw_reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "withdraw_scope": {
-          "name": "withdraw_scope",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "allowed_again_by_user_id": {
-          "name": "allowed_again_by_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "allowed_again_at": {
-          "name": "allowed_again_at",
-          "type": "timestamp (3) with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "class_test_shares_current_key": {
-          "name": "class_test_shares_current_key",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "mark_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"class_test_shares\".\"status\" IN ('shared', 'corrected')",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "class_test_shares_sheet_idx": {
-          "name": "class_test_shares_sheet_idx",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "mark_sheet_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "class_test_shares_enrollment_idx": {
-          "name": "class_test_shares_enrollment_idx",
-          "columns": [
-            {
-              "expression": "tenant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "enrollment_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "class_test_shares_tenant_id_tenants_id_fk": {
-          "name": "class_test_shares_tenant_id_tenants_id_fk",
-          "tableFrom": "class_test_shares",
-          "tableTo": "tenants",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "class_test_shares_shared_by_user_id_users_id_fk": {
-          "name": "class_test_shares_shared_by_user_id_users_id_fk",
-          "tableFrom": "class_test_shares",
-          "tableTo": "users",
-          "columnsFrom": [
-            "shared_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "class_test_shares_withdrawn_by_user_id_users_id_fk": {
-          "name": "class_test_shares_withdrawn_by_user_id_users_id_fk",
-          "tableFrom": "class_test_shares",
-          "tableTo": "users",
-          "columnsFrom": [
-            "withdrawn_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "class_test_shares_allowed_again_by_user_id_users_id_fk": {
-          "name": "class_test_shares_allowed_again_by_user_id_users_id_fk",
-          "tableFrom": "class_test_shares",
-          "tableTo": "users",
-          "columnsFrom": [
-            "allowed_again_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "class_test_shares_sheet_fk": {
-          "name": "class_test_shares_sheet_fk",
-          "tableFrom": "class_test_shares",
-          "tableTo": "mark_sheets",
-          "columnsFrom": [
-            "tenant_id",
-            "mark_sheet_id",
-            "examination_subject_id",
-            "branch_program_id",
-            "branch_id"
-          ],
-          "columnsTo": [
-            "tenant_id",
-            "id",
-            "examination_subject_id",
-            "branch_program_id",
-            "branch_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "class_test_shares_mark_fk": {
-          "name": "class_test_shares_mark_fk",
-          "tableFrom": "class_test_shares",
-          "tableTo": "marks",
-          "columnsFrom": [
-            "tenant_id",
-            "mark_id"
-          ],
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "class_test_shares_enrollment_fk": {
-          "name": "class_test_shares_enrollment_fk",
-          "tableFrom": "class_test_shares",
-          "tableTo": "student_enrollments",
-          "columnsFrom": [
-            "tenant_id",
-            "enrollment_id"
-          ],
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "class_test_shares_student_fk": {
-          "name": "class_test_shares_student_fk",
-          "tableFrom": "class_test_shares",
-          "tableTo": "students",
-          "columnsFrom": [
-            "tenant_id",
-            "student_id"
-          ],
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "class_test_shares_correction_fk": {
-          "name": "class_test_shares_correction_fk",
-          "tableFrom": "class_test_shares",
-          "tableTo": "mark_corrections",
-          "columnsFrom": [
-            "tenant_id",
-            "correction_id"
-          ],
-          "columnsTo": [
-            "tenant_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "class_test_shares_tenant_id_id_key": {
-          "name": "class_test_shares_tenant_id_id_key",
-          "nullsNotDistinct": false,
-          "columns": [
-            "tenant_id",
-            "id"
-          ]
-        },
-        "class_test_shares_version_key": {
-          "name": "class_test_shares_version_key",
-          "nullsNotDistinct": false,
-          "columns": [
-            "tenant_id",
-            "mark_id",
-            "version"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "class_test_shares_values_valid": {
-          "name": "class_test_shares_values_valid",
-          "value": "\"class_test_shares\".\"version\" >= 1\n        AND \"class_test_shares\".\"status\" IN ('shared', 'corrected', 'superseded', 'withdrawn')\n        AND \"class_test_shares\".\"absent\" = (\"class_test_shares\".\"marks\" IS NULL)\n        AND (\"class_test_shares\".\"marks\" IS NULL OR (\"class_test_shares\".\"marks\" >= 0 AND \"class_test_shares\".\"marks\" <= \"class_test_shares\".\"max_marks\"))\n        AND (\"class_test_shares\".\"status\" <> 'corrected' OR \"class_test_shares\".\"version\" > 1)\n        AND (\"class_test_shares\".\"status\" = 'superseded') = (\"class_test_shares\".\"superseded_at\" IS NOT NULL)"
-        },
-        "class_test_shares_withdrawal_valid": {
-          "name": "class_test_shares_withdrawal_valid",
-          "value": "(\"class_test_shares\".\"status\" = 'withdrawn') = (\"class_test_shares\".\"withdrawn_at\" IS NOT NULL)\n        AND (\"class_test_shares\".\"withdrawn_at\" IS NULL) = (\"class_test_shares\".\"withdrawn_by_user_id\" IS NULL)\n        AND (\"class_test_shares\".\"withdrawn_at\" IS NULL) = (\"class_test_shares\".\"withdraw_scope\" IS NULL)\n        AND (\"class_test_shares\".\"withdraw_scope\" IS NULL OR \"class_test_shares\".\"withdraw_scope\" IN ('student', 'sheet'))\n        AND (\"class_test_shares\".\"withdrawn_at\" IS NULL OR char_length(btrim(coalesce(\"class_test_shares\".\"withdraw_reason\", ''))) BETWEEN 3 AND 300)\n        AND (\"class_test_shares\".\"allowed_again_at\" IS NULL) = (\"class_test_shares\".\"allowed_again_by_user_id\" IS NULL)\n        AND (\"class_test_shares\".\"allowed_again_at\" IS NULL OR \"class_test_shares\".\"withdrawn_at\" IS NOT NULL)"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.stored_files": {
       "name": "stored_files",
       "schema": "",
@@ -27531,6 +26963,7 @@
           "name": "gateway_events_event_key",
           "nullsNotDistinct": false,
           "columns": [
+            "tenant_id",
             "provider",
             "event_id"
           ]
@@ -43380,6 +42813,99 @@
         "institute_databases_valid": {
           "name": "institute_databases_valid",
           "value": "\"institute_databases\".\"status\" IN ('active', 'suspended', 'erased')\n        AND \"institute_databases\".\"slug\" ~ '^[a-z0-9]+(-[a-z0-9]+)*$'\n        AND \"institute_databases\".\"database_name\" ~ '^io_[a-z0-9_]{1,55}$'\n        AND (\"institute_databases\".\"primary_domain\" IS NULL OR \"institute_databases\".\"primary_domain\" = lower(\"institute_databases\".\"primary_domain\"))"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.institute_service_accounts": {
+      "name": "institute_service_accounts",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "service": {
+          "name": "service",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "enabled": {
+          "name": "enabled",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "sealed": {
+          "name": "sealed",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "hint": {
+          "name": "hint",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp (3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp (3) with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "institute_service_accounts_tenant_id_tenants_id_fk": {
+          "name": "institute_service_accounts_tenant_id_tenants_id_fk",
+          "tableFrom": "institute_service_accounts",
+          "tableTo": "tenants",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "institute_service_accounts_service_key": {
+          "name": "institute_service_accounts_service_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "tenant_id",
+            "service"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "institute_service_accounts_valid": {
+          "name": "institute_service_accounts_valid",
+          "value": "\"institute_service_accounts\".\"service\" IN ('whatsapp', 'ai', 'payments')\n        AND \"institute_service_accounts\".\"sealed\" ~ '^v1[.][0-9a-f]{8}[.]'\n        AND char_length(\"institute_service_accounts\".\"hint\") BETWEEN 1 AND 100"
         }
       },
       "isRLSEnabled": false

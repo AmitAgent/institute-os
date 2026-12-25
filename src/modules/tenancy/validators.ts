@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { SUPPORTED_LANGUAGES, TENANT_STATUSES } from "@/lib/db/schema";
+import {
+  SUPPORTED_LANGUAGES,
+  TENANT_STATUSES,
+  WEBSITE_TEMPLATES,
+} from "@/lib/db/schema";
 import type { TenantConfig, TenantRecord } from "./types";
 
 const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/);
@@ -51,6 +55,7 @@ const recordSchema = z.object({
     logoPath: localAssetPath.nullable(),
     primaryColor: hexColor,
     accentColor: hexColor,
+    websiteTemplate: z.enum(WEBSITE_TEMPLATES).default("school"),
   }),
 });
 

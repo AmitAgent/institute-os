@@ -16,25 +16,29 @@ export {
 
 const holder = globalThis as unknown as { __paymentGateway?: PaymentGateway };
 
+export type RazorpayAccount = {
+  keyId: string;
+  keySecret: string;
+  webhookSecret: string;
+};
+
 /**
- * The configured payment gateway (Phase 49, ADR-0057). Under APP_ENV=test it is ALWAYS the mock, so no test can reach
- * a real gateway. The mock keeps its orders in memory for the life of the server process.
+ * The gateway for one institute's own account (Phase 49, ADR-0057; Phase 79, ADR-0091). No account means off, and so
+ * does a live key while PAYMENT_GATEWAY_LIVE is not true. Under APP_ENV=test it is ALWAYS the mock, so no test can reach
+ * a real gateway; the mock keeps its orders in memory for the life of the server process. Business code uses
+ * `paymentGatewayFor(db, tenantId)` from the service-accounts module.
  */
-export function getPaymentGateway(): PaymentGateway {
+export function getPaymentGateway(
+  account: RazorpayAccount | null,
+): PaymentGateway {
   if (holder.__paymentGateway) return holder.__paymentGateway;
   const env = getEnv();
-  let gateway: PaymentGateway;
   if (env.APP_ENV === "test" || env.PAYMENT_GATEWAY_DRIVER === "mock")
-    gateway = new MockGateway();
-  else if (env.PAYMENT_GATEWAY_DRIVER === "razorpay")
-    gateway = new RazorpayGateway({
-      keyId: env.RAZORPAY_KEY_ID!,
-      keySecret: env.RAZORPAY_KEY_SECRET!,
-      webhookSecret: env.RAZORPAY_WEBHOOK_SECRET!,
-    });
-  else gateway = offGateway;
-  holder.__paymentGateway = gateway;
-  return gateway;
+    return (holder.__paymentGateway = new MockGateway());
+  if (env.PAYMENT_GATEWAY_DRIVER !== "razorpay" || !account) return offGateway;
+  if (account.keyId.startsWith("rzp_live_") && !env.PAYMENT_GATEWAY_LIVE)
+    return offGateway;
+  return new RazorpayGateway(account);
 }
 
 const maintenanceHolder = globalThis as unknown as {

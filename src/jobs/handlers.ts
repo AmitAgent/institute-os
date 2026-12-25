@@ -1,6 +1,5 @@
 import "server-only";
 import { getEmail } from "@/integrations/email";
-import { getWhatsApp } from "@/integrations/whatsapp";
 import { absenceHandler } from "@/modules/notifications/absence-job";
 import { coverHandler } from "@/modules/notifications/cover-job";
 import { learningNoteHandler } from "@/modules/notifications/learning-note-job";
@@ -8,6 +7,7 @@ import { parentUpdateHandler } from "@/modules/notifications/parent-update-job";
 import { receiptHandler } from "@/modules/notifications/receipt-job";
 import { resultHandler } from "@/modules/notifications/result-job";
 import { reminderHandler } from "@/modules/notifications/reminders";
+import { whatsAppFor } from "@/modules/service-accounts/providers";
 import type { JobHandlers } from "./runner";
 
 /**
@@ -15,7 +15,7 @@ import type { JobHandlers } from "./runner";
  * `no_handler` rather than looping.
  */
 export function jobHandlers(): JobHandlers {
-  const providers = { whatsapp: getWhatsApp(), email: getEmail() };
+  const providers = { whatsapp: whatsAppFor, email: getEmail() };
   return {
     "receipt.whatsapp": receiptHandler(providers),
     "receipt.email": receiptHandler(providers),

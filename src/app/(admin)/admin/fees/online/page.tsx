@@ -3,7 +3,6 @@ import { GetFilterForm } from "@/components/reporting/filter-form";
 import { RequeueGatewayRefundForm } from "@/components/finance/gateway-refund-form";
 import { Alert } from "@/components/ui/alert";
 import { Table } from "@/components/ui/table";
-import { getPaymentGateway } from "@/integrations/payments";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { formatDay, formatPaise, reportToday } from "@/modules/finance";
@@ -11,6 +10,7 @@ import {
   listOnlineActivity,
   onlineSettlementReport,
 } from "@/modules/finance/online";
+import { paymentGatewayFor } from "@/modules/service-accounts/providers";
 import { requirePermission } from "@/modules/identity-access/context";
 import { can, hasAllBranches } from "@/modules/identity-access/policy";
 import { requeueGatewayRefundAction } from "../money-actions";
@@ -36,7 +36,7 @@ export default async function OnlinePaymentsPage({
 }) {
   const access = await requirePermission("fees.read");
   const db = getDb();
-  const gateway = getPaymentGateway();
+  const gateway = await paymentGatewayFor(db, access.tenantId);
   const today = await reportToday(db, access);
   const q = await searchParams;
   const month =

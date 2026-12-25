@@ -1,4 +1,3 @@
-import { getPaymentGateway } from "@/integrations/payments";
 import { getDb } from "@/lib/db";
 import { getEnv } from "@/lib/env";
 import { bearerMatches } from "@/jobs/auth";
@@ -9,14 +8,15 @@ import { raiseOverdueFollowUpTasks } from "@/modules/education/interventions";
 import { queueWeeklyLearningNotes } from "@/modules/education/learning-notes";
 import { purgeExpiredAttempts } from "@/modules/education/practice";
 import { sweepPendingAutoDistributions } from "@/modules/examinations/distribution";
-import { sendGatewayRefunds } from "@/modules/finance/online";
+import { sendAllGatewayRefunds } from "@/modules/finance/online";
 import { queueRemindersForApprovedInstitutes } from "@/modules/notifications/reminders";
 import { recordHeartbeat } from "@/modules/operations/health";
 import { scanSecurityAlerts } from "@/modules/identity-access/security-alerts";
-import { getWhatsApp } from "@/integrations/whatsapp";
+import { getMaintenanceWhatsApp } from "@/integrations/whatsapp";
 import { sendRechargeReminders } from "@/modules/maintenance/online";
 import { eraseExpiredVisitors } from "@/modules/operations/gate";
 import { scanAllInstitutes } from "@/modules/students/early-warning";
+import { paymentGatewayFor } from "@/modules/service-accounts/providers";
 import { acrossAllInstitutes } from "@/lib/db/across";
 
 export const dynamic = "force-dynamic";
@@ -45,12 +45,9 @@ async function handlePOST(request: Request) {
   // Automatic result notifications whose publish request ended before queuing them (Phase 40).
   const resultsQueued = await sweepPendingAutoDistributions(getDb());
   // Approved online refunds waiting for the payment gateway (Phase 49).
-  const gatewayRefunds = await sendGatewayRefunds(
+  const gatewayRefunds = await sendAllGatewayRefunds(
     getDb(),
-    getPaymentGateway(),
-    {
-      limit: 10,
-    },
+    paymentGatewayFor,
   );
   // Practice attempts past each institute's retention rule (Phase 62); institutes with no rule keep everything.
   const attemptsErased = await purgeExpiredAttempts(getDb());
@@ -68,7 +65,7 @@ async function handlePOST(request: Request) {
   // WhatsApp to the owner 7 days and 1 day before the recharge ends (Phase 57.1).
   const rechargeReminders = await sendRechargeReminders(
     getDb(),
-    getWhatsApp(),
+    getMaintenanceWhatsApp(),
     getEnv().MAINTENANCE_REMINDER_TEMPLATE,
   );
   const summary = await runJobs(getDb(), jobHandlers(), {

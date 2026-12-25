@@ -1,6 +1,6 @@
 -- Removes class-test sharing (ADR-0089). DATA LOSS: which marks were shared early, their messages and withdrawals.
 -- Marks, corrections and published results are not touched.
--- Run by hand, then delete the 0094 row from drizzle.__drizzle_migrations.
+-- Run by hand, then delete the 0100 row from drizzle.__drizzle_migrations.
 DROP TRIGGER examinations_shared_type_guard ON examinations;
 DROP FUNCTION examinations_shared_type_guard();
 UPDATE notification_jobs SET status = 'cancelled', locked_at = NULL, locked_by = NULL, finished_at = now(),

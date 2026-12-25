@@ -1,6 +1,5 @@
 import { and, asc, desc, eq, inArray, lt, lte, ne, or, sql } from "drizzle-orm";
 import type { TextProvider } from "@/integrations/ai-providers";
-import { getTextProvider } from "@/integrations/ai-providers";
 import type { Database } from "@/lib/db";
 import {
   carryonChatMessages,
@@ -47,10 +46,11 @@ import { auditBase } from "./shared";
 
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 type Actor = { tenantId: string; userId: string; requestId?: string };
-export type ChatDeps = PublishDeps & { ai: TextProvider };
+/** Without `ai`, each call uses the institute's own AI account (ADR-0091). */
+export type ChatDeps = PublishDeps & { ai?: TextProvider };
 
 export function defaultChatDeps(): ChatDeps {
-  return { ...defaultPublishDeps(), ai: getTextProvider() };
+  return defaultPublishDeps();
 }
 
 export const CHAT_MODES = [

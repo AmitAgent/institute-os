@@ -1,6 +1,5 @@
 import { parseArgs } from "node:util";
 import { eq } from "drizzle-orm";
-import { createDb } from "../src/lib/db";
 import { schema } from "../src/lib/db";
 import { parseEnv } from "../src/lib/env";
 import { createAuth } from "../src/modules/identity-access/auth";
@@ -12,6 +11,7 @@ import {
   createUserWithPassword,
   findUserByEmail,
 } from "../src/modules/identity-access/users";
+import { openInstituteDb } from "./lib/institute-db";
 import { loadLocalEnv } from "./lib/load-env";
 import { readNewPassword } from "./lib/password-prompt";
 
@@ -52,7 +52,7 @@ async function main() {
     throw new Error("AUTH_SECRET is not set (see .env.example).");
   }
 
-  const { db, pool } = createDb(env.DATABASE_URL, { max: 1 });
+  const { db, pool } = await openInstituteDb(env, tenantSlug);
   try {
     const [tenant] = await db
       .select({ id: schema.tenants.id, name: schema.tenants.name })

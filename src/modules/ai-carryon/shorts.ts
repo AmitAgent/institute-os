@@ -1,7 +1,6 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { and, asc, desc, eq, inArray, lt, or, sql } from "drizzle-orm";
 import type { TextProvider } from "@/integrations/ai-providers";
-import { getTextProvider } from "@/integrations/ai-providers";
 import {
   getStorage,
   storageKey,
@@ -104,7 +103,7 @@ export async function suggestShortCandidates(
   db: Database,
   context: AccessContext,
   projectId: string,
-  provider: TextProvider = getTextProvider(),
+  provider?: TextProvider,
 ): Promise<{ created: number; dropped: number }> {
   assertCanAcrossAllBranches(context, "carryon.manage");
   const project = await lectureProject(db, context.tenantId, projectId);

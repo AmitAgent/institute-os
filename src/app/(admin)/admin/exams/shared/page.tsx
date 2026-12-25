@@ -39,7 +39,7 @@ export default async function SharedClassTestsPage() {
         <p className="text-slate-700">{m.listIntro}</p>
       </div>
       {rows.length === 0 ? (
-        <EmptyState title={m.listEmpty} body="" />
+        <EmptyState title={m.listEmpty} />
       ) : (
         <ul className="flex flex-col gap-3">
           {rows.map((r) => (

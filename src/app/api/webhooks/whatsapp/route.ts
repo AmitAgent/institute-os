@@ -1,12 +1,12 @@
 import { createHash, timingSafeEqual } from "node:crypto";
-import { getDb } from "@/lib/db";
-import { getEnv } from "@/lib/env";
+import { getDb, withTenantScope } from "@/lib/db";
 import { signatureValid } from "@/integrations/whatsapp/signature";
 import {
   applyStatusUpdates,
   parseStatusUpdates,
 } from "@/modules/notifications/deliveries";
-import { acrossAllInstitutes } from "@/lib/db/across";
+import { loadServiceAccount } from "@/modules/service-accounts";
+import { webhookInstitute } from "@/modules/tenancy/webhook";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -21,12 +21,19 @@ const sameSecret = (a: string, b: string) =>
     createHash("sha256").update(b).digest(),
   );
 
+const accountOf = (tenantId: string) =>
+  withTenantScope(tenantId, () =>
+    loadServiceAccount(getDb(), tenantId, "whatsapp"),
+  );
+
 /**
  * The provider's verification handshake (Phase 25B.2, ADR-0032): echoes `hub.challenge` only when `hub.verify_token`
- * matches WHATSAPP_VERIFY_TOKEN (constant time). Not configured: 404.
+ * matches the verify token of the institute whose host was called (constant time; ADR-0091). Not configured: 404.
  */
 export async function GET(request: Request) {
-  const token = getEnv().WHATSAPP_VERIFY_TOKEN;
+  const institute = await webhookInstitute();
+  if (institute instanceof Response) return institute;
+  const token = (await accountOf(institute.id))?.verifyToken;
   if (!token) return new Response(null, { status: 404, headers: noStore });
   const url = new URL(request.url);
   const given = url.searchParams.get("hub.verify_token") ?? "";
@@ -44,11 +51,13 @@ export async function GET(request: Request) {
 
 /**
  * Delivery status updates (Phase 25B.2, ADR-0032). The `X-Hub-Signature-256` HMAC of the RAW body is checked before
- * the body is parsed; a bad or missing signature is 401 and nothing is read. Updates only move deliveries forward;
+ * the body is parsed, with the app secret of the institute whose host was called (ADR-0091); a bad or missing signature is 401 and nothing is read. Updates only move deliveries forward;
  * unknown message ids are ignored. Answers counts only, and logs nothing from the body.
  */
-async function handlePOST(request: Request) {
-  const secret = getEnv().WHATSAPP_APP_SECRET;
+export async function POST(request: Request) {
+  const institute = await webhookInstitute();
+  if (institute instanceof Response) return institute;
+  const secret = (await accountOf(institute.id))?.appSecret;
   if (!secret)
     return Response.json(
       { error: "not_found" },
@@ -74,9 +83,8 @@ async function handlePOST(request: Request) {
       { status: 400, headers: noStore },
     );
   }
-  const result = await applyStatusUpdates(getDb(), parseStatusUpdates(body));
+  const result = await withTenantScope(institute.id, () =>
+    applyStatusUpdates(getDb(), institute.id, parseStatusUpdates(body)),
+  );
   return Response.json(result, { headers: noStore });
 }
-
-/** Works across institutes (row-level security ADR-0085; one database per institute ADR-0086). */
-export const POST = acrossAllInstitutes(handlePOST);

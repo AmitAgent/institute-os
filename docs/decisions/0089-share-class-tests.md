@@ -54,4 +54,4 @@ slow. Term and final examinations need that check.
 - If the results are later released and sent, parents get that message too.
 - Students do not see shares in their own portal yet.
 - Class tests are still set up by someone with `exams.manage`.
-- Migration 0094 (two tables, guards, row-level security); down path `drizzle/down/0094_class_test_shares.down.sql`.
+- Migration 0100 (two tables, guards, row-level security); down path `drizzle/down/0100_class_test_shares.down.sql`.

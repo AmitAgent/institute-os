@@ -2,7 +2,7 @@
 
 ## What it does
 
-Shows how long Institute OS is paid for. It works like a phone recharge: pay in advance for any 1 to 12 months at ₹1,111 a month. It covers the server, your own database, daily encrypted backups, updates and support. WhatsApp messages, AI usage, your domain and online payment fees are paid separately, directly by the institute.
+Shows how long Institute OS is paid for. It works like a phone recharge: pay in advance for any 1 to 12 months at ₹2,000 a month. It covers the server, your own database, daily encrypted backups, updates and support. WhatsApp messages, AI usage, your domain and online payment fees are paid separately, directly by the institute.
 
 ## Steps
 

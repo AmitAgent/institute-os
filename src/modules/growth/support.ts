@@ -224,8 +224,8 @@ export async function closeSupportRequest(
   });
 }
 
-/** For the provider's command only: open and answered requests of every institute, oldest first. */
-export async function providerSupportQueue(db: Database) {
+/** For the provider only: open and answered requests of every institute, oldest first. */
+export async function providerSupportQueue(db: Database, topic?: SupportTopic) {
   return db
     .select({
       id: sr.id,
@@ -239,15 +239,26 @@ export async function providerSupportQueue(db: Database) {
     })
     .from(sr)
     .innerJoin(schema.tenants, eq(schema.tenants.id, sr.tenantId))
-    .where(sql`${sr.status} <> 'closed'`)
+    .where(
+      and(
+        sql`${sr.status} <> 'closed'`,
+        topic === undefined ? undefined : eq(sr.topic, topic),
+      ),
+    )
     .orderBy(sr.createdAt)
     .limit(200);
 }
 
-/** For the provider's command only: answer (or answer again) a request that is not closed. */
+/** For the provider only: answer (or answer again) a request that is not closed. */
 export async function answerSupportRequest(
   db: Database,
-  input: { id: string; response: string },
+  input: {
+    id: string;
+    response: string;
+    source?: "script" | "app";
+    /** Answer it only if it is about this. */
+    topic?: SupportTopic;
+  },
 ): Promise<void> {
   const response = z.string().trim().min(2).max(2000).parse(input.response);
   if (!z.uuid().safeParse(input.id).success) throw new SupportNotFoundError();
@@ -255,13 +266,19 @@ export async function answerSupportRequest(
     const [row] = await tx
       .update(sr)
       .set({ status: "answered", response, respondedAt: new Date() })
-      .where(and(eq(sr.id, input.id), sql`${sr.status} <> 'closed'`))
+      .where(
+        and(
+          eq(sr.id, input.id),
+          sql`${sr.status} <> 'closed'`,
+          input.topic === undefined ? undefined : eq(sr.topic, input.topic),
+        ),
+      )
       .returning({ id: sr.id, tenantId: sr.tenantId });
     if (!row) throw new SupportNotFoundError();
     await writeAuditLog(tx, {
       tenantId: row.tenantId,
       actorUserId: null,
-      source: "script",
+      source: input.source ?? "script",
       action: "support_request.answered",
       resourceType: "support_request",
       resourceId: row.id,

@@ -16,10 +16,11 @@ import {
 import { institutionToday } from "@/modules/staff";
 
 /**
- * Institute OS maintenance recharge (Phase 57.1, ADR-0062 amended). Prepaid, like a phone recharge: 1 to 12 months at ₹1,111 a
+ * Institute OS maintenance recharge (Phase 57.1, ADR-0062 amended). Prepaid, like a phone recharge: 1 to 12 months at ₹2,000 a
  * month. A new recharge starts the day after the current one ends (or today, once it has ended). After the last day
  * there are 7 days of grace, then the admin site is blocked until the next recharge; parent and student portals keep
- * working and no data is ever deleted. Only the provider's script records or cancels a recharge.
+ * working and no data is ever deleted. Only the provider records or cancels a recharge: its script, or the super admin
+ * site (Phase 80, ADR-0092). The price was ₹1,111 before Phase 80; old recharges keep it.
  */
 export {
   MAINTENANCE_FEE_PAISE,
@@ -184,12 +185,20 @@ export async function getMaintenanceView(
   context: AccessContext,
 ): Promise<MaintenanceView> {
   assertCanAcrossAllBranches(context, "maintenance.view");
+  return loadMaintenanceView(db, context.tenantId);
+}
+
+/** The same for the provider, who is no member of the institute. No permission check: super admin only. */
+export async function loadMaintenanceView(
+  db: Database,
+  tenantId: string,
+): Promise<MaintenanceView> {
   const [status, rows] = await Promise.all([
-    getMaintenanceStatus(db, context.tenantId),
+    getMaintenanceStatus(db, tenantId),
     db
       .select()
       .from(mr)
-      .where(eq(mr.tenantId, context.tenantId))
+      .where(eq(mr.tenantId, tenantId))
       .orderBy(desc(mr.endsOn), desc(mr.createdAt))
       .limit(24),
   ]);
@@ -200,7 +209,7 @@ export async function getMaintenanceView(
   };
 }
 
-/** One recharge's price: months × ₹1,111. */
+/** One recharge's price today: months × ₹2,000. */
 export const rechargePricePaise = (months: number) =>
   months * MAINTENANCE_FEE_PAISE;
 
@@ -212,6 +221,13 @@ export type RecordRechargeInput = {
   paidOn?: string;
   reference?: string;
   note?: string;
+  /** Where it was recorded, for the institute's audit log. */
+  source?: "script" | "app";
+  /**
+   * What the person saw as "valid until" (null: none). If it is different now, nothing is recorded: a second click or an
+   * old page must not add a second recharge.
+   */
+  expectedValidUntil?: string | null;
 };
 
 /** One recharge at a time per institute, so two recharges never cover the same days. */
@@ -222,7 +238,8 @@ const lockTenant = (tx: DbTransaction, tenantId: string) =>
 
 /**
  * Provider-only (no signed-in member): adds a recharge. It starts the day after the current one ends, or today when
- * none is running (days in grace or blocked are not charged). Used by `scripts/maintenance.ts`, never by a page.
+ * none is running (days in grace or blocked are not charged). Used by `scripts/maintenance.ts` and the super admin site, never by an
+ * institute's page.
  */
 export async function recordRecharge(
   db: Database,
@@ -272,15 +289,25 @@ export async function insertRecharge(
     reference: string | null;
     note: string | null;
     paidOn: string | null;
+    /** An online order keeps the price it was opened at. Everything else pays today's. */
+    monthlyPaise?: number;
   },
 ): Promise<{ recharge: MaintenanceRecharge; status: MaintenanceStatus }> {
   const { months, kind, reference, note, paidOn } = checked;
+  const monthlyPaise = checked.monthlyPaise ?? MAINTENANCE_FEE_PAISE;
   {
     await lockTenant(tx, input.tenantId);
     const [current, today] = await Promise.all([
       validUntilOf(tx, input.tenantId),
       institutionToday(tx, input.tenantId),
     ]);
+    if (
+      input.expectedValidUntil !== undefined &&
+      input.expectedValidUntil !== current
+    )
+      throw new MaintenanceInputError(
+        "The recharges changed since this page was opened. Nothing was recorded. Check the list and try again.",
+      );
     const startsOn = current && current >= today ? addDays(current, 1) : today;
     const endsOn = rechargeEndsOn(startsOn, months);
     const [row] = await tx
@@ -289,7 +316,8 @@ export async function insertRecharge(
         tenantId: input.tenantId,
         months,
         kind,
-        amountPaise: kind === "paid" ? rechargePricePaise(months) : 0,
+        monthlyPaise,
+        amountPaise: kind === "paid" ? months * monthlyPaise : 0,
         startsOn,
         endsOn,
         paidOn: kind === "paid" ? paidOn : null,
@@ -300,7 +328,7 @@ export async function insertRecharge(
     await writeAuditLog(tx, {
       tenantId: input.tenantId,
       actorUserId: null,
-      source: "script",
+      source: input.source ?? "script",
       action: "maintenance.recharged",
       resourceType: "maintenance_recharge",
       resourceId: row!.id,
@@ -326,7 +354,13 @@ export async function insertRecharge(
  */
 export async function cancelLatestRecharge(
   db: Database,
-  input: { tenantId: string; note: string },
+  input: {
+    tenantId: string;
+    note: string;
+    source?: "script" | "app";
+    /** The recharge the person chose to cancel; refused when it is no longer the latest one. */
+    expectedId?: string;
+  },
 ): Promise<{ recharge: MaintenanceRecharge; status: MaintenanceStatus }> {
   const note = input.note?.trim();
   if (!note) throw new MaintenanceInputError("Cancelling needs --note (why).");
@@ -342,6 +376,10 @@ export async function cancelLatestRecharge(
       .limit(1);
     if (!latest)
       throw new MaintenanceInputError("There is no active recharge to cancel.");
+    if (input.expectedId !== undefined && input.expectedId !== latest.id)
+      throw new MaintenanceInputError(
+        "The recharges changed since this page was opened. Nothing was cancelled. Check the list and try again.",
+      );
     const [row] = await tx
       .update(mr)
       .set({ status: "cancelled", cancelNote: note })
@@ -350,7 +388,7 @@ export async function cancelLatestRecharge(
     await writeAuditLog(tx, {
       tenantId: input.tenantId,
       actorUserId: null,
-      source: "script",
+      source: input.source ?? "script",
       action: "maintenance.recharge_cancelled",
       resourceType: "maintenance_recharge",
       resourceId: latest.id,

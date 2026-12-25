@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { normalizeHost, planTenantLookup } from "@/modules/tenancy";
+import { isSuperAdminHost } from "@/modules/tenancy/host";
 
 describe("normalizeHost", () => {
   test.each([
@@ -79,5 +80,22 @@ describe("planTenantLookup", () => {
   test("invalid hosts resolve to nothing", () => {
     expect(planTenantLookup("evil.com:80@good.com", dev)).toBeNull();
     expect(planTenantLookup(null, dev)).toBeNull();
+  });
+
+  test("the super admin host is never an institute's, in any environment", () => {
+    for (const appEnv of ["local", "production"])
+      for (const host of [
+        "super.localhost",
+        "Super.Localhost:3000",
+        "www.super.localhost",
+      ])
+        expect(
+          planTenantLookup(host, { appEnv, superAdminHost: "super.localhost" }),
+        ).toBeNull();
+    expect(isSuperAdminHost("super.localhost", undefined)).toBe(false);
+    expect(isSuperAdminHost(null, undefined)).toBe(false);
+    expect(isSuperAdminHost("a.super.localhost", "super.localhost")).toBe(
+      false,
+    );
   });
 });

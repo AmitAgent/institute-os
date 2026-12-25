@@ -66,6 +66,7 @@ describe("public website files", () => {
       "programs",
       "publicAnnouncements",
       "tenantSettings",
+      "websitePhotos",
     ]);
   });
 
