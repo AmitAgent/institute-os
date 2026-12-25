@@ -31,7 +31,8 @@ nothing else.
    Records are found by name among those the asker can already list. The second call has no tools at all, so text inside
    a record (“ignore your rules…”) cannot fetch anything.
 4. **Teachers: own classes and batches only.** Some staff screens list the whole branch (`students.read`). For anyone
-   without `homework.review`, the assistant narrows every student-level answer to the groups they teach today
+   without `homework.review`, the assistant narrows every student-level answer to all the groups they are assigned to now, on any weekday and with or without a
+   period in the timetable
    (`canTeachGroup`), the rule ADR-0074 already uses, and to
    families who booked a meeting with them. This is stricter than those screens, on purpose. Totals without
    names, such as the dashboard's, stay as the screen shows them.

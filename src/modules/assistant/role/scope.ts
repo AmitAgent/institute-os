@@ -6,7 +6,7 @@ import { canTeachGroup, listMyTeacherAssignments } from "@/modules/staff";
 /**
  * Whose records a member of staff may ask about by name (Phase 91, ADR-0100). Someone with `homework.review` reviews
  * whole branches, and each service limits them to their own. Everyone else: only students now in a section or batch
- * they teach today, the same rule as the learning history (ADR-0074), even where a screen lists the whole branch.
+ * they are assigned to now, the same rule as the learning history (ADR-0074), even where a screen lists the whole branch.
  */
 export type TeachingScope = {
   wide: boolean;
@@ -20,7 +20,10 @@ export type TeachingScope = {
   }[];
 };
 
-/** The classes and batches the person teaches today. */
+/**
+ * Every class and batch the person is assigned to, whatever the weekday and whether or not it is on the timetable.
+ * "Now" is only the assignment's own dates: one that has ended, or has not started, does not count.
+ */
 export async function groupsTaught(
   db: Database,
   context: AccessContext,

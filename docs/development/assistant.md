@@ -46,16 +46,16 @@ that yet” reply; tests plan the model's replies with `MockTextProvider.answerN
 
 ## Teacher and student assistants (Phase 91, ADR-0100)
 
-| Where in `src/modules/assistant/role/`      | What                                                                              |
-| ------------------------------------------- | --------------------------------------------------------------------------------- |
-| `ask.ts`                                    | `hasRoleAssistant`, `askRoleAssistant`: choose, read as the asker, answer         |
-| `registry.ts`                               | Each screen with its tool and permission; the page the person is on; source links |
-| `tools-teaching.ts`, `-learning`, `-office` | Read tools of the admin screens, by screen key                                    |
-| `student-screens.ts`                        | The student portal's screens and tools                                            |
-| `env.ts`                                    | Scope checks, name matching, dates, `runScreenTool`                               |
-| `scope.ts`                                  | The classes a teacher teaches today, and their students                           |
-| `clean.ts`                                  | `pick` / `list` (named fields) and the last filter for ids and contacts           |
-| `choice.ts`, `prompt.ts`                    | The strict JSON of the first call; the two requests                               |
+| Where in `src/modules/assistant/role/`      | What                                                                               |
+| ------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `ask.ts`                                    | `hasRoleAssistant`, `askRoleAssistant`: choose, read as the asker, answer          |
+| `registry.ts`                               | Each screen with its tool and permission; the page the person is on; source links  |
+| `tools-teaching.ts`, `-learning`, `-office` | Read tools of the admin screens, by screen key                                     |
+| `student-screens.ts`                        | The student portal's screens and tools                                             |
+| `env.ts`                                    | Scope checks, name matching, dates, `runScreenTool`                                |
+| `scope.ts`                                  | All classes and batches assigned to a teacher now, any weekday, and their students |
+| `clean.ts`                                  | `pick` / `list` (named fields) and the last filter for ids and contacts            |
+| `choice.ts`, `prompt.ts`                    | The strict JSON of the first call; the two requests                                |
 
 Here the model does read institute data, so a tool must be right about access by itself. When you write one:
 
