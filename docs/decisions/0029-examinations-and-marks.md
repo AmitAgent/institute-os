@@ -1,6 +1,7 @@
 # ADR-0029: Examinations, marks and result states
 
-**Status:** Accepted (Phase 22, 2026-12-11)
+**Status:** Accepted (Phase 22, 2026-12-11). Changed for class tests by ADR-0089 (a teacher may correct a mark they
+shared before approval).
 **Context:** Phase 22 brief; README §13.1-13.4. The institute has not yet given its grading scale or pass rules.
 
 ## Decisions

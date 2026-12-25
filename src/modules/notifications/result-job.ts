@@ -1,6 +1,10 @@
 import { sql } from "drizzle-orm";
 import type { Database } from "@/lib/db";
 import type { JobHandler, JobOutcome } from "@/jobs/runner";
+import {
+  CLASS_TEST_SHARE_JOB,
+  sendClassTestShareMessage,
+} from "./class-test-share-job";
 import { deliver, type Providers } from "./deliver";
 
 /**
@@ -16,6 +20,9 @@ export function resultHandler(
   now: () => Date = () => new Date(),
 ): JobHandler {
   return async (db: Database, job): Promise<JobOutcome> => {
+    // A class-test mark shared before approval uses the same two events (ADR-0089).
+    if (job.resourceType === CLASS_TEST_SHARE_JOB)
+      return sendClassTestShareMessage(db, job, providers, now());
     if (job.resourceType !== "result_notification")
       return { kind: "give_up", code: "bad_resource" };
     const rows = await db.execute<{

@@ -65,6 +65,8 @@ export const FEATURE_FLAG_KEYS = [
   "operations.inventory",
   /** Phase 77: visitor log with retention, authorised pickup people and release records at the gate. */
   "operations.gate",
+  /** ADR-0089: subject teachers may share class-test marks with parents before approval. */
+  "exams.class_test_share",
   /** Phase 56: owner and principal accounts must use an authenticator app to sign in. */
   "identity.two_factor_required",
 ] as const;

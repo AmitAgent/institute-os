@@ -40,6 +40,7 @@ import {
   releaseIfReady,
   type ReleaseOutcome,
 } from "./publications";
+import { mayCorrectOwnShare, shareCorrection } from "./class-test-shares";
 import { getExamination } from "./setup";
 import { idSchema, marksValueSchema } from "./validators";
 
@@ -253,7 +254,8 @@ export const correctionSchema = z
       ctx.addIssue({
         code: "custom",
         path: ["marks"],
-        message: "A student marked absent has no marks.",
+        message:
+          "You ticked Absent and also entered marks. Clear the marks, or untick Absent.",
       });
     if (!c.absent && c.marks === null)
       ctx.addIssue({
@@ -267,6 +269,8 @@ export type CorrectionInput = z.input<typeof correctionSchema>;
 /**
  * Corrects one mark on a submitted, approved or published sheet: writes a `mark_corrections` row (old value, new
  * value, reason) and applies it. Before publication needs `exams.approve`; after, `exams.publish`. Branch checked.
+ * One exception (ADR-0089): the subject teacher corrects a class-test mark they shared with parents until the sheet is
+ * approved. A correction to a mark parents already see through a share replaces it there, in the same transaction.
  */
 export async function correctMark(
   db: Database,
@@ -293,10 +297,12 @@ export async function correctMark(
       throw new MarkSheetStateError(
         "Draft marks are changed by the teacher, not corrected.",
       );
-    assertCan(
-      context,
-      s.status === "published" ? "exams.publish" : "exams.approve",
-    );
+    const needed = s.status === "published" ? "exams.publish" : "exams.approve";
+    if (
+      !can(context, needed) &&
+      !(await mayCorrectOwnShare(tx, context, s, mark.id))
+    )
+      assertCan(context, needed);
     const p = await loadPaper(tx, context.tenantId, s.examinationSubjectId);
     if (
       p &&
@@ -341,6 +347,7 @@ export async function correctMark(
       next: { absent: data.absent, marks: newMarks },
       sheetStatus: s.status,
     });
+    await shareCorrection(tx, context, s, mark.id);
     return { id: row!.id };
   });
 }

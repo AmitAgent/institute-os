@@ -1,11 +1,16 @@
 import Link from "next/link";
 import { Alert } from "@/components/ui/alert";
+import { ClassTestCard } from "@/components/portal/class-test-card";
 import { ExamResultCard } from "@/components/portal/exam-result";
 import { EmptyState } from "@/components/ui/states";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { requirePermission } from "@/modules/identity-access/context";
-import { getMyChildResults, listMyChildren } from "@/modules/parent-portal";
+import {
+  getMyChildClassTests,
+  getMyChildResults,
+  listMyChildren,
+} from "@/modules/parent-portal";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +41,9 @@ export default async function ParentResultsPage({
   const results = chosen
     ? await getMyChildResults(db, access, chosen.studentId)
     : null;
+  const classTests = chosen
+    ? await getMyChildClassTests(db, access, chosen.studentId)
+    : [];
   return (
     <div className="flex max-w-3xl flex-col gap-6">
       <div className="flex flex-col gap-1">
@@ -99,6 +107,11 @@ export default async function ParentResultsPage({
               </ul>
             </div>
           ) : null}
+          {classTests
+            .filter((t) => t.enrollmentId === e.enrollmentId)
+            .map((t) => (
+              <ClassTestCard key={t.shareId} t={t} />
+            ))}
           {e.results.length === 0 ? <p>{m.resultsNone}</p> : null}
           {e.results.map((r) => (
             <ExamResultCard key={r.publicationId} r={r} />

@@ -608,6 +608,14 @@ export const SCREENS: readonly Screen[] = [
     },
   ),
   s(
+    "shared-class-tests",
+    "/admin/exams/shared",
+    "Shared class tests",
+    "साझा किए गए class test",
+    "exams.publish",
+    "marks",
+  ),
+  s(
     "exam-analysis",
     "/admin/exams/analysis",
     "Result analysis",
