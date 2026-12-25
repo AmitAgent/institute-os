@@ -19,6 +19,10 @@ For the Institute OS provider only. Institutes never get an account here.
   the website, sign-in, staff, parent and student screens. Logo: PNG or JPG, at most 200 KB.
 - **Website look and photos** (on an institute's page): preview and choose a template; add up to 8 photos. Add a photo
   only when the institute has written agreement from everyone in it (parents for a child).
+- **Details** (on an institute's page): contact, one-time fee and when it was paid, training date, notes. Only you see it.
+- **Helpers:** add a helper, then choose them on the institute's page. Tap to call or WhatsApp. A helper's page lists what
+  to pay now; pay by UPI first, then record the reference.
+- **Support:** write down each call or visit with the time and travel. No student or parent details.
 - **Activity:** every sign-in and action. Look at it once a week; an entry you do not know is an incident
   (`incident-response.md`).
 

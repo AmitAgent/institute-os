@@ -180,6 +180,12 @@ describe("the provider's site (Phase 80)", () => {
       expect(readFileSync(f, "utf8")).not.toMatch(
         /@\/modules\/super-admin\/(?!host")/,
       );
+    // Institutes never see the provider's own records (Phase 84).
+    expect(
+      uses(/\bprovider(Institutes|Helper\w*|SupportRequests)\b/).filter(
+        (f) => !f.startsWith("src/lib/db/schema/"),
+      ),
+    ).toEqual([]);
     expect(uses(/\b(recordRecharge|cancelLatestRecharge)\(/)).toEqual([
       "src/modules/maintenance/index.ts",
     ]);

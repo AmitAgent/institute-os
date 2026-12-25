@@ -1105,27 +1105,29 @@ Done (ADR-0094).
 
 ## Phase 84 — Institute details, helpers and business rules (build with Phase 80)
 
+Done (ADR-0095). Please confirm the closing dates (reminder at 30 days, notice at 60, closed at 90).
+
 Provider-only data, kept in the control database. Never visible to institutes, students or parents.
 
-- [ ] Institute page: institute ID, slug, name, domain, address, contact person and phone, joined date, status,
+- [x] Institute page: institute ID, slug, name, domain, address, contact person and phone, joined date, status,
       paid-till date, one-time fee, monthly charge, free-until date, notes.
-- [ ] Helper record: helper ID, name, phone, preferred language, active or left. Each institute links to one current
+- [x] Helper record: helper ID, name, phone, preferred language, active or left. Each institute links to one current
       helper; keep the history of changes.
-- [ ] From an institute, one tap to call or WhatsApp its helper. From a helper, see their institutes.
-- [ ] Support requests: institute, helper, problem, technical or not, status, time spent.
-- [ ] Helper payments: joining and monthly amounts set per helper (starting plan: joining 30% of the one-time fee,
+- [x] From an institute, one tap to call or WhatsApp its helper. From a helper, see their institutes.
+- [x] Support requests: institute, helper, problem, technical or not, status, time spent.
+- [x] Helper payments: joining and monthly amounts set per helper (starting plan: joining 30% of the one-time fee,
       half after the institute pays and half after staff training; 400 rupees a month; family helper 500 a month).
       A payment is due only after the institute's money is received, and monthly only while support continues.
-- [ ] Review helper rates after 3 months using hours and travel. Helpers get no super admin login in this phase.
+- [x] Review helper rates after 3 months using hours and travel. Helpers get no super admin login in this phase.
 
 Business rules to keep:
 
-- [ ] One-time fee of 3,000 to 5,000 rupees includes setup and the first month. Record that month as a free
+- [x] One-time fee of 3,000 to 5,000 rupees includes setup and the first month. Record that month as a free
       recharge at setup, so blocking works later. Monthly payment starts from the second month.
-- [ ] Non-payment keeps the current rule (ADR-0062): 7-day reminder, 7-day grace, admin blocked, parent and
+- [x] Non-payment keeps the current rule (ADR-0062): 7-day reminder, 7-day grace, admin blocked, parent and
       student portals open, no data deleted.
-- [ ] Own and demo institutes: no setup fee and a free period with an end date.
-- [ ] Write down when an institute that never pays again is closed, after data export and notice (ADR-0084).
+- [x] Own and demo institutes: no setup fee and a free period with an end date.
+- [x] Write down when an institute that never pays again is closed, after data export and notice (ADR-0084).
 
 ## Demo script lines to keep as “planned” until built
 

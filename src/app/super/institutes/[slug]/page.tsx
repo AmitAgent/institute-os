@@ -1,3 +1,4 @@
+import { Fragment, type ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/organisation/action-form";
@@ -13,6 +14,10 @@ import {
   InstituteNotFoundError,
 } from "@/modules/super-admin/institutes";
 import { requireProvider } from "@/modules/super-admin/session";
+import { getInstituteDetails } from "@/modules/super-admin/details";
+import { listLinks } from "@/modules/super-admin/helpers";
+import { countOpenSupport } from "@/modules/super-admin/support";
+import { HelperContact } from "@/components/super/helper-contact";
 import { cancelRechargeAction, recordRechargeAction } from "./actions";
 
 const m = messages.superAdmin;
@@ -34,6 +39,56 @@ export default async function InstitutePage({
   );
   const latest = view.recharges.find((r) => r.status === "active");
   const { status } = view;
+  const [details, links, openSupport] = await Promise.all([
+    getInstituteDetails(tenant.slug),
+    listLinks(tenant.slug),
+    countOpenSupport(tenant.slug),
+  ]);
+  const helper = links.find((l) => l.untilOn === null)?.helper;
+  const freeUntil = view.recharges.find(
+    (r) => r.status === "active" && r.kind === "free",
+  )?.endsOn;
+  const day = (value: string | null | undefined) =>
+    value ? formatDay(value) : m.none;
+  const d = m.details;
+  const facts: [string, ReactNode][] = [
+    [d.id, tenant.id],
+    [d.slug, tenant.slug],
+    [d.domain, tenant.domain ?? m.none],
+    [
+      d.status,
+      m.status[tenant.status as keyof typeof m.status] ?? tenant.status,
+    ],
+    [d.kind, d.kinds[details.kind]],
+    [d.contactName, details.contactName ?? m.none],
+    [
+      d.contactPhone,
+      details.contactPhone ? (
+        <a
+          key="tel"
+          className="underline"
+          href={`tel:+${details.contactPhone}`}
+        >
+          +{details.contactPhone}
+        </a>
+      ) : (
+        m.none
+      ),
+    ],
+    [d.address, details.address ?? m.none],
+    [d.joinedOn, day(details.joinedOn)],
+    [
+      d.setupFee,
+      details.setupFeePaise === null
+        ? m.none
+        : `${formatPaise(details.setupFeePaise)} · ${d.setupPaidOn}: ${day(details.setupPaidOn)}`,
+    ],
+    [d.monthly, formatPaise(view.feePaise)],
+    [d.paidTill, day(status.validUntil)],
+    [d.freeUntil, day(freeUntil)],
+    [d.trainingDoneOn, day(details.trainingDoneOn)],
+    [d.notes, details.notes ?? m.none],
+  ];
   const section = "flex flex-col gap-3 rounded-lg border border-slate-300 p-4";
   return (
     <>
@@ -48,7 +103,6 @@ export default async function InstitutePage({
           </Link>
           <h1 className="text-2xl font-semibold">{tenant.name}</h1>
           <p className="text-slate-700">
-            {tenant.domain ?? tenant.slug} ·{" "}
             {status.validUntil
               ? `${m.col.paidTill}: ${formatDay(status.validUntil)} · ${messages.maintenance.state[status.state]}`
               : m.neverPaid}
@@ -66,6 +120,47 @@ export default async function InstitutePage({
           >
             {m.website.open}
           </Link>
+        </div>
+        <div className="grid gap-6 lg:grid-cols-2">
+          <section className={section}>
+            <h2 className="text-xl font-semibold">{d.title}</h2>
+            <dl className="grid grid-cols-1 gap-x-4 gap-y-1 sm:grid-cols-[auto_1fr]">
+              {facts.map(([label, value]) => (
+                <Fragment key={label}>
+                  <dt className="text-sm text-slate-700">{label}</dt>
+                  <dd className="mb-2 break-words whitespace-pre-line sm:mb-0">
+                    {value}
+                  </dd>
+                </Fragment>
+              ))}
+            </dl>
+            <Link
+              href={`/super/institutes/${tenant.slug}/details`}
+              className="inline-flex min-h-11 items-center underline"
+            >
+              {d.open}
+            </Link>
+          </section>
+          <section className={section}>
+            <h2 className="text-xl font-semibold">{m.helper.current}</h2>
+            {helper ? (
+              <HelperContact helper={helper} />
+            ) : (
+              <p>{m.helper.none}</p>
+            )}
+            <Link
+              href={`/super/institutes/${tenant.slug}/helper`}
+              className="inline-flex min-h-11 items-center underline"
+            >
+              {m.helper.open}
+            </Link>
+            <Link
+              href="/super/support"
+              className="inline-flex min-h-11 items-center underline"
+            >
+              {fill(m.support.openCount, { count: String(openSupport) })}
+            </Link>
+          </section>
         </div>
         <section className="flex flex-col gap-3">
           <h2 className="text-xl font-semibold">{m.recharges}</h2>

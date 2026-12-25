@@ -128,37 +128,88 @@ async function summaries(
   }));
 }
 
+/**
+ * Runs `read` on every database that holds institutes: once with no slug when they share one, or once per institute.
+ * `rows` is null for an institute whose database does not answer. Erased institutes are left out.
+ */
+async function readInstitutes<T>(
+  read: (db: Database, slug?: string) => Promise<T[]>,
+): Promise<{ slug: string | null; domain: string | null; rows: T[] | null }[]> {
+  const control = getControlDb();
+  if (getEnv().DATABASE_MODE !== "per_institute")
+    return [{ slug: null, domain: null, rows: await read(control) }];
+  const databases = await listInstituteDatabases(control, [
+    "active",
+    "suspended",
+  ]);
+  const found: { slug: string; domain: string | null; rows: T[] | null }[] = [];
+  // A few at a time: each institute has its own small pool.
+  for (let i = 0; i < databases.length; i += 5)
+    found.push(
+      ...(await Promise.all(
+        databases.slice(i, i + 5).map(async (row) => ({
+          slug: row.slug,
+          domain: row.primaryDomain,
+          rows: await withInstituteDatabase(row.databaseName, () =>
+            withAllTenants(() => read(getDb(), row.slug)),
+          ).catch(() => null),
+        })),
+      )),
+    );
+  return found;
+}
+
 /** Every institute except erased ones. One whose database does not answer is still listed. */
 export async function listInstitutes(
   now = new Date(),
 ): Promise<InstituteSummary[]> {
-  const control = getControlDb();
-  if (getEnv().DATABASE_MODE !== "per_institute")
-    return summaries(control, now);
-  const rows = await listInstituteDatabases(control, ["active", "suspended"]);
-  const list: InstituteSummary[] = [];
-  // A few at a time: each institute has its own small pool.
-  for (let i = 0; i < rows.length; i += 5)
-    list.push(
-      ...(await Promise.all(
-        rows.slice(i, i + 5).map(async (row): Promise<InstituteSummary> => {
-          const missing = {
-            reachable: false as const,
-            slug: row.slug,
-            domain: row.primaryDomain,
-          };
-          try {
-            const [found] = await withInstituteDatabase(row.databaseName, () =>
-              withAllTenants(() => summaries(getDb(), now, row.slug)),
-            );
-            return found ?? missing;
-          } catch {
-            return missing;
-          }
-        }),
-      )),
-    );
-  return list;
+  const found = await readInstitutes((db, slug) => summaries(db, now, slug));
+  return found.flatMap(({ slug, domain, rows }): InstituteSummary[] =>
+    slug !== null && !rows?.length
+      ? [{ reachable: false, slug, domain }]
+      : rows!,
+  );
+}
+
+export type PaidRechargeRow = {
+  slug: string;
+  startsOn: string;
+  months: number;
+  amountPaise: number;
+  paidOn: string;
+};
+
+/** Every paid recharge that was not cancelled, and the institutes that could not be read. */
+export async function listPaidRecharges(): Promise<{
+  recharges: PaidRechargeRow[];
+  unreachable: string[];
+}> {
+  const mr = schema.maintenanceRecharges;
+  const t = schema.tenants;
+  const found = await readInstitutes((db, slug) =>
+    db
+      .select({
+        slug: t.slug,
+        startsOn: mr.startsOn,
+        months: mr.months,
+        amountPaise: mr.amountPaise,
+        paidOn: sql<string>`${mr.paidOn}::text`,
+      })
+      .from(mr)
+      .innerJoin(t, eq(t.id, mr.tenantId))
+      .where(
+        and(
+          eq(mr.kind, "paid"),
+          eq(mr.status, "active"),
+          slug === undefined ? undefined : eq(t.slug, slug),
+        ),
+      )
+      .orderBy(t.slug, mr.startsOn),
+  );
+  return {
+    recharges: found.flatMap((f) => f.rows ?? []),
+    unreachable: found.filter((f) => !f.rows).map((f) => f.slug!),
+  };
 }
 
 export const getInstituteRecharges = (

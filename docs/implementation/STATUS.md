@@ -1,5 +1,9 @@
 # Implementation status
 
+2026-12-25: Phase 84 (institute details, helpers, business rules) done: ADR-0095, migration `0098_provider_business`.
+Provider-only records in the control database: contact and one-time fee, helpers with history, support requests with time
+and travel, and helper payments worked out by rule. Tests: `phase84.test.ts`, `helper-dues.test.ts`.
+
 2026-12-25: Phase 82 (website templates) done: ADR-0094, migration `0097_website_templates`. School, coaching and modern
 templates with a preview, and up to 8 photos without camera data, at `/super/institutes/<slug>/website`. Tests:
 `phase82.test.ts`, `website-templates.test.tsx`, `photo.test.ts`.
