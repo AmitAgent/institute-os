@@ -379,6 +379,24 @@ describe("one student, independent enrollments", () => {
     );
   });
 
+  it("enrols a coaching-only student with no school enrollment at all", async () => {
+    const result = await enrolled(ids.pSouthCoaching, {
+      applicantName: "Kabir Coaching Only",
+      dateOfBirth: "2011-07-21",
+    });
+    const list = await listEnrollmentsForStudent(
+      handle.db,
+      owner,
+      result.studentId,
+    );
+    expect(list.map((e) => [e.programName, e.status])).toEqual([
+      ["Coaching", "active"],
+    ]);
+    expect(
+      await count("student_enrollments", `student_id = '${result.studentId}'`),
+    ).toBe(1);
+  });
+
   it("puts no unique key on (student, branch-program): a student can hold several enrollments", async () => {
     const keys = await sql<{ def: string }>(
       "select pg_get_constraintdef(oid) as def from pg_constraint where conrelid = 'student_enrollments'::regclass and contype = 'u'",

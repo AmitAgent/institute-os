@@ -45,7 +45,7 @@ README §22.1, §24.1-24.6, §35, §38.3 Phase 32, §39.6
 - Cross-tenant denial. Clear error messages.
 
 ## Acceptance criteria
-- [ ] An interrupted upload can resume or fail safely without duplicate publishing.
+- [x] An interrupted upload can resume or fail safely without duplicate publishing (`tests/integration/phase32.test.ts`).
 - [ ] Common checks pass (README §38.4): lint, type-check, tests, build, clean-database migration, mobile and desktop check, no secrets or real data, docs and STATUS updated, diff reviewed, pushed.
 
 ## Rollback and recovery
