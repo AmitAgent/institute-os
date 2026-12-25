@@ -21,7 +21,13 @@ export type DbHandle = { db: Database; pool: Pool };
 export type TenantScope =
   { kind: "tenant"; tenantId: string } | { kind: "all" };
 
-const scopeStorage = new AsyncLocalStorage<TenantScope>();
+/**
+ * On globalThis, like the pool that reads it: the development server can load this module again, and a scope set in one
+ * copy must be seen by a pool made in another. Otherwise finding the institute waits for itself and the page hangs.
+ */
+const scopeStorage = ((
+  globalThis as unknown as { __tenantScope?: AsyncLocalStorage<TenantScope> }
+).__tenantScope ??= new AsyncLocalStorage<TenantScope>());
 
 /** Runs `fn` with the database limited to one institute. */
 export const withTenantScope = <T>(tenantId: string, fn: () => Promise<T>) =>

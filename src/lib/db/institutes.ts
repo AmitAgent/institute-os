@@ -84,7 +84,10 @@ export const instituteConfigFromEnv = (env: ServerEnv): InstituteConfig => ({
 
 /* -------------------------------------------------------------------------------------------------------------- */
 
-const databaseStorage = new AsyncLocalStorage<string>();
+/** On globalThis for the same reason as the scope in ./index: the shared pool may belong to another copy of this module. */
+const databaseStorage = ((
+  globalThis as unknown as { __instituteDatabase?: AsyncLocalStorage<string> }
+).__instituteDatabase ??= new AsyncLocalStorage<string>());
 
 /** Runs `fn` against one institute's database (cron loops, scripts). */
 export const withInstituteDatabase = <T>(
