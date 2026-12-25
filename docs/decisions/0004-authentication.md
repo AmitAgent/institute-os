@@ -3,6 +3,9 @@
 > **Update (Phase 06):** memberships and permission checks are now in place. See ADR-0005. `create-owner` now also
 > attaches the owner membership and role, and `requirePermission()` replaced `requireSession()` on portal pages.
 
+> **Update (ADR-0099, 2026-12-25):** every institute works on its own domain, reset links open on that domain, and Resend
+> sends the email. This replaces the open points about the email provider and “One public URL per deployment” below.
+
 **Status:** Accepted (Phase 05)
 **Date:** 2026-12-03
 

@@ -140,6 +140,20 @@ const serverEnvSchema = z
      */
     EMAIL_DRIVER: z.enum(["off", "mock"]).default("off"),
     /**
+     * Sign-in email: password reset and new-account links (ADR-0099). `off` (default) sends nothing on servers and prints
+     * the link locally; `resend` sends from AUTH_EMAIL_FROM, an address on a domain verified at Resend. Separate from
+     * EMAIL_DRIVER, so messages to parents can never use up the daily limit a reset needs.
+     */
+    AUTH_EMAIL_DRIVER: z.enum(["off", "resend"]).default("off"),
+    AUTH_EMAIL_FROM: z
+      .email("must be a plain address like no-reply@mail.example.in")
+      .optional(),
+    RESEND_API_KEY: z
+      .string()
+      .regex(/^re_\w{10,}$/, "must be a Resend API key (re_...)")
+      .optional(),
+    RESEND_BASE_URL: z.url().default("https://api.resend.com"),
+    /**
      * AI CarryON text model (Phase 29B, ADR-0036). `off` (default) makes no AI call; `mock` answers in memory (local and
      * test only); `grok` uses xAI with the settings below. Paid service: every call is billed and counted against the
      * institute's AI budget at the prices given here. Never commit a real key.
@@ -425,6 +439,14 @@ const serverEnvSchema = z
         message: "must be off or grok when APP_ENV is staging or production",
       });
     }
+    if (value.AUTH_EMAIL_DRIVER === "resend")
+      for (const key of ["AUTH_EMAIL_FROM", "RESEND_API_KEY"] as const)
+        if (value[key] === undefined)
+          ctx.addIssue({
+            code: "custom",
+            path: [key],
+            message: "is required when AUTH_EMAIL_DRIVER is resend",
+          });
     if (value.AI_TEXT_DRIVER === "grok") {
       for (const key of [
         "XAI_MODEL",

@@ -8,6 +8,7 @@ import {
   createTenantOriginLoader,
   type Auth,
 } from "@/modules/identity-access/auth";
+import { activeTenantDomains } from "@/modules/tenancy/domains";
 import type { PasswordResetMail } from "@/modules/identity-access/mailer";
 import {
   UserAlreadyExistsError,
@@ -126,7 +127,10 @@ beforeAll(async () => {
     baseURL: ORIGIN,
     appEnv: "test",
     mailer: { sendPasswordReset: async (mail) => void mails.push(mail) },
-    loadTenantOrigins: createTenantOriginLoader(handle.db, 0),
+    loadTenantOrigins: createTenantOriginLoader(
+      () => activeTenantDomains(handle.db),
+      0,
+    ),
   });
   await createUserWithPassword(auth, { ...OWNER, password: PASSWORD });
 });

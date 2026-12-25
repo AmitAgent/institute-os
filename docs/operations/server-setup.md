@@ -11,15 +11,17 @@ chat, an email or Git.
 
 | What            | Choose                                                                                                             |
 | --------------- | ------------------------------------------------------------------------------------------------------------------ |
-| VPS             | **Ubuntu 24.04 LTS**, 2 vCPU, 4 GB RAM, 80 GB disk or more, in India if offered, root access over SSH              |
+| VPS             | **Hostinger KVM 2**: 2 vCPU, 8 GB RAM, 100 GB NVMe, **Ubuntu 24.04 LTS**, India data centre, root access over SSH  |
 | Domain          | One for you (the provider). `admin.<domain>` is the super admin site; each institute gets its own host             |
 | Files storage   | A private S3-compatible bucket `institute-files` (for example Cloudflare R2)                                       |
 | Backup storage  | **Another account**, with its own login: buckets `institute-os-backups`, `institute-os-files`, `institute-os-pitr` |
+| Sign-in email   | A free Resend account (ADR-0099): password reset and new-account links                                             |
 | Mail for alerts | A mailbox that allows SMTP with an app password. It only sends the server's alerts                                 |
 
-4 GB is enough for 1 to 5 institutes: with 100 students the app peaked at about 0.7 GB and PostgreSQL at 0.3 GB. Before
-paying, check that the plan can be upgraded in place, keeping its disk and IP address. Move to 8 GB when `free -h` often
-shows less than 800 MB available in school hours, swap is used outside a build, or the kernel log says `Out of memory`.
+Why KVM 2: 4 GB of memory would do for 1 to 5 institutes (with 100 students the app peaked at about 0.7 GB and PostgreSQL
+at 0.3 GB), but Hostinger's 4 GB plan has only 1 vCPU, and a build would slow the website down. Think about the next plan
+when `free -h` often shows less than 800 MB available in school hours, swap is used outside a build, or the kernel log
+says `Out of memory`.
 
 Keep 24.04: it brings PostgreSQL 16, the version the tests and the backup scripts use. In the backup buckets, turn on a
 lock or retention rule for `institute-os-backups` so a stolen server key cannot delete old copies.
@@ -27,7 +29,12 @@ lock or retention rule for `institute-os-backups` so a stolen server key cannot 
 **S8:** turn on two-factor login for all of these, and for GitHub and your email. Recovery codes go in the password
 manager.
 
-DNS: an `A` record for `admin.<domain>` and for each institute's host, pointing at the server.
+DNS, all pointing at the server's IP address:
+
+- `A` record for `admin.<domain>`.
+- An institute on **your** domain: an `A` record for `<name>.<domain>`.
+- An institute on **its own** domain: it adds an `A` record `portal` at its own DNS provider. If its domain has a `CAA`
+  record, that must allow `letsencrypt.org`.
 
 ## 2. On your laptop
 
@@ -182,7 +189,7 @@ As your own user:
 ```bash
 sudo cp /opt/institute-os/config/server/institute-os.service /etc/systemd/system/
 sudo cp /opt/institute-os/config/server/Caddyfile.example /etc/caddy/Caddyfile
-sudoedit /etc/caddy/Caddyfile                      # your host names
+sudoedit /etc/caddy/Caddyfile                      # your email and admin host; institutes need no line
 sudo systemctl daemon-reload && sudo systemctl enable --now institute-os && sudo systemctl reload caddy
 curl https://admin.<domain>/api/health             # {"status":"ok"}
 ```
@@ -201,7 +208,28 @@ npm run institute:create -- --slug sample-one --name "Sample One" --preset harya
   --owner-email <email> --owner-name "<name>" --domain <its host>
 ```
 
-Open its host and sign in as the owner.
+Give one a subdomain of yours and the other a different domain, if you have one. Point the DNS first. Open each host:
+Caddy gets the certificate on the first visit, which takes a few seconds. Sign in as the owner.
+
+`--domain` must be exactly the address people will use, without `www.`. Check who may get a certificate, on the server:
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' 'http://127.0.0.1:3000/api/tls/allowed?domain=<its host>'     # 200
+curl -s -o /dev/null -w '%{http_code}\n' 'http://127.0.0.1:3000/api/tls/allowed?domain=example.com'    # 403
+```
+
+### Password reset email
+
+1. At resend.com, add the domain `mail.<domain>` (a subdomain, so its reputation is its own), region **Tokyo**, the
+   nearest to India. Leave open and click tracking **off**: it would rewrite the reset link.
+2. Add the DNS records exactly as Resend shows them, usually an `MX` and a `TXT` (SPF) on `send.mail` and a `TXT` (DKIM) on
+   `resend._domainkey.mail`; newer accounts may be given `CNAME` records. Add a `TXT` on `_dmarc`, if there is none:
+   `v=DMARC1; p=none; rua=mailto:<you>`.
+3. When it says verified, make an API key with **sending access only**, for this domain only.
+4. In `app.env`: `AUTH_EMAIL_DRIVER="resend"`, `AUTH_EMAIL_FROM="no-reply@mail.<domain>"`, `RESEND_API_KEY="re_..."`. Then
+   `sudo systemctl restart institute-os`.
+5. Use **Forgot password** on both sample institutes. Each email must name that institute and open its own address.
+   Nothing arrived: look for `auth_mail_failed` in the log. The free plan stops at 100 emails a day.
 
 ## 9. Backups and cron (S2, S4, S5, S11, S12)
 
@@ -257,8 +285,3 @@ may show errors between the build and the restart.
 Build in GitHub Actions and copy the finished `.next` output to the server, instead of building there. The server then
 needs no spare memory for builds, and the site has no errors while one runs. The build must use the same Node.js version
 and the same commit as the code and `node_modules` on the server.
-
-## Not ready yet
-
-- No real email provider is connected (`EMAIL_DRIVER` is `off`), so password reset mails are not sent. Line 1 of the
-  go-live checklist cannot pass until one is added.
