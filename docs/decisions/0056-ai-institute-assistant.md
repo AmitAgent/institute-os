@@ -4,6 +4,9 @@
 - **Date:** 2026-12-17
 - **Builds on:** ADR-0036 (AI provider and budget), ADR-0054 (Command Centre and reports)
 
+> **Amended by [ADR-0100](0100-role-assistants.md) (2026-12-25)** for the teacher and student assistants only: there the
+> model reads the asker's own scoped results. This decision still holds in full for the owner's assistant.
+
 ## Context
 
 The owner and principal want to ask, in Hindi or English, “आज कितने बच्चे absent हैं?”, “किसकी फीस बाकी है?”,

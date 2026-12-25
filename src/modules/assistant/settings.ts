@@ -1,9 +1,12 @@
 import { and, desc, eq } from "drizzle-orm";
+import { z } from "zod";
 import type { Database } from "@/lib/db";
 import {
   assistantQuestionRequests,
   assistantRecentQuestions,
   assistantSettings,
+  ROLE_DAILY_LIMIT_DEFAULT,
+  ROLE_DAILY_LIMIT_MAX,
 } from "@/lib/db/schema/assistant";
 import { writeAuditLog } from "@/modules/audit";
 import {
@@ -92,6 +95,86 @@ export async function setAssistantSettings(
       actorUserId: context.userId,
       source: "app",
       action: "assistant.settings_set",
+      resourceType: "tenant",
+      resourceId: context.tenantId,
+      previousValues: before ?? null,
+      newValues: values,
+      requestId: context.requestId ?? null,
+    });
+  });
+}
+
+/** The teacher and student assistants (Phase 91, ADR-0100): both off until the owner turns them on. */
+export type RoleSettingsView = {
+  teacherAssistant: boolean;
+  studentAssistant: boolean;
+  roleDailyLimit: number;
+};
+
+const roleColumns = {
+  teacherAssistant: assistantSettings.teacherAssistant,
+  studentAssistant: assistantSettings.studentAssistant,
+  roleDailyLimit: assistantSettings.roleDailyLimit,
+};
+
+export async function loadRoleSettings(
+  db: Database,
+  tenantId: string,
+): Promise<RoleSettingsView> {
+  const [row] = await db
+    .select(roleColumns)
+    .from(assistantSettings)
+    .where(eq(assistantSettings.tenantId, tenantId));
+  return (
+    row ?? {
+      teacherAssistant: false,
+      studentAssistant: false,
+      roleDailyLimit: ROLE_DAILY_LIMIT_DEFAULT,
+    }
+  );
+}
+
+const limitMessage = `Enter a whole number from 1 to ${ROLE_DAILY_LIMIT_MAX}.`;
+const roleSchema = z.object({
+  teacherAssistant: z.boolean(),
+  studentAssistant: z.boolean(),
+  roleDailyLimit: z.coerce
+    .number(limitMessage)
+    .int(limitMessage)
+    .min(1, limitMessage)
+    .max(ROLE_DAILY_LIMIT_MAX, limitMessage),
+});
+
+/** The owner's switches and daily limit (`assistant.manage`, every branch). Audited. */
+export async function setRoleSettings(
+  db: Database,
+  context: AccessContext,
+  input: { [K in keyof RoleSettingsView]: unknown },
+): Promise<void> {
+  assertCanAcrossAllBranches(context, "assistant.manage");
+  const values = roleSchema.parse(input);
+  await db.transaction(async (tx) => {
+    const [before] = await tx
+      .select(roleColumns)
+      .from(assistantSettings)
+      .where(eq(assistantSettings.tenantId, context.tenantId))
+      .for("update");
+    await tx
+      .insert(assistantSettings)
+      .values({
+        tenantId: context.tenantId,
+        ...values,
+        updatedByUserId: context.userId,
+      })
+      .onConflictDoUpdate({
+        target: assistantSettings.tenantId,
+        set: { ...values, updatedByUserId: context.userId },
+      });
+    await writeAuditLog(tx, {
+      tenantId: context.tenantId,
+      actorUserId: context.userId,
+      source: "app",
+      action: "assistant.role_settings_set",
       resourceType: "tenant",
       resourceId: context.tenantId,
       previousValues: before ?? null,

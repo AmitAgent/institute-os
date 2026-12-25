@@ -33,11 +33,42 @@
 
 - Add the page to `SCREENS` in `screens.ts` with its permission and help topic; a unit test fails for a page without
   a key.
+- Give it a read tool with the same key in `role/tools-*.ts` (a student portal page: `role/student-screens.ts`); a unit
+  test fails without one. See below.
 - Add or update its help articles in both languages. A new topic also goes in `HelpTopic` and `HELP_TOPICS`.
 - If a form should accept prefilled values from the assistant, read them with `prefillText` / `prefillDate` /
   `prefillAmount` and pass them as the form's default values; the form's validation stays the only check.
 
-Rules: never send institute data to the model (a test inspects every request); never let the model's text reach the
+Rules for the owner's assistant: never send institute data to the model (a test inspects every request); never let the model's text reach the
 answer except the marked AI summary; actions open the existing confirm forms; tools only read. Locally,
 `AI_TEXT_DRIVER=mock` answers with text that is never valid JSON, so every question gets the honest “I can't answer
 that yet” reply; tests plan the model's replies with `MockTextProvider.answerNext`.
+
+## Teacher and student assistants (Phase 91, ADR-0100)
+
+| Where in `src/modules/assistant/role/`      | What                                                                              |
+| ------------------------------------------- | --------------------------------------------------------------------------------- |
+| `ask.ts`                                    | `hasRoleAssistant`, `askRoleAssistant`: choose, read as the asker, answer         |
+| `registry.ts`                               | Each screen with its tool and permission; the page the person is on; source links |
+| `tools-teaching.ts`, `-learning`, `-office` | Read tools of the admin screens, by screen key                                    |
+| `student-screens.ts`                        | The student portal's screens and tools                                            |
+| `env.ts`                                    | Scope checks, name matching, dates, `runScreenTool`                               |
+| `scope.ts`                                  | The classes a teacher teaches today, and their students                           |
+| `clean.ts`                                  | `pick` / `list` (named fields) and the last filter for ids and contacts           |
+| `choice.ts`, `prompt.ts`                    | The strict JSON of the first call; the two requests                               |
+
+Here the model does read institute data, so a tool must be right about access by itself. When you write one:
+
+1. Call the page's own service with `e.context`. If the page hides a part behind `can(...)`, use `ifCan`.
+2. Name the fields with `pick` and `list`. Never pass a service's result whole.
+3. If it can hold a student's record, narrow it: `studentId`, `enrollmentId` or `group` to find the record,
+   `ownStudents` for lists, `assertGroupInScope` or `assertStudentInScope` after reading by id, and `assertWide` when the
+   rows carry no student id.
+4. Set `contacts: true` only if the page itself shows phone numbers or addresses to everyone who may open it.
+5. Student tools start from a `my…` loader and never take a person. Leave out expected answers.
+
+`tests/integration/phase91.test.ts` runs every tool as a teacher who holds every permission except reviewing branches
+and admissions, and fails if another class's student appears. If your screen holds student records, add its key to
+`holding` there, with a record for both classes in the set-up, so that the test has something to find.
+
+The consent note for owners is `docs/operations/role-assistant-consent.md`.

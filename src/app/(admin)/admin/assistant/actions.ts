@@ -14,9 +14,12 @@ import {
   requestQuestion,
   setAssistantBudget,
   setAssistantSettings,
+  setRoleSettings,
   validConversation,
   type AssistantAnswer,
 } from "@/modules/assistant";
+import type { RoleAskAction } from "@/components/assistant/role-assistant";
+import { answerRoleQuestion } from "@/components/assistant/role-action";
 import { requirePermission } from "@/modules/identity-access/context";
 import { successState, type FormState } from "@/modules/organisation";
 
@@ -145,3 +148,38 @@ export async function clearQuestionRequestsAction(): Promise<void> {
   await clearQuestionRequests(getDb(), access);
   revalidatePath("/admin/assistant");
 }
+
+/** The owner's switches and daily limit for the teacher and student assistants (Phase 91, ADR-0100). */
+export async function setRoleSettingsAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("assistant.manage");
+  const raw = text(form, "roleDailyLimit");
+  try {
+    await setRoleSettings(getDb(), access, {
+      teacherAssistant: form.get("teacherAssistant") === "on",
+      studentAssistant: form.get("studentAssistant") === "on",
+      roleDailyLimit: raw,
+    });
+  } catch (error) {
+    if (!(error instanceof ZodError)) throw error;
+    const message = error.issues[0]?.message ?? m.role.dailyLimit;
+    return {
+      status: "error",
+      message,
+      fieldErrors: { roleDailyLimit: message },
+      values: { roleDailyLimit: raw },
+    };
+  }
+  revalidatePath("/admin/assistant");
+  return successState(m.settingsSaved);
+}
+
+/** A teacher's question (Phase 91). The service checks the switch, the person's classes and every screen again. */
+export const askTeacherAssistantAction: RoleAskAction = async (input) =>
+  answerRoleQuestion(
+    await requirePermission("portal.admin.access"),
+    "teacher",
+    input,
+  );

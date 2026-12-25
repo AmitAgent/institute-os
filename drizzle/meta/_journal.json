@@ -715,6 +715,13 @@
       "when": 1798205801081,
       "tag": "0101_partnership_ledger",
       "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1798221478960,
+      "tag": "0102_role_assistants",
+      "breakpoints": true
     }
   ]
 }
