@@ -10,14 +10,14 @@ student portal.
 2026-12-24: "Promote section" built (ADR-0088, no migration): from a section's page, ticked students get a place in the
 next class for a later year and their old placement ends, with a preview, counts, audit and one transaction per run.
 Fees now bill a month with the class of its own academic year (`billingPlacement`). Tests: `promotion.test.ts`,
-`billing-placement.test.ts`, and additions to `invoices.test.ts` and `phase41.test.ts`. Not done: bulk completion of the
-highest class, holding a student back, and a try in a real browser.
+`billing-placement.test.ts`, and additions to `invoices.test.ts` and `phase41.test.ts`. The desktop browser check
+passed on 25 December 2026. Not done: bulk completion of the highest class, and holding a student back.
 
 2026-12-24: Class-wise visual practice, step 1 (read aloud) built: a button on each practice question for students and
 parents reads the prompt, the options, and a hint or feedback already on the screen, with the browser's own voice in
 Hindi or Indian English. Emojis and the expected answer are never spoken. Hindi activities now show True/False as
-सही/गलत; saved values are unchanged. No migration, no new package. Tests: `read-aloud.test.tsx`. Not done: the check by
-hand on Android and iPhone.
+सही/गलत; saved values are unchanged. No migration, no new package. Tests: `read-aloud.test.tsx`. The desktop
+browser check passed on 25 December 2026, in English and Hindi. Not done: the check by hand on Android and iPhone.
 
 2026-12-24: Phase 55 (one database per institute) built behind the switch `DATABASE_MODE=per_institute`; `single`
 stays the default (ADR-0086, migration 0092 `institute_databases` in the control database). `getDb()` routes each
