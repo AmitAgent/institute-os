@@ -1,6 +1,6 @@
 # ADR-0048: Result publishing, parent results and result notifications
 
-- **Status:** Accepted
+- **Status:** Accepted. Changed for class tests by ADR-0089 (marks shared before approval)
 - **Date:** 2026-12-17
 - **Builds on:** ADR-0029 (examinations and mark states), ADR-0025 (parent portal), ADR-0032 (jobs), ADR-0033
   (resolver), ADR-0047 (per-guardian messages)

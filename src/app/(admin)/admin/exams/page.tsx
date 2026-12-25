@@ -14,10 +14,12 @@ import {
   listGradeScales,
   listMyPapers,
   listReviewQueue,
+  listSharedClassTests,
   plainNumber,
 } from "@/modules/examinations";
 import { requirePermission } from "@/modules/identity-access/context";
 import { can } from "@/modules/identity-access/policy";
+import { isFeatureEnabled } from "@/modules/operations/feature-flags";
 import {
   addDemoScaleAction,
   createScaleAction,
@@ -41,6 +43,11 @@ export default async function ExamsPage() {
   ]);
   const reviews = can(access, "exams.approve") || can(access, "exams.publish");
   const enters = can(access, "exams.enter");
+  // Shown while the switch is on, and afterwards for as long as there is something to see or withdraw.
+  const sharedTests =
+    can(access, "exams.publish") &&
+    ((await isFeatureEnabled(db, access.tenantId, "exams.class_test_share")) ||
+      (await listSharedClassTests(db, access)).length > 0);
   const oversees =
     exams.length > 0 ||
     manage ||
@@ -66,6 +73,14 @@ export default async function ExamsPage() {
           >
             {messages.reportCards.analysis}
           </Link>
+          {sharedTests ? (
+            <Link
+              href="/admin/exams/shared"
+              className="inline-flex min-h-11 items-center rounded-md border border-slate-400 px-4 font-medium hover:bg-slate-50"
+            >
+              {messages.classTestShare.listTitle}
+            </Link>
+          ) : null}
           {can(access, "exams.distribute") ? (
             <Link
               href="/admin/exams/distribute"

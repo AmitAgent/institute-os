@@ -1,5 +1,12 @@
 # Implementation status
 
+2026-12-25: Sharing class-test marks with parents without approval built behind the switch `exams.class_test_share`,
+off by default (ADR-0089, migration 0094). The subject teacher previews and shares a submitted unit, chapter or weekly
+test for one student or the whole group, and may correct a mark they shared until the sheet is approved. The owner and
+principal see and withdraw shares under Exams → Shared class tests. Term and final examinations, approval and report
+cards are unchanged. Tests: `class-test-shares.test.ts`. Not done: a try in a real browser, and showing shares in the
+student portal.
+
 2026-12-24: "Promote section" built (ADR-0088, no migration): from a section's page, ticked students get a place in the
 next class for a later year and their old placement ends, with a preview, counts, audit and one transaction per run.
 Fees now bill a month with the class of its own academic year (`billingPlacement`). Tests: `promotion.test.ts`,
