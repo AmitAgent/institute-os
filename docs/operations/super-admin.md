@@ -15,6 +15,8 @@ For the Institute OS provider only. Institutes never get an account here.
 
 - **Institutes:** name, domain, status, number of students, paid till. Open one to record a recharge (paid: date and
   reference; free: a reason) or to cancel the latest one.
+- **Name, colours and logo** (on an institute's page): the preview shows the change; **Save** makes it live at once on
+  the website, sign-in, staff, parent and student screens. Logo: PNG or JPG, at most 200 KB.
 - **Activity:** every sign-in and action. Look at it once a week; an entry you do not know is an incident
   (`incident-response.md`).
 

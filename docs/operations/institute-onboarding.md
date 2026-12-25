@@ -11,6 +11,8 @@ step 6.
 --owner-name "…" [--domain …]`. This makes the institute, its owner, one branch, the academic year, classes,
    sections and subjects of the board, and the preset's switches. No code changes. Use `npm run create-owner` only to
    add another owner later. The owner signs in and changes the password.
+   Then, for each institute: name, colours and logo on the super admin site (`super-admin.md`), and its own WhatsApp,
+   AI and payment accounts if it uses them (`npm run service-accounts`, ADR-0091).
 4. **Structure:** the owner follows Getting started (`/admin/onboarding`): checks the classes, sections and subjects,
    adds branches, courses and batches, staff and their assignments (synthetic names while practising).
 5. **Manual checks:** run `docs/manual-tests/go-live-checklist.md` on the owner's phone and a desktop.

@@ -42,7 +42,7 @@ export function PublicHome({
             height={192}
             priority
             unoptimized
-            className="h-40 w-40 sm:h-48 sm:w-48"
+            className="h-40 w-40 object-contain sm:h-48 sm:w-48"
           />
         ) : null}
         <div className="flex max-w-2xl flex-col gap-3">

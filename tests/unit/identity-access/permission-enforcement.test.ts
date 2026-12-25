@@ -20,6 +20,10 @@ const ROUTE_ALLOW_LIST: Record<string, string> = {
     "Better Auth endpoints: sign-in, sign-out and password reset. They are public by design and rate limited.",
   "src/app/api/super/auth/[...all]/route.ts":
     "The provider's own sign-in (Phase 80, ADR-0092). Public by design and rate limited, but 404 on every host except SUPER_ADMIN_HOST.",
+  "src/app/branding/logo/[file]/route.ts":
+    "The institute's logo (Phase 81, ADR-0093). Public like the website it is on; only the logo of the institute whose host was asked, found by its hash.",
+  "src/app/super/institutes/[slug]/logo/route.ts":
+    "The provider's logo preview (Phase 81). Starts with requireProvider: right host, provider session, two-step sign-in.",
   "src/app/api/cron/jobs/route.ts":
     "The host's cron runs background jobs (ADR-0032). No session: it proves itself with CRON_SECRET (constant-time bearer check) and answers only counts; 404 when no secret is set.",
   "src/app/api/webhooks/whatsapp/route.ts":
@@ -142,6 +146,14 @@ describe("the provider's site (Phase 80)", () => {
         );
       }
     }
+  });
+
+  it("its own route handler asks for the provider first", () => {
+    const source = readFileSync(
+      "src/app/super/institutes/[slug]/logo/route.ts",
+      "utf8",
+    );
+    expect(source).toMatch(/\{\s*await requireProvider\(\);/);
   });
 
   it("nothing outside it can use it or record a recharge", () => {

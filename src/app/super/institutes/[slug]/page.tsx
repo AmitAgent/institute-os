@@ -53,6 +53,12 @@ export default async function InstitutePage({
               ? `${m.col.paidTill}: ${formatDay(status.validUntil)} · ${messages.maintenance.state[status.state]}`
               : m.neverPaid}
           </p>
+          <Link
+            href={`/super/institutes/${tenant.slug}/branding`}
+            className="inline-flex min-h-11 items-center underline"
+          >
+            {m.branding.open}
+          </Link>
         </div>
         <section className="flex flex-col gap-3">
           <h2 className="text-xl font-semibold">{m.recharges}</h2>

@@ -68,6 +68,37 @@ export const messages = {
       pending: "Cancelling…",
       done: "Cancelled: {from} to {to}.",
     },
+    branding: {
+      open: "Name, colours and logo",
+      title: "Name, colours and logo",
+      back: "Back to {name}",
+      intro:
+        "Shown on the website, the sign-in page, and the staff, parent and student screens. Saving changes them at once.",
+      fields: {
+        name: "Institute name",
+        brandName: "Small line above the name",
+        shortName: "Short name",
+        tagline: "Tagline",
+        primaryColor: "Main colour",
+        accentColor: "Second colour",
+        logo: "New logo",
+      },
+      hints: {
+        name: "The official name. New receipts and report cards print it too.",
+        brandName: "Optional.",
+        shortName: "Optional. Used in the browser tab.",
+        tagline: "Optional. Shown on the website's first page.",
+        logo: "PNG or JPG, at most 200 KB. A square image looks best.",
+      },
+      pick: "choose a colour",
+      removeLogo: "Remove the present logo",
+      preview: "Preview",
+      previewNote:
+        "Text on a colour is white or dark, whichever is easier to read.",
+      submit: "Save",
+      pending: "Saving…",
+      saved: "Saved. The new look is live.",
+    },
     activity: "Activity",
     activityIntro:
       "The last 200 entries. Nothing here can be changed or deleted.",

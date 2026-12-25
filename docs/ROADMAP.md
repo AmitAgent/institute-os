@@ -1086,8 +1086,10 @@ Done (ADR-0092). Not yet set up on a real server.
 
 ## Phase 81 — Branding from the super admin
 
-- [ ] Change name, tagline, two colours and logo with a preview. Logo upload must not need a redeploy.
-- [ ] Same branding on the public site, sign-in, staff, parent and student screens.
+Done (ADR-0093).
+
+- [x] Change name, tagline, two colours and logo with a preview. Logo upload must not need a redeploy.
+- [x] Same branding on the public site, sign-in, staff, parent and student screens.
 
 ## Phase 82 — Website templates per institute
 

@@ -1,5 +1,9 @@
 # Implementation status
 
+2026-12-25: Phase 81 (branding from the super admin) done: ADR-0093, migration `0096_institute_logos`. Name, tagline, two
+colours and logo with a live preview at `/super/institutes/<slug>/branding`; the logo is kept in the institute's
+database and served on its own host, so no redeploy. Tests: `phase81.test.ts`, `logo.test.ts`.
+
 2026-12-25: Phase 80 (super admin: institutes and payments) done: ADR-0092, migration `0095_super_admin`. Own host
 (`SUPER_ADMIN_HOST`), own accounts (`npm run provider:user`), required two-step sign-in, append-only audit log; list of
 institutes; record, view and cancel recharges. The recharge price is ₹2,000 a month (ADR-0062, amendment 2); old
