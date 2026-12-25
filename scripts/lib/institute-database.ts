@@ -66,12 +66,16 @@ export async function createInstituteDatabase(input: {
   } finally {
     await admin.end();
   }
-  await setUpRoles(
-    urlForDatabase(input.adminUrl, databaseName),
-    { app: role, migrator: input.roles.migrator, backup: input.roles.backup },
-    {},
-  );
+  const setRoles = () =>
+    setUpRoles(
+      urlForDatabase(input.adminUrl, databaseName),
+      { app: role, migrator: input.roles.migrator, backup: input.roles.backup },
+      {},
+    );
+  await setRoles();
   await migrateDatabase(urlForDatabase(input.migrationUrl, databaseName));
+  // Again, now that audit_logs exists: the app's role may add to it but not change it.
+  await setRoles();
   const t = schema.instituteDatabases;
   await input.control
     .insert(t)

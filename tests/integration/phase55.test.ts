@@ -162,6 +162,30 @@ describe("Phase 55: one database per institute", () => {
     expect(inTx).toBe(a!.databaseName);
   });
 
+  it("in a database made from empty, the app's role can add to the audit log but not change it", async () => {
+    const made = await createInstituteDatabase({
+      adminUrl: controlAdminUrl(),
+      migrationUrl: controlLogin(names.migrator, pw.migrator),
+      control: control.db,
+      passwordKey,
+      roles: { migrator: names.migrator, backup: names.backup },
+      slug: `${slugA}-empty`,
+      domain: null,
+    });
+    created.push(made);
+    await asAdmin(urlForDatabase(adminUrl, made.databaseName), async (c) => {
+      const { rows } = await c.query(
+        `select has_table_privilege($1, 'audit_logs', 'INSERT') as add,
+             has_table_privilege($1, 'audit_logs', 'UPDATE') as change,
+             has_table_privilege($1, 'audit_logs', 'DELETE') as remove`,
+        [made.role],
+      );
+      expect(rows[0]).toEqual({ add: true, change: false, remove: false });
+    });
+    // The tests below expect only the first two institutes.
+    await setInstituteDatabaseStatus(control.db, `${slugA}-empty`, "erased");
+  });
+
   it("the request's host picks the database; an unknown or suspended institute gets no connection", async () => {
     let host = `${slugB}.example.in`;
     setInstituteDatabaseResolver(async () => {
