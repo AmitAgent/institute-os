@@ -4,7 +4,7 @@ Decision: ADR-0063. The steps to bring an institute onto Institute OS. Nothing w
 step 6.
 
 1. **Agreement:** the owner reads and signs `data-ownership.md` and the maintenance charge terms (ADR-0062).
-2. **Server and database:** domain, HTTPS, database role, backups and their first restore drill
+2. **Server and database:** `DATABASE_MODE=per_institute` (ADR-0086, ADR-0090) before the first institute is made; domain, HTTPS, database role, backups and their first restore drill
    (`backup-and-restore.md`), monitoring (`monitoring.md`).
 3. **Institute and owner (Phase 66, ADR-0071):** `npm run institute:presets` (once per release, loads
    `config/institute-presets/`), then `npm run institute:create -- --slug … --name "…" --preset … --owner-email …

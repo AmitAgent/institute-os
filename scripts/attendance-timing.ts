@@ -1,7 +1,7 @@
 import { parseArgs } from "node:util";
 import { sql } from "drizzle-orm";
-import { createDb } from "../src/lib/db";
 import { parseEnv } from "../src/lib/env";
+import { forEachInstituteDb } from "./lib/institute-db";
 import { loadLocalEnv } from "./lib/load-env";
 
 /**
@@ -20,8 +20,8 @@ async function main() {
   });
   const days = Math.min(Math.max(Number(values.days ?? 60) || 60, 1), 365);
   const env = parseEnv();
-  const { db, pool } = createDb(env.DATABASE_URL, { max: 1 });
-  try {
+  let found = 0;
+  await forEachInstituteDb(env, async ({ db }) => {
     const rows = await db.execute<{
       slug: string;
       size_band: string;
@@ -47,15 +47,13 @@ async function main() {
         round(percentile_cont(0.9) within group (order by seconds) filter (where seconds <= 1800))::int as p90_seconds,
         count(*) filter (where seconds > 1800)::int as left_open
       from b group by slug, size_band order by slug, min(seconds)`);
-    if (!rows.rows.length)
-      console.log(`No submitted registers in the last ${days} days.`);
+    found += rows.rows.length;
     for (const r of rows.rows)
       console.log(
         `${r.slug.padEnd(28)} ${r.size_band.padEnd(6)} students  ${String(r.registers).padStart(5)} registers  median ${r.median_seconds ?? "—"} s  90% under ${r.p90_seconds ?? "—"} s  left open ${r.left_open}`,
       );
-  } finally {
-    await pool.end();
-  }
+  });
+  if (!found) console.log(`No submitted registers in the last ${days} days.`);
 }
 
 main().catch((error: unknown) => {

@@ -1054,12 +1054,17 @@ For every phase: read the related ADR first, add tests, update STATUS.md. New mi
 
 ## Phase 78 — Close the database gaps (before real student data)
 
-- [ ] New deployments set `DATABASE_MODE=per_institute` (ADR-0086), before the first real institute is created.
-- [ ] Staging and production run as `app_rw`; fail the start or `ops:check` if the role is too powerful.
-- [ ] Back up uploaded files (private storage), not only PostgreSQL, with a restore check.
-- [ ] Nightly cron, off-site copy and failure alert set up and proven on the server.
-- [ ] Point-in-time recovery, so less than 24 hours can be lost.
-- [ ] Restore drill with two institutes that both hold sample data; restore one, the other stays unchanged.
+Code done (ADR-0090). The open boxes need the real server: go-live checklist S10 to S15.
+
+- [x] New deployments set `DATABASE_MODE=per_institute` (ADR-0086), before the first real institute is created:
+      `institute:create` refuses a shared database on staging and production.
+- [x] Staging and production run as `app_rw`; `ops:check` alerts if the role is too powerful, in every database.
+- [x] Back up uploaded files (private storage), not only PostgreSQL, with a restore check.
+- [ ] Nightly cron, off-site copy and failure alert set up and proven on the server. (Cron file and scripts are ready.)
+- [ ] Point-in-time recovery, so less than 24 hours can be lost. (Configuration, alert and runbook ready and drilled in
+      a container; not set up on a server.)
+- [x] Restore drill with two institutes that both hold sample data; restore one, the other stays unchanged
+      (`phase78.test.ts`; repeat on the server, S14).
 
 ## Phase 79 — Separate paid accounts per institute
 

@@ -1,5 +1,12 @@
 # Implementation status
 
+2026-12-25: Phase 78 (database gaps) done in code: ADR-0090, no migration. `institute:create` refuses a shared database
+on servers; provider scripts work in `per_institute` mode; `backup-files.sh`, `files-restore-check.sh`,
+`institute:restore`; pgBackRest configuration, cron file and runbook; new `ops:check` alerts. Fixed: `backup_reader`
+could not dump any database migrated after `db:roles`. Tests: `phase78.test.ts` (two institutes, one restored). The
+file scripts and a restore to a chosen moment were tried by hand in a container. Not done: everything on the real
+server (go-live S10 to S15).
+
 2026-12-24: "Promote section" built (ADR-0088, no migration): from a section's page, ticked students get a place in the
 next class for a later year and their old placement ends, with a preview, counts, audit and one transaction per run.
 Fees now bill a month with the class of its own academic year (`billingPlacement`). Tests: `promotion.test.ts`,

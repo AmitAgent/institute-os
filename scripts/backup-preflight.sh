@@ -43,6 +43,9 @@ for url in ${BACKUP_DATABASE_URLS:-}; do
   else fail "$name: server is PostgreSQL $server_major, pg_dump is $client_major"; fi
   if [[ "$superuser" == "f" && "$can_insert" == "f" && "$can_select" == "t" ]]; then pass "$name: role only reads"
   else fail "$name: the backup role must be read-only (backup_reader from npm run db:roles)"; fi
+  # A whole dump, thrown away: a missing grant would otherwise show only at night.
+  if PGOPTIONS="-c app.all_tenants=on" pg_dump --enable-row-security --format=custom "$url" >/dev/null 2>&1; then pass "$name: can be dumped completely"
+  else fail "$name: pg_dump fails for this role (run npm run db:roles again)"; fi
 done
 
 # 3. Local copies: a private directory.
@@ -63,7 +66,17 @@ elif command -v rclone >/dev/null; then
   else fail "cannot upload to $REMOTE (rclone config, credentials or bucket)"; fi
 fi
 
-# 5. Mail for the failure alert in the cron line.
+# 5. Uploaded files (Phase 78): the bucket can be read, and the copy is encrypted.
+if [[ -z "${FILES_SOURCE:-}" || -z "${FILES_BACKUP_REMOTE:-}" ]]; then fail "FILES_SOURCE and FILES_BACKUP_REMOTE are not set: uploaded files are not backed up"
+elif command -v rclone >/dev/null; then
+  if rclone lsf --max-depth 1 "$FILES_SOURCE" >/dev/null 2>&1; then pass "the files bucket can be read"
+  else fail "cannot read FILES_SOURCE"; fi
+  kind="$(rclone config show "${FILES_BACKUP_REMOTE%%:*}" 2>/dev/null | sed -n 's/^type *= *//p')"
+  if [[ "$kind" == "crypt" ]]; then pass "the files copy is encrypted (rclone crypt)"
+  else fail "FILES_BACKUP_REMOTE must be an rclone crypt remote, so files are encrypted before they leave"; fi
+fi
+
+# 6. Mail for the failure alert in the cron line.
 if command -v mail >/dev/null; then pass "mail command found for the failure alert"
 else fail "mail command missing: the cron line's failure alert cannot be sent"; fi
 

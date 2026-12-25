@@ -1,6 +1,6 @@
 import { parseArgs } from "node:util";
 import { desc, eq } from "drizzle-orm";
-import { createDb, schema } from "../src/lib/db";
+import { schema } from "../src/lib/db";
 import { parseEnv } from "../src/lib/env";
 import { formatPaise } from "../src/modules/finance/money";
 import {
@@ -13,6 +13,7 @@ import {
 } from "../src/modules/maintenance";
 import { todayInTimezone } from "../src/modules/academics-school/format";
 import { toWhatsAppNumber } from "../src/integrations/whatsapp/phone";
+import { openInstituteDb } from "./lib/institute-db";
 import { loadLocalEnv } from "./lib/load-env";
 
 /**
@@ -79,7 +80,7 @@ async function main() {
   ].filter(Boolean).length;
   if (!slug || chosen !== 1) throw new MaintenanceInputError(usage);
 
-  const { db, pool } = createDb(env.DATABASE_URL, { max: 2 });
+  const { db, pool } = await openInstituteDb(env, slug, { max: 2 });
   try {
     const [tenant] = await db
       .select({ id: schema.tenants.id, name: schema.tenants.name })

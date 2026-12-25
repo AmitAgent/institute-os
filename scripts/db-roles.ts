@@ -139,10 +139,14 @@ export async function setUpRoles(
     await client.query(
       `GRANT SELECT ON ALL SEQUENCES IN SCHEMA public TO ${id(backup)}`,
     );
-    if (hasDrizzle)
+    if (hasDrizzle) {
       await client.query(
         `GRANT SELECT ON ALL TABLES IN SCHEMA drizzle TO ${id(backup)}`,
       );
+      await client.query(
+        `GRANT SELECT ON ALL SEQUENCES IN SCHEMA drizzle TO ${id(backup)}`,
+      );
+    }
     const dp = `ALTER DEFAULT PRIVILEGES FOR ROLE ${id(migrator)}`;
     await client.query(
       `${dp} IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO ${id(app)}`,
@@ -156,7 +160,10 @@ export async function setUpRoles(
     await client.query(
       `${dp} IN SCHEMA public GRANT SELECT ON SEQUENCES TO ${id(backup)}`,
     );
+    // The migration journal's schema does not exist yet on a new database: pg_dump needs it, its table and sequence.
+    await client.query(`${dp} GRANT USAGE ON SCHEMAS TO ${id(backup)}`);
     await client.query(`${dp} GRANT SELECT ON TABLES TO ${id(backup)}`);
+    await client.query(`${dp} GRANT SELECT ON SEQUENCES TO ${id(backup)}`);
     // The audit log is append-only for the app (its trigger also refuses UPDATE, DELETE and TRUNCATE).
     const audit = (
       await client.query(
