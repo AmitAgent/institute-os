@@ -3037,9 +3037,58 @@ export const messages = {
         "The assistant is off: the owner has not set a monthly budget yet.",
       over_budget:
         "This month's assistant budget is used up. The owner can raise it on the Assistant page.",
+      daily_limit:
+        "You have used today's questions. You can ask again tomorrow.",
       provider_off: "The AI provider is not set up on this server.",
       provider_failed: "The AI provider did not answer. Try again in a minute.",
       question: "Ask in one to 500 characters.",
+    },
+    // Phase 91 (ADR-0100): the teacher and student assistants
+    role: {
+      open: "Ask Assistant",
+      close: "Close assistant",
+      title: {
+        teacher: "Teaching assistant",
+        student: "Study assistant",
+      },
+      hint: {
+        teacher:
+          "For example: “Who was absent in my class this week?”, “5A के लिए fractions की 5 practice questions बनाओ”",
+        student:
+          "For example: “What homework is due?”, “Photosynthesis आसान भाषा में समझाओ”",
+      },
+      empty: {
+        teacher:
+          "Ask about your own classes and batches, or for help with teaching.",
+        student:
+          "Ask about your own timetable, homework and results, or for help with a topic. For homework you get hints, not the full answer.",
+      },
+      privacy:
+        "Your question, and the records from your own screens needed to answer it, go to the AI provider. Phone numbers and addresses are left out unless your screen shows them. The institute does not save questions or answers.",
+      aiNote: "Written by AI. Check it on the screen before you rely on it.",
+      sources: "Read from",
+      noSources: "General answer: no institute records were read.",
+      failed: "Something went wrong. Try again in a minute.",
+      notAllowed: "The assistant is not available for you now.",
+      fixed: {
+        offTopic: {
+          en: "I can only help with studies, teaching and your own work at the institute.",
+          hi: "मैं केवल पढ़ाई, पढ़ाने और संस्थान के आपके अपने काम में मदद कर सकता हूँ।",
+        },
+        unclear: {
+          en: "I did not understand that. Please ask again in other words.",
+          hi: "मैं समझ नहीं पाया। कृपया दूसरे शब्दों में पूछें।",
+        },
+      },
+      settingsHeading: "Teacher and student assistants",
+      settingsIntro:
+        "Both start off. Each person gets answers only from what their own screens show: teachers their own classes and batches, students their own records. There is no assistant for parents. They share the monthly budget above.",
+      consent:
+        "Before you switch these on: names, attendance and marks that a teacher or student asks about are sent to the AI provider. Tell staff, students and parents first, and get the consent your institute needs for children's data.",
+      teacherAssistant: "Teaching assistant for teachers",
+      studentAssistant: "Study assistant for students",
+      dailyLimit: "Questions per person per day",
+      usage: "Questions this month: teachers {teacher}, students {student}.",
     },
     confirmHeading: "Needs your confirmation",
     taskHeading: "Create this task",

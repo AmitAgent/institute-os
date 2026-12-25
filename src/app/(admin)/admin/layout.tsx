@@ -4,6 +4,7 @@ import { Alert } from "@/components/ui/alert";
 import { messages } from "@/lib/messages";
 import { openSecurityAlertCount } from "@/modules/identity-access/security-alerts";
 import { AssistantPanel } from "@/components/assistant/assistant-panel";
+import { RoleAssistant } from "@/components/assistant/role-assistant";
 import { AppShell } from "@/components/shared/app-shell";
 import { redirect } from "next/navigation";
 import {
@@ -20,9 +21,10 @@ import {
 } from "@/modules/identity-access/navigation-access";
 import { requireTenant } from "@/modules/tenancy/current";
 import { getDb } from "@/lib/db";
-import { listMyRecentQuestions } from "@/modules/assistant";
+import { hasRoleAssistant, listMyRecentQuestions } from "@/modules/assistant";
 import {
   askAssistantAction,
+  askTeacherAssistantAction,
   pickAssistantAction,
   requestQuestionAction,
 } from "./assistant/actions";
@@ -75,6 +77,9 @@ export default async function AdminLayout({
       branches={[]}
       recent={await listMyRecentQuestions(getDb(), access)}
     />
+  ) : // Phase 91: teachers get their own assistant, once the owner switches it on.
+  (await hasRoleAssistant(getDb(), access, "teacher")) ? (
+    <RoleAssistant audience="teacher" askAction={askTeacherAssistantAction} />
   ) : null;
   // Phase 56: the owner sees how many unusual-activity alerts are waiting.
   const securityCount = await openSecurityAlertCount(getDb(), access);
