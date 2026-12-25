@@ -39,4 +39,6 @@ the ledger transaction, so there is one record of a payment and not two that cou
   paid for it is recorded.
 - A price or the shares do not change by themselves after a decision. Changing shares later needs new code.
 - This is a record for the partners, not tax accounting. The CA works from it.
-- Still open, and needing no code: how a shortage is funded, how often profit is shared, and how much cash stays.
+- Confirmed on 2026-12-25: the one-time fee of 3,000 to 5,000 rupees includes the first month, and a shortage of cash is
+  funded by equal investments from both.
+- Still open, and needing no code: how often profit is shared, and how much cash stays.

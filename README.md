@@ -3264,10 +3264,13 @@ Each phase: ADR first (next: supersede the helper parts of ADR-0095), new migrat
 - [x] 89: dashboard and reports from the ledger.
 - [x] 90: approvals, reversals, profit share and distributions.
 
-### To confirm before building
+### Confirmed on 2026-12-25
 
-- Does the setup fee still include the first month (the current rule)? Is 3,000 only the starting point of 3,000 to 5,000?
-- How is a shortage of cash funded: equal investments from both?
+- The setup fee is 3,000 to 5,000 rupees and includes the first month.
+- A shortage of cash is funded by equal investments from both.
+
+### Still to decide
+
 - How often is profit shared, and how much cash is kept back?
 
 ---

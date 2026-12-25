@@ -1107,7 +1107,7 @@ Done (ADR-0096). Not yet set up on a real server.
 
 ## Phase 84 — Institute details, helpers and business rules (build with Phase 80)
 
-Done (ADR-0095). Please confirm the closing dates (reminder at 30 days, notice at 60, closed at 90).
+Done (ADR-0095). Closing dates confirmed on 2026-12-25 (reminder at 30 days, notice at 60, closed at 90).
 
 Provider-only data, kept in the control database. Never visible to institutes, students or parents.
 
