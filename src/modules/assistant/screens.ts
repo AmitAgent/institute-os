@@ -435,6 +435,14 @@ export const SCREENS: readonly Screen[] = [
     "students",
   ),
   s(
+    "student-import",
+    "/admin/students/import",
+    "Import students from Excel",
+    "Excel से विद्यार्थी लाएँ",
+    "students.manage",
+    "students",
+  ),
+  s(
     "student",
     "/admin/students/[studentId]",
     "Student",

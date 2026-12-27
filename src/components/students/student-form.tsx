@@ -6,6 +6,7 @@ import {
   type FormAction,
 } from "@/components/organisation/action-form";
 import { FormField } from "@/components/ui/form-field";
+import { Select } from "@/components/ui/input";
 import { messages } from "@/lib/messages";
 
 const m = messages.students;
@@ -16,11 +17,13 @@ export function StudentForm({
   studentId,
   fullName = "",
   dateOfBirth = "",
+  gender = "",
 }: {
   action: FormAction;
   studentId?: string;
   fullName?: string;
   dateOfBirth?: string;
+  gender?: string;
 }) {
   const editing = Boolean(studentId);
   return (
@@ -54,6 +57,21 @@ export function StudentForm({
             defaultValue={fieldValue(state, "dateOfBirth", dateOfBirth)}
             error={fieldError(state, "dateOfBirth")}
           />
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            {m.gender}
+            <Select
+              name="gender"
+              defaultValue={fieldValue(state, "gender", gender)}
+              className="max-w-xs font-normal"
+            >
+              <option value="">{m.genderNone}</option>
+              {Object.entries(m.genders).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </Select>
+          </label>
         </>
       )}
     </ActionForm>

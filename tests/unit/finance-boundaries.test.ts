@@ -173,6 +173,12 @@ describe("fee accounts (Phase 15B)", () => {
     );
     const end = body.indexOf("\n}\n");
     expect(body.slice(0, end)).toMatch(/await openFeeAccount\(tx, context,/);
+    const many = source.slice(
+      source.indexOf("export async function insertActiveEnrollments"),
+    );
+    expect(many.slice(0, many.indexOf("\n}\n"))).toMatch(
+      /await openFeeAccounts\(tx, context, rows\)/,
+    );
     const inserts = walk("src").filter((f) =>
       /\.insert\((e|schema\.studentEnrollments|studentEnrollments)\)/.test(
         read(f),

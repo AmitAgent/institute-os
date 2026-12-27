@@ -1,5 +1,6 @@
 import { and, asc, eq } from "drizzle-orm";
 import { schema, type Database } from "@/lib/db";
+import type { Gender } from "@/lib/db/schema/students";
 import { writeAuditLog } from "@/modules/audit";
 import {
   assertCan,
@@ -23,7 +24,7 @@ import {
 
 /**
  * Staff creating, reading and editing STUDENT records (Phase 10, ADR-0009). A student is a person: a name and an
- * optional date of birth. Program and branch live on enrollments (./enrollments); the admission number is issued when
+ * optional date of birth and gender. Program and branch live on enrollments (./enrollments); the admission number is issued when
  * the first enrollment is activated (Phase 11). There is no delete.
  *
  * Every function takes an AccessContext: the institute comes from it, never from the input, and every query
@@ -41,6 +42,7 @@ export type StudentSummary = {
 };
 
 export type StudentDetail = StudentSummary & {
+  gender: Gender | null;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -100,6 +102,7 @@ export async function getStudent(
       id: schema.students.id,
       fullName: schema.students.fullName,
       dateOfBirth: schema.students.dateOfBirth,
+      gender: schema.students.gender,
       admissionNumber: schema.students.admissionNumber,
       createdAt: schema.students.createdAt,
       updatedAt: schema.students.updatedAt,
@@ -130,6 +133,7 @@ export async function createStudent(
         tenantId: context.tenantId,
         fullName: data.fullName,
         dateOfBirth: data.dateOfBirth,
+        gender: data.gender ?? null,
       })
       .returning({ id: schema.students.id });
     await writeAuditLog(tx, {
@@ -161,6 +165,7 @@ export async function updateStudent(
         id: schema.students.id,
         fullName: schema.students.fullName,
         dateOfBirth: schema.students.dateOfBirth,
+        gender: schema.students.gender,
       })
       .from(schema.students)
       .where(
@@ -171,14 +176,23 @@ export async function updateStudent(
       )
       .for("update");
     if (!before) throw new StudentNotFoundError();
+    const next = {
+      fullName: data.fullName,
+      dateOfBirth: data.dateOfBirth,
+      gender: data.gender === undefined ? before.gender : data.gender,
+    };
     const fields = changedFields(
-      { fullName: before.fullName, dateOfBirth: before.dateOfBirth },
-      { fullName: data.fullName, dateOfBirth: data.dateOfBirth },
+      {
+        fullName: before.fullName,
+        dateOfBirth: before.dateOfBirth,
+        gender: before.gender,
+      },
+      next,
     );
     if (fields.length === 0) return { changed: false };
     await tx
       .update(schema.students)
-      .set({ fullName: data.fullName, dateOfBirth: data.dateOfBirth })
+      .set(next)
       .where(eq(schema.students.id, before.id));
     await writeAuditLog(tx, {
       tenantId: context.tenantId,

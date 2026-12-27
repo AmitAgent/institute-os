@@ -34,6 +34,7 @@ export async function createStudentAction(
       await createStudent(getDb(), access, {
         fullName: formText(form, "fullName") ?? "",
         dateOfBirth: formText(form, "dateOfBirth"),
+        gender: formText(form, "gender") as "",
       })
     ).id;
   } catch (error) {
@@ -52,6 +53,7 @@ export async function updateStudentAction(
     await updateStudent(getDb(), access, formText(form, "studentId") ?? "", {
       fullName: formText(form, "fullName") ?? "",
       dateOfBirth: formText(form, "dateOfBirth"),
+      gender: formText(form, "gender") as "",
     });
   } catch (error) {
     return studentFailureState(error, form);

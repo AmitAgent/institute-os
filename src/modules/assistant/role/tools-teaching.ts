@@ -400,6 +400,7 @@ export const TEACHING_TOOLS: Record<string, ScreenTool> = {
     },
   },
   "student-new": formOnly("add a student"),
+  "student-import": formOnly("import a student list"),
   student: {
     record: "student name",
     contacts: true,

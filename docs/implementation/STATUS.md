@@ -1,5 +1,10 @@
 # Implementation status
 
+2026-12-28: Phase 104 (student import) done in code: ADR-0104, migration `0106_student_import` (student's gender, guardian's
+email). `/admin/students/import`: a list to download, a check that shows every wrong row and saves nothing, then students,
+guardians, links, enrollments, fee accounts and classes or batches in one transaction, at most 2,000 rows. Tests:
+`student-import.test.ts`, `phase104.test.ts`. Not done: trying it with a real school's list.
+
 2026-12-28: Phase 101 (demo tooling) done in code, no migration: `scripts/demo` is in git; the seeds use Promo Shorts instead of
 the removed CarryON parts; `live.sh start` first refreshes the demo's copy, its build and `institute_os_demo`, and refuses any
 other database. Guide: `docs/development/demo.md`. Tests: `demo-refresh.test.ts`.

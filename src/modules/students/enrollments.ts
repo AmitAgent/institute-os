@@ -1,13 +1,17 @@
 import { and, asc, desc, eq, inArray, type SQL, sql } from "drizzle-orm";
 import { schema, type Database } from "@/lib/db";
-import { openFeeAccount } from "@/modules/finance/accounts";
+import { openFeeAccount, openFeeAccounts } from "@/modules/finance/accounts";
 import type { EnrollmentStatus } from "@/lib/db/schema/applications";
 import {
   assertSeatFree,
   lockBatchesInOrder,
   openBatchIdsOf,
 } from "@/modules/academics-coaching/seats";
-import { writeAuditLog, type DbTransaction } from "@/modules/audit";
+import {
+  writeAuditLog,
+  writeAuditLogs,
+  type DbTransaction,
+} from "@/modules/audit";
 import {
   assertCan,
   canAccessBranch,
@@ -339,6 +343,55 @@ export async function insertActiveEnrollment(
     branchId: input.branchId,
   });
   return { id: created!.id };
+}
+
+/**
+ * The same for many students at once: the student import (Phase 104, ADR-0104), which has checked permission and scope.
+ * The caller chooses the ids, so that it can place the students in the same transaction.
+ */
+export async function insertActiveEnrollments(
+  tx: DbTransaction,
+  context: AccessContext,
+  rows: {
+    id: string;
+    studentId: string;
+    branchProgramId: string;
+    branchId: string;
+  }[],
+): Promise<void> {
+  for (let i = 0; i < rows.length; i += 500) {
+    const part = rows.slice(i, i + 500);
+    await tx.insert(e).values(
+      part.map((row) => ({
+        ...row,
+        tenantId: context.tenantId,
+        status: "active",
+        activatedByUserId: context.userId,
+      })),
+    );
+    await tx.insert(schema.enrollmentHistory).values(
+      part.map((row) => ({
+        tenantId: context.tenantId,
+        enrollmentId: row.id,
+        toStatus: "active",
+        changedByUserId: context.userId,
+      })),
+    );
+  }
+  await writeAuditLogs(
+    tx,
+    rows.map((row) => ({
+      tenantId: context.tenantId,
+      actorUserId: context.userId,
+      source: "app" as const,
+      action: "enrollment.activated",
+      resourceType: "student_enrollment",
+      resourceId: row.id,
+      newValues: { status: "active" },
+      requestId: context.requestId ?? null,
+    })),
+  );
+  await openFeeAccounts(tx, context, rows);
 }
 
 /**

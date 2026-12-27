@@ -2,6 +2,7 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import { schema, type Database } from "@/lib/db";
 import {
   writeAuditLog,
+  writeAuditLogs,
   type DbExecutor,
   type DbTransaction,
 } from "@/modules/audit";
@@ -70,6 +71,37 @@ export async function openFeeAccount(
       ),
     );
   return { id: existing!.id, opened: false };
+}
+
+/** Opens the accounts of many NEW enrollments, for the student import (Phase 104). Same transaction, same audit rows. */
+export async function openFeeAccounts(
+  tx: DbTransaction,
+  context: AccessContext,
+  enrollments: { id: string; branchProgramId: string; branchId: string }[],
+): Promise<void> {
+  for (let i = 0; i < enrollments.length; i += 500) {
+    const created = await tx
+      .insert(fa)
+      .values(
+        enrollments.slice(i, i + 500).map((enrollment) => ({
+          tenantId: context.tenantId,
+          enrollmentId: enrollment.id,
+          branchProgramId: enrollment.branchProgramId,
+          branchId: enrollment.branchId,
+        })),
+      )
+      .returning({ id: fa.id, enrollmentId: fa.enrollmentId });
+    await writeAuditLogs(
+      tx,
+      created.map((row) => ({
+        ...auditBase(context),
+        action: "fee_account.opened",
+        resourceType: "fee_account",
+        resourceId: row.id,
+        newValues: { enrollmentId: row.enrollmentId },
+      })),
+    );
+  }
 }
 
 /** Makes sure one enrollment has its account. For repair: activation already opens it. */

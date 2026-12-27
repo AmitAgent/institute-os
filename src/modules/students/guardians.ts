@@ -38,6 +38,7 @@ import {
  */
 export type GuardianSummary = { id: string; fullName: string; phone: string };
 export type GuardianDetail = GuardianSummary & {
+  email: string | null;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -94,6 +95,7 @@ export async function getGuardian(
       id: schema.guardians.id,
       fullName: schema.guardians.fullName,
       phone: schema.guardians.phone,
+      email: schema.guardians.email,
       createdAt: schema.guardians.createdAt,
       updatedAt: schema.guardians.updatedAt,
     })
@@ -185,6 +187,7 @@ export async function createGuardian(
         tenantId: context.tenantId,
         fullName: data.fullName,
         phone: data.phone,
+        email: data.email ?? null,
       })
       .returning({ id: schema.guardians.id });
     await writeAuditLog(tx, {
@@ -223,6 +226,7 @@ export async function updateGuardian(
         id: schema.guardians.id,
         fullName: schema.guardians.fullName,
         phone: schema.guardians.phone,
+        email: schema.guardians.email,
       })
       .from(schema.guardians)
       .where(
@@ -233,14 +237,19 @@ export async function updateGuardian(
       )
       .for("update");
     if (!before) throw new GuardianNotFoundError();
+    const next = {
+      fullName: data.fullName,
+      phone: data.phone,
+      email: data.email === undefined ? before.email : data.email,
+    };
     const fields = changedFields(
-      { fullName: before.fullName, phone: before.phone },
-      { fullName: data.fullName, phone: data.phone },
+      { fullName: before.fullName, phone: before.phone, email: before.email },
+      next,
     );
     if (fields.length === 0) return { changed: false };
     await tx
       .update(schema.guardians)
-      .set({ fullName: data.fullName, phone: data.phone })
+      .set(next)
       .where(eq(schema.guardians.id, before.id));
     await writeAuditLog(tx, {
       tenantId: context.tenantId,

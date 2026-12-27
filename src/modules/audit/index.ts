@@ -32,7 +32,22 @@ export async function writeAuditLog(
   executor: DbExecutor,
   entry: AuditEntry,
 ): Promise<void> {
-  await executor.insert(schema.auditLogs).values({
+  await executor.insert(schema.auditLogs).values(rowOf(entry));
+}
+
+/** Many entries at once, for an import. */
+export async function writeAuditLogs(
+  executor: DbExecutor,
+  entries: AuditEntry[],
+): Promise<void> {
+  for (let i = 0; i < entries.length; i += 500)
+    await executor
+      .insert(schema.auditLogs)
+      .values(entries.slice(i, i + 500).map(rowOf));
+}
+
+function rowOf(entry: AuditEntry) {
+  return {
     tenantId: entry.tenantId,
     actorUserId: entry.actorUserId,
     source: entry.source,
@@ -44,5 +59,5 @@ export async function writeAuditLog(
     newValues: entry.newValues ?? null,
     reason: entry.reason?.slice(0, 500) ?? null,
     requestId: entry.requestId?.slice(0, 100) ?? null,
-  });
+  };
 }

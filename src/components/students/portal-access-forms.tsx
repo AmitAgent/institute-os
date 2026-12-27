@@ -15,11 +15,14 @@ export function CreatePortalAccessForm({
   action,
   guardianId,
   hiddenName = "guardianId",
+  email = "",
 }: {
   action: FormAction;
   /** The guardian's id, or the student's (Phase 47) with `hiddenName="studentId"`. */
   guardianId: string;
   hiddenName?: string;
+  /** Filled in beforehand, for staff to check. */
+  email?: string;
 }) {
   return (
     <ActionForm
@@ -40,7 +43,7 @@ export function CreatePortalAccessForm({
             autoComplete="off"
             required
             maxLength={254}
-            defaultValue={fieldValue(state, "email", "")}
+            defaultValue={fieldValue(state, "email", email)}
             error={fieldError(state, "email")}
           />
         </>
