@@ -381,10 +381,6 @@ export async function suggestSettings(
     const yt = await db.execute<{ n: string }>(sql`
       select count(*)::text as n from youtube_channels where tenant_id = ${tenant} and status = 'connected'`);
     item(Number(yt.rows[0]?.n ?? 0) > 0, t.check.youtube, "youtube-channel");
-    const live = await db.execute<{ n: string }>(sql`
-      select count(*)::text as n from carryon_live_broadcasts where tenant_id = ${tenant} and state = 'scheduled'
-        and scheduled_start_at between now() and now() + interval '7 days'`);
-    item(Number(live.rows[0]?.n ?? 0) > 0, t.check.liveClass, "live-classes");
   }
   if (can(context, "assistant.manage"))
     todo.push([t.check.backups, t.checkManual]);
@@ -584,7 +580,6 @@ const ALWAYS_CONFIRM: ReadonlySet<ActionKey> = new Set([
 ]);
 
 const ACTION_PERMISSION: Record<ActionKey, PermissionKey> = {
-  liveClass: "carryon.manage",
   task: "tasks.manage",
   enquiryFollowup: "admissions.manage",
   noticeDraft: "notices.manage",
@@ -673,22 +668,6 @@ export async function prepareAction(
   let href: string | null = null;
   let lines: string[] = [];
   switch (a.action) {
-    case "liveClass": {
-      const group = a.group ? await resolveGroup(env, a.group) : null;
-      need(a.title ?? a.subject, f.topic);
-      need(dateValue, f.date);
-      need(a.time, f.time);
-      if (dateValue && dateValue < env.today) throw new Refusal(t.pastDate);
-      href = `/admin/carryon/content${q({
-        type: "live",
-        topic: a.title ?? a.subject,
-        class: group?.label,
-        subject: a.subject,
-        when: dateValue && a.time ? `${dateValue}T${a.time}` : undefined,
-      })}`;
-      lines = [t.prepare.liveClass];
-      break;
-    }
     case "task":
       need(a.title, f.title);
       if (a.title)

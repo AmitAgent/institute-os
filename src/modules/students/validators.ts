@@ -93,6 +93,7 @@ export const linkDetailsSchema = z.object({
   relationshipType: relationshipSchema,
   isPrimaryContact: z.boolean().default(false),
   mayReceiveMessages: z.boolean().default(false),
+  mayAppearInPromos: z.boolean().default(false),
   permittedAccess: z
     .array(z.enum(GUARDIAN_ACCESS_AREAS, { error: "Choose from the list." }))
     .default([])

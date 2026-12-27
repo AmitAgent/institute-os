@@ -4,6 +4,10 @@
 - **Date:** 2026-12-16
 - **Phase:** 37 (37A.1, 37A.2, 37B.1, 37B.2)
 
+> **Amended by [ADR-0101](0101-promo-shorts-only.md) (2026-12-27).** Lecture recordings, candidates and clipping are retired. The separate worker, its
+> token, leases and signed links stay, and now render promo storyboards. Text must be burned in: a worker without libass
+> does not start. Hosting: [promo-shorts-worker.md](../operations/promo-shorts-worker.md).
+
 ## Context
 
 README §25 and §35: the teacher picks Short segments from a lecture, previews the rendered clip and approves it before

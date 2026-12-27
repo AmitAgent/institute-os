@@ -75,6 +75,9 @@ message. Never claim tests passed unless you ran them.
 
 ### AI CarryON (after ERP pilot stability)
 
+Phase 92 ([ADR-0101](../decisions/0101-promo-shorts-only.md)) narrowed CarryON to promo Shorts and retired what phases 31 and
+33 to 38 built.
+
 | Phase | Name | Brief |
 |---|---|---|
 | 29 | AI CarryON settings and provider adapters | [phase-29-carryon-settings-providers.md](phase-29-carryon-settings-providers.md) |

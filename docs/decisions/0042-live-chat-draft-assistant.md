@@ -4,6 +4,8 @@
 - **Date:** 2026-12-16
 - **Phase:** 35 (35A.1, 35A.2, 35B)
 
+> **Retired by [ADR-0101](0101-promo-shorts-only.md) (2026-12-27).** The feature is gone; its data is kept read-only and can be exported. Messages already read are still deleted after 7 days.
+
 ## Context
 
 README §23.4-23.6, §28.2-28.3: during a live class, genuine questions should get draft answers for the teacher to

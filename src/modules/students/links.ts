@@ -58,6 +58,7 @@ export type LinkView = {
   revokedAt: Date | null;
   isPrimaryContact: boolean;
   mayReceiveMessages: boolean;
+  mayAppearInPromos: boolean;
   permittedAccess: GuardianAccessArea[];
   /** True only when verified and not revoked. */
   grantsAccess: boolean;
@@ -87,6 +88,7 @@ const linkColumns = {
   revokedAt: links.revokedAt,
   isPrimaryContact: links.isPrimaryContact,
   mayReceiveMessages: links.mayReceiveMessages,
+  mayAppearInPromos: links.mayAppearInPromos,
   permittedAccess: links.permittedAccess,
   createdAt: links.createdAt,
 };
@@ -103,6 +105,7 @@ type LinkRow = {
   revokedAt: Date | null;
   isPrimaryContact: boolean;
   mayReceiveMessages: boolean;
+  mayAppearInPromos: boolean;
   permittedAccess: string[];
   createdAt: Date;
 };
@@ -119,6 +122,7 @@ const viewOf = (row: LinkRow): LinkView => ({
   revokedAt: row.revokedAt,
   isPrimaryContact: row.isPrimaryContact,
   mayReceiveMessages: row.mayReceiveMessages,
+  mayAppearInPromos: row.mayAppearInPromos,
   permittedAccess: row.permittedAccess as GuardianAccessArea[],
   grantsAccess: linkGrantsAccess(row),
   createdAt: row.createdAt,
@@ -233,6 +237,7 @@ export async function insertLink(
       relationshipType: input.details.relationshipType,
       isPrimaryContact: input.details.isPrimaryContact,
       mayReceiveMessages: input.details.mayReceiveMessages,
+      mayAppearInPromos: input.details.mayAppearInPromos,
       permittedAccess: input.details.permittedAccess,
     })
     .onConflictDoNothing({
@@ -279,12 +284,14 @@ export async function updateLinkDetails(
         relationshipType: before.relationshipType,
         isPrimaryContact: before.isPrimaryContact,
         mayReceiveMessages: before.mayReceiveMessages,
+        mayAppearInPromos: before.mayAppearInPromos,
         permittedAccess: [...before.permittedAccess].sort(),
       },
       {
         relationshipType: details.relationshipType,
         isPrimaryContact: details.isPrimaryContact,
         mayReceiveMessages: details.mayReceiveMessages,
+        mayAppearInPromos: details.mayAppearInPromos,
         permittedAccess: [...details.permittedAccess].sort(),
       },
     );
@@ -299,6 +306,7 @@ export async function updateLinkDetails(
         relationshipType: details.relationshipType,
         isPrimaryContact: details.isPrimaryContact,
         mayReceiveMessages: details.mayReceiveMessages,
+        mayAppearInPromos: details.mayAppearInPromos,
         permittedAccess: details.permittedAccess,
         ...(verificationReset
           ? {
@@ -322,6 +330,10 @@ export async function updateLinkDetails(
         : null,
       newValues: {
         changedFields: fields,
+        // Consent to be shown in public is recorded with its answer, not only that it changed.
+        ...(fields.includes("mayAppearInPromos")
+          ? { mayAppearInPromos: details.mayAppearInPromos }
+          : {}),
         ...(verificationReset ? { verificationStatus: "unverified" } : {}),
       },
       requestId: context.requestId ?? null,
@@ -423,6 +435,8 @@ export async function revokeLink(
         accessStatus: "revoked",
         revokedByUserId: context.userId,
         revokedAt: new Date(),
+        // Giving the link back later must not bring this consent back with it.
+        mayAppearInPromos: false,
       })
       .where(eq(links.id, before.id));
     await writeAuditLog(tx, {
@@ -454,6 +468,7 @@ async function lockLink(tx: DbTransaction, tenantId: string, linkId: string) {
       accessStatus: links.accessStatus,
       isPrimaryContact: links.isPrimaryContact,
       mayReceiveMessages: links.mayReceiveMessages,
+      mayAppearInPromos: links.mayAppearInPromos,
       permittedAccess: links.permittedAccess,
     })
     .from(links)

@@ -14,7 +14,7 @@ const en = {
     "उसके पापा का नंबर?",
     "Top 10 fee defaulters of 10A",
     "इस महीने की फीस रिपोर्ट दो",
-    "कल सुबह 10 बजे Physics की live class schedule करनी है",
+    "Promo Short कैसे बनता है?",
     "Who teaches Maths in 9B?",
     "Hamare sab teachers ke naam batao",
     "Is mahine kitne admission hue?",
@@ -53,7 +53,6 @@ const en = {
     "Several open enquiries match “{name}”: {options}. Please say which one.",
   subjectNotFound: "No subject called “{name}” here.",
   futureDay: "That date is in the future.",
-  pastDate: "That date has passed. Please give a date from today on.",
   overdue: "overdue",
   overdueAmount: "{amount} overdue",
   yes: "Yes",
@@ -466,7 +465,6 @@ const en = {
     marksWaiting: "Mark sheets waiting for you: {count}",
     resultsReady: "Results ready to publish: {count}",
     youtube: "YouTube channel connected",
-    liveClass: "A live class is scheduled this week",
     backups:
       "Database backups are not tracked by the app: check your hosting runs them",
   },
@@ -549,8 +547,7 @@ const en = {
       needs: ["assistant.use"],
       examples: [
         "Fee structures kholo",
-        "Live class kaise schedule karte hain?",
-        "कल सुबह 10 बजे Physics की live class schedule करनी है",
+        "Promo Short kaise banta hai?",
         "Task banao: call parents of absent students",
       ],
     },
@@ -574,7 +571,6 @@ const en = {
   },
   prepareConfirm: "Nothing is saved until you check the form and confirm it.",
   actions: {
-    liveClass: "Schedule a live class",
     task: "Create a task",
     enquiryFollowup: "Enquiry follow-up",
     noticeDraft: "Notice draft",
@@ -590,8 +586,6 @@ const en = {
     publishResults: "Publish results",
   },
   prepare: {
-    liveClass:
-      "Step 1: create the live class (topic, class, subject filled in). Step 2: on its page the time is filled in; pick the stream and confirm Schedule.",
     enquiryFollowup: "The enquiry opens with the follow-up date filled in.",
     noticeDraft:
       "The notice form opens with your words. Choose who sees it, save the draft, then publish.",
@@ -615,7 +609,6 @@ const en = {
       "The exam's results open. Check every sheet is approved, then publish (and send to parents if you want).",
   },
   fields: {
-    topic: "topic",
     title: "title",
     text: "text",
     date: "date",
@@ -672,7 +665,6 @@ const hi: AnswerText = {
   enquiryMany: "“{name}” से कई खुली पूछताछ मिलीं: {options}। कृपया बताइए कौन सी।",
   subjectNotFound: "यहाँ “{name}” नाम का कोई विषय नहीं है।",
   futureDay: "यह तारीख अभी आई नहीं है।",
-  pastDate: "यह तारीख निकल चुकी है। आज या आगे की तारीख बताइए।",
   overdue: "देर से",
   overdueAmount: "{amount} overdue",
   yes: "हाँ",
@@ -1060,7 +1052,6 @@ const hi: AnswerText = {
     marksWaiting: "आपके लिए रुकी mark sheets: {count}",
     resultsReady: "publish के लिए तैयार परिणाम: {count}",
     youtube: "YouTube चैनल जुड़ा है",
-    liveClass: "इस हफ़्ते कोई लाइव क्लास schedule है",
     backups: "डेटाबेस backup ऐप नहीं देखता: hosting पर backup चल रहा है, जाँच लें",
   },
   capabilitiesTitle: "मैं क्या कर सकता हूँ",
@@ -1132,7 +1123,6 @@ const hi: AnswerText = {
   },
   prepareConfirm: "जब तक आप फॉर्म जाँचकर पुष्टि नहीं करते, कुछ save नहीं होता।",
   actions: {
-    liveClass: "लाइव क्लास schedule करें",
     task: "काम बनाएँ",
     enquiryFollowup: "पूछताछ follow-up",
     noticeDraft: "सूचना का draft",
@@ -1148,8 +1138,6 @@ const hi: AnswerText = {
     publishResults: "परिणाम publish करें",
   },
   prepare: {
-    liveClass:
-      "पहला कदम: लाइव क्लास बनाएँ (topic, कक्षा, विषय भरे हैं)। दूसरा कदम: उसके पेज पर समय भरा मिलेगा; stream चुनकर Schedule की पुष्टि करें।",
     enquiryFollowup: "पूछताछ follow-up तारीख भरी हुई खुलेगी।",
     noticeDraft:
       "सूचना फॉर्म आपके शब्दों के साथ खुलेगा। कौन देखेगा चुनें, draft save करें, फिर publish करें।",
@@ -1169,7 +1157,6 @@ const hi: AnswerText = {
       "परीक्षा के परिणाम खुलेंगे। सारी sheets approved हैं यह जाँचें, फिर publish करें (चाहें तो अभिभावकों को भेजें)।",
   },
   fields: {
-    topic: "topic",
     title: "शीर्षक",
     text: "टेक्स्ट",
     date: "तारीख",

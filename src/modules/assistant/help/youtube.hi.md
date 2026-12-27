@@ -2,7 +2,7 @@
 
 ## यह क्या करता है
 
-संस्थान का YouTube चैनल जोड़ें या हटाएँ; upload और लाइव क्लास के लिए publishing access जोड़ें।
+संस्थान का YouTube चैनल जोड़ें या हटाएँ; Shorts भेजने के लिए publishing access जोड़ें।
 
 ## कैसे करें
 

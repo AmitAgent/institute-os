@@ -24,6 +24,10 @@ export const PUBLIC_API_PREFIXES = [
   "/api/cron",
   "/api/webhooks",
   "/api/health",
+  // The render worker (ADR-0044) has no session: every route checks WORKER_TOKEN first (`workerRefusal`).
+  "/api/worker",
+  // Development storage only: a signed, expiring link, as a bucket would have. Always 404 with real storage.
+  "/api/storage",
   // Caddy's question before it gets a certificate (ADR-0099): answers only a direct call on the server itself.
   "/api/tls",
   // The provider's own sign-in (Phase 80): answers only on SUPER_ADMIN_HOST; it has its own cookie and session.

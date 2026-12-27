@@ -4,6 +4,9 @@
 - **Date:** 2026-12-16
 - **Phase:** 38 (38A.1, 38A.2, 38B)
 
+> **Retired by [ADR-0101](0101-promo-shorts-only.md) (2026-12-27).** AutoPilot as a whole is gone, with its long-form option. Its ideas live on in Promo
+> Shorts: off by default, a schedule in the institute's time zone, approval first.
+
 ## Context
 
 README §26: an optional weekly educational video on a general topic, off by default, owner-controlled, with hard

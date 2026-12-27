@@ -2,13 +2,13 @@
 
 ## यह क्या करता है
 
-YouTube content assistant: वीडियो, लाइव क्लास, चैट मदद, notes और Shorts, अपने अलग बजट के साथ।
+संस्थान के प्रचार के छोटे वीडियो (Promo Shorts) बनाता है, अपने अलग AI बजट के साथ। लाइव क्लास, लंबे वीडियो, lecture clips और हर हफ़्ते वाला AutoPilot अब इसमें नहीं हैं; पुराना काम पढ़ा और save किया जा सकता है।
 
 ## कैसे करें
 
-1. YouTube चैनल जोड़ें।
-2. मासिक AI बजट तय करें।
-3. वीडियो और लाइव क्लास की योजना बनाएँ।
+1. मासिक AI बजट तय करें और branding profile भरें।
+2. YouTube चैनल जोड़ें (सिर्फ़ Shorts को YouTube पर भेजने के लिए)।
+3. Promo Shorts खोलकर उसे चालू करें।
 
 ## कौन कर सकता है
 
@@ -21,5 +21,6 @@ YouTube content assistant: वीडियो, लाइव क्लास, च
 ## खोलें
 
 - [[carryon]]
+- [[promo-shorts]]
 - [[youtube-channel]]
-- [[live-classes]]
+- [[carryon-archive]]

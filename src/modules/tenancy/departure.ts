@@ -41,7 +41,11 @@ async function storedKeys(db: Database, tenantId: string): Promise<string[]> {
   const rows = await db.execute<{ key: string }>(sql`
     select storage_key as key from stored_files where tenant_id = ${tenantId}
     union select storage_key from carryon_thumbnails where tenant_id = ${tenantId}
-    union select storage_key from carryon_recordings where tenant_id = ${tenantId}`);
+    union select storage_key from carryon_recordings where tenant_id = ${tenantId}
+    union select output_key from carryon_render_jobs where tenant_id = ${tenantId} and attempts > 0
+    union select storage_key from promo_photos where tenant_id = ${tenantId} and removed_at is null
+    union select output_key from carryon_promo_versions
+      where tenant_id = ${tenantId} and render_attempts > 0 and output_deleted_at is null`);
   return rows.rows.map((r) => r.key);
 }
 

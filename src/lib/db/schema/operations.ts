@@ -67,6 +67,8 @@ export const FEATURE_FLAG_KEYS = [
   "operations.gate",
   /** ADR-0089: subject teachers may share class-test marks with parents before approval. */
   "exams.class_test_share",
+  /** Phase 92: AI CarryON drafts promotional Shorts of the institute for the owner to approve. */
+  "carryon.promo_shorts",
   /** Phase 56: owner and principal accounts must use an authenticator app to sign in. */
   "identity.two_factor_required",
 ] as const;

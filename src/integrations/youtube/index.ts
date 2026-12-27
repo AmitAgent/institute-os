@@ -9,16 +9,9 @@ import { parseKey, type KeyRing } from "./token-crypto";
 import { offYouTubeClient, type YouTubeOAuthClient } from "./types";
 
 export { MockYouTubeClient } from "./mock";
-export { MockYouTubeApi, MOCK_UPLOAD_PATH } from "./mock-api";
+export { MockYouTubeApi } from "./mock-api";
 export { GoogleYouTubeApi } from "./google-api";
 export {
-  parseVideoId,
-  type BroadcastInfo,
-  type BroadcastInput,
-  type CaptionTrack,
-  type ChatMessage,
-  type ChatPage,
-  type LiveStream,
   type UploadMetadata,
   type UploadStatus,
   type VideoInfo,
@@ -92,7 +85,7 @@ export function setYouTubeForTests(
 
 /**
  * The configured YouTube Data API (ADR-0039). Under APP_ENV=test it is ALWAYS the mock. Kept on globalThis so the
- * development mock's upload sessions survive reloads and are shared with the mock upload route.
+ * development mock's upload sessions survive reloads.
  */
 export function getYouTubeApi(): YouTubeApi {
   if (holder.__youtubeApi) return holder.__youtubeApi;

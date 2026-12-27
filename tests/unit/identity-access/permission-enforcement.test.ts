@@ -42,8 +42,6 @@ const ROUTE_ALLOW_LIST: Record<string, string> = {
     "Caddy asks whether a domain may have a certificate (ADR-0099). No session: only a direct call on the server is answered (anything through the proxy gets 404), and the answer is a bare status.",
   "src/app/api/cron/carryon/route.ts":
     "The host's cron runs CarryON background work (ADR-0039, ADR-0042). Same rule as the jobs cron: CRON_SECRET bearer check in constant time, counts only, 404 without a secret.",
-  "src/app/api/carryon/mock-upload/[sessionId]/route.ts":
-    "Development stand-in for YouTube's resumable upload address (ADR-0039). Like the real address, the random session id is the credential and it is only issued to a permission-checked owner; 404 unless YOUTUBE_DRIVER=mock (refused in production).",
   "src/app/api/worker/claim/route.ts":
     "The Shorts render worker takes a job (ADR-0044). No session: WORKER_TOKEN bearer check in constant time; the job, its lease and two short-lived storage links are chosen by the app; 404 without a token.",
   "src/app/api/worker/jobs/[jobId]/complete/route.ts":

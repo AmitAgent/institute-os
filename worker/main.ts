@@ -1,8 +1,8 @@
-import { hasSubtitlesFilter } from "./ffmpeg";
+import { hasTextFilter } from "./ffmpeg";
 import { appUrl, call, handle, token, type Claim } from "./render";
 
 /**
- * Entry point of the Shorts render worker (Phase 37, ADR-0044). On the worker host, with ffmpeg installed:
+ * Entry point of the promo Short render worker (ADR-0044, ADR-0101). On the worker host, with ffmpeg installed:
  *
  *   APP_URL=https://institute.example WORKER_TOKEN=... npm run worker:render     # keeps polling
  *   WORKER_ONCE=1 APP_URL=... WORKER_TOKEN=... npm run worker:render             # until the queue is empty
@@ -14,17 +14,17 @@ async function main() {
     console.error("Set APP_URL and WORKER_TOKEN (at least 32 characters).");
     process.exit(2);
   }
-  const burnIn = await hasSubtitlesFilter();
-  if (!burnIn)
-    console.warn(
-      "This ffmpeg has no subtitles filter (libass): clips are rendered without captions.",
+  if (!(await hasTextFilter())) {
+    console.error(
+      "This ffmpeg has no `ass` filter (libass), so it cannot draw the text. Use worker/Dockerfile or Debian's ffmpeg.",
     );
+    process.exit(3);
+  }
   for (;;) {
     const response = await call("/api/worker/claim").catch(() => null);
     if (response?.status === 200) {
       const claim = (await response.json()) as Claim;
-      const result = await handle(claim, burnIn);
-      console.log(`job ${claim.jobId}: ${result}`);
+      console.log(`job ${claim.jobId}: ${await handle(claim)}`);
       continue;
     }
     if (response && response.status !== 204)

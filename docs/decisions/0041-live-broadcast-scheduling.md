@@ -4,6 +4,8 @@
 - **Date:** 2026-12-16
 - **Phase:** 34 (34A, 34B)
 
+> **Retired by [ADR-0101](0101-promo-shorts-only.md) (2026-12-27).** The feature is gone; its data is kept read-only and can be exported.
+
 ## Context
 
 README §23.1-23.3: the teacher enters a live class's details, CarryON prepares approved metadata and schedules the

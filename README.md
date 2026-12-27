@@ -1306,6 +1306,10 @@ For consequential actions, the assistant should:
 
 # 21. AI CarryON: product boundary and integration
 
+> **Narrowed on 2026-12-27 (ADR-0101).** CarryON now makes only promotional Shorts for the institute. Sections 22 to 28
+> describe the wider product first planned: live classes, chat, long videos, thumbnails, lecture notes and AutoPilot were
+> built and then retired.
+
 AI CarryON is a connected creator assistant and content automation platform.
 
 It should be reusable for different institutes and potentially other creators. Each tenant or creator workspace has separate:

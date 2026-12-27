@@ -4,6 +4,8 @@
 - **Date:** 2026-12-16
 - **Supersedes:** parts of ADR-0042 (modes, drafting source, abuse and injection handling)
 
+> **Retired by [ADR-0101](0101-promo-shorts-only.md) (2026-12-27).** The feature is gone; its data is kept read-only and can be exported.
+
 ## Context
 
 ADR-0042 shipped the live chat assistant with no auto-reply: every AI reply waited for a person, and drafts could use

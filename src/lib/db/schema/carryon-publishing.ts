@@ -106,7 +106,7 @@ export const carryonUploads = pgTable(
       "carryon_uploads_enums_valid",
       sql`${t.source} IN ('direct', 'attached', 'rendered')
         AND ${t.state} IN ('uploading', 'processing', 'ready', 'failed', 'cancelled')
-        AND ${t.privacy} IN ('private', 'unlisted')`,
+        AND (${t.privacy} IN ('private', 'unlisted') OR (${t.privacy} = 'public' AND ${t.source} = 'rendered'))`,
     ),
     check(
       "carryon_uploads_session_valid",

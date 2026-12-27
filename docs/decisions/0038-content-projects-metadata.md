@@ -4,6 +4,9 @@
 - **Date:** 2026-12-16
 - **Phase:** 31 (31A, 31B)
 
+> **Amended by [ADR-0101](0101-promo-shorts-only.md) (2026-12-27).** Content projects are no longer made by hand. A project is now the approved title and
+> description of one promo Short; long-form and live projects are read-only.
+
 ## Context
 
 README §22.1-22.4 asks CarryON to draft a video's title, description, tags and hashtags with AI, append the

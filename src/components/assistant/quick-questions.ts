@@ -24,12 +24,11 @@ const BY_TOPIC: Partial<Record<HelpTopic, string[]>> = {
   leave: [c.staff],
   "staff-attendance": [c.staff],
   requests: [c.requests],
-  "live-classes": [c.live],
-  "content-projects": [c.live],
-  carryon: [c.live],
+  "promo-shorts": [c.promo],
+  carryon: [c.promo],
 };
 
-const EVERYDAY = [c.today, c.absent, c.fees, c.live, c.how, c.settings];
+const EVERYDAY = [c.today, c.absent, c.fees, c.how, c.settings];
 
 /** “This student” and “their parents” only make sense when the screen shows one record. */
 const NEEDS_RECORD: ReadonlySet<string> = new Set([c.profile, c.family]);

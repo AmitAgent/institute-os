@@ -14,7 +14,7 @@ import { ensureRoleTemplates } from "@/modules/identity-access/role-sync";
 import { templateClause } from "./template-db";
 
 /**
- * Shared set-up for the CarryON integration tests (Phases 31 to 35): a throwaway database with every migration, two
+ * Shared set-up for the CarryON integration tests (Phases 29 onwards): a throwaway database with every migration, two
  * institutes (alpha and beta) with an owner each, and a principal in alpha (no CarryON permission). Test files must
  * `vi.mock("server-only", () => ({}))` before importing this.
  */

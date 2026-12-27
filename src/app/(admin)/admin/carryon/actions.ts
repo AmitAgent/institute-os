@@ -8,7 +8,6 @@ import {
   formatMicroUsd,
   saveBrandingProfile,
   saveBudget,
-  saveChannelSettings,
   splitList,
   updateWorkspace,
 } from "@/modules/ai-carryon";
@@ -57,27 +56,6 @@ export async function updateWorkspaceAction(
   }
   revalidatePath("/admin/carryon");
   return successState(m.workspaceSaved);
-}
-
-export async function saveChannelSettingsAction(
-  _previous: FormState,
-  form: FormData,
-): Promise<FormState> {
-  const access = await requirePermission("carryon.manage");
-  try {
-    await saveChannelSettings(getDb(), access, {
-      shortsEnabled: form.get("shortsEnabled") === "on",
-      longFormEnabled: form.get("longFormEnabled") === "on",
-      liveEnabled: form.get("liveEnabled") === "on",
-      defaultVisibility: (formText(form, "defaultVisibility") ??
-        "") as "private",
-      topics: formText(form, "topics") ?? "",
-    });
-  } catch (error) {
-    return carryonFailure(error, form);
-  }
-  revalidatePath("/admin/carryon");
-  return successState(m.channelSaved);
 }
 
 export async function saveBrandingAction(

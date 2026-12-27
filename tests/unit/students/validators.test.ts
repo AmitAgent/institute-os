@@ -68,6 +68,7 @@ describe("link details", () => {
       relationshipType: "father",
       isPrimaryContact: false,
       mayReceiveMessages: false,
+      mayAppearInPromos: false,
       permittedAccess: [],
     });
   });
@@ -98,6 +99,7 @@ describe("link details", () => {
       relationshipType: "mother",
       isPrimaryContact: true,
       mayReceiveMessages: false,
+      mayAppearInPromos: false,
       permittedAccess: ["fees"],
     });
   });

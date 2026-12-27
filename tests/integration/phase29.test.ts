@@ -19,12 +19,10 @@ import {
   runAiText,
   getBrandingProfile,
   getBudgetLimit,
-  getChannelSettings,
   getWorkspace,
   loadBrandingProfile,
   saveBrandingProfile,
   saveBudget,
-  saveChannelSettings,
   updateWorkspace,
 } from "@/modules/ai-carryon";
 import { resolveAccess } from "@/modules/identity-access/access";
@@ -154,11 +152,9 @@ describe("29A workspace, settings and isolation", () => {
   it("starts with no workspace; settings need one", async () => {
     expect(await getWorkspace(handle.db, ctx.alpha!)).toBeNull();
     await expect(
-      saveChannelSettings(handle.db, ctx.alpha!, {
-        shortsEnabled: true,
-        longFormEnabled: false,
-        liveEnabled: false,
-        defaultVisibility: "private",
+      saveBrandingProfile(handle.db, ctx.alpha!, {
+        displayName: "Alpha",
+        defaultLanguage: "en",
       }),
     ).rejects.toThrow(CarryonError);
   });
@@ -189,26 +185,12 @@ describe("29A workspace, settings and isolation", () => {
     await expect(getWorkspace(handle.db, ctx.principal!)).rejects.toThrow(
       AccessDeniedError,
     );
-    await expect(getChannelSettings(handle.db, ctx.principal!)).rejects.toThrow(
+    await expect(getBrandingProfile(handle.db, ctx.principal!)).rejects.toThrow(
       AccessDeniedError,
     );
   });
 
-  it("two institutes keep separate channel settings, branding and budget", async () => {
-    await saveChannelSettings(handle.db, ctx.alpha!, {
-      shortsEnabled: true,
-      longFormEnabled: false,
-      liveEnabled: true,
-      defaultVisibility: "unlisted",
-      topics: "Class 10 physics",
-    });
-    await saveChannelSettings(handle.db, ctx.beta!, {
-      shortsEnabled: false,
-      longFormEnabled: true,
-      liveEnabled: false,
-      defaultVisibility: "private",
-      topics: "",
-    });
+  it("two institutes keep separate branding and budget", async () => {
     await saveBrandingProfile(handle.db, ctx.alpha!, {
       displayName: "Alpha Classes",
       defaultLanguage: "hi",
@@ -222,20 +204,6 @@ describe("29A workspace, settings and isolation", () => {
     await saveBudget(handle.db, ctx.alpha!, { monthlyLimitUsd: "5" });
     await saveBudget(handle.db, ctx.beta!, { monthlyLimitUsd: "0.50" });
 
-    const alpha = await getChannelSettings(handle.db, ctx.alpha!);
-    const beta = await getChannelSettings(handle.db, ctx.beta!);
-    expect(alpha).toMatchObject({
-      saved: true,
-      longFormEnabled: false,
-      defaultVisibility: "unlisted",
-      topics: "Class 10 physics",
-    });
-    expect(beta).toMatchObject({
-      saved: true,
-      shortsEnabled: false,
-      defaultVisibility: "private",
-      topics: null,
-    });
     expect((await getBrandingProfile(handle.db, ctx.alpha!))?.displayName).toBe(
       "Alpha Classes",
     );
@@ -260,7 +228,6 @@ describe("29A workspace, settings and isolation", () => {
     );
     expect(audit.map((a) => a.action)).toEqual([
       "carryon.workspace_created",
-      "carryon.channel_settings_saved",
       "carryon.branding_saved",
       "carryon.budget_saved",
     ]);
@@ -281,7 +248,7 @@ describe("29A workspace, settings and isolation", () => {
     });
   });
 
-  it("the database refuses deletes, moves, public visibility, no-review and cross-institute links", async () => {
+  it("the database refuses deletes, moves and cross-institute links", async () => {
     await expect(
       sql("delete from carryon_workspaces where id = $1", [ids.wsAlpha]),
     ).rejects.toThrow(/never deleted/);
@@ -291,18 +258,6 @@ describe("29A workspace, settings and isolation", () => {
         ids.wsAlpha,
       ]),
     ).rejects.toThrow();
-    await expect(
-      sql(
-        "update carryon_channel_settings set default_visibility = 'public' where workspace_id = $1",
-        [ids.wsAlpha],
-      ),
-    ).rejects.toThrow(/visibility_valid/);
-    await expect(
-      sql(
-        "update carryon_channel_settings set review_required = false where workspace_id = $1",
-        [ids.wsAlpha],
-      ),
-    ).rejects.toThrow(/review_required/);
     await expect(
       sql("update ai_budgets set workspace_id = $1 where workspace_id = $2", [
         ids.wsBeta,
