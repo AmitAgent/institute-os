@@ -3089,6 +3089,15 @@ export const messages = {
     ask: "Ask",
     asking: "Thinking…",
     you: "You asked",
+    connect: {
+      title: "Connect AI",
+      no_ai:
+        "The assistant is hidden because AI is not connected for your institute. Ask us to connect your AI account under Help and support. The assistant then appears by itself.",
+      no_budget:
+        "AI is connected. Set a monthly budget below and the assistant appears for the people who may use it.",
+      support: "Help and support",
+      others: "The assistant is not available at the moment.",
+    },
     privacy:
       "Only your question, the name of the screen you are on and today's date go to the AI provider, never the institute's records. Questions and answers are not saved.",
     errors: {
@@ -5431,6 +5440,15 @@ export const messages = {
     neverRun: "Background jobs have not run on this server yet.",
     queue:
       "Messages waiting too long: {overdue} · failed in the last 24 hours: {failed}",
+    assistantHeading: "Assistant",
+    assistantOpen: "Assistant settings",
+    assistant: {
+      ready: "AI is connected. People who may use the assistant see it.",
+      no_ai:
+        "AI is not connected for your institute, so the assistant is hidden for everyone.",
+      no_budget:
+        "AI is connected, but no monthly budget is set, so the assistant is hidden for everyone.",
+    },
     flagsHeading: "Features",
     on: "On",
     off: "Off",

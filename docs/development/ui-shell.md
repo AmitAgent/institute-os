@@ -17,7 +17,8 @@ The temporary amber development role switch was removed in Phase 06.
 - `PortalSwitcher` lists the other portals the signed-in person may open, and renders nothing when there are none.
 - `AppShell` takes `nav` (the links the person may open) and `portals`. The portal layouts compute both from the access
   context (`visibleNav`, `otherPortals`). Hiding a link is a courtesy: every page checks access itself.
-- `/dev/components` (component showcase) returns 404 in production through `src/middleware.ts`.
+- `/dev/components` (component showcase) returns 404 unless `APP_ENV` is `local` or `test`, and always in a production build, through
+  `src/middleware.ts`.
 
 ## Rules for new UI
 

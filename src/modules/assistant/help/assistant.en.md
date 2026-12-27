@@ -18,6 +18,10 @@ assistant.use. Phone numbers need assistant.contacts. The owner sets the budget 
 
 The owner can switch on an assistant for teachers and one for students. Teachers get answers about the classes and batches they teach, and help with teaching. Students get answers about their own timetable, homework and results, and hints for homework, not full answers. Parents have none. The AI provider receives the records needed for the answer, so tell staff and families first.
 
+## When it is hidden
+
+The assistant and its menu item show only while AI is connected for the institute and a monthly budget is set. Until then the owner opens Features, then Assistant settings, to see what is missing.
+
 ## Related settings
 
 - Monthly budget (0 turns it off).
