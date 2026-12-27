@@ -2883,6 +2883,17 @@ export const messages = {
     reviewIntro:
       "Submitted sheets to approve, and approved sheets to publish, in your branches. Never your own.",
     noReview: "Nothing is waiting.",
+    noReviewFiltered: "Nothing is waiting for this choice.",
+    examWaiting: "{exam} — {count} {count|sheet|sheets} waiting",
+    toApproveCount: "{count} to approve",
+    toPublishCount: "{count} to publish",
+    waitingFor: { submitted: "To approve", in_review: "To publish" },
+    filterGroup: "Class or batch",
+    filterAllGroups: "All classes and batches",
+    filterStatus: "Status",
+    filterAllStatuses: "All",
+    filterShow: "Show",
+    filterClear: "Clear",
     correctionHeading: "Correct a mark",
     correctionIntro:
       "Submitted, approved and published marks are never edited in place. A correction keeps the old value and your reason.",
