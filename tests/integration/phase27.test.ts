@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { Client } from "pg";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createDb, type DbHandle } from "@/lib/db";
 import { MockStorage } from "@/integrations/storage/mock";
 import { resolveAccess } from "@/modules/identity-access/access";
@@ -430,20 +430,52 @@ describe("temporary permission grants (27A.2)", () => {
     ]);
   });
 
+  it.each([
+    ["ahead of", 5_000],
+    ["behind", -5_000],
+  ])(
+    "a grant works at once when the app's clock is %s the database's",
+    async (_where, shift) => {
+      vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + shift });
+      try {
+        const { id, expiresAt } = await grantPermission(
+          handle.db,
+          ctx.owner!,
+          grant({ days: 30 }),
+        );
+        expect((await fresh()).permissions.has("fees.read")).toBe(true);
+        const [row] = await sql<{ days: number; ends: Date; future: boolean }>(
+          `select extract(epoch from expires_at - starts_at) / 86400 as days, expires_at as ends,
+             starts_at > created_at as future from permission_grants where id = $1`,
+          [id],
+        );
+        expect(Number(row!.days)).toBe(30);
+        expect(row!.ends).toEqual(expiresAt);
+        expect(row!.future).toBe(false);
+        await revokeGrant(handle.db, ctx.owner!, id);
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
+
   it("expiry boundary: a grant one second past its end is gone; one a minute before it is live", async () => {
     const day = 86_400_000;
+    // The database decides what is live, so the test counts from its clock.
+    const [clock] = await sql<{ now: Date }>("select now()");
+    const now = clock!.now.getTime();
     await grantPermission(
       handle.db,
       ctx.owner!,
       grant({ permission: "attendance.review" }),
-      new Date(Date.now() - day - 1000),
+      new Date(now - day - 1000),
     );
     expect((await fresh()).permissions.has("attendance.review")).toBe(false);
     await grantPermission(
       handle.db,
       ctx.owner!,
       grant({ permission: "exams.approve" }),
-      new Date(Date.now() - day + 60_000),
+      new Date(now - day + 60_000),
     );
     expect((await fresh()).permissions.has("exams.approve")).toBe(true);
     // A grant that has not started yet does nothing.
@@ -451,7 +483,7 @@ describe("temporary permission grants (27A.2)", () => {
       handle.db,
       ctx.owner!,
       grant({ permission: "notices.manage" }),
-      new Date(Date.now() + 3_600_000),
+      new Date(now + 3_600_000),
     );
     expect((await fresh()).permissions.has("notices.manage")).toBe(false);
   });

@@ -76,11 +76,16 @@ const grantSchema = z
   });
 export type GrantInput = z.input<typeof grantSchema>;
 
+/**
+ * The grant starts at the DATABASE's time, because access.ts compares it with the database's `now()`. With the app
+ * server's own clock a new grant did not work until the database's clock had caught up. Whole milliseconds, rounded
+ * down: the column keeps no more, and rounding up would again put the start in the future. `startsAt` is for tests.
+ */
 export async function grantPermission(
   db: Database,
   context: AccessContext,
   input: GrantInput,
-  now: Date = new Date(),
+  startsAt?: Date,
 ): Promise<{ id: string; expiresAt: Date }> {
   assertCan(context, "roles.manage");
   const data = grantSchema.parse(input);
@@ -136,7 +141,9 @@ export async function grantPermission(
       .from(schema.permissions)
       .where(eq(schema.permissions.key, permission));
     if (!perm) throw new GrantError("permission");
-    const expiresAt = new Date(now.getTime() + data.days * 86_400_000);
+    const start = startsAt
+      ? sql`${startsAt.toISOString()}::timestamptz`
+      : sql`date_trunc('milliseconds', now())`;
     const [row] = await tx
       .insert(g)
       .values({
@@ -147,16 +154,17 @@ export async function grantPermission(
         resourceId: data.resourceId,
         taskId: data.taskId,
         reason: data.reason,
-        startsAt: now,
-        expiresAt,
+        startsAt: start,
+        expiresAt: sql`${start} + make_interval(days => ${data.days}::int)`,
         grantedByUserId: context.userId,
       })
-      .returning({ id: g.id });
+      .returning({ id: g.id, expiresAt: g.expiresAt });
+    const { id, expiresAt } = row!;
     await writeAuditLog(tx, {
       ...auditBase(context),
       action: "permission_grant.created",
       resourceType: "permission_grant",
-      resourceId: row!.id,
+      resourceId: id,
       newValues: {
         membershipId: data.membershipId,
         permission,
@@ -168,7 +176,7 @@ export async function grantPermission(
       },
       reason: data.reason,
     });
-    return { id: row!.id, expiresAt };
+    return { id, expiresAt };
   });
 }
 

@@ -1,5 +1,9 @@
 # Implementation status
 
+2026-12-28: Phase 107 (temporary permissions start at once) done in code, no migration: a grant's start time comes from the
+database's clock, the one it is checked against (ADR-0034). With an app server clock slightly ahead a new grant did not work
+at first; that also made `phase27.test.ts` fail now and then.
+
 2026-12-28: Phase 103 (install steps in Hindi) done in code, no migration: the "Install app" steps are in Hindi when the
 phone or the institute is set to Hindi, with a button for the other language; the logo on the iPhone icon is as big as on
 Android (ADR-0103). Tests: `pwa.test.tsx`, `pwa-routes.test.ts`. Not done: trying it on real phones.
