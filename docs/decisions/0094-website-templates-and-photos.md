@@ -27,6 +27,8 @@ Every institute's public website looked the same and had no photos.
 8. **Login on every template (Phase 95, 2026-12-27).** The header (phones too), the top of the first page and the footer
    link to `/sign-in` on the same host. A signed-in member sees "Open my portal" instead. The public layout works out that
    path; the pages still read nothing about the visitor (ADR-0007).
+9. **No campus photo (Phase 97, 2026-12-27).** `coaching` and `modern` show the logo on a plain panel in the institute's
+   main colour. Without a logo either, that part disappears. There is never a stand-in picture.
 
 ## Consequences
 

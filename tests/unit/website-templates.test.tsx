@@ -116,6 +116,41 @@ describe("website templates (Phase 82)", () => {
     expect(new Set(orders).size).toBe(3);
   });
 
+  // Without a campus photo: the logo on the institute's main colour, or nothing. Never a stand-in for the photo.
+  it.each(["coaching", "modern"])(
+    "%s without a photo shows the logo on the main colour, or no picture at all",
+    (websiteTemplate) => {
+      const hero = (logoPath: string | null) => {
+        const parsed = parseTenantRecord(
+          record({
+            branding: { ...record().branding!, websiteTemplate, logoPath },
+          }),
+        );
+        if (parsed.kind !== "ok") throw new Error("fixture must be valid");
+        const { container } = render(
+          <PublicHome tenant={parsed.config} site={site} />,
+        );
+        return container.querySelector("section")!;
+      };
+      const withLogo = hero("/tenants/test/logo.png");
+      const images = [...withLogo.querySelectorAll("img")];
+      expect(images.map((i) => i.getAttribute("src"))).toEqual([
+        "/tenants/test/logo.png",
+      ]);
+      expect(images[0]!.closest(".bg-brand")).not.toBeNull();
+      expect(images[0]!.closest(".bg-surface")).toBeNull();
+      expect(withLogo.outerHTML).not.toContain("gradient");
+      cleanup();
+
+      const without = hero(null);
+      expect(without.querySelectorAll("img")).toHaveLength(0);
+      // No empty box is left where the picture would be.
+      expect(
+        [...without.querySelectorAll("div")].filter((d) => !d.textContent),
+      ).toHaveLength(0);
+    },
+  );
+
   it("an unknown template is a broken record, and none means today's look", () => {
     const with_ = (websiteTemplate?: string) =>
       parseTenantRecord(
