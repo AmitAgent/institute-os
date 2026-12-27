@@ -81,11 +81,11 @@ export function useRegisterCards(url: string | undefined): CardsState {
 /** The class line above the register: last lesson and latest homework. */
 export function ClassCardLine({ state }: { state: CardsState }) {
   if (state.status === "failed")
-    return <p className="text-sm text-slate-700">{m.unavailable}</p>;
+    return <p className="text-sm text-ink-muted">{m.unavailable}</p>;
   if (state.status !== "ready") return null;
   const { lastLesson, homework } = state.data;
   return (
-    <div className="flex flex-col gap-1 rounded-md bg-slate-50 p-3 text-sm">
+    <div className="flex flex-col gap-1 rounded-control bg-sunken p-3 text-sm">
       <p>
         {lastLesson
           ? fill(m.lastLesson, {
@@ -128,13 +128,13 @@ export function StudentCard({
   if (!detailed && card.homeworkStatus === undefined) return null;
   return (
     <details className="mt-2 text-sm">
-      <summary className="min-h-11 cursor-pointer py-2 underline">
+      <summary className="min-h-11 cursor-pointer py-2 font-medium text-brand underline underline-offset-4">
         {fill(m.about, { name: fullName })}
       </summary>
       <div className="flex flex-col gap-1 pl-2">
         {card.homeworkStatus !== undefined ? (
           <p>
-            <span className="rounded bg-slate-100 px-2 py-0.5">
+            <span className="rounded-badge bg-sunken px-2 py-0.5">
               {fill(m.homeworkStatus, {
                 status: statusLabel
                   ? statusLabel(card.homeworkStatus ?? "not_recorded")
@@ -155,7 +155,7 @@ export function StudentCard({
         ) : null}
         <a
           href={`/admin/students/${card.studentId}/history`}
-          className="inline-flex min-h-11 items-center self-start underline"
+          className="inline-flex min-h-11 items-center self-start font-medium text-brand underline underline-offset-4"
         >
           {m.fullView}
         </a>
@@ -182,7 +182,7 @@ export function ReadOnlyRegister({
         {rows.map((row) => (
           <li
             key={row.enrollmentId}
-            className="rounded-md border border-slate-300 p-3"
+            className="rounded-card border border-line bg-surface p-3 shadow-card"
           >
             <div className="flex min-h-11 flex-wrap items-center justify-between gap-2">
               <span className="text-wrap-name font-medium">{row.fullName}</span>

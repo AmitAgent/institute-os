@@ -1,6 +1,10 @@
 import { OpenSessionForm } from "@/components/attendance/attendance-forms";
 import { SessionCards } from "@/components/attendance/session-cards";
 import { EmptyState } from "@/components/ui/states";
+import { PageHeader } from "@/components/ui/page-header";
+import { Card } from "@/components/ui/card";
+import { Input, Select } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import {
@@ -48,15 +52,9 @@ export default async function AttendancePage({
       ])
     : [[], []];
   return (
-    <div className="flex flex-col gap-8">
-      <div>
-        <h1 className="text-2xl font-semibold">{m.title}</h1>
-        <p className="mt-1 text-slate-700">{m.intro}</p>
-      </div>
-      <section aria-labelledby="take" className="flex flex-col gap-3">
-        <h2 id="take" className="text-lg font-semibold">
-          {m.takeHeading}
-        </h2>
+    <div className="flex flex-col gap-stack">
+      <PageHeader title={m.title} description={m.intro} />
+      <Card id="take" title={m.takeHeading}>
         {groups.length === 0 ? (
           <EmptyState title={m.noGroups} body="" />
         ) : (
@@ -66,21 +64,15 @@ export default async function AttendancePage({
             today={today}
           />
         )}
-      </section>
+      </Card>
       {groups.length > 0 ? (
-        <section aria-labelledby="recent" className="flex flex-col gap-3">
-          <h2 id="recent" className="text-lg font-semibold">
-            {m.recentHeading}
-          </h2>
+        <Card id="recent" title={m.recentHeading}>
           <SessionCards sessions={recent} empty={m.recentEmpty} />
-        </section>
+        </Card>
       ) : null}
       {reviews ? (
-        <section aria-labelledby="review" className="flex flex-col gap-3">
-          <h2 id="review" className="text-lg font-semibold">
-            {m.reviewHeading}
-          </h2>
-          <p className="text-slate-700">{m.reviewIntro}</p>
+        <Card id="review" title={m.reviewHeading}>
+          <p className="text-ink-muted">{m.reviewIntro}</p>
           <form
             method="get"
             className="flex flex-wrap items-end gap-3"
@@ -88,48 +80,31 @@ export default async function AttendancePage({
           >
             <label className="flex flex-col gap-1 text-sm font-medium">
               {m.from}
-              <input
-                type="date"
-                name="from"
-                defaultValue={from}
-                className="min-h-11 rounded-md border border-slate-500 px-3 text-base"
-              />
+              <Input type="date" name="from" defaultValue={from} />
             </label>
             <label className="flex flex-col gap-1 text-sm font-medium">
               {m.to}
-              <input
-                type="date"
-                name="to"
-                defaultValue={to}
-                className="min-h-11 rounded-md border border-slate-500 px-3 text-base"
-              />
+              <Input type="date" name="to" defaultValue={to} />
             </label>
             {branches.length > 1 ? (
               <label className="flex flex-col gap-1 text-sm font-medium">
                 {m.branch}
-                <select
-                  name="branch"
-                  defaultValue={branchId}
-                  className="min-h-11 rounded-md border border-slate-500 bg-white px-3 text-base"
-                >
+                <Select name="branch" defaultValue={branchId}>
                   <option value="">{m.allBranches}</option>
                   {branches.map((b) => (
                     <option key={b.id} value={b.id}>
                       {b.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             ) : null}
-            <button
-              type="submit"
-              className="min-h-11 rounded-md border border-slate-500 bg-white px-4 font-medium"
-            >
+            <Button type="submit" variant="secondary">
               {m.filter}
-            </button>
+            </Button>
           </form>
           <SessionCards sessions={submitted} empty={m.reviewEmpty} showBranch />
-        </section>
+        </Card>
       ) : null}
     </div>
   );

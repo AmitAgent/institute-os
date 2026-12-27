@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Badge, type Tone } from "@/components/ui/badge";
 import { Table } from "@/components/ui/table";
 import { messages } from "@/lib/messages";
 import {
@@ -11,11 +12,11 @@ import {
 
 const m = messages.fees;
 
-const BADGE: Record<FeeInvoiceView["status"], string> = {
-  unpaid: "border-amber-700 bg-amber-50 text-amber-950",
-  partly_paid: "border-sky-700 bg-sky-50 text-sky-950",
-  paid: "border-green-700 bg-green-50 text-green-950",
-  cancelled: "border-slate-500 bg-slate-100 text-slate-800",
+const BADGE: Record<FeeInvoiceView["status"], Tone> = {
+  unpaid: "warning",
+  partly_paid: "info",
+  paid: "success",
+  cancelled: "neutral",
 };
 
 /** Status in words (never colour alone), plus "Overdue" when something is still owed after the due date. */
@@ -28,16 +29,8 @@ export function InvoiceStatusBadge({
 }) {
   return (
     <span className="inline-flex flex-wrap gap-1">
-      <span
-        className={`inline-block rounded-full border px-2 py-0.5 text-xs font-medium ${BADGE[status]}`}
-      >
-        {invoiceStatusLabel(status)}
-      </span>
-      {overdue ? (
-        <span className="inline-block rounded-full border border-red-700 bg-red-50 px-2 py-0.5 text-xs font-medium text-red-900">
-          {m.overdue}
-        </span>
-      ) : null}
+      <Badge tone={BADGE[status]}>{invoiceStatusLabel(status)}</Badge>
+      {overdue ? <Badge tone="danger">{m.overdue}</Badge> : null}
     </span>
   );
 }
@@ -68,7 +61,7 @@ export function InvoicesTable({
         <Link
           key="n"
           href={`/admin/fees/invoices/${row.id}`}
-          className="inline-flex min-h-11 items-center font-mono underline"
+          className="inline-flex min-h-11 items-center num font-medium text-brand underline underline-offset-4"
         >
           {row.invoiceNumber}
         </Link>,
@@ -77,7 +70,7 @@ export function InvoicesTable({
               <span key="s">
                 {row.studentName}
                 {row.admissionNumber ? (
-                  <span className="block text-xs text-slate-700">
+                  <span className="block text-xs text-ink-muted">
                     {row.admissionNumber}
                   </span>
                 ) : null}
@@ -89,10 +82,10 @@ export function InvoicesTable({
         <span key="d" className="whitespace-nowrap">
           {formatDay(row.dueOn)}
         </span>,
-        <span key="t" className="font-mono whitespace-nowrap">
+        <span key="t" className="num whitespace-nowrap">
           {formatPaise(row.totalPaise)}
         </span>,
-        <span key="o" className="font-mono whitespace-nowrap">
+        <span key="o" className="num whitespace-nowrap">
           {formatPaise(row.outstandingPaise)}
         </span>,
         <InvoiceStatusBadge

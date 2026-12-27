@@ -46,9 +46,15 @@
     "attendance:timing": "tsx scripts/attendance-timing.ts"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "6.0.1",
+    "@fontsource-variable/noto-sans": "6.0.1",
+    "@fontsource-variable/noto-sans-devanagari": "6.0.0",
+    "@fontsource-variable/noto-serif": "6.0.1",
+    "@fontsource-variable/noto-serif-devanagari": "6.0.0",
     "better-auth": "1.7.29",
     "dotenv": "18.0.10",
     "drizzle-orm": "0.45.4",
+    "lucide-react": "1.96.0",
     "next": "15.5.29",
     "pdfkit": "0.21.0",
     "pg": "8.23.1",

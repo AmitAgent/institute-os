@@ -34,7 +34,7 @@ function Select({
         defaultValue={defaultValue}
         required={required}
         aria-invalid={error ? true : undefined}
-        className="min-h-11 rounded-md border border-slate-400 px-3"
+        className="min-h-11 rounded-control border border-line-strong px-3"
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>
@@ -42,7 +42,7 @@ function Select({
           </option>
         ))}
       </select>
-      {error ? <span className="text-sm text-red-800">{error}</span> : null}
+      {error ? <span className="text-sm text-danger">{error}</span> : null}
     </label>
   );
 }
@@ -84,7 +84,7 @@ export function CreateTaskForm({
               rows={3}
               maxLength={4000}
               defaultValue={fieldValue(state, "description", "")}
-              className="rounded-md border border-slate-400 p-3"
+              className="rounded-card border border-line p-3"
             />
           </label>
           <Select
@@ -205,10 +205,10 @@ export function CompleteTaskForm({
               required
               maxLength={2000}
               defaultValue={fieldValue(state, "note", "")}
-              className="rounded-md border border-slate-400 p-3"
+              className="rounded-card border border-line p-3"
             />
             {fieldError(state, "note") ? (
-              <span className="text-sm text-red-800">
+              <span className="text-sm text-danger">
                 {fieldError(state, "note")}
               </span>
             ) : null}
@@ -305,10 +305,10 @@ export function AttachTaskFileForm({
         <>
           <input type="hidden" name="taskId" value={taskId} />
           <label className="flex flex-col gap-1">
-            <span className="text-sm text-slate-700">{m.attachHint}</span>
+            <span className="text-sm text-ink-muted">{m.attachHint}</span>
             <input type="file" name="file" required className="min-h-11" />
             {fieldError(state, "file") ? (
-              <span className="text-sm text-red-800">
+              <span className="text-sm text-danger">
                 {fieldError(state, "file")}
               </span>
             ) : null}

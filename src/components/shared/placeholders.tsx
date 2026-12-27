@@ -1,4 +1,5 @@
 import { Alert } from "@/components/ui/alert";
+import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/states";
 import { messages } from "@/lib/messages";
 import { sectionLabel, type Role } from "@/lib/navigation";
@@ -6,7 +7,7 @@ import { sectionLabel, type Role } from "@/lib/navigation";
 export function ExperienceHome({ title, role }: { title: string; role: Role }) {
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-semibold">{title}</h1>
+      <PageHeader title={title} />
       <Alert variant="info">
         {messages.experiences[role]}: {messages.states.emptyBody}
       </Alert>
@@ -23,7 +24,7 @@ export function SectionPlaceholder({
 }) {
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-semibold">{sectionLabel(role, slug)}</h1>
+      <PageHeader title={sectionLabel(role, slug)} />
       <EmptyState />
     </div>
   );

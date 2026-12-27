@@ -1,9 +1,12 @@
 import type { ReactNode } from "react";
 import { AppShell } from "@/components/shared/app-shell";
+import {
+  getRequestPerson,
+  requirePermission,
+} from "@/modules/identity-access/context";
 import { RoleAssistant } from "@/components/assistant/role-assistant";
 import { getDb } from "@/lib/db";
 import { hasRoleAssistant } from "@/modules/assistant/role";
-import { requirePermission } from "@/modules/identity-access/context";
 import {
   otherPortals,
   visibleNav,
@@ -28,6 +31,7 @@ export default async function StudentLayout({
       tenant={tenant}
       nav={visibleNav("student", access)}
       portals={otherPortals("student", access)}
+      person={await getRequestPerson()}
       assistant={assistant}
     >
       {children}

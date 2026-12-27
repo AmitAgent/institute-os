@@ -138,10 +138,10 @@ export function AssistantChat(props: AssistantChatProps) {
                 formRef.current?.requestSubmit();
               }
             }}
-            className="rounded-md border border-slate-400 p-3 text-base"
+            className="rounded-card border border-line p-3 text-base"
           />
           {!compact ? (
-            <span className="text-sm text-slate-700">{m.hint}</span>
+            <span className="text-sm text-ink-muted">{m.hint}</span>
           ) : null}
         </label>
         <div className="flex flex-wrap items-center gap-2">
@@ -161,9 +161,9 @@ export function AssistantChat(props: AssistantChatProps) {
         {history.map((x, i) => (
           <li
             key={history.length - i}
-            className="flex flex-col gap-2 rounded-md border border-slate-300 p-3"
+            className="flex flex-col gap-2 rounded-card border border-line p-3"
           >
-            <p className="text-sm text-slate-700">
+            <p className="text-sm text-ink-muted">
               {m.you}: <span className="text-wrap-name">{x.question}</span>
             </p>
             {x.status === "error" ? (
@@ -226,7 +226,7 @@ function VoiceButton({ onText }: { onText: (text: string) => void }) {
         <select
           value={lang}
           onChange={(e) => setLang(e.target.value)}
-          className="min-h-11 rounded-md border border-slate-400 px-2"
+          className="min-h-11 rounded-control border border-line-strong px-2"
         >
           <option value="hi-IN">हिंदी</option>
           <option value="en-IN">English</option>
@@ -254,7 +254,7 @@ function QuickQuestions({
         type="button"
         disabled={disabled}
         onClick={() => onAsk(q)}
-        className="min-h-11 rounded-full border border-slate-400 px-3 text-sm hover:bg-slate-100 disabled:opacity-50"
+        className="min-h-11 rounded-full border border-line-strong px-3 text-sm hover:bg-sunken disabled:opacity-50"
       >
         {q}
       </button>
@@ -311,7 +311,7 @@ function AnswerView({
         <PartView key={i} part={p} props={props} onPick={onPick} />
       ))}
       {answer.summary ? (
-        <aside className="rounded-md border border-dashed border-slate-400 bg-slate-50 p-3 text-sm">
+        <aside className="rounded-card border border-dashed border-line bg-sunken p-3 text-sm">
           <p className="font-medium">{m.aiSummary}</p>
           <p>{answer.summary}</p>
         </aside>
@@ -325,7 +325,7 @@ function AnswerView({
                 <button
                   type="button"
                   onClick={() => onAsk(q)}
-                  className="min-h-11 rounded-full border border-slate-400 px-3 text-sm hover:bg-slate-100"
+                  className="min-h-11 rounded-full border border-line-strong px-3 text-sm hover:bg-sunken"
                 >
                   {q}
                 </button>
@@ -383,7 +383,7 @@ function PartView({
               <button
                 type="button"
                 onClick={() => onPick(x.token, x.label)}
-                className="min-h-11 w-full rounded-md border border-slate-400 px-3 text-left hover:bg-slate-100"
+                className="min-h-11 w-full rounded-control border border-line-strong px-3 text-left hover:bg-sunken"
               >
                 {x.label}
               </button>
@@ -409,7 +409,7 @@ function PartView({
         <div className="overflow-x-auto">
           <table className="w-full min-w-max border-collapse text-left text-sm">
             <thead>
-              <tr className="border-b border-slate-400">
+              <tr className="border-b border-line-strong">
                 {table.columns.map((c) => (
                   <th key={c} scope="col" className="px-2 py-1 font-semibold">
                     {c}
@@ -419,7 +419,7 @@ function PartView({
             </thead>
             <tbody>
               {table.rows.map((row, i) => (
-                <tr key={i} className="border-b border-slate-200">
+                <tr key={i} className="border-b border-line">
                   {row.map((cell, j) => (
                     <td key={j} className="px-2 py-1 align-top">
                       <CellView cell={cell} />
@@ -432,7 +432,7 @@ function PartView({
           {table.total > table.rows.length && part.source ? (
             <Link
               href={part.source.href}
-              className="inline-flex min-h-11 items-center text-sm underline"
+              className="inline-flex min-h-11 items-center text-sm font-medium text-brand underline underline-offset-4"
             >
               {m.showAll.replace("{total}", String(table.total))}
             </Link>
@@ -448,7 +448,7 @@ function PartView({
         {part.go ? (
           <Link
             href={part.go.href}
-            className="inline-flex min-h-11 items-center rounded-md bg-[var(--brand-primary)] px-4 font-medium text-[var(--brand-on-primary)]"
+            className="inline-flex min-h-11 items-center rounded-control bg-brand px-4 font-medium text-on-brand"
           >
             {part.go.label} →
           </Link>
@@ -456,7 +456,7 @@ function PartView({
         {part.source ? (
           <Link
             href={part.source.href}
-            className="inline-flex min-h-11 items-center text-sm underline"
+            className="inline-flex min-h-11 items-center text-sm font-medium text-brand underline underline-offset-4"
           >
             {part.source.label}
           </Link>
@@ -465,14 +465,14 @@ function PartView({
           <a
             key={l.href}
             href={l.href}
-            className="inline-flex min-h-11 items-center text-sm underline"
+            className="inline-flex min-h-11 items-center text-sm font-medium text-brand underline underline-offset-4"
           >
             {l.label}
           </a>
         ))}
       </div>
       {p?.kind === "absenceAlert" && props.alertAction ? (
-        <section className="flex flex-col gap-2 border-t border-slate-300 pt-3">
+        <section className="flex flex-col gap-2 border-t border-line pt-3">
           <h4 className="font-semibold">{m.confirmHeading}</h4>
           <AbsenceAlertForm
             action={props.alertAction}
@@ -484,7 +484,7 @@ function PartView({
       ) : null}
       {p?.kind === "task" ? (
         props.taskAction ? (
-          <section className="flex flex-col gap-2 border-t border-slate-300 pt-3">
+          <section className="flex flex-col gap-2 border-t border-line pt-3">
             <h4 className="font-semibold">{m.taskHeading}</h4>
             <CreateTaskForm
               action={props.taskAction}
@@ -496,7 +496,7 @@ function PartView({
         ) : (
           <Link
             href={`/admin/tasks?${new URLSearchParams({ title: p.title, ...(p.dueOn ? { due: p.dueOn } : {}) })}`}
-            className="inline-flex min-h-11 items-center self-start rounded-md bg-[var(--brand-primary)] px-4 font-medium text-[var(--brand-on-primary)]"
+            className="inline-flex min-h-11 items-center self-start rounded-control bg-brand px-4 font-medium text-on-brand"
           >
             {m.openTaskForm} →
           </Link>

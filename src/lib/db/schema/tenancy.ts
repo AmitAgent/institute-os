@@ -142,6 +142,11 @@ export const tenantSettings = pgTable(
 /** Public identity: names, logo and colours (README §3.1, §22.3). One row per tenant. */
 /** How the public website looks (Phase 82, ADR-0094). The content and its rules are the same in each. */
 export const WEBSITE_TEMPLATES = ["school", "coaching", "modern"] as const;
+/** How the signed-in screens look (Phase 93, ADR-0102). The values behind each are in `globals.css`. */
+export const THEMES = ["modern", "classic"] as const;
+export type Theme = (typeof THEMES)[number];
+export const WELCOME_LINE_MAX = 160;
+
 export type WebsiteTemplate = (typeof WEBSITE_TEMPLATES)[number];
 
 export const tenantBranding = pgTable(
@@ -164,6 +169,11 @@ export const tenantBranding = pgTable(
       .$type<WebsiteTemplate>()
       .notNull()
       .default("school"),
+    theme: text("theme").$type<Theme>().notNull().default("modern"),
+    /** One line on the sign-in page. */
+    welcomeLine: text("welcome_line"),
+    /** `/branding/sign-in/<sha256>.jpg` of the row in `institute_signin_photos`, or null. */
+    signInPhotoPath: text("signin_photo_path"),
     createdAt: createdAtColumn(),
     updatedAt: updatedAtColumn(),
   },
@@ -181,6 +191,18 @@ export const tenantBranding = pgTable(
     check(
       "tenant_branding_website_template_valid",
       sql`${t.websiteTemplate} IN ('school', 'coaching', 'modern')`,
+    ),
+    check(
+      "tenant_branding_theme_valid",
+      sql`${t.theme} IN ('modern', 'classic')`,
+    ),
+    check(
+      "tenant_branding_welcome_line_valid",
+      sql`${t.welcomeLine} IS NULL OR (btrim(${t.welcomeLine}) <> '' AND char_length(${t.welcomeLine}) <= 160)`,
+    ),
+    check(
+      "tenant_branding_signin_photo_valid",
+      sql`${t.signInPhotoPath} IS NULL OR ${t.signInPhotoPath} ~ '^/branding/sign-in/[0-9a-f]{64}[.]jpg$'`,
     ),
     check(
       "tenant_branding_logo_path_local",

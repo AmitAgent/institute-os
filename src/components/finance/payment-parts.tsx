@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Badge } from "@/components/ui/badge";
 import { Table } from "@/components/ui/table";
 import { messages } from "@/lib/messages";
 import {
@@ -11,11 +12,7 @@ import {
 const m = messages.fees;
 
 export function ReversedBadge() {
-  return (
-    <span className="inline-block rounded-full border border-slate-500 bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-800">
-      {m.reversedBadge}
-    </span>
-  );
+  return <Badge>{m.reversedBadge}</Badge>;
 }
 
 /** A list of payments. `showStudent` adds the student and program columns (the institute-wide list). */
@@ -48,7 +45,7 @@ export function PaymentsTable({
               <span key="s">
                 {row.studentName}
                 {row.admissionNumber ? (
-                  <span className="block text-xs text-slate-700">
+                  <span className="block text-xs text-ink-muted">
                     {row.admissionNumber}
                   </span>
                 ) : null}
@@ -59,24 +56,24 @@ export function PaymentsTable({
         <span key="m">
           {paymentMethodLabel(row.method)}
           {row.reference ? (
-            <span className="block font-mono text-xs text-slate-700">
+            <span className="block num text-xs text-ink-muted">
               {row.reference}
             </span>
           ) : null}
         </span>,
-        <span key="a" className="font-mono whitespace-nowrap">
+        <span key="a" className="num whitespace-nowrap">
           {formatPaise(row.amountPaise)}
         </span>,
-        <span key="al" className="font-mono whitespace-nowrap">
+        <span key="al" className="num whitespace-nowrap">
           {formatPaise(row.allocatedPaise)}
         </span>,
-        <span key="ad" className="font-mono whitespace-nowrap">
+        <span key="ad" className="num whitespace-nowrap">
           {formatPaise(row.unallocatedPaise)}
         </span>,
         <span key="o" className="inline-flex flex-wrap items-center gap-2">
           <Link
             href={`/admin/fees/payments/${row.id}`}
-            className="inline-flex min-h-11 items-center underline"
+            className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
           >
             {m.open}
             <span className="sr-only">

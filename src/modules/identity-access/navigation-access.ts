@@ -3,6 +3,7 @@ import {
   ROLE_BASE,
   type NavItem,
   type Role,
+  type Work,
 } from "@/lib/navigation";
 import {
   ADMIN_SECTION_ALSO,
@@ -23,6 +24,15 @@ export function visibleNav(role: Role, context: AccessContext): NavItem[] {
       (ADMIN_SECTION_ALSO[item.slug] ?? []).some((key) => can(context, key))
     );
   });
+}
+
+/** Someone who enters marks and has no office work (fees, reviewing attendance) is a teacher. For the layout only. */
+export function workOf(context: AccessContext): Work {
+  return can(context, "exams.enter") &&
+    !can(context, "fees.read") &&
+    !can(context, "attendance.review")
+    ? "teacher"
+    : "office";
 }
 
 const PORTAL_PERMISSIONS: Record<

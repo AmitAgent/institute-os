@@ -49,10 +49,7 @@ export function BatchChoiceForm({
             <input type="hidden" name="fromBatchId" value={fromBatchId} />
           ) : null}
           <div className="flex flex-col gap-1">
-            <label
-              htmlFor={selectId}
-              className="text-sm font-medium text-slate-900"
-            >
+            <label htmlFor={selectId} className="text-sm font-medium text-ink">
               {moving ? m.batchMoveChoose : m.batchChoose}
             </label>
             <select
@@ -65,7 +62,7 @@ export function BatchChoiceForm({
                 batches.some((b) => b.value === chosen) ? chosen : "",
               )}
               aria-invalid={fieldError(state, name) ? true : undefined}
-              className="min-h-11 rounded-md border border-slate-500 bg-white px-3 text-base text-slate-900"
+              className="min-h-11 rounded-control border border-line-strong bg-surface px-3 text-base text-ink"
             >
               <option value="">…</option>
               {batches.map((option) => (
@@ -75,7 +72,7 @@ export function BatchChoiceForm({
               ))}
             </select>
             {fieldError(state, name) ? (
-              <p className="text-sm font-medium text-red-800">
+              <p className="text-sm font-medium text-danger">
                 {fieldError(state, name)}
               </p>
             ) : null}

@@ -51,7 +51,7 @@ export function StepForm({
     >
       {(state) => (
         <>
-          {hint ? <p className="text-sm text-slate-700">{hint}</p> : null}
+          {hint ? <p className="text-sm text-ink-muted">{hint}</p> : null}
           {Object.entries(hidden).map(([name, value]) => (
             <input key={name} type="hidden" name={name} value={value} />
           ))}
@@ -59,7 +59,7 @@ export function StepForm({
             <div className="flex flex-col gap-1">
               <label
                 htmlFor={selectId}
-                className="text-sm font-medium text-slate-900"
+                className="text-sm font-medium text-ink"
               >
                 {choice.label}
               </label>
@@ -73,7 +73,7 @@ export function StepForm({
                   choice.value ?? "",
                 )}
                 aria-invalid={fieldError(state, choice.name) ? true : undefined}
-                className="min-h-11 rounded-md border border-slate-500 bg-white px-3 text-base text-slate-900"
+                className="min-h-11 rounded-control border border-line-strong bg-surface px-3 text-base text-ink"
               >
                 {choice.placeholder ? (
                   <option value="">{choice.placeholder}</option>
@@ -85,7 +85,7 @@ export function StepForm({
                 ))}
               </select>
               {fieldError(state, choice.name) ? (
-                <p className="text-sm font-medium text-red-800">
+                <p className="text-sm font-medium text-danger">
                   {fieldError(state, choice.name)}
                 </p>
               ) : null}

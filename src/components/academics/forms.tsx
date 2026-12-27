@@ -33,7 +33,7 @@ function Select({
   const id = useId();
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm font-medium text-slate-900">
+      <label htmlFor={id} className="text-sm font-medium text-ink">
         {label}
       </label>
       <select
@@ -42,7 +42,7 @@ function Select({
         required
         defaultValue={value}
         aria-invalid={error ? true : undefined}
-        className="min-h-11 rounded-md border border-slate-500 bg-white px-3 text-base text-slate-900"
+        className="min-h-11 rounded-control border border-line-strong bg-surface px-3 text-base text-ink"
       >
         {placeholder ? <option value="">{placeholder}</option> : null}
         {options.map((option) => (
@@ -52,7 +52,7 @@ function Select({
         ))}
       </select>
       {error ? (
-        <p className="text-sm font-medium text-red-800">{error}</p>
+        <p className="text-sm font-medium text-danger">{error}</p>
       ) : null}
     </div>
   );

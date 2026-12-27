@@ -24,6 +24,11 @@ import {
   revokeStudentPortalAction,
 } from "../portal-actions";
 import { Alert } from "@/components/ui/alert";
+import { PageHeader } from "@/components/ui/page-header";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { requirePermission } from "@/modules/identity-access/context";
@@ -175,54 +180,54 @@ export default async function StudentDetailPage({
   );
 
   return (
-    <div className="flex max-w-3xl flex-col gap-8">
-      <Link
-        href="/admin/students"
-        className="inline-flex min-h-11 items-center underline"
-      >
-        {m.backToStudents}
-      </Link>
-      <h1 className="text-2xl font-semibold">{student.fullName}</h1>
-      {can(access, "students.learning_history") ? (
-        <Link
-          href={`/admin/students/${student.id}/history`}
-          className="inline-flex min-h-11 items-center self-start underline"
-        >
-          {messages.continuity.open}
-        </Link>
-      ) : null}
-      {can(access, "growth.record") ? (
-        <Link
-          href={`/admin/students/${student.id}/growth`}
-          className="inline-flex min-h-11 items-center self-start underline"
-        >
-          {messages.growthProfile.open}
-        </Link>
-      ) : null}
-      {can(access, "certificates.manage") ? (
-        <Link
-          href={`/admin/students/${student.id}/certificates`}
-          className="inline-flex min-h-11 items-center self-start underline"
-        >
-          {messages.documents.open}
-        </Link>
-      ) : null}
-      {can(access, "parent_updates.write") ? (
-        <Link
-          href={`/admin/parent-updates/new?student=${student.id}`}
-          className="inline-flex min-h-11 items-center self-start underline"
-        >
-          {messages.parentUpdates.newFor}
-        </Link>
-      ) : null}
+    <div className="flex max-w-4xl flex-col gap-stack">
+      <PageHeader
+        back={{ href: "/admin/students", label: m.backToStudents }}
+        title={student.fullName}
+        description={
+          student.admissionNumber
+            ? `${en.admissionNumber}: ${student.admissionNumber}`
+            : undefined
+        }
+        actions={
+          <>
+            {can(access, "students.learning_history") ? (
+              <ButtonLink
+                variant="secondary"
+                href={`/admin/students/${student.id}/history`}
+              >
+                {messages.continuity.open}
+              </ButtonLink>
+            ) : null}
+            {can(access, "growth.record") ? (
+              <ButtonLink
+                variant="secondary"
+                href={`/admin/students/${student.id}/growth`}
+              >
+                {messages.growthProfile.open}
+              </ButtonLink>
+            ) : null}
+            {can(access, "certificates.manage") ? (
+              <ButtonLink
+                variant="secondary"
+                href={`/admin/students/${student.id}/certificates`}
+              >
+                {messages.documents.open}
+              </ButtonLink>
+            ) : null}
+            {can(access, "parent_updates.write") ? (
+              <ButtonLink
+                variant="secondary"
+                href={`/admin/parent-updates/new?student=${student.id}`}
+              >
+                {messages.parentUpdates.newFor}
+              </ButtonLink>
+            ) : null}
+          </>
+        }
+      />
 
-      <section
-        aria-labelledby="details-heading"
-        className="flex flex-col gap-3"
-      >
-        <h2 id="details-heading" className="text-lg font-semibold">
-          {m.studentDetailsHeading}
-        </h2>
+      <Card id="details-heading" title={m.studentDetailsHeading}>
         {canEdit ? (
           <StudentForm
             action={updateStudentAction}
@@ -241,17 +246,11 @@ export default async function StudentDetailPage({
             <Alert variant="info">{m.studentReadOnly}</Alert>
           </>
         )}
-      </section>
+      </Card>
 
       {studentPortal ? (
-        <section
-          aria-labelledby="student-portal-heading"
-          className="flex flex-col gap-3 border-t border-slate-300 pt-4"
-        >
-          <h2 id="student-portal-heading" className="text-lg font-semibold">
-            {sp.adminHeading}
-          </h2>
-          <p className="text-slate-700">{sp.adminIntro}</p>
+        <Card id="student-portal-heading" title={sp.adminHeading}>
+          <p className="text-ink-muted">{sp.adminIntro}</p>
           {studentPortal.status === "active" ? (
             <>
               <p>{sp.adminActive.replace("{email}", studentPortal.email)}</p>
@@ -273,21 +272,15 @@ export default async function StudentDetailPage({
           ) : (
             <Alert variant="info">{sp.adminNeedsEnrollment}</Alert>
           )}
-        </section>
+        </Card>
       ) : null}
 
-      <section
-        aria-labelledby="admission-heading"
-        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
-      >
-        <h2 id="admission-heading" className="text-lg font-semibold">
-          {en.heading}
-        </h2>
+      <Card id="admission-heading" title={en.heading}>
         <p>
           <span className="font-medium">{en.admissionNumber}:</span>{" "}
           {student.admissionNumber ?? en.noAdmissionNumber}
         </p>
-        <p className="text-slate-700">{en.intro}</p>
+        <p className="text-ink-muted">{en.intro}</p>
         {!hasAllBranches(access) ? (
           <Alert variant="info">{en.limitedView}</Alert>
         ) : null}
@@ -296,17 +289,19 @@ export default async function StudentDetailPage({
           {enrollments.map((enrollment) => (
             <li
               key={enrollment.id}
-              className="flex flex-col gap-3 rounded-md border border-slate-400 p-4"
+              className="flex flex-col gap-3 rounded-card border border-line p-4"
             >
               <div className="flex flex-wrap items-center gap-3">
                 <span className="text-lg font-medium">
                   {enrollment.programName} · {enrollment.branchName}
                 </span>
-                <span className="inline-block rounded-full border border-slate-500 px-2 py-0.5 text-xs font-medium">
+                <Badge
+                  tone={enrollment.status === "active" ? "success" : "neutral"}
+                >
                   {ENROLLMENT_STATUS_LABELS[enrollment.status]}
-                </span>
+                </Badge>
               </div>
-              <p className="text-sm text-slate-800">
+              <p className="text-sm text-ink">
                 {en.colSince}: {formatDate(enrollment.activatedAt, timeZone)}
               </p>
               <div className="flex flex-wrap items-center gap-3 text-sm">
@@ -333,7 +328,7 @@ export default async function StudentDetailPage({
               </div>
               {enrollment.nextStatuses.length > 0 ? (
                 <details>
-                  <summary className="inline-flex min-h-11 cursor-pointer items-center underline">
+                  <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium text-brand underline underline-offset-4">
                     {en.changeHeading}
                   </summary>
                   <div className="pt-2">
@@ -375,11 +370,11 @@ export default async function StudentDetailPage({
                 />
               )}
               {canSeeFees ? (
-                <div className="flex flex-col gap-1 border-t border-slate-200 pt-3">
+                <div className="flex flex-col gap-1 border-t border-line pt-3">
                   <h4 className="font-semibold">
                     {messages.fees.accountHeading}
                   </h4>
-                  <p className="text-sm text-slate-700">
+                  <p className="text-sm text-ink-muted">
                     {feeAccounts.has(enrollment.id)
                       ? messages.fees.accountOpened.replace(
                           "{date}",
@@ -393,7 +388,7 @@ export default async function StudentDetailPage({
                   {feeAccounts.has(enrollment.id) ? (
                     <Link
                       href={`/admin/fees/accounts/${feeAccounts.get(enrollment.id)!.id}`}
-                      className="inline-flex min-h-11 items-center underline"
+                      className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
                     >
                       {messages.fees.openAccount}
                     </Link>
@@ -403,20 +398,14 @@ export default async function StudentDetailPage({
             </li>
           ))}
         </ul>
-      </section>
+      </Card>
 
-      <section
-        aria-labelledby="guardians-heading"
-        className="flex flex-col gap-4 border-t border-slate-300 pt-4"
-      >
-        <h2 id="guardians-heading" className="text-lg font-semibold">
-          {m.guardiansHeading}
-        </h2>
+      <Card id="guardians-heading" title={m.guardiansHeading} className="gap-4">
         {!canSeeGuardians ? (
           <Alert variant="info">{m.guardiansNeedPermission}</Alert>
         ) : (
           <>
-            <p className="text-slate-700">{m.guardiansIntro}</p>
+            <p className="text-ink-muted">{m.guardiansIntro}</p>
             {links.length === 0 ? <p>{m.noLinks}</p> : null}
             {!links.some((link) => link.grantsAccess) ? (
               <Alert variant="warning">{m.warnNoGuardianAccess}</Alert>
@@ -438,12 +427,12 @@ export default async function StudentDetailPage({
                 return (
                   <li
                     key={link.id}
-                    className="flex flex-col gap-3 rounded-md border border-slate-400 p-4"
+                    className="flex flex-col gap-3 rounded-card border border-line p-4"
                   >
                     <div className="flex flex-wrap items-center gap-3">
                       <Link
                         href={`/admin/guardians/${link.guardianId}`}
-                        className="inline-flex min-h-11 items-center text-lg font-medium underline"
+                        className="inline-flex min-h-11 items-center text-lg font-medium font-medium text-brand underline underline-offset-4"
                       >
                         {link.guardianName}
                       </Link>
@@ -453,7 +442,7 @@ export default async function StudentDetailPage({
                     <p>
                       <a
                         href={telHref(link.guardianPhone)}
-                        className="inline-flex min-h-11 items-center underline"
+                        className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
                       >
                         {link.guardianPhone}
                       </a>
@@ -461,7 +450,7 @@ export default async function StudentDetailPage({
                     {link.verificationStatus === "verified" &&
                     link.verificationMethod &&
                     link.verifiedAt ? (
-                      <p className="text-sm text-slate-800">
+                      <p className="text-sm text-ink">
                         {m.verifiedBy
                           .replace(
                             "{method}",
@@ -474,7 +463,7 @@ export default async function StudentDetailPage({
                       </p>
                     ) : null}
                     {link.revokedAt ? (
-                      <p className="text-sm text-slate-800">
+                      <p className="text-sm text-ink">
                         {m.revokedOn.replace(
                           "{date}",
                           formatDate(link.revokedAt, timeZone),
@@ -484,7 +473,7 @@ export default async function StudentDetailPage({
 
                     {canLink ? (
                       <details>
-                        <summary className="inline-flex min-h-11 cursor-pointer items-center underline">
+                        <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium text-brand underline underline-offset-4">
                           {m.editLinkHeading}
                         </summary>
                         <div className="pt-2">
@@ -501,7 +490,7 @@ export default async function StudentDetailPage({
 
                     {canVerify && !link.grantsAccess ? (
                       <details>
-                        <summary className="inline-flex min-h-11 cursor-pointer items-center underline">
+                        <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium text-brand underline underline-offset-4">
                           {link.accessStatus === "revoked"
                             ? m.verifyRestoreHeading
                             : m.verifyHeading}
@@ -519,7 +508,7 @@ export default async function StudentDetailPage({
 
                     {canVerify && link.accessStatus !== "revoked" ? (
                       <details>
-                        <summary className="inline-flex min-h-11 cursor-pointer items-center underline">
+                        <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium text-brand underline underline-offset-4">
                           {m.revokeHeading}
                         </summary>
                         <div className="pt-2">
@@ -531,7 +520,7 @@ export default async function StudentDetailPage({
                       </details>
                     ) : null}
                     {!canLink && !canVerify ? (
-                      <p className="text-sm text-slate-700">{m.linkReadOnly}</p>
+                      <p className="text-sm text-ink-muted">{m.linkReadOnly}</p>
                     ) : null}
                   </li>
                 );
@@ -539,7 +528,7 @@ export default async function StudentDetailPage({
             </ul>
 
             {canLink ? (
-              <div className="flex flex-col gap-4 border-t border-slate-300 pt-4">
+              <div className="flex flex-col gap-4 border-t border-line pt-4">
                 <h3 className="text-base font-semibold">
                   {m.linkExistingHeading}
                 </h3>
@@ -547,25 +536,21 @@ export default async function StudentDetailPage({
                   <div className="flex flex-col gap-1">
                     <label
                       htmlFor="guardian-find"
-                      className="text-sm font-medium text-slate-900"
+                      className="text-sm font-medium text-ink"
                     >
                       {m.linkSearchHint}
                     </label>
-                    <input
+                    <Input
                       id="guardian-find"
                       name="find"
                       type="search"
                       maxLength={100}
                       defaultValue={find ?? ""}
-                      className="min-h-11 w-64 max-w-full rounded-md border border-slate-500 bg-white px-3 text-base text-slate-900"
                     />
                   </div>
-                  <button
-                    type="submit"
-                    className="inline-flex min-h-11 items-center rounded-md border border-slate-500 px-4 font-medium text-slate-900 hover:bg-slate-50"
-                  >
+                  <Button type="submit" variant="secondary">
                     {m.searchButton}
-                  </button>
+                  </Button>
                 </form>
                 {find && candidates.length === 0 ? (
                   <p>{m.noGuardianMatches}</p>
@@ -574,10 +559,10 @@ export default async function StudentDetailPage({
                   {candidates.map((guardian) => (
                     <li
                       key={guardian.id}
-                      className="rounded-md border border-slate-300 p-3"
+                      className="rounded-card border border-line p-3"
                     >
                       <details>
-                        <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium underline">
+                        <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium font-medium text-brand underline underline-offset-4">
                           {m.linkButton} {guardian.fullName}
                         </summary>
                         <div className="pt-2">
@@ -595,7 +580,7 @@ export default async function StudentDetailPage({
                 </ul>
                 <Link
                   href={`/admin/guardians/new?student=${encodeURIComponent(student.id)}`}
-                  className="inline-flex min-h-11 items-center underline"
+                  className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
                 >
                   {m.createAndLink}
                 </Link>
@@ -603,7 +588,7 @@ export default async function StudentDetailPage({
             ) : null}
           </>
         )}
-      </section>
+      </Card>
     </div>
   );
 }
@@ -632,7 +617,7 @@ function PlacementBlock({
   const current = placements.filter((placement) => placement.current);
   const earlier = placements.filter((placement) => !placement.current);
   return (
-    <div className="flex flex-col gap-3 border-t border-slate-300 pt-3">
+    <div className="flex flex-col gap-3 border-t border-line pt-3">
       <h3 className="text-base font-semibold">{en.placementHeading}</h3>
       {current.length === 0 ? (
         <p>{en.placementNone}</p>
@@ -644,14 +629,14 @@ function PlacementBlock({
                 <span className="font-medium">
                   {placement.className} · {placement.sectionName}
                 </span>{" "}
-                <span className="text-slate-800">
+                <span className="text-ink">
                   ({en.placementYear} {placement.academicYearName},{" "}
                   {formatDate(placement.placedAt, timeZone)})
                 </span>
               </p>
               {canPlace ? (
                 <details>
-                  <summary className="inline-flex min-h-11 cursor-pointer items-center underline">
+                  <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium text-brand underline underline-offset-4">
                     {en.placementRemoveHeading}
                   </summary>
                   <div className="pt-2">
@@ -681,7 +666,7 @@ function PlacementBlock({
           <Alert variant="info">{en.placementNoOptions}</Alert>
         ) : (
           <details>
-            <summary className="inline-flex min-h-11 cursor-pointer items-center underline">
+            <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium text-brand underline underline-offset-4">
               {current.length > 0 ? en.placementMove : en.placementSave}
             </summary>
             <div className="pt-2">
@@ -698,11 +683,11 @@ function PlacementBlock({
           </details>
         )
       ) : canPlace && !active ? (
-        <p className="text-sm text-slate-700">{en.placementInactive}</p>
+        <p className="text-sm text-ink-muted">{en.placementInactive}</p>
       ) : null}
       {earlier.length > 0 ? (
         <details>
-          <summary className="inline-flex min-h-11 cursor-pointer items-center underline">
+          <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium text-brand underline underline-offset-4">
             {en.placementHistory} ({earlier.length})
           </summary>
           <ul className="flex flex-col gap-1 pt-2 text-sm">
@@ -764,7 +749,7 @@ function BatchesBlock({
   const current = assignments.filter((assignment) => assignment.current);
   const earlier = assignments.filter((assignment) => !assignment.current);
   return (
-    <div className="flex flex-col gap-3 border-t border-slate-300 pt-3">
+    <div className="flex flex-col gap-3 border-t border-line pt-3">
       <h3 className="text-base font-semibold">{co.batchesHeading}</h3>
       {current.length === 0 ? (
         <p>{co.batchesNone}</p>
@@ -782,7 +767,7 @@ function BatchesBlock({
                   </Link>{" "}
                   · {assignment.courseName}
                 </span>{" "}
-                <span className="text-slate-800">
+                <span className="text-ink">
                   ({co.batchSince} {formatDate(assignment.assignedAt, timeZone)}
                   )
                 </span>
@@ -791,7 +776,7 @@ function BatchesBlock({
                 <>
                   {active && options.length > 0 ? (
                     <details>
-                      <summary className="inline-flex min-h-11 cursor-pointer items-center underline">
+                      <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium text-brand underline underline-offset-4">
                         {co.batchMove}
                       </summary>
                       <div className="pt-2">
@@ -805,7 +790,7 @@ function BatchesBlock({
                     </details>
                   ) : null}
                   <details>
-                    <summary className="inline-flex min-h-11 cursor-pointer items-center underline">
+                    <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium text-brand underline underline-offset-4">
                       {co.batchRemove}
                     </summary>
                     <div className="pt-2">
@@ -836,7 +821,7 @@ function BatchesBlock({
           <Alert variant="info">{co.batchesNoOptions}</Alert>
         ) : (
           <details>
-            <summary className="inline-flex min-h-11 cursor-pointer items-center underline">
+            <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium text-brand underline underline-offset-4">
               {co.batchAdd}
             </summary>
             <div className="pt-2">
@@ -850,11 +835,11 @@ function BatchesBlock({
           </details>
         )
       ) : canChange && !active ? (
-        <p className="text-sm text-slate-700">{co.batchesInactive}</p>
+        <p className="text-sm text-ink-muted">{co.batchesInactive}</p>
       ) : null}
       {earlier.length > 0 ? (
         <details>
-          <summary className="inline-flex min-h-11 cursor-pointer items-center underline">
+          <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium text-brand underline underline-offset-4">
             {co.batchEarlier} ({earlier.length})
           </summary>
           <ul className="flex flex-col gap-1 pt-2 text-sm">

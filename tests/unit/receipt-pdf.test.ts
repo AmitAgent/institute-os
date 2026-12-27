@@ -84,12 +84,12 @@ describe("receiptDocument (Phase 18A.2)", () => {
     ]);
     expect(document.table.rows).toEqual([
       ["INV-1", "December 2026", "School", "₹7,500.50"],
-      ["INV-2", "November 2026", "कोचिंग", "₹3,000.00 (reversed)"],
+      ["INV-2", "November 2026", "कोचिंग", "₹3,000 (reversed)"],
     ]);
     expect(document.totals).toEqual([
       ["Amount received", "₹12,500.50"],
       ["Applied to invoices", "₹7,500.50"],
-      ["Not yet applied", "₹5,000.00"],
+      ["Not yet applied", "₹5,000"],
     ]);
     expect(document.footer).toContain("11 Dec 2026");
   });
@@ -101,7 +101,7 @@ describe("receiptDocument (Phase 18A.2)", () => {
     );
     expect(owed.totals.at(-1)).toEqual([
       "Balance after this payment",
-      "₹2,500.00",
+      "₹2,500",
     ]);
     const advance = receiptDocument(
       { ...view, balanceAfterPaise: -50000 },
@@ -110,7 +110,7 @@ describe("receiptDocument (Phase 18A.2)", () => {
     );
     expect(advance.totals.at(-1)).toEqual([
       "Advance after this payment",
-      "₹500.00",
+      "₹500",
     ]);
     expect(receiptDocument(view, institute, at).totals).toHaveLength(3);
   });

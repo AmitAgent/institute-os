@@ -13,6 +13,9 @@ import { RefundForm } from "@/components/finance/money-forms";
 import { RefundList } from "@/components/finance/money-parts";
 import { Alert } from "@/components/ui/alert";
 import { Table } from "@/components/ui/table";
+import { PageHeader } from "@/components/ui/page-header";
+import { Card } from "@/components/ui/card";
+import { buttonClass } from "@/components/ui/button";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import {
@@ -87,19 +90,26 @@ export default async function PaymentPage({
     : [];
 
   return (
-    <div className="flex max-w-4xl flex-col gap-6">
-      <Link
-        href="/admin/fees/payments"
-        className="inline-flex min-h-11 items-center underline"
-      >
-        {m.backToPayments}
-      </Link>
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold">
-          {m.paymentTitle.replace("{amount}", formatPaise(payment.amountPaise))}
-        </h1>
-        {reversed ? <ReversedBadge /> : null}
-      </div>
+    <div className="flex max-w-5xl flex-col gap-stack">
+      <PageHeader
+        back={{ href: "/admin/fees/payments", label: m.backToPayments }}
+        title={m.paymentTitle.replace(
+          "{amount}",
+          formatPaise(payment.amountPaise),
+        )}
+        badge={reversed ? <ReversedBadge /> : null}
+        actions={
+          receipt ? (
+            // A plain link: the route returns the PDF as a download, so no client code is needed.
+            <a
+              href={`/admin/fees/payments/${payment.id}/receipt`}
+              className={buttonClass("primary")}
+            >
+              {m.downloadReceipt}
+            </a>
+          ) : null
+        }
+      />
       {payment.reversal ? (
         <Alert variant="info">
           {m.reversedNote
@@ -112,68 +122,65 @@ export default async function PaymentPage({
         </Alert>
       ) : null}
 
-      <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[14rem_1fr]">
-        <dt className="font-medium">{m.studentLabel}</dt>
-        <dd>
-          <Link
-            href={`/admin/students/${payment.studentId}`}
-            className="underline"
-          >
-            {payment.studentName}
-          </Link>
-          {payment.admissionNumber ? ` (${payment.admissionNumber})` : ""}
-        </dd>
-        <dt className="font-medium">{m.programLabel}</dt>
-        <dd>
-          {payment.branchName} · {payment.programName} ·{" "}
-          <Link
-            href={`/admin/fees/accounts/${payment.feeAccountId}`}
-            className="underline"
-          >
-            {m.openAccount}
-          </Link>
-        </dd>
-        <dt className="font-medium">{m.amountPaidLabel}</dt>
-        <dd className="font-mono">{formatPaise(payment.amountPaise)}</dd>
-        <dt className="font-medium">{m.colMethod}</dt>
-        <dd>{paymentMethodLabel(payment.method)}</dd>
-        <dt className="font-medium">{m.referenceLabel}</dt>
-        <dd className="font-mono">{payment.reference ?? m.noReference}</dd>
-        <dt className="font-medium">{m.receivedLabel}</dt>
-        <dd>{formatDay(payment.receivedOn)}</dd>
-        <dt className="font-medium">{m.recordedLabel}</dt>
-        <dd>
-          {m.recordedValue
-            .replace("{date}", formatDate(payment.createdAt, timeZone))
-            .replace("{name}", payment.collectedByName)}
-        </dd>
-        {payment.note ? (
-          <>
-            <dt className="font-medium">{m.noteLabel}</dt>
-            <dd>{payment.note}</dd>
-          </>
-        ) : null}
-        <dt className="font-medium">{m.colAllocated}</dt>
-        <dd className="font-mono">{formatPaise(payment.allocatedPaise)}</dd>
-        <dt className="font-medium">{m.unallocatedLabel}</dt>
-        <dd className="font-mono">{formatPaise(payment.unallocatedPaise)}</dd>
-        {payment.refundedPaise > 0 ? (
-          <>
-            <dt className="font-medium">{messages.moneyOut.refunds}</dt>
-            <dd className="font-mono">{formatPaise(payment.refundedPaise)}</dd>
-          </>
-        ) : null}
-      </dl>
+      <Card>
+        {" "}
+        <dl className="grid grid-cols-[minmax(7rem,14rem)_1fr] gap-x-4 gap-y-3 sm:gap-x-6">
+          <dt className="font-medium">{m.studentLabel}</dt>
+          <dd>
+            <Link
+              href={`/admin/students/${payment.studentId}`}
+              className="underline"
+            >
+              {payment.studentName}
+            </Link>
+            {payment.admissionNumber ? ` (${payment.admissionNumber})` : ""}
+          </dd>
+          <dt className="font-medium">{m.programLabel}</dt>
+          <dd>
+            {payment.branchName} · {payment.programName} ·{" "}
+            <Link
+              href={`/admin/fees/accounts/${payment.feeAccountId}`}
+              className="underline"
+            >
+              {m.openAccount}
+            </Link>
+          </dd>
+          <dt className="font-medium">{m.amountPaidLabel}</dt>
+          <dd className="num">{formatPaise(payment.amountPaise)}</dd>
+          <dt className="font-medium">{m.colMethod}</dt>
+          <dd>{paymentMethodLabel(payment.method)}</dd>
+          <dt className="font-medium">{m.referenceLabel}</dt>
+          <dd className="num">{payment.reference ?? m.noReference}</dd>
+          <dt className="font-medium">{m.receivedLabel}</dt>
+          <dd>{formatDay(payment.receivedOn)}</dd>
+          <dt className="font-medium">{m.recordedLabel}</dt>
+          <dd>
+            {m.recordedValue
+              .replace("{date}", formatDate(payment.createdAt, timeZone))
+              .replace("{name}", payment.collectedByName)}
+          </dd>
+          {payment.note ? (
+            <>
+              <dt className="font-medium">{m.noteLabel}</dt>
+              <dd>{payment.note}</dd>
+            </>
+          ) : null}
+          <dt className="font-medium">{m.colAllocated}</dt>
+          <dd className="num">{formatPaise(payment.allocatedPaise)}</dd>
+          <dt className="font-medium">{m.unallocatedLabel}</dt>
+          <dd className="num">{formatPaise(payment.unallocatedPaise)}</dd>
+          {payment.refundedPaise > 0 ? (
+            <>
+              <dt className="font-medium">{messages.moneyOut.refunds}</dt>
+              <dd className="num">{formatPaise(payment.refundedPaise)}</dd>
+            </>
+          ) : null}
+        </dl>
+      </Card>
 
       {refunds.length > 0 || canRefund ? (
-        <section
-          aria-labelledby="refunds-heading"
-          className="flex flex-col gap-3 border-t border-slate-300 pt-4"
-        >
-          <h2 id="refunds-heading" className="text-xl font-semibold">
-            {messages.moneyOut.refundsHeading}
-          </h2>
-          <p className="text-slate-700">{messages.moneyOut.refundsIntro}</p>
+        <Card id="refunds-heading" title={messages.moneyOut.refundsHeading}>
+          <p className="text-ink-muted">{messages.moneyOut.refundsIntro}</p>
           <RefundList
             refunds={refunds}
             timeZone={timeZone}
@@ -199,37 +206,20 @@ export default async function PaymentPage({
               />
             </>
           ) : null}
-        </section>
+        </Card>
       ) : null}
 
       {receipt ? (
-        <section
-          aria-labelledby="receipt-heading"
-          className="flex flex-col gap-3 border-t border-slate-300 pt-4"
-        >
-          <h2 id="receipt-heading" className="text-xl font-semibold">
-            {m.receiptHeading}
-          </h2>
+        <Card id="receipt-heading" title={m.receiptHeading}>
           <p>
             {m.receiptNumberLabel}:{" "}
-            <span className="font-mono">{receipt.receiptNumber}</span>
+            <span className="num">{receipt.receiptNumber}</span>
           </p>
           {receipt.status === "void" ? (
             <Alert variant="info">{m.receiptVoid}</Alert>
           ) : null}
-          <div className="flex flex-wrap items-center gap-3">
-            {/* A plain link: the route returns the PDF as a download, so no client code is needed. */}
-            <a
-              href={`/admin/fees/payments/${payment.id}/receipt`}
-              className="inline-flex min-h-11 items-center rounded-md border border-slate-400 px-4 font-medium underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
-            >
-              {m.downloadReceipt}
-            </a>
-            <span className="text-sm text-slate-600">
-              {m.downloadReceiptHint}
-            </span>
-          </div>
-        </section>
+          <p className="text-sm text-ink-muted">{m.downloadReceiptHint}</p>
+        </Card>
       ) : null}
 
       {receipt ? (
@@ -240,7 +230,7 @@ export default async function PaymentPage({
           resend={
             canResend ? (
               <>
-                <p className="text-sm text-slate-700">
+                <p className="text-sm text-ink-muted">
                   {messages.whatsapp.resendHint}
                 </p>
                 <ResendReceiptForm
@@ -253,13 +243,7 @@ export default async function PaymentPage({
         />
       ) : null}
 
-      <section
-        aria-labelledby="allocations-heading"
-        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
-      >
-        <h2 id="allocations-heading" className="text-lg font-semibold">
-          {m.allocationsHeading}
-        </h2>
+      <Card id="allocations-heading" title={m.allocationsHeading}>
         <Table
           caption={m.allocationsHeading}
           headers={[m.colNumber, m.colMonth, m.colAmount, m.colAllocationState]}
@@ -268,18 +252,18 @@ export default async function PaymentPage({
             <Link
               key="n"
               href={`/admin/fees/invoices/${row.invoiceId}`}
-              className="inline-flex min-h-11 items-center font-mono underline"
+              className="inline-flex min-h-11 items-center num font-medium text-brand underline underline-offset-4"
             >
               {row.invoiceNumber}
             </Link>,
             formatPeriod(row.period),
-            <span key="a" className="font-mono whitespace-nowrap">
+            <span key="a" className="num whitespace-nowrap">
               {formatPaise(row.amountPaise)}
             </span>,
             row.reversal ? (
               <span key="s" className="flex flex-col gap-1">
                 <span>{m.allocationReversed}</span>
-                <span className="text-xs text-slate-700">
+                <span className="text-xs text-ink-muted">
                   {row.reversal.reason}
                 </span>
               </span>
@@ -294,23 +278,17 @@ export default async function PaymentPage({
             ),
           ])}
         />
-      </section>
+      </Card>
 
       {canCollect && !reversed ? (
-        <section
-          aria-labelledby="allocate-heading"
-          className="flex flex-col gap-4 border-t border-slate-300 pt-4"
-        >
-          <h2 id="allocate-heading" className="text-lg font-semibold">
-            {m.allocateHeading}
-          </h2>
+        <Card id="allocate-heading" title={m.allocateHeading} className="gap-4">
           {payment.unallocatedPaise <= 0 ? (
-            <p className="text-slate-700">{m.nothingLeft}</p>
+            <p className="text-ink-muted">{m.nothingLeft}</p>
           ) : open.length === 0 ? (
-            <p className="text-slate-700">{m.noOpenInvoices}</p>
+            <p className="text-ink-muted">{m.noOpenInvoices}</p>
           ) : (
             <>
-              <p className="text-sm text-slate-700">{m.allocateIntro}</p>
+              <p className="text-sm text-ink-muted">{m.allocateIntro}</p>
               <AllocateOldestFirstForm
                 action={allocateOldestFirstAction}
                 paymentId={payment.id}
@@ -320,18 +298,18 @@ export default async function PaymentPage({
                 {open.map((invoice) => (
                   <li
                     key={invoice.id}
-                    className="flex flex-col gap-2 rounded-md border border-slate-300 p-3"
+                    className="flex flex-col gap-2 rounded-card border border-line p-3"
                   >
                     <p className="text-sm">
                       <Link
                         href={`/admin/fees/invoices/${invoice.id}`}
-                        className="font-mono underline"
+                        className="num underline"
                       >
                         {invoice.invoiceNumber}
                       </Link>{" "}
                       · {invoice.programName} · {formatPeriod(invoice.period)} ·{" "}
                       {m.colOutstanding}:{" "}
-                      <span className="font-mono">
+                      <span className="num">
                         {formatPaise(invoice.outstandingPaise)}
                       </span>
                     </p>
@@ -353,20 +331,14 @@ export default async function PaymentPage({
               </ul>
             </>
           )}
-        </section>
+        </Card>
       ) : null}
 
       {canManage && !reversed ? (
-        <section
-          aria-labelledby="reverse-heading"
-          className="flex flex-col gap-3 border-t border-slate-300 pt-4"
-        >
-          <h2 id="reverse-heading" className="text-lg font-semibold">
-            {m.reverseHeading}
-          </h2>
-          <p className="text-sm text-slate-700">{m.reverseIntro}</p>
+        <Card id="reverse-heading" title={m.reverseHeading}>
+          <p className="text-sm text-ink-muted">{m.reverseIntro}</p>
           <ReverseForm action={reversePaymentAction} paymentId={payment.id} />
-        </section>
+        </Card>
       ) : null}
     </div>
   );

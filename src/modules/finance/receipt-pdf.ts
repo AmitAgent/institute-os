@@ -1,5 +1,7 @@
 import PDFDocument from "pdfkit";
 import { createWriter, registerFonts } from "@/lib/pdf/writer";
+import { drawBrandHead, type PaperBrand } from "@/lib/pdf/brand";
+import { loadPaperBrand } from "@/modules/tenancy/paper-brand";
 import type { Database } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { writeAuditLog } from "@/modules/audit";
@@ -121,6 +123,8 @@ const ALERT = "#b91c1c";
 export async function renderReceiptPdf(
   document: ReceiptDocument,
   createdAt: Date,
+  /** Logo and main colour (ADR-0102). */
+  brand: PaperBrand | null = null,
 ): Promise<Buffer> {
   const pdf = new PDFDocument({
     size: [PAGE.width, PAGE.height],
@@ -145,10 +149,16 @@ export async function renderReceiptPdf(
   const width = PAGE.width - PAGE.margin * 2;
   const { write, rule } = createWriter(pdf, { left, width });
 
-  write(document.institute.name, { size: 15, bold: true });
-  for (const detail of document.institute.details) {
-    write(detail, { size: 9, color: MUTED });
-  }
+  drawBrandHead(pdf, brand, {
+    left,
+    width,
+    logoSize: 44,
+    text: (box) => {
+      write(document.institute.name, { ...box, size: 15, bold: true });
+      for (const detail of document.institute.details)
+        write(detail, { x: box.x, width: box.width, size: 9, color: MUTED });
+    },
+  });
   rule();
   write(document.title, { size: 13, bold: true, align: "center" });
   if (document.voidNotice) {
@@ -256,6 +266,7 @@ export async function receiptFileAfterAccessCheck(
   const bytes = await renderReceiptPdf(
     receiptDocument(receipt, institute, now),
     now,
+    await loadPaperBrand(db, context.tenantId),
   );
   await writeAuditLog(db, {
     ...auditBase(context),

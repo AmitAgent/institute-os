@@ -1,6 +1,7 @@
 import type {
   SupportedLanguage,
   TenantStatus,
+  Theme,
   WebsiteTemplate,
 } from "@/lib/db/schema";
 
@@ -35,6 +36,10 @@ export type TenantConfig = {
     accentColor: string;
     /** How the public website looks (Phase 82). */
     websiteTemplate: WebsiteTemplate;
+    /** How the signed-in screens look (Phase 93). */
+    theme: Theme;
+    welcomeLine: string | null;
+    signInPhotoPath: string | null;
   };
 };
 

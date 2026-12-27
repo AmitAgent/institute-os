@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import type { Theme } from "@/lib/db/schema";
 import { messages } from "@/lib/messages";
 import {
   successState,
@@ -21,6 +22,8 @@ const FIELDS = [
   "tagline",
   "primaryColor",
   "accentColor",
+  "theme",
+  "welcomeLine",
 ] as const;
 
 /** Saves an institute's branding (Phase 81). The provider check first; the service checks every value and the file. */
@@ -33,15 +36,24 @@ export async function saveBrandingAction(
     FIELDS.map((f) => [f, formText(form, f) ?? ""]),
   ) as Record<(typeof FIELDS)[number], string>;
   const file = form.get("logo");
+  const photo = form.get("signInPhoto");
   try {
     await saveInstituteBranding(
       provider,
       formText(form, "slug") ?? "",
-      values,
+      values as typeof values & { theme: Theme },
       // A form without a chosen file sends an empty one.
       file instanceof File && file.size > 0
         ? new Uint8Array(await file.arrayBuffer())
         : formText(form, "removeLogo") === "yes"
+          ? "remove"
+          : null,
+      photo instanceof File && photo.size > 0
+        ? {
+            file: new Uint8Array(await photo.arrayBuffer()),
+            agreed: formText(form, "photoAgreed") === "yes",
+          }
+        : formText(form, "removeSignInPhoto") === "yes"
           ? "remove"
           : null,
     );

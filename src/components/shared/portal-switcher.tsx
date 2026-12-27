@@ -12,23 +12,23 @@ export function PortalSwitcher({
   return (
     <nav
       aria-label={messages.portalSwitcher.label}
-      className="border-b border-slate-200 bg-slate-50 px-4 py-1 text-sm"
+      className="border-y border-line py-1"
     >
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4">
-        <span>{messages.portalSwitcher.label}:</span>
-        <ul className="flex flex-wrap gap-3">
-          {portals.map(({ role, href }) => (
-            <li key={role}>
-              <Link
-                href={href}
-                className="inline-flex min-h-11 items-center underline"
-              >
-                {messages.experiences[role]}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </div>
+      <p className="px-2 pt-1 text-xs text-ink-muted">
+        {messages.portalSwitcher.label}
+      </p>
+      <ul>
+        {portals.map(({ role, href }) => (
+          <li key={role}>
+            <Link
+              href={href}
+              className="flex min-h-11 items-center rounded-control px-2 hover:bg-sunken"
+            >
+              {messages.experiences[role]}
+            </Link>
+          </li>
+        ))}
+      </ul>
     </nav>
   );
 }

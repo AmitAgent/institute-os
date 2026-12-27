@@ -1,7 +1,15 @@
 import type { ReactNode } from "react";
 import { EmptyState } from "@/components/ui/states";
+import { cn } from "@/lib/cn";
 
-export function Table({
+/** Longer tables scroll inside their own box, so the headings stay in view. */
+const STICKY_FROM = 15;
+
+/**
+ * The one table of the app: striped rows, headings that stay in view, and on a phone one card per row with the
+ * heading beside each value. The roles are written out because `display: block` would otherwise remove them.
+ */
+export function DataTable({
   caption,
   headers,
   rows,
@@ -13,24 +21,48 @@ export function Table({
   emptyTitle?: string;
 }) {
   if (rows.length === 0) return <EmptyState title={emptyTitle} />;
+  const long = rows.length > STICKY_FROM;
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full border-collapse text-left text-sm">
+    <div
+      className={cn(
+        "overflow-x-auto rounded-card border border-line bg-surface max-sm:border-0 max-sm:bg-transparent",
+        long && "sm:max-h-[75vh] sm:overflow-y-auto",
+      )}
+      {...(long ? { tabIndex: 0, role: "group", "aria-label": caption } : {})}
+    >
+      <table
+        role="table"
+        className="data-table w-full border-collapse text-left text-sm"
+      >
         <caption className="sr-only">{caption}</caption>
-        <thead>
-          <tr className="border-b border-slate-400">
-            {headers.map((h) => (
-              <th key={h} scope="col" className="px-3 py-2 font-semibold">
+        <thead role="rowgroup" className="max-sm:sr-only">
+          <tr role="row">
+            {headers.map((h, i) => (
+              <th
+                key={`${i}${h}`}
+                role="columnheader"
+                scope="col"
+                className="sticky top-0 z-[1] border-b border-line-strong bg-sunken px-3 py-2.5 font-semibold"
+              >
                 {h}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           {rows.map((cells, i) => (
-            <tr key={i} className="border-b border-slate-200">
+            <tr
+              key={i}
+              role="row"
+              className="max-sm:rounded-card max-sm:border max-sm:border-line max-sm:bg-surface max-sm:p-3 max-sm:shadow-card sm:border-b sm:border-line sm:last:border-b-0 sm:even:bg-canvas"
+            >
               {cells.map((c, j) => (
-                <td key={j} className="px-3 py-2">
+                <td
+                  key={j}
+                  role="cell"
+                  data-label={headers[j] ?? ""}
+                  className="max-sm:py-1 sm:px-3 sm:py-row"
+                >
                   {c}
                 </td>
               ))}
@@ -41,3 +73,5 @@ export function Table({
     </div>
   );
 }
+
+export { DataTable as Table };

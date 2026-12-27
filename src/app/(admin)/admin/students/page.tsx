@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { Alert } from "@/components/ui/alert";
 import { Table } from "@/components/ui/table";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { PageHeader } from "@/components/ui/page-header";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { requirePermission } from "@/modules/identity-access/context";
@@ -36,62 +39,47 @@ export default async function StudentsPage({
   const canCreate = can(access, "students.manage") && hasAllBranches(access);
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.studentsTitle}</h1>
-        <p className="text-slate-700">{m.studentsIntro}</p>
-      </div>
+    <div className="flex flex-col gap-stack">
+      <PageHeader
+        title={m.studentsTitle}
+        description={m.studentsIntro}
+        actions={
+          canCreate ? (
+            <ButtonLink href="/admin/students/new">{m.newStudent}</ButtonLink>
+          ) : null
+        }
+      />
 
       {!hasAllBranches(access) ? (
         <Alert variant="info">{m.limitedNote}</Alert>
       ) : null}
 
-      <div className="flex flex-wrap items-end gap-4">
-        <form
-          method="get"
-          action="/admin/students"
-          className="flex flex-wrap items-end gap-2"
-        >
-          <div className="flex flex-col gap-1">
-            <label
-              htmlFor="student-search"
-              className="text-sm font-medium text-slate-900"
-            >
-              {m.searchLabel}
-            </label>
-            <input
-              id="student-search"
-              name="q"
-              type="search"
-              maxLength={100}
-              defaultValue={q ?? ""}
-              className="min-h-11 w-64 max-w-full rounded-md border border-slate-500 bg-white px-3 text-base text-slate-900"
-            />
-          </div>
-          <button
-            type="submit"
-            className="inline-flex min-h-11 items-center rounded-md border border-slate-500 px-4 font-medium text-slate-900 hover:bg-slate-50"
-          >
-            {m.searchButton}
-          </button>
-          {q ? (
-            <Link
-              href="/admin/students"
-              className="inline-flex min-h-11 items-center underline"
-            >
-              {m.clearSearch}
-            </Link>
-          ) : null}
-        </form>
-        {canCreate ? (
-          <Link
-            href="/admin/students/new"
-            className="inline-flex min-h-11 items-center rounded-md bg-indigo-700 px-4 font-medium text-white hover:bg-indigo-800"
-          >
-            {m.newStudent}
-          </Link>
+      <form
+        method="get"
+        action="/admin/students"
+        className="flex flex-wrap items-end gap-2"
+      >
+        <div className="flex w-full flex-col gap-1 sm:w-80">
+          <label htmlFor="student-search" className="text-sm font-medium">
+            {m.searchLabel}
+          </label>
+          <Input
+            id="student-search"
+            name="q"
+            type="search"
+            maxLength={100}
+            defaultValue={q ?? ""}
+          />
+        </div>
+        <Button type="submit" variant="secondary">
+          {m.searchButton}
+        </Button>
+        {q ? (
+          <ButtonLink variant="ghost" href="/admin/students">
+            {m.clearSearch}
+          </ButtonLink>
         ) : null}
-      </div>
+      </form>
 
       <Table
         caption={m.studentsTitle}
@@ -105,7 +93,7 @@ export default async function StudentsPage({
           <Link
             key="o"
             href={`/admin/students/${student.id}`}
-            className="inline-flex min-h-11 items-center underline"
+            className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
           >
             {m.open}
             <span className="sr-only"> {student.fullName}</span>
@@ -116,20 +104,14 @@ export default async function StudentsPage({
       {list.page > 1 || list.hasNext ? (
         <nav className="flex gap-4" aria-label={m.studentsTitle}>
           {list.page > 1 ? (
-            <Link
-              href={href(q, list.page - 1)}
-              className="inline-flex min-h-11 items-center underline"
-            >
+            <ButtonLink variant="secondary" href={href(q, list.page - 1)}>
               {m.previousPage}
-            </Link>
+            </ButtonLink>
           ) : null}
           {list.hasNext ? (
-            <Link
-              href={href(q, list.page + 1)}
-              className="inline-flex min-h-11 items-center underline"
-            >
+            <ButtonLink variant="secondary" href={href(q, list.page + 1)}>
               {m.nextPage}
-            </Link>
+            </ButtonLink>
           ) : null}
         </nav>
       ) : null}

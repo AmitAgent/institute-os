@@ -37,6 +37,8 @@ export {
   setMyUpdateOptOut,
   type MyUpdates,
 } from "./updates";
+// The institute's logo and colour for the PDF (ADR-0102). No student data.
+export { loadPaperBrand } from "@/modules/tenancy/paper-brand";
 export { myChildDocumentPdf, myChildDocuments } from "./documents";
 export {
   addMyPickupPerson,

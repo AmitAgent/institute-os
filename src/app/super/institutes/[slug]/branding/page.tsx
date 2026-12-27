@@ -32,16 +32,21 @@ export default async function BrandingPage({
       <main className="flex flex-col gap-4">
         <Link
           href={`/super/institutes/${b.slug}`}
-          className="inline-flex min-h-11 items-center self-start underline"
+          className="inline-flex min-h-11 items-center self-start font-medium text-brand underline underline-offset-4"
         >
           {m.branding.back.replace("{name}", b.name)}
         </Link>
         <h1 className="text-2xl font-semibold">{m.branding.title}</h1>
-        <p className="text-slate-700">{m.branding.intro}</p>
+        <p className="text-ink-muted">{m.branding.intro}</p>
         <BrandingForm
           action={saveBrandingAction}
           slug={b.slug}
           logoUrl={logoUrl}
+          photoUrl={
+            b.signInPhotoPath
+              ? `/super/institutes/${b.slug}/sign-in-photo?v=${b.signInPhotoPath.slice(-16, -4)}`
+              : null
+          }
           saved={{
             name: b.name,
             brandName: b.brandName ?? "",
@@ -49,6 +54,8 @@ export default async function BrandingPage({
             tagline: b.tagline ?? "",
             primaryColor: b.primaryColor,
             accentColor: b.accentColor,
+            theme: b.theme ?? "modern",
+            welcomeLine: b.welcomeLine ?? "",
           }}
         />
       </main>

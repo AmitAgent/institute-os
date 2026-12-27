@@ -1,6 +1,6 @@
 import { getDb } from "@/lib/db";
 import { requireApiPermission } from "@/modules/identity-access/context";
-import { myChildDocumentPdf } from "@/modules/parent-portal";
+import { loadPaperBrand, myChildDocumentPdf } from "@/modules/parent-portal";
 import { renderDocumentPdf } from "@/modules/students/certificate-pdf";
 
 export const dynamic = "force-dynamic";
@@ -29,7 +29,11 @@ export async function GET(
       { error: "not_found" },
       { status: 404, headers: noStore },
     );
-  const bytes = await renderDocumentPdf(data, `${url.origin}/verify`);
+  const bytes = await renderDocumentPdf(
+    data,
+    `${url.origin}/verify`,
+    await loadPaperBrand(getDb(), result.access.tenantId),
+  );
   const name = data.kind === "certificate" ? data.serial : data.cardNumber;
   return new Response(new Uint8Array(bytes), {
     headers: {

@@ -30,7 +30,7 @@ export function Dialog({
       ref={ref}
       aria-labelledby={titleId}
       onClose={onClose}
-      className="m-auto w-[min(32rem,calc(100%-2rem))] rounded-lg p-6 backdrop:bg-black/50"
+      className="m-auto w-[min(32rem,calc(100%-2rem))] rounded-card bg-surface p-6 shadow-pop backdrop:bg-overlay"
     >
       <h2 id={titleId} className="text-lg font-semibold">
         {title}

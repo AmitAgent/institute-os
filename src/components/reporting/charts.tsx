@@ -24,23 +24,17 @@ function Fallback({
 }) {
   return (
     <details className="text-sm">
-      <summary className="inline-flex min-h-11 cursor-pointer items-center underline">
+      <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium text-brand underline underline-offset-4">
         Show as a table
       </summary>
       <table className="mt-2 w-full border-collapse">
         <caption className="sr-only">{caption}</caption>
         <thead>
           <tr>
-            <th
-              scope="col"
-              className="border-b border-slate-300 py-1 text-left"
-            >
+            <th scope="col" className="border-b border-line py-1 text-left">
               &nbsp;
             </th>
-            <th
-              scope="col"
-              className="border-b border-slate-300 py-1 text-right"
-            >
+            <th scope="col" className="border-b border-line py-1 text-right">
               {valueHeading}
             </th>
           </tr>
@@ -89,7 +83,7 @@ export function ColumnChart({
       : "none"
   }.`;
   return (
-    <figure className="flex flex-col gap-2">
+    <figure className="flex min-w-0 flex-col gap-2 rounded-card border border-line bg-surface p-card shadow-card">
       <figcaption className="font-medium">{title}</figcaption>
       <svg
         viewBox={`0 0 ${W} ${H}`}
@@ -102,7 +96,7 @@ export function ColumnChart({
           x2={W}
           y1={top + plot}
           y2={top + plot}
-          className="stroke-slate-400"
+          className="stroke-line-strong"
         />
         {rows.map((r, i) => {
           const h = r.value === null ? 0 : (r.value / peak) * plot;
@@ -115,7 +109,7 @@ export function ColumnChart({
                   y={top + plot - h}
                   width={bar}
                   height={Math.max(h, r.value > 0 ? 1 : 0)}
-                  className="fill-indigo-600"
+                  className="fill-brand"
                 >
                   <title>{`${r.label}: ${r.display}`}</title>
                 </rect>
@@ -125,7 +119,7 @@ export function ColumnChart({
                   x={i * step + step / 2}
                   y={H - 8}
                   textAnchor="middle"
-                  className="fill-slate-700 text-[11px]"
+                  className="fill-ink-muted text-[11px]"
                 >
                   {r.label}
                 </text>
@@ -155,10 +149,10 @@ export function BarList({
   const peak = Math.max(1, ...rows.map((r) => r.value ?? 0));
   const summary = `${title}: ${rows.map((r) => `${r.label} ${r.display}`).join("; ")}.`;
   return (
-    <figure className="flex flex-col gap-2">
+    <figure className="flex min-w-0 flex-col gap-2 rounded-card border border-line bg-surface p-card shadow-card">
       <figcaption className="font-medium">{title}</figcaption>
       {rows.length === 0 ? (
-        <p className="text-sm text-slate-700">No data.</p>
+        <p className="text-sm text-ink-muted">No data.</p>
       ) : (
         <svg
           viewBox={`0 0 ${W} ${H}`}
@@ -174,7 +168,7 @@ export function BarList({
                   x={labelW - 8}
                   y={row / 2 + 4}
                   textAnchor="end"
-                  className="fill-slate-900 text-[12px]"
+                  className="fill-ink text-[12px]"
                 >
                   {r.label.length > 32 ? `${r.label.slice(0, 31)}…` : r.label}
                 </text>
@@ -183,12 +177,12 @@ export function BarList({
                   y={5}
                   width={Math.max(w, (r.value ?? 0) > 0 ? 1 : 0)}
                   height={row - 10}
-                  className="fill-indigo-600"
+                  className="fill-brand"
                 />
                 <text
                   x={labelW + w + 6}
                   y={row / 2 + 4}
-                  className="fill-slate-900 text-[12px]"
+                  className="fill-ink text-[12px]"
                 >
                   {r.display}
                 </text>

@@ -2,9 +2,14 @@ import Link from "next/link";
 import { Alert } from "@/components/ui/alert";
 import {
   DashboardFilterForm,
+  LiveBadge,
   Metric,
   MetricCard,
 } from "@/components/reporting/dashboard-parts";
+import { MoneyTile } from "@/components/finance/money-tile";
+import { StatGrid, StatTile } from "@/components/ui/stat-tile";
+import { PageHeader } from "@/components/ui/page-header";
+import { ButtonLink } from "@/components/ui/button";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { formatPaise } from "@/modules/finance";
@@ -99,28 +104,68 @@ export default async function AdminHome({
   const anything = students || attendance || usage || finance || showWork;
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold">{m.title}</h1>
-        {anything ? <p className="mt-1 text-slate-700">{m.intro}</p> : null}
-      </div>
-      {can(access, "reports.view") ? (
-        <Link
-          href="/admin/command-centre"
-          className="inline-flex min-h-12 items-center self-start rounded-md bg-indigo-700 px-5 font-semibold text-white hover:bg-indigo-800"
-        >
-          {messages.commandCentre.title}
-        </Link>
-      ) : null}
-      {ownProfileId ? (
-        <Link
-          href={`/admin/staff/${ownProfileId}`}
-          className="inline-flex min-h-11 items-center underline"
-        >
-          {messages.staff.myProfile}
-        </Link>
-      ) : null}
+    <div className="flex flex-col gap-stack">
+      <PageHeader
+        title={m.title}
+        badge={anything ? <LiveBadge live={live} /> : null}
+        description={anything ? m.intro : undefined}
+        actions={
+          <>
+            {ownProfileId ? (
+              <ButtonLink
+                variant="secondary"
+                href={`/admin/staff/${ownProfileId}`}
+              >
+                {messages.staff.myProfile}
+              </ButtonLink>
+            ) : null}
+            {can(access, "reports.view") ? (
+              <ButtonLink href="/admin/command-centre">
+                {messages.commandCentre.title}
+              </ButtonLink>
+            ) : null}
+          </>
+        }
+      />
       {problem ? <Alert variant="error">{problem}</Alert> : null}
+      {finance || attendance || students ? (
+        <StatGrid>
+          {finance ? (
+            <>
+              <MoneyTile
+                label={m.tiles.collected}
+                paise={finance.collected.totalPaise}
+              />
+              <MoneyTile
+                label={m.finance.outstanding}
+                paise={finance.outstanding.outstandingPaise}
+              />
+            </>
+          ) : null}
+          {attendance ? (
+            <StatTile
+              label={m.attendance.heading}
+              value={
+                attendance.attendedPercent === null
+                  ? "–"
+                  : `${attendance.attendedPercent}%`
+              }
+              note={
+                attendance.attendedPercent === null
+                  ? m.attendance.noMarks
+                  : m.tiles.attended
+              }
+            />
+          ) : null}
+          {students ? (
+            <StatTile
+              label={m.students.active}
+              value={students.activeStudents.toLocaleString("en-IN")}
+              note={m.nowLabel}
+            />
+          ) : null}
+        </StatGrid>
+      ) : null}
       {students || attendance || finance ? (
         <DashboardFilterForm
           from={filter.from}
@@ -132,13 +177,12 @@ export default async function AdminHome({
         />
       ) : null}
       {!anything ? <Alert variant="info">{m.nothingToShow}</Alert> : null}
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-stack md:grid-cols-2 xl:grid-cols-3">
         {showWork ? (
           <MetricCard
             id="work"
             heading={m.approvals.heading}
             period={m.nowLabel}
-            live
             link={null}
           >
             {work.pendingApprovals !== null ? (
@@ -160,7 +204,7 @@ export default async function AdminHome({
               {work.pendingApprovals !== null ? (
                 <Link
                   href="/admin/approvals"
-                  className="inline-flex min-h-11 items-center underline"
+                  className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
                 >
                   {m.approvals.approvalsLink}
                 </Link>
@@ -168,7 +212,7 @@ export default async function AdminHome({
               {work.openTasks !== null ? (
                 <Link
                   href="/admin/tasks"
-                  className="inline-flex min-h-11 items-center underline"
+                  className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
                 >
                   {m.approvals.tasksLink}
                 </Link>
@@ -181,7 +225,6 @@ export default async function AdminHome({
             id="finance"
             heading={m.finance.heading}
             period={period}
-            live={live}
             link={{
               href: `/admin/fees/reports?from=${filter.from}&to=${filter.to}`,
               label: m.finance.link,
@@ -222,7 +265,6 @@ export default async function AdminHome({
             id="students"
             heading={m.students.heading}
             period={`${m.nowLabel} · ${period}`}
-            live={live}
             link={{ href: "/admin/students", label: m.students.link }}
           >
             <Metric
@@ -247,7 +289,6 @@ export default async function AdminHome({
             id="attendance"
             heading={m.attendance.heading}
             period={period}
-            live={live}
             link={{
               href: `/admin/attendance?${query}`,
               label: m.attendance.link,
@@ -283,7 +324,6 @@ export default async function AdminHome({
             id="usage"
             heading={w.usageHeading}
             period={w.usageNote.replace("{month}", formatDay(usage.month))}
-            live
             link={null}
           >
             <Metric label={w.usageHanded} value={usage.handedToProvider} />

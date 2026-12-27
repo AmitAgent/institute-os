@@ -11,7 +11,7 @@ import { messages } from "@/lib/messages";
 const m = messages.concessions;
 type Option = { value: string; label: string };
 const selectClass =
-  "min-h-11 rounded-md border border-slate-400 bg-white px-3 text-base";
+  "min-h-11 rounded-control border border-line-strong bg-surface px-3 text-base";
 
 function Select({
   label,
@@ -41,7 +41,7 @@ function Select({
           </option>
         ))}
       </select>
-      {error ? <span className="text-red-700">{error}</span> : null}
+      {error ? <span className="text-danger">{error}</span> : null}
     </label>
   );
 }

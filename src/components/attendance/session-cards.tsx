@@ -26,12 +26,12 @@ export function SessionCards({
         <li key={s.id}>
           <Link
             href={`/admin/attendance/sessions/${s.id}`}
-            className="flex min-h-11 flex-col gap-1 rounded-md border border-slate-300 p-3 hover:bg-slate-50"
+            className="flex min-h-11 flex-col gap-1 rounded-card border border-line bg-surface p-3 shadow-card hover:bg-sunken"
           >
             <span className="font-medium">
               {s.groupLabel} · {s.sessionLabel}
             </span>
-            <span className="text-sm text-slate-700">
+            <span className="text-sm text-ink-muted">
               {formatAttendanceDate(s.sessionDate)}
               {showBranch ? ` · ${s.branchName}` : ""} ·{" "}
               {m.sessionStatus[s.status]}
@@ -39,7 +39,7 @@ export function SessionCards({
                 ? ` · ${m.colCorrections}: ${s.corrections}`
                 : ""}
             </span>
-            <span className="text-sm text-slate-700">
+            <span className="text-sm text-ink-muted">
               {formatCounts(s.counts)}
             </span>
           </Link>

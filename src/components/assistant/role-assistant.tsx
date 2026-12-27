@@ -1,4 +1,5 @@
 "use client";
+import { Sparkles } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
@@ -83,7 +84,7 @@ export function RoleAssistant({
         type="button"
         onClick={opener}
         aria-expanded={open}
-        className="hidden min-h-11 items-center gap-2 rounded-md border border-current px-3 font-medium sm:inline-flex"
+        className="hidden min-h-11 items-center gap-2 rounded-control border border-current px-3 text-sm font-medium whitespace-nowrap sm:inline-flex"
       >
         ✨ {m.open}
       </button>
@@ -92,24 +93,24 @@ export function RoleAssistant({
         onClick={opener}
         aria-expanded={open}
         aria-label={m.open}
-        className="fixed bottom-4 right-4 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--brand-primary)] text-2xl text-[var(--brand-on-primary)] shadow-lg sm:hidden"
+        className="inline-flex size-11 items-center justify-center rounded-control sm:hidden"
       >
-        ✨
+        <Sparkles aria-hidden className="size-5" />
       </button>
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         hidden={!open}
-        className="fixed inset-0 z-40"
+        className="fixed inset-0 z-40 text-ink"
       >
         <div
-          className="absolute inset-0 bg-black/40"
+          className="absolute inset-0 bg-overlay"
           onClick={close}
           aria-hidden="true"
         />
-        <div className="absolute inset-y-0 right-0 flex w-full flex-col bg-white text-slate-900 shadow-xl sm:w-[32rem]">
-          <div className="flex items-center justify-between gap-2 border-b border-slate-300 px-4 py-3">
+        <div className="absolute inset-y-0 right-0 flex w-full flex-col bg-surface shadow-pop sm:w-[32rem]">
+          <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
             <h2 id={titleId} className="text-lg font-semibold">
               {m.title[audience]}
             </h2>
@@ -117,7 +118,7 @@ export function RoleAssistant({
               type="button"
               onClick={close}
               aria-label={m.close}
-              className="flex h-11 w-11 items-center justify-center rounded-md text-xl hover:bg-slate-100"
+              className="flex h-11 w-11 items-center justify-center rounded-control text-xl hover:bg-sunken"
             >
               ✕
             </button>
@@ -129,11 +130,11 @@ export function RoleAssistant({
             {turns.length === 0 ? <p>{m.empty[audience]}</p> : null}
             {turns.map((t, i) => (
               <div key={i} className="flex flex-col gap-2">
-                <p className="self-end rounded-lg bg-slate-100 px-3 py-2">
+                <p className="self-end rounded-card bg-sunken px-3 py-2">
                   {t.question}
                 </p>
                 {t.result === null ? (
-                  <p className="text-slate-700">{messages.assistant.asking}</p>
+                  <p className="text-ink-muted">{messages.assistant.asking}</p>
                 ) : t.result.ok ? (
                   <AnswerView
                     answer={t.result.answer}
@@ -150,7 +151,7 @@ export function RoleAssistant({
               e.preventDefault();
               ask();
             }}
-            className="flex flex-col gap-2 border-t border-slate-300 px-4 py-3"
+            className="flex flex-col gap-2 border-t border-line px-4 py-3"
           >
             <label htmlFor={inputId} className="font-medium">
               {messages.assistant.label}
@@ -173,15 +174,15 @@ export function RoleAssistant({
                 }
               }}
               aria-describedby={hintId}
-              className="w-full rounded-md border border-slate-400 px-3 py-2"
+              className="w-full rounded-control border border-line-strong bg-surface px-3 py-2"
             />
-            <p id={hintId} className="text-sm text-slate-700">
+            <p id={hintId} className="text-sm text-ink-muted">
               {m.hint[audience]}
             </p>
             <Button type="submit" disabled={pending || !question.trim()}>
               {pending ? messages.assistant.asking : messages.assistant.ask}
             </Button>
-            <p className="text-xs text-slate-700">{m.privacy}</p>
+            <p className="text-xs text-ink-muted">{m.privacy}</p>
           </form>
         </div>
       </div>
@@ -203,7 +204,7 @@ function AnswerView({
   return (
     <div className="flex flex-col gap-1">
       <p className="whitespace-pre-wrap break-words">{answer.text}</p>
-      <p className="text-sm text-slate-700">{m.aiNote}</p>
+      <p className="text-sm text-ink-muted">{m.aiNote}</p>
       {answer.sources.length ? (
         <div className="flex flex-wrap items-center gap-x-3 text-sm">
           <span>{m.sources}:</span>
@@ -223,7 +224,7 @@ function AnswerView({
           )}
         </div>
       ) : (
-        <p className="text-sm text-slate-700">{m.noSources}</p>
+        <p className="text-sm text-ink-muted">{m.noSources}</p>
       )}
     </div>
   );
