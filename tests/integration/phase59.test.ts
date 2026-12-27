@@ -14,7 +14,9 @@ import {
   LessonNotFoundError,
   LessonStateError,
   lessonsNotRecorded,
+  listCoverageChoices,
   listLessonHistory,
+  listMyLessonChoices,
   listTodayLessons,
   recordLesson,
   reviewLessonConcept,
@@ -24,10 +26,18 @@ import {
 import { AccessDeniedError } from "@/modules/identity-access/policy";
 import { FeatureOffError } from "@/modules/operations/feature-flags";
 import {
+  createSchoolClass,
+  createSchoolSection,
+} from "@/modules/academics-school";
+import {
+  assignStaffToBranchProgram,
   assignSubstitute,
+  assignTeacher,
   createLeaveType,
+  createStaff,
   decideLeave,
   leaveCover,
+  linkStaffAccount,
   requestLeave,
 } from "@/modules/staff";
 import { getGroupProgress } from "@/modules/timetable";
@@ -65,6 +75,91 @@ describe("Phase 59: switched off by default", () => {
       await lessonsNotRecorded(w.handle.db, w.ctx.principal, w.today),
     ).toBeNull();
     await w.enable("education.lessons");
+  });
+});
+
+describe("Phase 105: choosing a class without a timetable", () => {
+  const labels = (
+    choices: Awaited<ReturnType<typeof listCoverageChoices>>,
+  ): string[] => choices.map((c) => `${c.groupLabel} ${c.subjectName}`);
+  let class10: string;
+
+  it("a reader may open every class of their branches; classes come in school order", async () => {
+    class10 = (
+      await createSchoolClass(w.handle.db, w.ctx.owner, {
+        branchProgramId: w.ids.pNorth!,
+        name: "Class 10",
+      })
+    ).id;
+    await createSchoolSection(w.handle.db, w.ctx.owner, {
+      classId: class10,
+      academicYearId: w.ids.year!,
+      name: "A",
+    });
+    const all = [
+      "Class 5 A Mathematics",
+      "Class 5 A Science",
+      "Class 5 B Mathematics",
+      "Class 5 B Science",
+      "Class 10 A Mathematics",
+      "Class 10 A Science",
+    ];
+    for (const who of [w.ctx.owner, w.ctx.principal, w.ctx.coordinator])
+      expect(labels(await listCoverageChoices(w.handle.db, who))).toEqual(all);
+    expect(
+      await listCoverageChoices(w.handle.db, w.ctx.coordinatorSouth),
+    ).toEqual([]);
+    expect(await listCoverageChoices(w.handle.db, w.ctx.accountant)).toEqual(
+      [],
+    );
+    expect(
+      labels(await listCoverageChoices(w.handle.db, w.ctx.teacherA)),
+    ).toEqual(["Class 5 A Mathematics"]);
+  });
+
+  it("offers only the subjects a class studies, once they are chosen", async () => {
+    await w.sql(
+      `insert into class_subjects (tenant_id, class_id, subject_id, branch_program_id, branch_id)
+       values ($1, $2, $3, $4, $5)`,
+      [w.ids.alpha, class10, w.ids.science, w.ids.pNorth, w.ids.north],
+    );
+    expect(
+      labels(await listCoverageChoices(w.handle.db, w.ctx.owner)).slice(4),
+    ).toEqual(["Class 10 A Science"]);
+  });
+
+  it("recording still offers only what the person teaches, with or without a period", async () => {
+    expect(await listMyLessonChoices(w.handle.db, w.ctx.owner)).toEqual([]);
+    expect(
+      labels(await listMyLessonChoices(w.handle.db, w.ctx.teacherA)),
+    ).toEqual(["Class 5 A Mathematics"]);
+    // An owner who teaches a class that has no timetable yet: it was missing from the form before.
+    const { id: staffId } = await createStaff(w.handle.db, w.ctx.owner, {
+      fullName: "Owner Who Teaches",
+      homeBranchId: w.ids.north!,
+      employmentStatus: "active",
+    });
+    await linkStaffAccount(
+      w.handle.db,
+      w.ctx.owner,
+      staffId,
+      w.ctx.owner.membershipId,
+    );
+    await assignStaffToBranchProgram(w.handle.db, w.ctx.owner, {
+      staffId,
+      branchProgramId: w.ids.pNorth!,
+      startsOn: shiftDay(w.today, -30),
+    });
+    await assignTeacher(w.handle.db, w.ctx.owner, {
+      staffId,
+      kind: "subject_teacher",
+      sectionId: w.ids.sec5B!,
+      subjectId: w.ids.science!,
+      startsOn: shiftDay(w.today, -30),
+    });
+    expect(labels(await listMyLessonChoices(w.handle.db, w.ctx.owner))).toEqual(
+      ["Class 5 B Science"],
+    );
   });
 });
 

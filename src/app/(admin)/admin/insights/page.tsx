@@ -4,6 +4,7 @@ import { Alert } from "@/components/ui/alert";
 import { EmptyState } from "@/components/ui/states";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import {
   listDueRetentionChecks,
   listInsightChoices,
@@ -17,8 +18,6 @@ import { formatDay } from "@/modules/finance/format";
 export const dynamic = "force-dynamic";
 
 const m = messages.insights;
-const fill = (text: string, values: Record<string, string | number>) =>
-  text.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? ""));
 
 const conceptHref = (conceptId: string, groupKey: string) =>
   `/admin/insights/${conceptId}?group=${encodeURIComponent(groupKey)}`;

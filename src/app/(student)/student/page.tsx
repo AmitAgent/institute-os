@@ -15,6 +15,7 @@ import { Alert } from "@/components/ui/alert";
 import { PageHeader } from "@/components/ui/page-header";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import { requirePermission } from "@/modules/identity-access/context";
 import {
   myAttendance,
@@ -92,7 +93,7 @@ export default async function StudentHome() {
                   : m.attendance
               }
               value={`${a.percent}%`}
-              note={m.attendanceNote.replace("{days}", String(attendance.days))}
+              note={fill(m.attendanceNote, { days: attendance.days })}
             />
           ))}
         </dl>

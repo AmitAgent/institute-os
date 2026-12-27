@@ -8,6 +8,7 @@ import {
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import { ExaminationNotFoundError } from "@/modules/examinations";
 import {
   cardParam,
@@ -108,7 +109,7 @@ export default async function ReportCardViewPage({
                 {s.status === "ready" ? m.statusReady : m.statusNotPublished}
                 {" · "}
                 {s.latest
-                  ? `${m.version.replace("{n}", String(s.latest.version))} · ${formatDate(s.latest.generatedAt, tenant.settings.timezone)}${s.upToDate ? ` · ${m.upToDate}` : ` · ${m.needsUpdate}`}`
+                  ? `${fill(m.version, { n: s.latest.version })} · ${formatDate(s.latest.generatedAt, tenant.settings.timezone)}${s.upToDate ? ` · ${m.upToDate}` : ` · ${m.needsUpdate}`}`
                   : m.neverGenerated}
               </span>
             </div>

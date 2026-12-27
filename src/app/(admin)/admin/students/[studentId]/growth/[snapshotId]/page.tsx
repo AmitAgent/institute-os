@@ -5,6 +5,7 @@ import { dayLabel } from "@/components/continuity/history-list";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import { getSnapshot } from "@/modules/growth-profile";
 import { requirePermission } from "@/modules/identity-access/context";
 import { confirmSnapshotAction, saveSnapshotAction } from "../actions";
@@ -191,17 +192,15 @@ export default async function SnapshotPage({
           <ul className="flex flex-col gap-1 text-sm">
             {view.versions.map((v) => (
               <li key={v.version}>
-                {m.versionLine
-                  .replace("{version}", String(v.version))
-                  .replace(
-                    "{date}",
-                    v.savedAt.toLocaleDateString("en-IN", {
-                      day: "numeric",
-                      month: "short",
-                      year: "numeric",
-                    }),
-                  )
-                  .replace("{reason}", v.reason ? `: ${v.reason}` : "")}
+                {fill(m.versionLine, {
+                  version: v.version,
+                  date: v.savedAt.toLocaleDateString("en-IN", {
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                  }),
+                  reason: v.reason ? `: ${v.reason}` : "",
+                })}
               </li>
             ))}
           </ul>

@@ -5,6 +5,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import { getReport } from "@/modules/education/impact";
 import { asImpactNotice } from "@/modules/education/impact-notices";
 import { formatDay } from "@/modules/finance/format";
@@ -25,8 +26,6 @@ const field =
   "min-h-11 rounded-control border border-line-strong px-2 bg-surface";
 const card =
   "flex flex-col gap-3 rounded-control border border-line p-3 bg-surface";
-const fill = (text: string, values: Record<string, string | number>) =>
-  text.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? ""));
 
 /**
  * The honest impact report (Phase 65): what improved, what did not, what is uncertain and the limits, with the numbers

@@ -6,6 +6,7 @@ import { Alert } from "@/components/ui/alert";
 import { EmptyState } from "@/components/ui/states";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import {
   listConcepts,
   listConceptSubjects,
@@ -17,8 +18,6 @@ import { isFeatureEnabled } from "@/modules/operations/feature-flags";
 export const dynamic = "force-dynamic";
 
 const m = messages.concepts;
-const fill = (text: string, values: Record<string, string | number>) =>
-  text.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? ""));
 
 /**
  * Concepts (Phase 60, ADR-0065): the institute's concepts by subject with their reviewed objectives and

@@ -1,3 +1,4 @@
+import { compareClassNames } from "@/lib/text";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { schema, type Database } from "@/lib/db";
@@ -915,7 +916,7 @@ export async function getExamPublications(
         void group;
         return view;
       })
-      .sort((a, b) => a.groupLabel.localeCompare(b.groupLabel)),
+      .sort((a, b) => compareClassNames(a.groupLabel, b.groupLabel)),
   };
 }
 

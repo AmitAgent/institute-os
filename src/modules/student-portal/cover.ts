@@ -1,3 +1,4 @@
+import { compareClassNames } from "@/lib/text";
 import { sql } from "drizzle-orm";
 import type { Database } from "@/lib/db";
 import type { StudentGroups } from "@/modules/learning/student";
@@ -97,6 +98,6 @@ export async function classChangesForGroups(
     (a, b) =>
       a.day.localeCompare(b.day) ||
       a.startsAt.localeCompare(b.startsAt) ||
-      a.groupName.localeCompare(b.groupName),
+      compareClassNames(a.groupName, b.groupName),
   );
 }

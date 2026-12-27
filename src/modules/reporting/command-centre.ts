@@ -115,7 +115,7 @@ export async function missingRegisters(
     left join school_sections sec on sec.tenant_id = ${t} and sec.id = g.section_id
     left join school_classes c on c.tenant_id = ${t} and c.id = sec.class_id
     left join coaching_batches b on b.tenant_id = ${t} and b.id = g.batch_id
-    order by br.name, group_name`);
+    order by br.name, c.sort_order, group_name`);
   return result.rows
     .filter((r) => Number(r.state ?? 0) < 2)
     .map((r) => ({
@@ -169,14 +169,14 @@ export async function missingMarks(
         and ${programScopeSql(filter, sql`e.branch_program_id`)}
     ), groups as (
       select p.paper_id, p.subject_id, p.held_on, p.exam_name, sec.id as section_id, null::uuid as batch_id,
-        c.name || ' ' || sec.name as group_name
+        c.name || ' ' || sec.name as group_name, c.sort_order
       from papers p
       join school_sections sec on sec.tenant_id = ${t} and sec.class_id = p.class_id
         and sec.academic_year_id = p.academic_year_id and sec.archived_at is null
       join school_classes c on c.tenant_id = ${t} and c.id = sec.class_id
       where p.class_id is not null
       union all
-      select p.paper_id, p.subject_id, p.held_on, p.exam_name, null::uuid, b.id, b.name
+      select p.paper_id, p.subject_id, p.held_on, p.exam_name, null::uuid, b.id, b.name, null::integer
       from papers p
       join coaching_batches b on b.tenant_id = ${t} and b.archived_at is null
         and (b.id = p.batch_id or (p.batch_id is null and b.course_id = p.course_id))
@@ -193,7 +193,7 @@ export async function missingMarks(
     left join mark_sheets ms on ms.tenant_id = ${t} and ms.examination_subject_id = g.paper_id
       and (ms.section_id = g.section_id or ms.batch_id = g.batch_id)
     where ms.id is null or ms.status = 'draft'
-    order by g.held_on, g.exam_name, g.group_name
+    order by g.held_on, g.exam_name, g.sort_order, g.group_name
     limit 200`);
   return result.rows.map((r) => ({
     examinationName: r.exam_name,

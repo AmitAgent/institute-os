@@ -6,6 +6,7 @@ import { Alert } from "@/components/ui/alert";
 import { EmptyState } from "@/components/ui/states";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import { listActivities } from "@/modules/education/activities";
 import { requirePermission } from "@/modules/identity-access/context";
 import { can } from "@/modules/identity-access/policy";
@@ -14,8 +15,6 @@ import { isFeatureEnabled } from "@/modules/operations/feature-flags";
 export const dynamic = "force-dynamic";
 
 const m = messages.activities;
-const fill = (text: string, values: Record<string, string | number>) =>
-  text.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? ""));
 
 /**
  * Learning activities (Phase 61, ADR-0066): list with a status filter, a new activity, and (for configurers) the

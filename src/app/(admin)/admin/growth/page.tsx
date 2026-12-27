@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import { listRubrics } from "@/modules/growth-profile";
 import { requirePermission } from "@/modules/identity-access/context";
 import { can } from "@/modules/identity-access/policy";
@@ -34,9 +35,10 @@ export default async function GrowthPage({
       <PageHeader title={m.title} description={m.intro} />
       {loaded ? (
         <Alert variant="success">
-          {m.loaded
-            .replace("{rubrics}", addedRubrics ?? "0")
-            .replace("{dimensions}", addedDimensions ?? "0")}
+          {fill(m.loaded, {
+            rubrics: addedRubrics ?? "0",
+            dimensions: addedDimensions ?? "0",
+          })}
         </Alert>
       ) : null}
       {saved ? (

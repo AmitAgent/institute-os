@@ -10,6 +10,7 @@ import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
 import { prefillDate, prefillText, type SearchParams } from "@/lib/prefill";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import { requirePermission } from "@/modules/identity-access/context";
 import { can } from "@/modules/identity-access/policy";
 import {
@@ -200,13 +201,11 @@ export default async function LeavePage({
             <ul className="text-sm text-ink-muted">
               {balances.map((b) => (
                 <li key={b.typeId}>
-                  {m.balance
-                    .replace("{name}", b.name)
-                    .replace(
-                      "{left}",
-                      String((b.allowanceHalves - b.usedHalves) / 2),
-                    )
-                    .replace("{total}", String(b.allowanceHalves / 2))}
+                  {fill(m.balance, {
+                    name: b.name,
+                    left: (b.allowanceHalves - b.usedHalves) / 2,
+                    total: b.allowanceHalves / 2,
+                  })}
                 </li>
               ))}
             </ul>
@@ -276,7 +275,7 @@ export default async function LeavePage({
                   <span>
                     {t.name}
                     {t.yearlyAllowanceHalves !== null
-                      ? ` (${m.days.replace("{n}", String(t.yearlyAllowanceHalves / 2))})`
+                      ? ` (${fill(m.days, { n: t.yearlyAllowanceHalves / 2 })})`
                       : ""}
                   </span>
                   <ButtonForm

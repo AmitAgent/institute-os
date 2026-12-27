@@ -1,3 +1,4 @@
+import { compareClassNames } from "@/lib/text";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { z } from "zod";
@@ -489,7 +490,7 @@ export async function listInsightChoices(
   }
   return out.sort(
     (a, b) =>
-      a.groupLabel.localeCompare(b.groupLabel) ||
+      compareClassNames(a.groupLabel, b.groupLabel) ||
       (b.lastTaughtOn ?? "").localeCompare(a.lastTaughtOn ?? "") ||
       a.conceptTitle.localeCompare(b.conceptTitle),
   );

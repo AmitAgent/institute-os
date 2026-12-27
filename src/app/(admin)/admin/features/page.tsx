@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import { requirePermission } from "@/modules/identity-access/context";
 import { assistantReadiness } from "@/modules/assistant";
 import { getInstituteHealth, listFeatureFlags } from "@/modules/operations";
@@ -18,8 +19,6 @@ import { setEducationBudgetAction, setFeatureAction } from "./actions";
 export const dynamic = "force-dynamic";
 
 const m = messages.features;
-const fill = (text: string, values: Record<string, string | number>) =>
-  text.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? ""));
 const dateTime = (d: Date) =>
   new Intl.DateTimeFormat("en-IN", {
     dateStyle: "medium",

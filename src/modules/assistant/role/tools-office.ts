@@ -197,9 +197,6 @@ const carryon = (tool: ScreenTool): ScreenTool => ({
 
 export const OFFICE_TOOLS: Record<string, ScreenTool> = {
   dashboard: { uses: ["dates", "month"], run: dashboard },
-  "admin-section": {
-    run: async () => ({ note: "This screen has no records yet." }),
-  },
   "command-centre": {
     run: async (e) => {
       const none = { branchId: null, programId: null };

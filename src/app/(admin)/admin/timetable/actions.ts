@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import { requirePermission } from "@/modules/identity-access/context";
 import {
   successState,
@@ -142,7 +143,7 @@ export async function publishGroupAction(
     return timetableFailureState(error, form);
   }
   refresh();
-  return successState(m.published.replace("{count}", String(count)));
+  return successState(fill(m.published, { count }));
 }
 
 export async function copyBatchAction(
@@ -163,7 +164,7 @@ export async function copyBatchAction(
     return timetableFailureState(error, form);
   }
   refresh();
-  return successState(m.copied.replace("{count}", String(count)));
+  return successState(fill(m.copied, { count }));
 }
 
 export async function addUnitAction(

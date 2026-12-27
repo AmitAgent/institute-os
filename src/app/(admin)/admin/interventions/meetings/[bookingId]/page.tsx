@@ -2,6 +2,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { notFound } from "next/navigation";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import { meetingTalkingPoints } from "@/modules/education/interventions";
 import { formatDay } from "@/modules/finance/format";
 import { requirePermission } from "@/modules/identity-access/context";
@@ -9,8 +10,6 @@ import { requirePermission } from "@/modules/identity-access/context";
 export const dynamic = "force-dynamic";
 
 const m = messages.interventions;
-const fill = (text: string, values: Record<string, string | number>) =>
-  text.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? ""));
 
 /**
  * Talking points for one parent–teacher meeting (Phase 64): from evidence, accepted next steps and interventions of

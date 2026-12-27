@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import { parentUpdateReview } from "@/modules/education/parent-updates";
 import { requirePermission } from "@/modules/identity-access/context";
 import { institutionToday } from "@/modules/staff";
@@ -71,7 +72,7 @@ export default async function ParentUpdateReviewPage({
             (t) =>
               `${m.types[t.type]} (${
                 t.enabled
-                  ? `${m.on}, ${m.everyDays.replace("{days}", String(t.minDaysBetween))}`
+                  ? `${m.on}, ${fill(m.everyDays, { days: t.minDaysBetween })}`
                   : m.offShort
               })`,
           ),

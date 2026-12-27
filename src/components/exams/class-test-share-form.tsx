@@ -11,6 +11,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import type { SharePreview } from "@/modules/examinations/class-test-shares";
 
 const m = messages.classTestShare;
@@ -154,7 +155,7 @@ export function ClassTestShareForm({
         options={[
           {
             value: "all",
-            label: m.whole.replace("{count}", String(students.length)),
+            label: fill(m.whole, { count: students.length }),
           },
           ...students,
         ]}
