@@ -30,7 +30,8 @@ LOCK=$(shasum package-lock.json | cut -d' ' -f1)
 
 echo "Copying the project to the demo's folder"
 mkdir -p "$APP"
-rsync -a --delete --include=/.env.example --exclude='.env*' --exclude=/.git --exclude=node_modules --exclude=/.next --exclude=.DS_Store --exclude='*.tsbuildinfo' "$SRC/" "$APP/"
+# --checksum: by size and time alone, a quick edit of the same length would be missed.
+rsync -a --checksum --delete --include=/.env.example --exclude='.env*' --exclude=/.git --exclude=node_modules --exclude=/.next --exclude=.DS_Store --exclude='*.tsbuildinfo' "$SRC/" "$APP/"
 cd "$APP"
 for f in .env*; do case "$f" in .env.example|'.env*') ;; *) stop "$APP/$f must not be there: the demo never uses real settings.";; esac; done
 

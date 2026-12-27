@@ -10,6 +10,8 @@ import {
   readdirSync,
   realpathSync,
   rmSync,
+  statSync,
+  utimesSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -140,7 +142,10 @@ describe("refresh.sh", { timeout: 60_000 }, () => {
     refresh();
     expect(refresh().ran).toEqual([MIGRATE]);
 
+    // Same length and same time as before: only the words differ.
+    const { atime, mtime } = statSync(join(app, "page.ts"));
     write(join(src, "page.ts"), "two");
+    utimesSync(join(src, "page.ts"), atime, mtime);
     rmSync(join(src, ".env.example"));
     commit();
     expect(refresh().ran).toEqual([BUILD, MIGRATE]);
