@@ -32,11 +32,7 @@ export function CreatePortalAccessForm({
         <>
           <input type="hidden" name={hiddenName} value={guardianId} />
           <FormField
-            label={
-              hiddenName === "studentId"
-                ? m.portalStudentEmailLabel
-                : m.portalEmailLabel
-            }
+            label={m.portalEmailLabel}
             hint={m.portalEmailHint}
             name="email"
             type="email"

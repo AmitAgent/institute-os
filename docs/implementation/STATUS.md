@@ -3,7 +3,7 @@
 2026-12-28: Phase 105 (small fixes) done in code, no migration: counts read right for one ("1 lesson"; `{count|lesson|lessons}`
 in `messages.ts`, filled by `src/lib/text.ts`); class lists go 1, 2, … 10; coverage lists every class a reader is responsible
 for, with or without a timetable, and an owner who teaches can record without one; the "later phase" pages are gone; clearer
-age-band message; the student's login form asks for the student's email. The two coverage pages of Phase 59 were never in git
+age-band message. The two coverage pages of Phase 59 were never in git
 (`coverage` in `.gitignore`), and now are. Tests: `text.test.ts`, `navigation.test.ts`, `phase59.test.ts`.
 
 2026-12-28: Phase 103 (install steps in Hindi) done in code, no migration: the "Install app" steps are in Hindi when the

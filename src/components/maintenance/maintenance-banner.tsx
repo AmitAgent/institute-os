@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { Alert } from "@/components/ui/alert";
 import { messages } from "@/lib/messages";
-import { fill } from "@/lib/text";
 import { formatDay } from "@/modules/finance/format";
 import { addDays, type MaintenanceStatus } from "@/modules/maintenance";
 
 const b = messages.maintenance.banner;
+const fill = (text: string, values: Record<string, string>) =>
+  text.replace(/\{(\w+)\}/g, (_, k: string) => values[k] ?? "");
 
 /**
  * Phase 57.1: the recharge reminder above every admin page. The owner sees it in the last 7 days and during grace;

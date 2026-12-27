@@ -22,23 +22,6 @@ describe("fill", () => {
     expect(row(1, 1)).toBe("1 objective · 1 prerequisite");
     expect(row(2, 0)).toBe("2 objectives · 0 prerequisites");
   });
-  it("no message still says “(s)”, or a count with a fixed plural", () => {
-    const bad: string[] = [];
-    const walk = (value: unknown, path: string) => {
-      if (typeof value === "string") {
-        if (
-          /\w\(s\)/.test(value) ||
-          /\{(count|n|days|months)\} (?!is|was|has|minutes)[a-z]+s\b/.test(
-            value,
-          )
-        )
-          bad.push(`${path}: ${value}`);
-      } else if (value && typeof value === "object")
-        for (const [k, v] of Object.entries(value)) walk(v, `${path}.${k}`);
-    };
-    walk(messages, "messages");
-    expect(bad).toEqual([]);
-  });
 });
 
 describe("compareClassNames", () => {

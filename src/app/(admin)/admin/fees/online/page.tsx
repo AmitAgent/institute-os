@@ -6,7 +6,6 @@ import { Alert } from "@/components/ui/alert";
 import { Table } from "@/components/ui/table";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
-import { fill } from "@/lib/text";
 import { formatDay, formatPaise, reportToday } from "@/modules/finance";
 import {
   listOnlineActivity,
@@ -168,7 +167,7 @@ export default async function OnlinePaymentsPage({
           </p>
           {recon.unknownToUs > 0 ? (
             <Alert variant="warning">
-              {fill(m.reconUnknown, { count: recon.unknownToUs })}
+              {m.reconUnknown.replace("{count}", String(recon.unknownToUs))}
             </Alert>
           ) : null}
           <Table

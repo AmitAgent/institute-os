@@ -4,7 +4,6 @@ import { Alert } from "@/components/ui/alert";
 import { Table } from "@/components/ui/table";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
-import { fill } from "@/lib/text";
 import {
   ReportRangeError,
   collectionsByMethod,
@@ -69,17 +68,15 @@ function summary(report: CollectionsReport) {
   return (
     <>
       <p className="font-medium">
-        {fill(m.collectionsTotal, {
-          count: report.total.count,
-          amount: formatPaise(report.total.totalPaise),
-        })}
+        {m.collectionsTotal
+          .replace("{count}", String(report.total.count))
+          .replace("{amount}", formatPaise(report.total.totalPaise))}
       </p>
       {report.reversed.count > 0 ? (
         <p className="text-sm text-ink-muted">
-          {fill(m.reversedInRange, {
-            count: report.reversed.count,
-            amount: formatPaise(report.reversed.totalPaise),
-          })}
+          {m.reversedInRange
+            .replace("{count}", String(report.reversed.count))
+            .replace("{amount}", formatPaise(report.reversed.totalPaise))}
         </p>
       ) : null}
     </>

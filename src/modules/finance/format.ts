@@ -1,6 +1,5 @@
 import { SCHEDULE_KINDS, type ScheduleKind } from "@/lib/db/schema/finance";
 import { messages } from "@/lib/messages";
-import { fill } from "@/lib/text";
 
 const m = messages.fees;
 
@@ -17,7 +16,7 @@ export function describeSchedule(
       ? m.scheduleOneTime
       : intervalMonths === 1
         ? m.scheduleEveryMonth
-        : fill(m.scheduleEveryMonths, { n: intervalMonths ?? "" });
+        : m.scheduleEveryMonths.replace("{n}", String(intervalMonths ?? ""));
   return dueDay
     ? `${base} · ${m.dueOnDay.replace("{day}", String(dueDay))}`
     : base;

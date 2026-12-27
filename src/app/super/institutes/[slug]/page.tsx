@@ -9,7 +9,6 @@ import { SuperHeader } from "@/app/super/_components/super-header";
 import { FormField } from "@/components/ui/form-field";
 import { Table } from "@/components/ui/table";
 import { messages } from "@/lib/messages";
-import { fill } from "@/lib/text";
 import { formatDay } from "@/modules/finance/format";
 import { formatPaise } from "@/modules/finance/money";
 import {
@@ -22,6 +21,8 @@ import { countOpenSupport } from "@/modules/super-admin/support";
 import { cancelRechargeAction, recordRechargeAction } from "./actions";
 
 const m = messages.superAdmin;
+const fill = (text: string, values: Record<string, string>) =>
+  text.replace(/\{(\w+)\}/g, (_, k: string) => values[k] ?? "");
 
 export default async function InstitutePage({
   params,
