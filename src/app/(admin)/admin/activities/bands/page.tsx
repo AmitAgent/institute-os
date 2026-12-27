@@ -8,6 +8,7 @@ import { ButtonForm } from "@/components/education/lesson-forms";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import { listAgeBands, listGroupBands } from "@/modules/education/activities";
 import { requirePermission } from "@/modules/identity-access/context";
 import { isFeatureEnabled } from "@/modules/operations/feature-flags";
@@ -21,8 +22,6 @@ import {
 export const dynamic = "force-dynamic";
 
 const m = messages.activities;
-const fill = (text: string, values: Record<string, string | number>) =>
-  text.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? ""));
 
 /** Age bands, the question types each allows, and the band of each class and batch (Phase 61). `activities.configure`. */
 export default async function BandsPage() {

@@ -1,3 +1,4 @@
+import { compareClassNames } from "@/lib/text";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { schema, type Database } from "@/lib/db";
@@ -430,6 +431,7 @@ export async function listGroupBands(
     order by label limit 500`);
   return result.rows
     .filter((r) => canAccessBranch(context, r.branch_id))
+    .sort((a, b) => compareClassNames(a.label, b.label))
     .map((r) => ({
       groupKey: timetableGroupKey(
         r.section_id ? { sectionId: r.section_id } : { batchId: r.batch_id! },
@@ -1401,6 +1403,7 @@ export async function getActivity(
     timetableGroupKey(
       r.section_id ? { sectionId: r.section_id } : { batchId: r.batch_id! },
     );
+  groups.rows.sort((a, b) => compareClassNames(a.label, b.label));
   const assigned = new Set(groups.rows.map(keyOf));
   let assignable: { groupKey: string; label: string }[] = [];
   if (
@@ -1423,6 +1426,7 @@ export async function getActivity(
       where g.tenant_id = ${context.tenantId} and g.band_id = ${row.bandId}::uuid
         and coalesce(s.branch_program_id, co.branch_program_id) = ${row.branchProgramId}::uuid
       order by label limit 200`);
+    candidates.rows.sort((a, b) => compareClassNames(a.label, b.label));
     for (const r of candidates.rows) {
       const key = keyOf(r);
       if (assigned.has(key)) continue;

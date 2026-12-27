@@ -5,6 +5,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import { formatDay } from "@/modules/finance/format";
 import {
   getConceptInsight,
@@ -32,8 +33,6 @@ import {
 export const dynamic = "force-dynamic";
 
 const m = messages.insights;
-const fill = (text: string, values: Record<string, string | number>) =>
-  text.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? ""));
 const field =
   "min-h-11 rounded-control border border-line-strong px-2 bg-surface";
 const card =

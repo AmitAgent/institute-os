@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import {
   addObjective,
   addPrerequisite,
@@ -32,8 +33,6 @@ import { formText } from "@/modules/students/form-data";
 const m = messages.concepts;
 const r = messages.references;
 const text = (form: FormData, key: string) => formText(form, key) ?? "";
-const fill = (t: string, values: Record<string, string | number>) =>
-  t.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? ""));
 const refreshConcept = (id: string) => {
   revalidatePath("/admin/concepts");
   revalidatePath(`/admin/concepts/${id}`);

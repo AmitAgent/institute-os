@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import {
   cancelDistribution,
   previewDistribution,
@@ -134,7 +135,7 @@ export async function cancelDistributionAction(
   } catch (error) {
     return examFailureState(error, form);
   }
-  return done(m.stopped.replace("{count}", String(result.cancelled)));
+  return done(fill(m.stopped, { count: result.cancelled }));
 }
 
 export async function retryFailedAction(

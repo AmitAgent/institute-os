@@ -3,6 +3,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import { getPracticeSettings } from "@/modules/education/practice";
 import { asNotice } from "@/modules/education/practice-notices";
 import { requirePermission } from "@/modules/identity-access/context";
@@ -40,10 +41,7 @@ export default async function PracticeSettingsPage({
       <p>
         {settings.retentionMonths === null
           ? m.settingsNone
-          : m.settingsCurrent.replace(
-              "{months}",
-              String(settings.retentionMonths),
-            )}
+          : fill(m.settingsCurrent, { months: settings.retentionMonths })}
       </p>
       <form action={setRetentionAction} className="flex flex-col gap-3">
         <label className="flex flex-col gap-1">

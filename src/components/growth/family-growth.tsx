@@ -2,6 +2,7 @@ import { cn } from "@/lib/cn";
 import { cardClass } from "@/components/ui/card";
 import { dayLabel } from "@/components/continuity/history-list";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import type { SnapshotView } from "@/modules/growth-profile";
 
 const m = messages.growthProfile;
@@ -32,16 +33,15 @@ export function FamilyGrowth({ views }: { views: SnapshotView[] }) {
                   <>
                     <dd>{d.level ? `${d.note} (${d.level})` : d.note}</dd>
                     <dd className="text-sm text-ink-muted">
-                      {m.basedOn.replace(
-                        "{list}",
-                        d.evidence
+                      {fill(m.basedOn, {
+                        list: d.evidence
                           .map((e) =>
                             e.on
                               ? `${m.evidenceKinds[e.kind]}, ${dayLabel(e.on)}`
                               : m.evidenceKinds[e.kind],
                           )
                           .join("; "),
-                      )}
+                      })}
                     </dd>
                   </>
                 ) : (

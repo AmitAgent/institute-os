@@ -1,3 +1,4 @@
+import { compareClassNames } from "@/lib/text";
 import {
   and,
   asc,
@@ -213,7 +214,7 @@ export async function listLearningGroupChoices(
         });
     }
   }
-  return [...seen.values()].sort((a, b) => a.label.localeCompare(b.label));
+  return [...seen.values()].sort((a, b) => compareClassNames(a.label, b.label));
 }
 
 /**

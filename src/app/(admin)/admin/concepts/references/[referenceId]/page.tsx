@@ -9,6 +9,7 @@ import { ButtonForm } from "@/components/education/lesson-forms";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import { getReference, referenceChoices } from "@/modules/education/curriculum";
 import { requirePermission } from "@/modules/identity-access/context";
 import { can } from "@/modules/identity-access/policy";
@@ -26,8 +27,6 @@ import {
 export const dynamic = "force-dynamic";
 
 const m = messages.references;
-const fill = (text: string, values: Record<string, string | number>) =>
-  text.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? ""));
 
 /**
  * One resource reference (Phase 60): where the material is, its authorised use and whether AI may process it (with

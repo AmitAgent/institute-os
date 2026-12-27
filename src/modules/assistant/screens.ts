@@ -138,17 +138,6 @@ export const SCREENS: readonly Screen[] = [
     filters: ["from", "to", "branch", "program"],
   }),
   s(
-    "admin-section",
-    "/admin/[section]",
-    "Section",
-    "सेक्शन",
-    admin,
-    "dashboard",
-    {
-      record: { section: "other" },
-    },
-  ),
-  s(
     "command-centre",
     "/admin/command-centre",
     "Command Centre",

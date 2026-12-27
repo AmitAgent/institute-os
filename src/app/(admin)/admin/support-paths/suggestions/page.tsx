@@ -5,6 +5,7 @@ import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
 import { OTHER_EXPLANATIONS } from "@/lib/db/schema/support-paths";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import { listSuggestions } from "@/modules/education/support";
 import { requirePermission } from "@/modules/identity-access/context";
 import { decideAction, outcomesAction, proposeAction } from "../actions";
@@ -45,11 +46,11 @@ export default async function SuggestionsPage({
       : outcome === "no-path"
         ? { ok: false, text: m.noPath }
         : outcome.startsWith("proposed:")
-          ? { ok: true, text: m.proposed.replace("{count}", outcome.slice(9)) }
+          ? { ok: true, text: fill(m.proposed, { count: outcome.slice(9) }) }
           : outcome.startsWith("outcomes:")
             ? {
                 ok: true,
-                text: m.outcomesChecked.replace("{count}", outcome.slice(9)),
+                text: fill(m.outcomesChecked, { count: outcome.slice(9) }),
               }
             : { ok: false, text: m.failed.replace("{error}", outcome) };
   return (

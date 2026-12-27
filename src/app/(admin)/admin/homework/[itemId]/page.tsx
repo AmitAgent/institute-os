@@ -6,6 +6,7 @@ import { Badge } from "@/components/exams/exam-parts";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import { requirePermission } from "@/modules/identity-access/context";
 import { WORK_STATUSES } from "@/lib/db/schema";
 import { getWorkSheet } from "@/modules/continuity";
@@ -137,7 +138,7 @@ export default async function HomeworkItemPage({
                   ) : null}
                   {row.version > 1 ? (
                     <p className="text-sm text-ink-muted">
-                      {c.version.replace("{count}", String(row.version - 1))}
+                      {fill(c.version, { count: row.version - 1 })}
                     </p>
                   ) : null}
                   <form

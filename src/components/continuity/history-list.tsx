@@ -5,6 +5,7 @@ import { cardClass } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type { ReactNode } from "react";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 
 const m = messages.continuity;
 
@@ -34,9 +35,6 @@ export const canHandIn = (e: ShownEntry) =>
     e.status === "pending" ||
     e.status === "not_attempted" ||
     e.status === "submitted");
-
-const fill = (text: string, values: Record<string, string>) =>
-  text.replace(/\{(\w+)\}/g, (_, k: string) => values[k] ?? "");
 
 export const dayLabel = (iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-IN", {

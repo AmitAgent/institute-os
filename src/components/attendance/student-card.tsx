@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 
 const m = messages.attendanceCard;
 
@@ -27,8 +28,6 @@ export type CardsState =
   | { status: "failed" }
   | { status: "ready"; data: CardData };
 
-const fill = (text: string, values: Record<string, string>) =>
-  text.replace(/\{(\w+)\}/g, (_, k: string) => values[k] ?? "");
 const day = (iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-IN", {
     day: "numeric",

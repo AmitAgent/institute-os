@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import { activityConceptChoices } from "@/modules/education/activities";
 import { listInsightChoices } from "@/modules/education/insights";
 import { listSupportPaths } from "@/modules/education/support";
@@ -49,7 +50,7 @@ export default async function SupportPathsPage({
                 className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
               >
                 {p.conceptTitle} · {m.statuses[p.status]} ·{" "}
-                {m.steps.replace("{count}", String(p.steps))}
+                {fill(m.steps, { count: p.steps })}
               </Link>
             </li>
           ))}

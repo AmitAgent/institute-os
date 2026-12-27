@@ -11,6 +11,7 @@ import {
 import { EmptyState } from "@/components/ui/states";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import {
   listExaminations,
   listGradeScales,
@@ -221,7 +222,7 @@ export default async function ExamsPage() {
                     </span>
                     <span className="text-sm text-ink-muted">
                       {exam.groupLabel} · {exam.branchName} ·{" "}
-                      {m.papers.replace("{count}", String(exam.paperCount))}
+                      {fill(m.papers, { count: exam.paperCount })}
                     </span>
                   </Link>
                 </li>

@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import {
   addLessonConcepts,
   conceptLines,
@@ -153,7 +154,7 @@ export async function structureNoteAction(
     return screenFailureState(error, form);
   }
   refresh(id);
-  return successState(m.structured.replace("{added}", String(added)));
+  return successState(fill(m.structured, { added }));
 }
 
 export async function confirmLessonAction(

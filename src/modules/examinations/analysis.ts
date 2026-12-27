@@ -1,3 +1,4 @@
+import { compareClassNames } from "@/lib/text";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { schema, type Database } from "@/lib/db";
 import type {
@@ -284,7 +285,7 @@ export async function getExamAnalysis(
         subjects: analyse(p.papers, mine),
       };
     })
-    .sort((a, b) => a.groupLabel.localeCompare(b.groupLabel));
+    .sort((a, b) => compareClassNames(a.groupLabel, b.groupLabel));
   const papers = visible[0]?.papers ?? [];
   return {
     examinationId: exam.id,

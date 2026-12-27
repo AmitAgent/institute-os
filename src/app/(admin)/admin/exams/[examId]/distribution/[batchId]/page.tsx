@@ -6,6 +6,7 @@ import { ButtonForm } from "@/components/exams/exam-forms";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import {
   getDistributionPreview,
   getDistributionReport,
@@ -70,11 +71,12 @@ export default async function DistributionPage({
           <Alert variant="warning">{m.noChannel}</Alert>
         ) : null}
         <p className="font-medium">
-          {m.previewCounts
-            .replace("{students}", String(p.counts.eligibleStudents))
-            .replace("{guardians}", String(p.counts.eligibleGuardians))
-            .replace("{skipped}", String(p.counts.skippedGuardians))
-            .replace("{excluded}", String(p.counts.excludedStudents))}
+          {fill(m.previewCounts, {
+            students: p.counts.eligibleStudents,
+            guardians: p.counts.eligibleGuardians,
+            skipped: p.counts.skippedGuardians,
+            excluded: p.counts.excludedStudents,
+          })}
         </p>
         <div className="rounded-control border border-line bg-sunken p-3">
           <p className="text-sm font-medium">{m.sample}</p>

@@ -1,3 +1,4 @@
+import { compareClassNames } from "@/lib/text";
 import { sql } from "drizzle-orm";
 import {
   getBatchSeats,
@@ -204,7 +205,8 @@ export async function strength(
         join coaching_batches b on b.tenant_id = a.tenant_id and b.id = a.batch_id
         join coaching_courses co on co.tenant_id = b.tenant_id and co.id = b.course_id
         where a.tenant_id = ${env.context.tenantId} and a.ended_at is null and ${visibleBranch(env, sql`a.branch_id`)}
-      ) x group by x.label order by x.label`);
+      ) x group by x.label`);
+    rows.rows.sort((a, b) => compareClassNames(a.label, b.label));
     const total = rows.rows.reduce((n, r) => n + Number(r.n), 0);
     return part(call.tool, {
       title: t.strengthTitle,
