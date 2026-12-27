@@ -6,15 +6,14 @@ import { Card } from "@/components/ui/card";
 import { FormField } from "@/components/ui/form-field";
 import { DataTable } from "@/components/ui/table";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import type { ImportResult, ImportSummary } from "@/modules/student-import";
 
 const m = messages.studentImport;
 const PROBLEMS_SHOWN = 200;
 
-const plural = (words: { one: string; other: string }, count: number) =>
-  count === 1
-    ? words.one
-    : words.other.replace("{count}", count.toLocaleString("en-IN"));
+const counted = (text: string, count: number) =>
+  fill(text, { count: count.toLocaleString("en-IN") });
 const day = (iso: string) => iso.split("-").reverse().join("/");
 
 function Summary({ summary }: { summary: ImportSummary }) {
@@ -22,9 +21,9 @@ function Summary({ summary }: { summary: ImportSummary }) {
     <>
       <p>
         {[
-          plural(m.newGuardians, summary.newGuardians),
+          counted(m.newGuardians, summary.newGuardians),
           ...(summary.knownGuardians
-            ? [plural(m.knownGuardians, summary.knownGuardians)]
+            ? [counted(m.knownGuardians, summary.knownGuardians)]
             : []),
         ].join(" · ")}
       </p>
@@ -147,7 +146,7 @@ export function StudentImport({
             <Alert variant="success">
               {m.readyTitle.replace(
                 "{students}",
-                plural(m.students, result.summary.students),
+                counted(m.students, result.summary.students),
               )}
             </Alert>
             <Summary summary={result.summary} />
@@ -181,7 +180,7 @@ export function StudentImport({
                   ? m.importing
                   : m.confirm.replace(
                       "{students}",
-                      plural(m.students, result.summary.students),
+                      counted(m.students, result.summary.students),
                     )}
               </Button>
               <Button variant="secondary" disabled={pending} onClick={again}>
@@ -194,7 +193,7 @@ export function StudentImport({
           <Card
             title={m.doneTitle.replace(
               "{students}",
-              plural(m.students, result.summary.students),
+              counted(m.students, result.summary.students),
             )}
           >
             <Summary summary={result.summary} />

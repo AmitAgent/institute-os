@@ -1050,12 +1050,9 @@ export const messages = {
     noName: "No name",
     stepConfirm: "3. Import",
     readyTitle: "The file is ready: {students}",
-    students: { one: "1 student", other: "{count} students" },
-    newGuardians: { one: "1 new guardian", other: "{count} new guardians" },
-    knownGuardians: {
-      one: "1 guardian already in your list",
-      other: "{count} guardians already in your list",
-    },
+    students: "{count} {count|student|students}",
+    newGuardians: "{count} new {count|guardian|guardians}",
+    knownGuardians: "{count} {count|guardian|guardians} already in your list",
     sampleHeading: "The first rows, as they were read",
     whatHappens:
       "Each student gets an admission number if the file has none, an enrollment in the class or batch, and a fee account without charges. No login is made and no message is sent.",
