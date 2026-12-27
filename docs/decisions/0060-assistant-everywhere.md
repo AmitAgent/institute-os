@@ -4,6 +4,9 @@
 - **Date:** 2026-12-18
 - **Builds on:** ADR-0056 (AI Institute Assistant), ADR-0036 (AI provider and budget), ADR-0005 (permissions)
 
+> **Amended by [ADR-0100](0100-role-assistants.md) (2026-12-25)** for the teacher and student assistants only: there the
+> model reads the asker's own scoped results. This decision still holds in full for the owner's assistant.
+
 ## Context
 
 Phase 48 answered seven kinds of question on one page. Sir wants to run the institute by asking, from any screen, in

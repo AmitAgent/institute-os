@@ -22,6 +22,8 @@ const ALLOWED = new Set([
   "@/modules/education/practice-notices",
   // Phase 65 feedback actions: the same, for the impact pilot form. No data access.
   "@/modules/education/impact-notices",
+  // Phase 91 (ADR-0100): the study assistant. It starts from `whoAmI`; its tools are checked below.
+  "@/modules/assistant/role",
 ]);
 
 describe("student portal boundaries (Phase 47)", () => {
@@ -36,6 +38,23 @@ describe("student portal boundaries (Phase 47)", () => {
       expect(source).not.toMatch(/@\/lib\/db\/schema/);
     }
     expect(offending).toEqual([]);
+  });
+
+  it("the study assistant's tools read data only through the student-portal module, for the student side only", () => {
+    const tools = readFileSync(
+      "src/modules/assistant/role/student-screens.ts",
+      "utf8",
+    );
+    for (const [, spec] of tools.matchAll(/from\s+"(@\/[^"]+)"/g))
+      expect(spec).toMatch(/^@\/modules\/student-portal\//);
+    const entry = ["layout.tsx", "assistant-actions.ts"].map((f) =>
+      readFileSync(`src/app/(student)/student/${f}`, "utf8"),
+    );
+    for (const source of entry) {
+      expect(source).toContain('"student"');
+      expect(source).not.toContain('"teacher"');
+      expect(source).toContain('requirePermission("portal.student.access")');
+    }
   });
 
   it("the student-portal module never reads fees and never writes", () => {

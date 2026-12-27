@@ -2,7 +2,9 @@ import { AssistantChat } from "@/components/assistant/assistant-chat";
 import {
   AssistantBudgetForm,
   AssistantSettingsForm,
+  RoleSettingsForm,
 } from "@/components/assistant/budget-form";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
@@ -11,6 +13,7 @@ import {
   listMyRecentQuestions,
   listQuestionRequests,
   loadAssistantSettings,
+  loadRoleSettings,
 } from "@/modules/assistant";
 import { requirePermission } from "@/modules/identity-access/context";
 import { can, hasAllBranches } from "@/modules/identity-access/policy";
@@ -26,6 +29,7 @@ import {
   requestQuestionAction,
   setAssistantBudgetAction,
   setAssistantSettingsAction,
+  setRoleSettingsAction,
 } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -49,11 +53,12 @@ export default async function AssistantPage() {
       ])
     : [[], []];
   const owner = can(access, "assistant.manage") && hasAllBranches(access);
-  const [usage, settings, requests, recent] = await Promise.all([
+  const [usage, settings, requests, recent, roles] = await Promise.all([
     owner ? getAssistantUsage(db, access) : null,
     loadAssistantSettings(db, access.tenantId),
     owner ? listQuestionRequests(db, access) : [],
     listMyRecentQuestions(db, access),
+    owner ? loadRoleSettings(db, access.tenantId) : null,
   ]);
   return (
     <div className="flex max-w-3xl flex-col gap-8">
@@ -114,6 +119,24 @@ export default async function AssistantPage() {
             action={setAssistantBudgetAction}
             usd={usage.limitMicroUsd === null ? "" : usd(usage.limitMicroUsd)}
           />
+        </section>
+      ) : null}
+      {roles && usage ? (
+        <section
+          aria-labelledby="roles-heading"
+          className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+        >
+          <h2 id="roles-heading" className="text-xl font-semibold">
+            {m.role.settingsHeading}
+          </h2>
+          <p className="text-slate-700">{m.role.settingsIntro}</p>
+          <Alert variant="warning">{m.role.consent}</Alert>
+          <RoleSettingsForm action={setRoleSettingsAction} values={roles} />
+          <p>
+            {m.role.usage
+              .replace("{teacher}", String(usage.byAudience.teacher))
+              .replace("{student}", String(usage.byAudience.student))}
+          </p>
         </section>
       ) : null}
       {owner ? (

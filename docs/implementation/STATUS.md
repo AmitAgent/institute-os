@@ -9,6 +9,12 @@ thumbnails, transcripts, notes, lecture clips and AutoPilot are gone; their tabl
 `promo-worker.test.ts`; the whole path was also tried in a browser with the real worker and a pretend AI and YouTube. Fixed
 on the way: the sign-in check refused every call to `/api/worker`, so no render worker could connect. Not done: a rented worker server, a real YouTube upload, the real AI provider.
 
+2026-12-25: Phase 91 (teacher and student assistants) built: ADR-0100, migration `0103_role_assistants`. Every admin and
+student portal screen is a read tool run as the asker: teachers for the classes they teach, students for their own
+records, no parent assistant. Owner's switch for each (off), questions per person per day, shared monthly budget, consent
+note `docs/operations/role-assistant-consent.md`. Tests: `role-assistant.test.ts`, `role-assistant-panel.test.tsx`,
+`phase91.test.ts`. Not done: trying it with the real AI provider, and in a browser and on a phone.
+
 2026-12-25: Institutes on their own domains, and password reset email (ADR-0099, no migration): HTTPS for each institute's
 `primary_domain` only (`/api/tls/allowed`), sign-in and reset links per domain, email through Resend. Tests:
 `institute-domains.test.ts`, `tls-allowed-route.test.ts`, `mailer.test.ts`. Not done: a real Resend account, real
