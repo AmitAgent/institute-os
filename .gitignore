@@ -159,3 +159,6 @@ vite.config.ts.timestamp-*
 # TypeScript / Next.js generated
 next-env.d.ts
 .DS_Store
+
+# Made by scripts/demo/make-page-list.cjs
+/scripts/demo/pages.html

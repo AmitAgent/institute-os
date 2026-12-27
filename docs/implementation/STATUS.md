@@ -1,5 +1,9 @@
 # Implementation status
 
+2026-12-28: Phase 101 (demo tooling) done in code, no migration: `scripts/demo` is in git; the seeds use Promo Shorts instead of
+the removed CarryON parts; `live.sh start` first refreshes the demo's copy, its build and `institute_os_demo`, and refuses any
+other database. Guide: `docs/development/demo.md`. Tests: `demo-refresh.test.ts`.
+
 2026-12-28: Phase 100 (developer pages closed on servers) done in code, no migration: `/dev/*` answers 404 unless `APP_ENV` is
 `local` or `test`, and always in a production build (`src/lib/dev-pages.ts`; the middleware and each page check). Tests:
 `middleware.test.ts`.
