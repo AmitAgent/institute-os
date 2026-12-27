@@ -1,10 +1,16 @@
+import { ButtonLink } from "@/components/ui/button";
+import type { NowNext } from "@/modules/student-portal";
 import { cn } from "@/lib/cn";
-import { cardClass } from "@/components/ui/card";
+import { Card, cardClass } from "@/components/ui/card";
 import { messages } from "@/lib/messages";
 import type { ClassChange } from "@/modules/student-portal/cover";
 import type { TimetablePeriod } from "@/modules/student-portal/timetable";
 
 const m = messages.studentPortal;
+
+/** Rooms are usually named "Room 8" or "Computer Lab"; only a bare number needs the word. */
+const roomLabel = (name: string | null) =>
+  name && /^\d/.test(name) ? m.room.replace("{name}", name) : name;
 
 /** A week of periods, one list per weekday that has any. Plain lists: readable on a phone and by a screen reader. */
 export function TimetableWeek({ periods }: { periods: TimetablePeriod[] }) {
@@ -28,23 +34,83 @@ export function TimetableWeek({ periods }: { periods: TimetablePeriod[] }) {
   );
 }
 
+function Period({ p }: { p: TimetablePeriod }) {
+  return (
+    <>
+      <p className="num font-medium">
+        {p.startsAt}–{p.endsAt} · {p.subjectName ?? p.groupName}
+      </p>
+      <p className="text-sm text-ink-muted">
+        {[
+          p.groupName,
+          p.teacherName ? m.with.replace("{name}", p.teacherName) : null,
+          roomLabel(p.roomName),
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      </p>
+    </>
+  );
+}
+
+/** The period going on and the one after it, with the way to the whole week. */
+export function NowNextCard({
+  title,
+  value,
+}: {
+  title: string;
+  value: NowNext;
+}) {
+  const { now, next } = value;
+  return (
+    <Card
+      title={title}
+      aside={
+        <ButtonLink href="/student/timetable" variant="secondary">
+          {m.openTimetable}
+        </ButtonLink>
+      }
+    >
+      {now.length === 0 && !next ? (
+        <p>{m.timetableNone}</p>
+      ) : (
+        <dl className="grid gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-1 rounded-control border border-brand bg-brand-soft p-3">
+            <dt className="text-sm font-semibold text-brand">{m.now}</dt>
+            {now.length === 0 ? <dd>{m.noneNow}</dd> : null}
+            {now.map((p, i) => (
+              <dd key={i}>
+                <Period p={p} />
+              </dd>
+            ))}
+          </div>
+          <div className="flex flex-col gap-1 rounded-control border border-line p-3">
+            <dt className="text-sm font-semibold text-ink-muted">
+              {m.next}
+              {next && next.inDays > 0 ? ` · ${m.weekdays[next.weekday]}` : ""}
+            </dt>
+            {next ? (
+              next.periods.map((p, i) => (
+                <dd key={i}>
+                  <Period p={p} />
+                </dd>
+              ))
+            ) : (
+              <dd>{m.noneNext}</dd>
+            )}
+          </div>
+        </dl>
+      )}
+    </Card>
+  );
+}
+
 export function PeriodList({ periods }: { periods: TimetablePeriod[] }) {
   return (
     <ul className={cn(cardClass, "flex flex-col divide-y divide-line py-1")}>
       {periods.map((p, i) => (
         <li key={i} className="py-row">
-          <p className="num font-medium">
-            {p.startsAt}–{p.endsAt} · {p.subjectName ?? p.groupName}
-          </p>
-          <p className="text-sm text-ink-muted">
-            {[
-              p.groupName,
-              p.teacherName ? m.with.replace("{name}", p.teacherName) : null,
-              p.roomName ? m.room.replace("{name}", p.roomName) : null,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
+          <Period p={p} />
         </li>
       ))}
     </ul>

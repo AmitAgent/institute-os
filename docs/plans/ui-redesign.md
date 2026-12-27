@@ -20,6 +20,7 @@ batch starts after the owner has looked at the last one.
 - [x] Student portal: home, timetable, homework, practice, results, learning history, growth, feedback
 - [x] The components they share with staff pages: requests, meetings, learning history, practice
 - [x] Paper keeps ".00": receipts
+- [x] After the review: one payment for everything overdue, icons on links, Now and Next, homework due
 
 ## Batch 3: `phase/95-ui-rest`
 

@@ -1,5 +1,17 @@
+import { cn } from "@/lib/cn";
+import Link from "next/link";
+import {
+  CalendarCheck,
+  CalendarDays,
+  DoorOpen,
+  GraduationCap,
+  Heart,
+  History,
+  IdCard,
+  Sprout,
+  Target,
+} from "lucide-react";
 import { Tabs } from "@/components/ui/tabs";
-import { StatGrid } from "@/components/ui/stat-tile";
 import { Card } from "@/components/ui/card";
 import { ButtonLink, buttonClass } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -11,7 +23,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { formatDay, formatPeriod } from "@/modules/finance/format";
-import { formatPaise } from "@/modules/finance/money";
+import { addPaise, formatPaise } from "@/modules/finance/money";
 import { paymentGatewayFor } from "@/modules/service-accounts/providers";
 import { requirePermission } from "@/modules/identity-access/context";
 import {
@@ -118,38 +130,39 @@ export default async function ChildPage({
           columns
           items={[
             ...(child.permittedAccess.includes("attendance")
-              ? [{ href: `${base}/attendance`, title: m.attendanceLink }]
+              ? [
+                  {
+                    href: `${base}/attendance`,
+                    icon: CalendarCheck,
+                    title: m.attendanceLink,
+                  },
+                ]
               : []),
             ...(child.permittedAccess.includes("results")
               ? [
                   {
                     href: `/parent/results?child=${child.studentId}`,
+                    icon: GraduationCap,
                     title: m.resultsLink,
                   },
                 ]
               : []),
             {
               href: `${base}/timetable`,
-              title: messages.studentPortal.childTimetableTitle.replace(
-                "{name}",
-                child.fullName,
-              ),
+              icon: CalendarDays,
+              title: messages.studentPortal.childTimetable,
             },
             {
               href: `${base}/practice`,
-              title: messages.practice.childTitle.replace(
-                "{name}",
-                child.fullName,
-              ),
+              icon: Target,
+              title: messages.practice.title,
             },
             ...(child.permittedAccess.includes("homework")
               ? [
                   {
                     href: `${base}/history`,
-                    title: messages.continuity.childTitle.replace(
-                      "{name}",
-                      child.fullName,
-                    ),
+                    icon: History,
+                    title: messages.continuity.familyTitle,
                   },
                 ]
               : []),
@@ -157,22 +170,26 @@ export default async function ChildPage({
               ? [
                   {
                     href: `${base}/growth`,
-                    title: messages.growthProfile.childTitle.replace(
-                      "{name}",
-                      child.fullName,
-                    ),
+                    icon: Sprout,
+                    title: messages.growthProfile.familyTitle,
                   },
                 ]
               : []),
             {
               href: `${base}/interests`,
+              icon: Heart,
               title: messages.experience.interests.title,
             },
             {
               href: `${base}/documents`,
+              icon: IdCard,
               title: messages.documents.familyTitle,
             },
-            { href: `${base}/pickups`, title: messages.pickups.familyTitle },
+            {
+              href: `${base}/pickups`,
+              icon: DoorOpen,
+              title: messages.pickups.familyTitle,
+            },
           ]}
         />
         {child.permittedAccess.includes("attendance") ? null : (
@@ -230,16 +247,48 @@ export default async function ChildPage({
                 <h3 className="font-semibold">
                   {e.branchName} · {e.programName}
                 </h3>
-                <StatGrid>
-                  <MoneyTile label={m.outstanding} paise={e.outstandingPaise} />
-                  {e.overduePaise > 0 ? (
-                    <MoneyTile
-                      label={m.overdue}
-                      paise={e.overduePaise}
-                      tone="danger"
-                    />
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="min-w-48 flex-1">
+                    <dl
+                      className={cn(
+                        "grid gap-3",
+                        e.overduePaise > 0 &&
+                          e.outstandingPaise !== e.overduePaise &&
+                          "grid-cols-2",
+                      )}
+                    >
+                      {e.outstandingPaise !== e.overduePaise ||
+                      e.overduePaise === 0 ? (
+                        <MoneyTile
+                          label={m.outstanding}
+                          paise={e.outstandingPaise}
+                        />
+                      ) : null}
+                      {e.overduePaise > 0 ? (
+                        <MoneyTile
+                          label={m.overdue}
+                          paise={e.overduePaise}
+                          tone="danger"
+                        />
+                      ) : null}
+                    </dl>
+                  </div>
+                  {payOnline && e.overdueInvoices.length > 0 ? (
+                    <ButtonLink
+                      href={`/parent/fees/pay/overdue?student=${child.studentId}&enrollment=${e.enrollmentId}`}
+                      className="max-sm:w-full"
+                    >
+                      {messages.onlinePay.payOnline.replace(
+                        "{amount}",
+                        formatPaise(
+                          addPaise(
+                            ...e.overdueInvoices.map((i) => i.outstandingPaise),
+                          ),
+                        ),
+                      )}
+                    </ButtonLink>
                   ) : null}
-                </StatGrid>
+                </div>
                 {e.invoices.length === 0 ? (
                   <p>{m.noInvoices}</p>
                 ) : (
@@ -277,15 +326,15 @@ export default async function ChildPage({
                           </div>
                         </div>
                         {payOnline && i.outstandingPaise > 0 ? (
-                          <ButtonLink
+                          <Link
                             href={`/parent/fees/pay/${i.invoiceId}?student=${child.studentId}`}
-                            className="max-sm:w-full sm:self-start"
+                            className="inline-flex min-h-11 items-center self-start text-sm font-medium text-brand underline underline-offset-4"
                           >
                             {messages.onlinePay.payOnline.replace(
                               "{amount}",
                               formatPaise(i.outstandingPaise),
                             )}
-                          </ButtonLink>
+                          </Link>
                         ) : null}
                       </li>
                     ))}

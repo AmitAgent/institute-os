@@ -73,12 +73,13 @@ export default async function PayInvoicePage({
           <Alert variant="info">{m.nothingDue}</Alert>
         ) : (
           <PayOnline
-            studentId={child.studentId}
-            invoiceId={invoice.invoiceId}
             amountPaise={invoice.outstandingPaise}
             instituteName={tenant.name}
             receiptHref={`/parent/children/${child.studentId}/receipts/`}
-            start={startOnlinePaymentAction}
+            start={startOnlinePaymentAction.bind(null, {
+              studentId: child.studentId,
+              invoiceId: invoice.invoiceId,
+            })}
             confirm={confirmOnlinePaymentAction}
             mockPay={mockPayAction}
           />

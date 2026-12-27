@@ -50,8 +50,6 @@ function loadCheckout(): Promise<boolean> {
  * and sends back what the gateway returns for the server to check. Card and UPI details never touch this site.
  */
 export function PayOnline({
-  studentId,
-  invoiceId,
   amountPaise,
   instituteName,
   receiptHref,
@@ -59,16 +57,12 @@ export function PayOnline({
   confirm,
   mockPay,
 }: {
-  studentId: string;
-  invoiceId: string;
   amountPaise: number;
   instituteName: string;
   /** The child's receipts path; the payment id is added to it. */
   receiptHref: string;
-  start: (input: {
-    studentId: string;
-    invoiceId: string;
-  }) => Promise<StartState>;
+  /** Already bound to what is paid: this never says what or how much. */
+  start: () => Promise<StartState>;
   confirm: (input: {
     orderId: string;
     paymentId: string;
@@ -85,7 +79,7 @@ export function PayOnline({
   async function begin() {
     setBusy(true);
     setResult(null);
-    const s = await start({ studentId, invoiceId });
+    const s = await start();
     if (s.status === "error") {
       setResult(s);
       setBusy(false);

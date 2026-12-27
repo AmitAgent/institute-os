@@ -1,9 +1,11 @@
 # Implementation status
 
-2026-12-27: Phase 94 (UI redesign, batch 2 of 3) done in code, no migration: every parent and student page and the
+2026-12-27: Phase 94 (UI redesign, batch 2 of 3) done in code, migration `0105_pay_overdue`: every parent and student page and the
 components they share with staff pages use the design tokens and shared components, in both themes. Receipts print ".00"
-again (`formatPaiseOnPaper`); screens, messages and the assistant do not. Tests: `theme-tokens.test.ts` now also guards the
-portals, `finance-money.test.ts`, `receipt-pdf.test.ts`. Not done: every other page (batch 3); trying it on a real phone.
+again (`formatPaiseOnPaper`); screens, messages and the assistant do not. Parents can pay everything
+overdue in one program with one payment (ADR-0057, point 8). The student home shows the period now and next, and homework
+due. Tests: `theme-tokens.test.ts` now also guards the portals, `finance-money.test.ts`, `receipt-pdf.test.ts`,
+`student-now-next.test.ts`, `phase49.test.ts`. Not done: every other page (batch 3); trying it on a real phone.
 
 2026-12-27: Phase 93 (UI redesign), batch 1 of 3 done in code: ADR-0102, migration `0104_ui_themes`, plan
 `docs/plans/ui-redesign.md`. Design tokens and shared components, two themes (Modern by default, Classic), a grouped menu,

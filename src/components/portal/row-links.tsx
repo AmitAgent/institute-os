@@ -1,4 +1,4 @@
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { cardClass } from "@/components/ui/card";
@@ -9,7 +9,12 @@ export function RowLinks({
   items,
   columns = false,
 }: {
-  items: { href: string; title: string; note?: ReactNode }[];
+  items: {
+    href: string;
+    title: string;
+    note?: ReactNode;
+    icon?: LucideIcon;
+  }[];
   /** Two beside each other, three on a wide screen. */
   columns?: boolean;
 }) {
@@ -29,7 +34,10 @@ export function RowLinks({
               "flex h-full min-h-14 items-center justify-between gap-3 py-3 hover:border-brand hover:bg-brand-soft",
             )}
           >
-            <span className="flex min-w-0 flex-col">
+            {item.icon ? (
+              <item.icon aria-hidden className="size-5 shrink-0 text-brand" />
+            ) : null}
+            <span className="flex min-w-0 flex-1 flex-col">
               <span
                 className={cn(
                   "text-wrap-name font-medium",

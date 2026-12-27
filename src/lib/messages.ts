@@ -2528,6 +2528,7 @@ export const messages = {
     historyTitle: "Learning history: {name}",
     historyIntro:
       'What was taught, set and recorded, by date. Each status is shown as it was recorded: excused is not a failure, and "not recorded" means nobody has said yet.',
+    familyTitle: "Learning history",
     ownTitle: "My learning history",
     childTitle: "Learning history: {name}",
     familyIntro:
@@ -3228,7 +3229,6 @@ export const messages = {
       "This sign-in is not linked to a student of this institute. Ask the office.",
     enrolled: "Your classes",
     today: "Today",
-    noPeriodsToday: "No periods today.",
     openTimetable: "Full timetable",
     openHomework: "Homework and notes",
     more: "More pages",
@@ -3247,7 +3247,13 @@ export const messages = {
       "Sunday",
     ],
     with: "with {name}",
-    room: "room {name}",
+    room: "Room {name}",
+    now: "Now",
+    next: "Next",
+    noneNow: "No class right now.",
+    noneNext: "No more periods.",
+    homeworkDue: "Homework due",
+    homeworkNext: "Next: {date}",
     changesHeading: "Class changes this week",
     changesIntro:
       "These periods are taken by another teacher on the days shown. The rest of the timetable stays the same.",
@@ -4226,6 +4232,11 @@ export const messages = {
       "We received your payment and the office will check it. You do not need to pay again.",
     cancelled: "The payment window was closed. Nothing was charged.",
     nothingDue: "This invoice has nothing left to pay.",
+    overdueTitle: "Pay overdue fees",
+    overdueIntro:
+      "One payment for every overdue invoice below, through the institute's payment gateway. You get one receipt that lists them all.",
+    overdueTotal: "Total",
+    nothingOverdue: "Nothing is overdue.",
     back: "Back to {student}",
     unavailable:
       "Online payment is not available yet. Please pay at the office.",
