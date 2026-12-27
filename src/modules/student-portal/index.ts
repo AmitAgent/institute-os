@@ -2,13 +2,16 @@
 export { whoAmI, type Me } from "./me";
 export {
   myActivities,
+  myAttendance,
   myClassChanges,
   myLearning,
   myLearningFile,
   myReportCardLink,
   myResults,
   myTimetable,
+  myUpcomingExams,
 } from "./portal";
+export type { UpcomingExam } from "./exams";
 export { weekdayIn, type TimetablePeriod } from "./timetable";
 export { clockIn, homeworkDue, nowAndNext, type NowNext } from "./now-next";
 export { classChangesForGroups, type ClassChange } from "./cover";

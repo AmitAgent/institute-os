@@ -1,10 +1,11 @@
 import { ExamResultCard } from "@/components/portal/exam-result";
+import { UpcomingExams } from "@/components/portal/upcoming-exams";
 import { Alert } from "@/components/ui/alert";
 import { PageHeader } from "@/components/ui/page-header";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { requirePermission } from "@/modules/identity-access/context";
-import { myResults } from "@/modules/student-portal";
+import { myResults, myUpcomingExams } from "@/modules/student-portal";
 
 export const dynamic = "force-dynamic";
 
@@ -14,11 +15,16 @@ const p = messages.parentPortal;
 /** The student's published results and report cards (Phase 47). Only published or corrected versions. */
 export default async function StudentResultsPage() {
   const access = await requirePermission("portal.student.access");
-  const results = await myResults(getDb(), access);
+  const db = getDb();
+  const [results, exams] = await Promise.all([
+    myResults(db, access),
+    myUpcomingExams(db, access),
+  ]);
   return (
     <div className="flex max-w-3xl flex-col gap-6">
       <PageHeader title={m.resultsTitle} description={m.resultsIntro} />
       {results === null ? <Alert variant="info">{m.notLinked}</Alert> : null}
+      <UpcomingExams exams={exams ?? []} />
       {results?.enrollments.map((e) => (
         <section
           key={e.enrollmentId}

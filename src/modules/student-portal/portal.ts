@@ -16,7 +16,15 @@ import {
   publishedResultsFor,
   type ChildResults,
 } from "@/modules/parent-portal/results";
+import { isFeatureEnabled } from "@/modules/operations/feature-flags";
+import { institutionToday } from "@/modules/staff/assignments";
+import {
+  attendancePercents,
+  STUDENT_ATTENDANCE_FLAG,
+  type OwnAttendance,
+} from "./attendance";
 import { classChangesForGroups, type ClassChange } from "./cover";
+import { examsForGroups, upcomingFrom, type UpcomingExam } from "./exams";
 import { whoAmI } from "./me";
 import { timetableForGroups, type TimetablePeriod } from "./timetable";
 
@@ -91,6 +99,37 @@ export async function myResults(
   const me = await whoAmI(db, context);
   if (!me) return null;
   return publishedResultsFor(db, context.tenantId, me, me.enrollments);
+}
+
+/** Examinations of my own classes and batches that are still ahead (Phase 98). */
+export async function myUpcomingExams(
+  db: Database,
+  context: AccessContext,
+): Promise<UpcomingExam[] | null> {
+  const me = await whoAmI(db, context);
+  if (!me) return null;
+  const [rows, today] = await Promise.all([
+    examsForGroups(db, context.tenantId, me.groups),
+    institutionToday(db, context.tenantId),
+  ]);
+  return upcomingFrom(rows, today);
+}
+
+/** My own attendance percent, or null while the owner has not switched it on (Phase 98). */
+export async function myAttendance(
+  db: Database,
+  context: AccessContext,
+): Promise<OwnAttendance | null> {
+  const me = await whoAmI(db, context);
+  if (!me) return null;
+  if (!(await isFeatureEnabled(db, context.tenantId, STUDENT_ATTENDANCE_FLAG)))
+    return null;
+  return attendancePercents(
+    db,
+    context.tenantId,
+    me.enrollments.filter((e) => e.status === "active"),
+    await institutionToday(db, context.tenantId),
+  );
 }
 
 /** A five-minute link to one of my report cards (only one offered on my Results page). Audited. */
