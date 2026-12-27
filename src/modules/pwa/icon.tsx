@@ -31,7 +31,7 @@ export function initials(tenant: TenantConfig): string {
 export function appIconKey(tenant: TenantConfig): string {
   const { logoPath, primaryColor } = tenant.branding;
   return createHash("sha256")
-    .update(JSON.stringify([1, logoPath, primaryColor, initials(tenant)]))
+    .update(JSON.stringify([2, logoPath, primaryColor, initials(tenant)]))
     .digest("hex")
     .slice(0, 16);
 }
@@ -49,8 +49,9 @@ async function draw(
     ? `data:${read.logo.contentType};base64,${read.logo.bytes.toString("base64")}`
     : null;
   const color = readablePrimary(tenant.branding.primaryColor);
-  // Android always shows the middle 80% of a maskable icon, as a circle at worst; an iPhone only rounds the corners.
-  const share = { any: 1, maskable: 0.6, apple: 0.84 }[purpose];
+  // Android may cut a maskable icon down to a circle, so the logo needs room around it. An iPhone only rounds the
+  // corners, but gets the same room, so the logo is equally big on both.
+  const share = purpose === "any" ? 1 : 0.6;
   const inner = Math.round(size * share);
   const image = new ImageResponse(
     <div

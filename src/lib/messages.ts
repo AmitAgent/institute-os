@@ -502,22 +502,48 @@ export const messages = {
   },
   installApp: {
     title: "Install app",
-    intro:
-      "Put this app on your phone's home screen. It then opens like any other app, without typing the address.",
-    installNow: "Install now",
-    android: "Android phone",
-    androidSteps: [
-      "Open this page in Chrome.",
-      "Tap the ⋮ menu at the top right.",
-      "Tap “Add to Home screen” or “Install app”, then “Install”.",
-    ],
-    iphone: "iPhone",
-    iphoneSteps: [
-      "Open this page in Safari.",
-      "Tap the Share button (a square with an arrow). If you do not see it, tap ••• first.",
-      "Tap “Add to Home Screen”, then “Add”.",
-    ],
-    note: "On an iPhone you sign in once more in the new app. The app needs the internet. On a shared phone, sign out when you finish.",
+    /** The button that shows the steps in the other language, written in that language. */
+    switchTo: { en: "English", hi: "हिन्दी" },
+    guide: {
+      en: {
+        title: "Install app",
+        intro:
+          "Put this app on your phone's home screen. It then opens like any other app, without typing the address.",
+        installNow: "Install now",
+        android: "Android phone",
+        androidSteps: [
+          "Open this page in Chrome.",
+          "Tap the ⋮ menu at the top right.",
+          "Tap “Add to Home screen” or “Install app”, then “Install”.",
+        ],
+        iphone: "iPhone",
+        iphoneSteps: [
+          "Open this page in Safari.",
+          "Tap the Share button (a square with an arrow). If you do not see it, tap ••• first.",
+          "Tap “Add to Home Screen”, then “Add”.",
+        ],
+        note: "On an iPhone you sign in once more in the new app. The app needs the internet. On a shared phone, sign out when you finish.",
+      },
+      hi: {
+        title: "ऐप इंस्टॉल करें",
+        intro:
+          "इस ऐप को अपने फ़ोन की होम स्क्रीन पर लगाएँ। फिर यह बाकी ऐप की तरह खुलेगा, पता टाइप नहीं करना पड़ेगा।",
+        installNow: "अभी इंस्टॉल करें",
+        android: "Android फ़ोन",
+        androidSteps: [
+          "यह पेज Chrome में खोलें।",
+          "ऊपर दाईं ओर ⋮ मेन्यू दबाएँ।",
+          "“होम स्क्रीन पर जोड़ें” (Add to Home screen) या “ऐप्लिकेशन इंस्टॉल करें” (Install app) दबाएँ, फिर “इंस्टॉल करें” (Install) दबाएँ।",
+        ],
+        iphone: "iPhone",
+        iphoneSteps: [
+          "यह पेज Safari में खोलें।",
+          "शेयर बटन दबाएँ (चौकोर में ऊपर जाता तीर)। अगर यह न दिखे, तो पहले ••• दबाएँ।",
+          "“होम स्क्रीन में जोड़ें” (Add to Home Screen) दबाएँ, फिर “जोड़ें” (Add) दबाएँ।",
+        ],
+        note: "iPhone पर नए ऐप में एक बार फिर साइन इन करना होगा। ऐप के लिए इंटरनेट ज़रूरी है। अगर फ़ोन कई लोग इस्तेमाल करते हैं, तो काम पूरा होने पर साइन आउट करें।",
+      },
+    },
     offlineTitle: "No internet connection",
     offlineText: "Check your connection, then try again.",
     offlineRetry: "Try again",
