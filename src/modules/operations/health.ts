@@ -105,9 +105,9 @@ async function queueCounts(
           and j.next_run_at < now() - make_interval(mins => ${HEALTH_LIMITS.overdueJobMinutes})) as oldest,
       (select count(*) from notification_jobs j where ${scope("j.tenant_id")}
         and j.status = 'failed' and j.finished_at >= now() - interval '24 hours')::text as failed,
-      (select count(*) from carryon_render_jobs r where ${scope("r.tenant_id")} and r.state = 'queued')::text as render_queued,
-      (select count(*) from carryon_render_jobs r where ${scope("r.tenant_id")}
-        and r.state = 'claimed' and r.lease_expires_at < now())::text as render_expired`);
+      (select count(*) from carryon_promo_versions r where ${scope("r.tenant_id")} and r.render_state = 'queued')::text as render_queued,
+      (select count(*) from carryon_promo_versions r where ${scope("r.tenant_id")}
+        and r.render_state = 'claimed' and r.lease_expires_at < now())::text as render_expired`);
   const row = result.rows[0]!;
   return {
     overdue: Number(row.overdue),

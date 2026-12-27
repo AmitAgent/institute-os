@@ -1,5 +1,14 @@
 # Implementation status
 
+2026-12-27: Phase 92 (Promo Shorts only) done in code: ADR-0101, migration `0102_promo_shorts`. CarryON now makes only
+promotional Shorts: owner's switch (off by default), daily or weekly drafts in Hindi, English or Hinglish, photos,
+admission openings, public fee lines, and toppers only while a verified guardian agrees. The worker renders a 15 to 30
+second video; the owner edits and approves; then MP4 download or YouTube upload. Live classes and chat, long videos,
+thumbnails, transcripts, notes, lecture clips and AutoPilot are gone; their tables are read-only and can be saved from
+`/admin/carryon/archive`. Tests: `phase92.test.ts`, `phase92-migration.test.ts`, `promo-rules.test.ts`,
+`promo-worker.test.ts`; the whole path was also tried in a browser with the real worker and a pretend AI and YouTube. Fixed
+on the way: the sign-in check refused every call to `/api/worker`, so no render worker could connect. Not done: a rented worker server, a real YouTube upload, the real AI provider.
+
 2026-12-25: Institutes on their own domains, and password reset email (ADR-0099, no migration): HTTPS for each institute's
 `primary_domain` only (`/api/tls/allowed`), sign-in and reset links per domain, email through Resend. Tests:
 `institute-domains.test.ts`, `tls-allowed-route.test.ts`, `mailer.test.ts`. Not done: a real Resend account, real

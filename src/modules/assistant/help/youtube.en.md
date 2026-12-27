@@ -2,7 +2,7 @@
 
 ## What it does
 
-Connect or disconnect the institute's YouTube channel; add publishing access for uploads and live classes.
+Connect or disconnect the institute's YouTube channel; add publishing access to send Shorts.
 
 ## Steps
 

@@ -23,8 +23,8 @@ exams: papers, marks entry, submit → review → approve → publish, mark corr
 submitter, approver and publisher stored on each mark sheet · timetable with rooms and clash detection · tasks (open,
 in progress, completed, closed), approvals for fee structure changes, temporary permission grants with expiry ·
 notices, homework, syllabus progress · parent portal child page: attendance, fees, receipts (PDF), homework, notices ·
-AI CarryON: YouTube metadata, live class scheduling, live chat assistant with auto reply, transcripts, notes,
-quizzes, Shorts, weekly AutoPilot.
+AI CarryON: promo Shorts for the institute (Phase 92, ADR-0101). Live class scheduling, live chat, transcripts, notes,
+quizzes, lecture clips and the weekly AutoPilot were built in Phases 31 to 38 and retired by Phase 92.
 
 ---
 
@@ -1138,5 +1138,5 @@ Business rules to keep:
 - [x] Scenes 2, 6, 8: parent results, report cards, student portal → Phases 40, 41, 47 (built; parent fees and
       receipts are real and can be shown).
 - [x] Scene 7: leave requests and substitutes → Phase 44 (built).
-- [x] Scene 9: AI Institute Assistant → Phase 48 (built). Live chat assistance, transcription, notes and Shorts
-      already work: show them as working, not as “future”.
+- [x] Scene 9: AI Institute Assistant → Phase 48 (built). Live chat assistance, transcription and lecture notes were
+      retired by Phase 92 (ADR-0101): do not show them. Promo Shorts can be shown.

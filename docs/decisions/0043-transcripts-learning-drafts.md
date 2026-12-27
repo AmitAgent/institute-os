@@ -4,6 +4,8 @@
 - **Date:** 2026-12-16
 - **Phase:** 36 (36A.1, 36A.2, 36B)
 
+> **Retired by [ADR-0101](0101-promo-shorts-only.md) (2026-12-27).** The feature is gone; its data is kept read-only and can be exported.
+
 ## Context
 
 README §23.7, §24.6 and §28: after a lecture the teacher should get a transcript, chapters, notes and quiz drafts, each

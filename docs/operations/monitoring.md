@@ -12,7 +12,7 @@ Decision: ADR-0063. What is watched, how the provider and the owner hear about i
 | Render worker         | heartbeat `worker.render` (written when it asks for work)                           | renders wait and it is silent for 30 minutes                |
 | Message queue         | `notification_jobs`                                                                 | any message 30 minutes late; more than 50 late is a backlog |
 | Failed messages       | `notification_jobs` failed in 24 h                                                  | any                                                         |
-| Abandoned renders     | `carryon_render_jobs` claimed with an expired lease                                 | any                                                         |
+| Abandoned renders     | `carryon_promo_versions` claimed with an expired lease                              | any                                                         |
 | Server errors         | log lines with `"kind":"request_error"`                                             | more than 20 in 10 minutes                                  |
 
 Nothing above carries a name, phone number, message text or mark: counts, codes and routes only.
@@ -35,5 +35,5 @@ Nothing above carries a name, phone number, message text or mark: counts, codes 
 - `jobs_overdue` / `queue_backlog`: usually the same as `cron_silent`; otherwise the provider (WhatsApp, email) is
   slow — see `notification_jobs.last_error_code`.
 - `jobs_failed`: open Messages → history in the app; resend where it makes sense.
-- `worker_silent` / `render_lease_expired`: restart the render worker (`npm run worker:render` on its host).
+- `worker_silent` / `render_lease_expired`: restart the render worker (`promo-shorts-worker.md`).
 - `database_unreachable`: follow `incident-response.md`, “Lost or unreachable database”.

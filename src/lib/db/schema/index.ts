@@ -64,3 +64,5 @@ export * from "./provider";
 export * from "./branding";
 export * from "./provider-business";
 export * from "./partnership";
+export * from "./carryon-promo";
+export * from "./promo-sources";

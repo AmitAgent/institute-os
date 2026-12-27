@@ -4,6 +4,10 @@
 - **Date:** 2026-12-12
 - **Phase:** 29 (29A, 29B)
 
+> **Amended by [ADR-0101](0101-promo-shorts-only.md) (2026-12-27).** CarryON now makes promo Shorts only. The boundary, provider and budget rules below
+> stay. New: the ERP may hand CarryON plain promo facts through functions passed in by the caller
+> (`src/modules/promo-sources`); CarryON still imports no ERP module or table. Channel settings are read-only.
+
 ## Context
 
 README §21, §26.8 and §32.8 ask for AI CarryON to be a logically separate, tenant-scoped subsystem: its own settings,

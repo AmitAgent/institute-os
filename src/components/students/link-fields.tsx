@@ -18,6 +18,7 @@ export type LinkFieldValues = {
   relationshipType: string;
   isPrimaryContact: boolean;
   mayReceiveMessages: boolean;
+  mayAppearInPromos: boolean;
   permittedAccess: string[];
 };
 
@@ -110,6 +111,23 @@ export function LinkFields({
           <span>{m.mayReceiveMessages}</span>
         </label>
         <p className="text-sm text-slate-700">{m.mayReceiveMessagesHint}</p>
+      </div>
+
+      <div className="flex flex-col gap-1">
+        <label className="flex min-h-11 items-center gap-3">
+          <input
+            type="checkbox"
+            name="mayAppearInPromos"
+            defaultChecked={checked(
+              state,
+              "mayAppearInPromos",
+              values.mayAppearInPromos,
+            )}
+            className="size-5"
+          />
+          <span>{m.mayAppearInPromos}</span>
+        </label>
+        <p className="text-sm text-slate-700">{m.mayAppearInPromosHint}</p>
       </div>
 
       <fieldset className="flex flex-col gap-1">

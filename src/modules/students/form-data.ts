@@ -15,6 +15,7 @@ export function linkDetailsFromForm(form: FormData): LinkDetailsInput {
     relationshipType: formText(form, "relationshipType") as never,
     isPrimaryContact: form.get("isPrimaryContact") === "on",
     mayReceiveMessages: form.get("mayReceiveMessages") === "on",
+    mayAppearInPromos: form.get("mayAppearInPromos") === "on",
     permittedAccess: form
       .getAll("permittedAccess")
       .filter((value): value is string => typeof value === "string") as never,

@@ -4,6 +4,10 @@
 - **Date:** 2026-12-16
 - **Phase:** 32 (32A.1 spike, 32A.2, 32B.1, 32B.2)
 
+> **Amended by [ADR-0101](0101-promo-shorts-only.md) (2026-12-27).** Upload from the browser and attaching a YouTube Studio video are retired. The upload
+> record, status check and cancel rules stay, for the small rendered file the server sends. A Short may be uploaded as
+> public after the owner's second confirmation.
+
 ## Context
 
 README §24.2-24.5 wants the creator's device to send video bytes straight to YouTube (never through the app server),

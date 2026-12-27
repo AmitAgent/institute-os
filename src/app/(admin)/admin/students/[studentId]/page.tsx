@@ -432,6 +432,7 @@ export default async function StudentDetailPage({
                   relationshipType: link.relationshipType,
                   isPrimaryContact: link.isPrimaryContact,
                   mayReceiveMessages: link.mayReceiveMessages,
+                  mayAppearInPromos: link.mayAppearInPromos,
                   permittedAccess: link.permittedAccess as string[],
                 };
                 return (

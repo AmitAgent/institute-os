@@ -70,7 +70,7 @@ type OAuthState = {
   upgrade?: boolean;
 };
 
-/** Does the connected channel allow uploads, thumbnails, live classes and live chat (Phase 32, ADR-0039)? */
+/** Does the connected channel allow uploads (ADR-0039, ADR-0101)? */
 export const hasPublishScopes = (scopes: string[]) =>
   YOUTUBE_PUBLISH_SCOPES.every((s) => scopes.includes(s));
 

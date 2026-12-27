@@ -94,7 +94,7 @@ flowchart TB
 <tr><td><code>communications</code></td><td>Notices, WhatsApp and email outbox, consent, delivery status</td><td><span class="t later">Later</span></td></tr>
 <tr><td><code>timetable-learning</code>, <code>tasks-approvals</code>, <code>reporting</code></td><td>Schedules, homework, delegation, dashboards</td><td><span class="t later">Later</span></td></tr>
 <tr><td><code>ai-institute-assistant</code></td><td>Permission-aware questions; propose, confirm, execute</td><td><span class="t later">Later</span></td></tr>
-<tr><td><code>ai-carryon</code></td><td>YouTube channels, content projects, live, uploads, Shorts, AutoPilot</td><td><span class="t later">Later</span></td></tr>
+<tr><td><code>ai-carryon</code></td><td>Promo Shorts: drafts, approval, rendering, YouTube upload</td><td><span class="t later">Later</span></td></tr>
 </table></div>
 
 <h2 id="tenant">Tenant isolation and request lifecycle</h2>
@@ -167,17 +167,22 @@ sequenceDiagram
 <h2 id="carryon">AI CarryON boundary</h2>
 <div class="mermaid">
 flowchart LR
-  T[Teacher: OBS, phone, camera] -. manual streaming .-> YT[YouTube]
-  subgraph Tenant workspace
-    CP[Content projects and approvals] --> AG[Metadata, thumbnail, reply agents]
+  subgraph ERP[Institute ERP]
+    PS[Promo sources: branding, photos, openings, public fees, agreed toppers]
+    X[Private data: marks, fees, attendance]
+  end
+  subgraph CO[AI CarryON]
+    DR[Draft storyboard] --> AP[Owner edits and approves]
     CR[(Encrypted OAuth tokens)]
   end
-  CP <--> YT
-  Br[Browser] -- resumable upload, no server proxy --> YT
-  AG --> DR[Draft replies for human approval]
-  X[Private ERP data: marks, fees, attendance] -. never accessible .-x AG
+  PS -- plain facts, no student to the AI --> DR
+  DR --> W[Render worker on its own host]
+  W --> AP
+  AP --> YT[YouTube Shorts]
+  AP --> DL[MP4 download]
+  X -. never accessible .-x DR
 </div>
-<p>CarryON never controls the teacher’s streaming hardware. Public replies start in draft-and-approve mode. Weekly AutoPilot is off by default.</p>
+<p>Promo Shorts are off by default, and nothing leaves without the owner’s approval (ADR-0101).</p>
 
 <h2 id="deploy">Deployment</h2>
 <div class="mermaid">

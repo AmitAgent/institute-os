@@ -1,8 +1,5 @@
 import { z } from "zod";
-import {
-  CARRYON_LANGUAGES,
-  CARRYON_VISIBILITIES,
-} from "@/lib/db/schema/carryon";
+import { CARRYON_LANGUAGES } from "@/lib/db/schema/carryon";
 
 /** Optional text: blank becomes null, otherwise trimmed and limited. */
 const optionalText = (max: number, message: string) =>
@@ -36,22 +33,6 @@ export const workspaceSchema = z.object({
     .max(120, "Keep the name under 120 characters."),
 });
 export type WorkspaceInput = z.input<typeof workspaceSchema>;
-
-export const channelSettingsSchema = z
-  .object({
-    shortsEnabled: z.boolean(),
-    longFormEnabled: z.boolean(),
-    liveEnabled: z.boolean(),
-    defaultVisibility: z.enum(CARRYON_VISIBILITIES, {
-      message: "Choose private or unlisted.",
-    }),
-    topics: optionalText(2000, "Keep topics under 2000 characters."),
-  })
-  .refine((v) => v.shortsEnabled || v.longFormEnabled || v.liveEnabled, {
-    message: "Turn on at least one content type.",
-    path: ["shortsEnabled"],
-  });
-export type ChannelSettingsInput = z.input<typeof channelSettingsSchema>;
 
 /** One link or hashtag per line (or comma separated). */
 export const splitList = (value: string | undefined | null): string[] =>

@@ -111,9 +111,7 @@ export const HELP_TOPICS = [
   "meetings",
   "carryon",
   "youtube",
-  "live-classes",
-  "content-projects",
-  "autopilot",
+  "promo-shorts",
   "access",
   "maintenance",
   "features",
@@ -160,7 +158,6 @@ export const REPORT_KEYS = [
 export type ReportKey = (typeof REPORT_KEYS)[number];
 
 export const ACTION_KEYS = [
-  "liveClass",
   "task",
   "enquiryFollowup",
   "noticeDraft",

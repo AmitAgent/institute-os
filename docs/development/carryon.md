@@ -1,18 +1,19 @@
 # AI CarryON (Phases 29 onwards)
 
-AI CarryON is the YouTube content assistant. It is a separate subsystem inside the same app (ADR-0036).
+AI CarryON makes promo Shorts for the institute (ADR-0101). It is a separate subsystem inside the same app (ADR-0036).
 
 ## Where things are
 
-| What                | Where                                                                                         |
-| ------------------- | --------------------------------------------------------------------------------------------- |
-| Tables              | `src/lib/db/schema/carryon*.ts` (migrations 0042 to 0049)                                     |
-| Services            | `src/modules/ai-carryon` (settings, `runAiText`, content, publishing, thumbnails, live, chat) |
-| YouTube Data API    | `src/integrations/youtube` (`api.ts`, `google-api.ts`, `mock-api.ts`)                         |
-| Cron                | `POST /api/cron/carryon` with `Authorization: Bearer $CRON_SECRET`, every minute              |
-| Text providers      | `src/integrations/ai-providers` (`off`, `mock`, `grok`)                                       |
-| Screens             | `/admin/carryon` (needs `carryon.read`; changes `carryon.manage`)                             |
-| Boundary check (CI) | `npm run check:boundary` (`scripts/carryon-boundary.ts`)                                      |
+| What                | Where                                                                                    |
+| ------------------- | ---------------------------------------------------------------------------------------- |
+| Tables              | `src/lib/db/schema/carryon*.ts` (migrations 0042 onwards; most are read-only since 0102) |
+| Services            | `src/modules/ai-carryon` (settings, `runAiText`, `promo.ts`, publishing, `archive.ts`)   |
+| YouTube Data API    | `src/integrations/youtube` (`api.ts`, `google-api.ts`, `mock-api.ts`)                    |
+| Cron                | `POST /api/cron/carryon` with `Authorization: Bearer $CRON_SECRET`, every minute         |
+| Text providers      | `src/integrations/ai-providers` (`off`, `mock`, `grok`)                                  |
+| Screens             | `/admin/carryon` (needs `carryon.read`; changes `carryon.manage`)                        |
+| What Shorts may use | `src/modules/promo-sources` (ERP side: photos, openings, fees, toppers, consent)         |
+| Boundary check (CI) | `npm run check:boundary` (`scripts/carryon-boundary.ts`)                                 |
 
 ## The boundary
 
@@ -53,40 +54,29 @@ back with "Mock Channel" connected. Check and Disconnect work against the mock t
 (OAuth client, redirect URI per institute host, testing mode's 7-day refresh tokens). Getting an access token for later
 phases: `getYouTubeAccessToken(db, actor)`; never return it to a browser or log it.
 
-## Publishing and production (Phases 31-38)
+## Promo Shorts (Phase 92)
 
-| Phase | What                                                                    | ADR  |
-| ----- | ----------------------------------------------------------------------- | ---- |
-| 31    | Content projects, AI metadata with versions, review and approval        | 0038 |
-| 32    | Direct resumable upload from the browser to YouTube, processing status  | 0039 |
-| 33    | Thumbnail briefs, uploaded thumbnails, checklist approval, send         | 0040 |
-| 34    | Live classes: schedule, bind to the OBS stream setting, state, cancel   | 0041 |
-| 35    | Live chat: classify, escalate, AI drafts, approve and post, stop switch | 0042 |
-| 35+   | Live chat auto reply, general study answers, teacher replies            | 0046 |
-| 36    | Transcripts (captions or upload), chapters, notes, quizzes, library     | 0043 |
-| 37    | Shorts candidates, render worker, preview, approval, upload             | 0044 |
-| 38    | Weekly AutoPilot: opt-in, capped, approval-first                        | 0045 |
+`src/modules/promo-sources` belongs to the ERP and knows the students. It gives CarryON `promoPorts`: the switch, plain
+facts, "is all of this still allowed?", "does this text name a student?", and what the worker draws with. Routes and
+actions pass it in; CarryON never imports it. Consent is checked again at every step, so never cache an answer.
 
-Locally with `YOUTUBE_DRIVER="mock"` everything works against an in-memory YouTube; the mock upload endpoint
-`/api/carryon/mock-upload/...` stands in for Google's. Publishing needs "Add publishing access" on the channel page
-(upload and force-ssl scopes). To try the chat inbox locally, run the cron by hand:
+A Short goes `writing` → `draft` → `approved` (or `discarded`, `failed`). Its words and its video are one version; an edit
+makes a new version and a new video, and takes an approval back. Uploads hang off the approved content project.
+
+Locally: `AI_TEXT_DRIVER="mock"` answers "MOCK: ...", which is refused as a script, so a draft needs the real provider or a
+test. The renderer runs apart from the app, with `WORKER_TOKEN` in `.env.local` and the app running:
+
+```bash
+docker build -f worker/Dockerfile -t promo-worker .
+docker run --rm -e WORKER_ONCE=1 -e APP_URL=http://host.docker.internal:3000 -e WORKER_TOKEN=... promo-worker
+```
+
+Homebrew's ffmpeg has no libass, so the worker does not start with it. Hosting:
+[promo-shorts-worker.md](../operations/promo-shorts-worker.md). The scheduled drafts come from the cron:
 
 ```bash
 curl -X POST -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/cron/carryon
 ```
-
-The Shorts render worker runs apart from the app (`worker/`, ADR-0044). Locally, with `WORKER_TOKEN` set in
-`.env.local` and the app running:
-
-```bash
-WORKER_ONCE=1 APP_URL=http://localhost:3000 WORKER_TOKEN=... npm run worker:render
-```
-
-Homebrew's ffmpeg has no libass, so local clips have no burned-in captions; `worker/Dockerfile` (Debian ffmpeg) does.
-AutoPilot (ADR-0045) moves forward on the same cron call as everything else.
-
-Manual checks that only a person can do: the CORS test of direct upload (ADR-0039) and the OBS test
-(`docs/manual-tests/phase-34-live-broadcast.md`).
 
 ## Tests
 
@@ -97,7 +87,7 @@ Manual checks that only a person can do: the CORS test of direct upload (ADR-003
 - `tests/unit/youtube.test.ts`: token encryption and rotation, Google client against a fake fetcher, environment.
 - `tests/integration/phase30.test.ts`: connect flow and state checks, refresh, rotation, reconnect, disconnect and
   revoke, other institutes, no token stored in clear.
-- `tests/integration/phase31.test.ts` to `phase35.test.ts`: metadata review, upload sessions and status, thumbnails,
-  live scheduling, chat polling, classification (prompt-injection set), limits, budget and approval.
-- `tests/unit/carryon-content.test.ts`, `youtube-api.test.ts`, `carryon-thumbnails.test.ts`,
-  `carryon-zoned-time.test.ts`, `carryon-chat-rules.test.ts`.
+- `tests/unit/promo-rules.test.ts`, `promo-worker.test.ts`: schedule, refused claims and numbers, timing, on-screen text.
+- `tests/integration/phase92.test.ts`: consent, versions, approval, leases, upload, schedule, archive;
+  `phase92-migration.test.ts`: the migration over work that was still running.
+- `tests/unit/youtube-api.test.ts`, `carryon-zoned-time.test.ts`.

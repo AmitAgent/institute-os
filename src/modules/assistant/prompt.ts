@@ -98,7 +98,7 @@ Read tools:
 
 Navigate, explain, report:
 {"tool":"openScreen","args":{"screen":"fee-reports","period":"this_month"}}  open a page ("le chalo", "kholo", "redirect"); optional period, branch, group, student, guardian, staff, exam
-{"tool":"explainFeature","args":{"topic":"live-classes"}}  how a feature works; {"screen":"current"} or no args = the page Sir is on
+{"tool":"explainFeature","args":{"topic":"promo-shorts"}}  how a feature works; {"screen":"current"} or no args = the page Sir is on
 {"tool":"suggestSettings","args":{}}  what should be set up or done now
 {"tool":"whatCanYouDo","args":{}}  what the assistant can do here
 {"tool":"runReport","args":{"report":"collections","period":"this_month"}}  open a report with its CSV/PDF
@@ -107,7 +107,7 @@ Help topics: ${HELP_TOPICS.join(", ")}
 Reports: ${REPORT_KEYS.join(", ")}
 
 Prepare (Sir confirms on the form; nothing happens without that):
-{"tool":"prepareAction","args":{"action":"liveClass","title":"Physics","group":"JEE Morning","date":"2026-12-19","time":"10:00"}}
+{"tool":"prepareAction","args":{"action":"timetableSlot","subject":"Physics","group":"JEE Morning","date":"2026-12-19","time":"10:00"}}
   actions: ${ACTION_KEYS.join(", ")}
   optional args: title, text (the words Sir wants sent or written), group, subject, student, guardian, staff, exam, date, time (HH:MM, 24h), amount (rupees)
 {"tool":"proposeAbsenceAlert","args":{"group":"5A","day":"today"}}  prepare absence messages to parents

@@ -1,12 +1,6 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import type { Failure } from "./types";
 import type {
-  CaptionTrack,
-  ChatMessage,
-  ChatPage,
-  BroadcastInfo,
-  BroadcastInput,
-  LiveStream,
   UploadMetadata,
   UploadStatus,
   VideoInfo,
@@ -22,12 +16,11 @@ type Session = {
   expired: boolean;
 };
 
-/** Where the development mock receives bytes (see src/app/api/carryon/mock-upload). */
-export const MOCK_UPLOAD_PATH = "/api/carryon/mock-upload";
+/** The path of the mock's session addresses. Nothing answers there: bytes go through `uploadBytes`. */
+const MOCK_UPLOAD_PATH = "/api/carryon/mock-upload";
 
 /**
- * In-memory YouTube for development and tests (Phases 32 onwards). Upload sessions live here; the development route
- * feeds them bytes so the browser upload can be tried without Google. A video is created exactly when a session's
+ * In-memory YouTube for development and tests (Phases 32 onwards). Upload sessions live here. A video is created exactly when a session's
  * last byte arrives, so tests can count videos to prove a retry never makes a second one. Nothing leaves the process.
  */
 export class MockYouTubeApi implements YouTubeApi {
@@ -37,11 +30,6 @@ export class MockYouTubeApi implements YouTubeApi {
   readonly sessions = new Map<string, Session>();
   readonly videos = new Map<string, VideoInfo>();
   readonly calls: Record<string, number> = {};
-  /** videoId → sha-less record of the last thumbnail set. */
-  readonly thumbnails = new Map<
-    string,
-    { size: number; contentType: string }
-  >();
   private planned: Record<string, Failure[]> = {};
 
   failNext(method: string, code: string, retryable = false) {
@@ -61,7 +49,6 @@ export class MockYouTubeApi implements YouTubeApi {
       metadata: UploadMetadata;
       sizeBytes: number;
       contentType: string;
-      origin: string;
     },
   ) {
     const planned = this.plan("startUpload");
@@ -78,7 +65,7 @@ export class MockYouTubeApi implements YouTubeApi {
     });
     return {
       ok: true as const,
-      sessionUri: `${new URL(input.origin).origin}${MOCK_UPLOAD_PATH}/${id}`,
+      sessionUri: `https://mock.invalid${MOCK_UPLOAD_PATH}/${id}`,
     };
   }
 
@@ -87,7 +74,7 @@ export class MockYouTubeApi implements YouTubeApi {
     return { id, session: this.sessions.get(id) };
   }
 
-  /** Tests and the development route: bytes [start, end] of `total` arrive. Mirrors YouTube's PUT answers. */
+  /** Tests: bytes [start, end] of `total` arrive. Mirrors YouTube's PUT answers. */
   receive(
     sessionUri: string,
     range: { start: number; end: number; total: number },
@@ -182,243 +169,5 @@ export class MockYouTubeApi implements YouTubeApi {
         return v ? [{ ...v }] : [];
       }),
     };
-  }
-
-  async setThumbnail(
-    accessToken: string,
-    videoId: string,
-    image: { bytes: Uint8Array; contentType: string },
-  ): Promise<{ ok: true } | Failure> {
-    const planned = this.plan("setThumbnail");
-    if (planned) return planned;
-    if (!this.tokenOk(accessToken))
-      return { ok: false, code: "unauthorised", retryable: false };
-    if (!this.videos.has(videoId) && !this.hasBroadcast(videoId))
-      return { ok: false, code: "not_found", retryable: false };
-    this.thumbnails.set(videoId, {
-      size: image.bytes.byteLength,
-      contentType: image.contentType,
-    });
-    return { ok: true };
-  }
-
-  /** Live broadcasts are videos too. */
-  protected hasBroadcast(id: string): boolean {
-    return this.broadcasts.has(id);
-  }
-
-  // ------------------------------------------------------------ live (Phase 34)
-
-  streams: LiveStream[] = [
-    { id: "mockstream-obs-1080p", title: "OBS 1080p", status: "ready" },
-  ];
-  readonly broadcasts = new Map<
-    string,
-    BroadcastInfo & { description: string }
-  >();
-  /** Tests: YouTube accepts the bind call but leaves the broadcast unbound. */
-  bindSilentlyFails = false;
-
-  async listStreams(accessToken: string) {
-    const planned = this.plan("listStreams");
-    if (planned) return planned;
-    if (!this.tokenOk(accessToken))
-      return { ok: false as const, code: "unauthorised", retryable: false };
-    return { ok: true as const, streams: [...this.streams] };
-  }
-
-  async insertBroadcast(accessToken: string, input: BroadcastInput) {
-    const planned = this.plan("insertBroadcast");
-    if (planned) return planned;
-    if (!this.tokenOk(accessToken))
-      return { ok: false as const, code: "unauthorised", retryable: false };
-    const id = `b${randomBytes(8).toString("hex")}`.slice(0, 11);
-    this.broadcasts.set(id, {
-      id,
-      title: input.title,
-      description: input.description,
-      lifeCycleStatus: "created",
-      privacy: input.privacy,
-      scheduledStartTime: input.scheduledStartTime.toISOString(),
-      boundStreamId: null,
-      liveChatId: `chat-${id}`,
-    });
-    return { ok: true as const, broadcastId: id };
-  }
-
-  async bindBroadcast(
-    accessToken: string,
-    broadcastId: string,
-    streamId: string,
-  ) {
-    const planned = this.plan("bindBroadcast");
-    if (planned) return planned;
-    const b = this.broadcasts.get(broadcastId);
-    if (!b || !this.streams.some((s) => s.id === streamId))
-      return { ok: false as const, code: "not_found", retryable: false };
-    if (!this.bindSilentlyFails) {
-      b.boundStreamId = streamId;
-      b.lifeCycleStatus = "ready";
-    }
-    return { ok: true as const };
-  }
-
-  async getBroadcast(accessToken: string, broadcastId: string) {
-    const planned = this.plan("getBroadcast");
-    if (planned) return planned;
-    if (!this.tokenOk(accessToken))
-      return { ok: false as const, code: "unauthorised", retryable: false };
-    const b = this.broadcasts.get(broadcastId);
-    if (!b) return { ok: true as const, broadcast: null };
-    const { description, ...info } = b;
-    void description;
-    return { ok: true as const, broadcast: { ...info } };
-  }
-
-  async updateBroadcast(
-    accessToken: string,
-    broadcastId: string,
-    input: BroadcastInput,
-  ) {
-    const planned = this.plan("updateBroadcast");
-    if (planned) return planned;
-    const b = this.broadcasts.get(broadcastId);
-    if (!b) return { ok: false as const, code: "not_found", retryable: false };
-    if (!["created", "ready"].includes(b.lifeCycleStatus))
-      return { ok: false as const, code: "rejected_403", retryable: false };
-    Object.assign(b, {
-      title: input.title,
-      description: input.description,
-      privacy: input.privacy,
-      scheduledStartTime: input.scheduledStartTime.toISOString(),
-    });
-    return { ok: true as const };
-  }
-
-  async deleteBroadcast(accessToken: string, broadcastId: string) {
-    const planned = this.plan("deleteBroadcast");
-    if (planned) return planned;
-    if (!this.broadcasts.delete(broadcastId))
-      return { ok: false as const, code: "not_found", retryable: false };
-    return { ok: true as const };
-  }
-
-  // ------------------------------------------------------------ live chat (Phase 35)
-
-  readonly chats = new Map<
-    string,
-    { messages: ChatMessage[]; ended: boolean }
-  >();
-  readonly posted: { liveChatId: string; text: string }[] = [];
-  pollingIntervalMillis = 5000;
-
-  /** Tests: a viewer writes in the chat. Returns the message id. */
-  say(
-    liveChatId: string,
-    authorName: string,
-    text: string,
-    id?: string,
-  ): string {
-    const chat = this.chats.get(liveChatId) ?? { messages: [], ended: false };
-    this.chats.set(liveChatId, chat);
-    const messageId = id ?? `msg-${randomUUID()}`;
-    chat.messages.push({
-      id: messageId,
-      authorName,
-      text,
-      publishedAt: new Date(),
-    });
-    return messageId;
-  }
-  endChat(liveChatId: string) {
-    const chat = this.chats.get(liveChatId) ?? { messages: [], ended: false };
-    chat.ended = true;
-    this.chats.set(liveChatId, chat);
-  }
-
-  async listChatMessages(
-    accessToken: string,
-    liveChatId: string,
-    pageToken: string | null,
-  ): Promise<ChatPage> {
-    const planned = this.plan("listChatMessages");
-    if (planned) return planned;
-    if (!this.tokenOk(accessToken))
-      return { ok: false, code: "unauthorised", retryable: false };
-    const chat = this.chats.get(liveChatId) ?? { messages: [], ended: false };
-    this.chats.set(liveChatId, chat);
-    if (chat.ended && pageToken === `p${chat.messages.length}`)
-      return { ok: false, code: "chat_ended", retryable: false };
-    const from = pageToken ? Number(pageToken.slice(1)) : 0;
-    return {
-      ok: true,
-      messages: chat.messages.slice(from).map((m) => ({ ...m })),
-      nextPageToken: `p${chat.messages.length}`,
-      pollingIntervalMillis: this.pollingIntervalMillis,
-      ended: false,
-    };
-  }
-
-  async insertChatMessage(
-    accessToken: string,
-    liveChatId: string,
-    text: string,
-  ) {
-    const planned = this.plan("insertChatMessage");
-    if (planned) return planned;
-    if (!this.tokenOk(accessToken))
-      return { ok: false as const, code: "unauthorised", retryable: false };
-    if (this.chats.get(liveChatId)?.ended)
-      return { ok: false as const, code: "chat_ended", retryable: false };
-    this.posted.push({ liveChatId, text });
-    return { ok: true as const, messageId: `posted-${this.posted.length}` };
-  }
-
-  // ------------------------------------------------------------ captions (Phase 36)
-
-  readonly captions = new Map<string, (CaptionTrack & { vtt: string })[]>();
-
-  /** Tests and local runs: YouTube has finished captions for a video. */
-  addCaptions(
-    videoId: string,
-    vtt: string,
-    options: Partial<CaptionTrack> = {},
-  ) {
-    const list = this.captions.get(videoId) ?? [];
-    list.push({
-      id: `cap-${randomUUID()}`,
-      language: "en",
-      trackKind: "asr",
-      status: "serving",
-      isDraft: false,
-      ...options,
-      vtt,
-    });
-    this.captions.set(videoId, list);
-  }
-
-  async listCaptions(accessToken: string, videoId: string) {
-    const planned = this.plan("listCaptions");
-    if (planned) return planned;
-    if (!this.tokenOk(accessToken))
-      return { ok: false as const, code: "unauthorised", retryable: false };
-    if (!this.videos.has(videoId) && !this.hasBroadcast(videoId))
-      return { ok: false as const, code: "not_found", retryable: false };
-    return {
-      ok: true as const,
-      tracks: (this.captions.get(videoId) ?? []).map(
-        ({ vtt, ...t }) => (void vtt, t),
-      ),
-    };
-  }
-
-  async downloadCaption(accessToken: string, captionId: string) {
-    const planned = this.plan("downloadCaption");
-    if (planned) return planned;
-    for (const list of this.captions.values()) {
-      const track = list.find((t) => t.id === captionId);
-      if (track) return { ok: true as const, vtt: track.vtt };
-    }
-    return { ok: false as const, code: "not_found", retryable: false };
   }
 }

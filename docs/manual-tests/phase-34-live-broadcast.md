@@ -1,5 +1,7 @@
 # Manual test: live class with real OBS and YouTube Studio (Phase 34 acceptance evidence)
 
+> **No longer needed:** live classes were retired by ADR-0101 (2026-12-27).
+
 Phase 34's acceptance needs this test run by the person who streams (README §23.3, §39.6). Claude cannot run it: it
 needs the real channel, OBS and a camera. Until it is filled in below, Phase 34 is "done with YouTube mocked", not
 accepted.

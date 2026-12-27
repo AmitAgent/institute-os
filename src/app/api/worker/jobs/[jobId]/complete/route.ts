@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { getDb } from "@/lib/db";
-import { completeRenderJob } from "@/modules/ai-carryon";
+import { completePromoRender } from "@/modules/ai-carryon";
 import { noStore, workerRefusal } from "../../../auth";
 import { acrossAllInstitutes, statusIsNot } from "@/lib/db/across";
 
@@ -15,7 +15,7 @@ const body = z.object({
   burnedIn: z.boolean(),
 });
 
-/** POST: the worker reports a finished clip it has written to the output link. 404 for an unknown job or lease. */
+/** POST: the worker reports a finished video it has written to the output link. 404 for an unknown job or lease. */
 async function handlePOST(
   request: Request,
   { params }: { params: Promise<{ jobId: string }> },
@@ -29,7 +29,7 @@ async function handlePOST(
       { status: 400, headers: noStore },
     );
   const { lease, ...report } = parsed.data;
-  const result = await completeRenderJob(
+  const result = await completePromoRender(
     getDb(),
     (await params).jobId,
     lease,

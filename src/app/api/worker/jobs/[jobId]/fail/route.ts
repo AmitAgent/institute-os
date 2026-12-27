@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { getDb } from "@/lib/db";
-import { failRenderJob } from "@/modules/ai-carryon";
+import { failPromoRender } from "@/modules/ai-carryon";
 import { noStore, workerRefusal } from "../../../auth";
 import { acrossAllInstitutes, statusIsNot } from "@/lib/db/across";
 
@@ -25,7 +25,7 @@ async function handlePOST(
       { error: "bad_request" },
       { status: 400, headers: noStore },
     );
-  const known = await failRenderJob(
+  const known = await failPromoRender(
     getDb(),
     (await params).jobId,
     parsed.data.lease,

@@ -4,6 +4,9 @@
 - **Date:** 2026-12-12
 - **Phase:** 30 (30A, 30B)
 
+> **Amended by [ADR-0101](0101-promo-shorts-only.md) (2026-12-27).** Publishing access asks for `youtube.upload` only; `youtube.force-ssl` is no longer
+> requested.
+
 ## Context
 
 README §21, §31.3 and §32.6 ask for each workspace to connect its own YouTube channel, with OAuth tokens treated as

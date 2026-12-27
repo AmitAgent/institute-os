@@ -3,10 +3,8 @@ import type { Database } from "@/lib/db";
 import {
   aiBudgets,
   carryonBrandingProfiles,
-  carryonChannelSettings,
   carryonWorkspaces,
   type CarryonLanguage,
-  type CarryonVisibility,
   type CarryonWorkspaceStatus,
 } from "@/lib/db/schema/carryon";
 import { writeAuditLog, type DbExecutor } from "@/modules/audit";
@@ -20,11 +18,9 @@ import { auditBase } from "./shared";
 import {
   brandingSchema,
   budgetSchema,
-  channelSettingsSchema,
   workspaceSchema,
   type BrandingInput,
   type BudgetInput,
-  type ChannelSettingsInput,
   type WorkspaceInput,
 } from "./validators";
 
@@ -41,15 +37,6 @@ export type Workspace = {
   createdAt: Date;
 };
 
-export type ChannelSettings = {
-  shortsEnabled: boolean;
-  longFormEnabled: boolean;
-  liveEnabled: boolean;
-  defaultVisibility: CarryonVisibility;
-  topics: string | null;
-  saved: boolean;
-};
-
 export type BrandingProfile = {
   displayName: string;
   teacherName: string | null;
@@ -64,15 +51,6 @@ export type BrandingProfile = {
   defaultHashtags: string[];
   playlistPreferences: string | null;
   saved: boolean;
-};
-
-export const DEFAULT_CHANNEL_SETTINGS: ChannelSettings = {
-  shortsEnabled: true,
-  longFormEnabled: true,
-  liveEnabled: true,
-  defaultVisibility: "private",
-  topics: null,
-  saved: false,
 };
 
 /** The institute's workspace, or null. No permission check: callers below and the AI guard check first. */
@@ -182,93 +160,10 @@ export async function updateWorkspace(
   });
 }
 
-// ------------------------------------------------------------ channel settings
-
-export async function loadChannelSettings(
-  db: DbExecutor,
-  tenantId: string,
-  workspaceId: string,
-): Promise<ChannelSettings> {
-  const [row] = await db
-    .select()
-    .from(carryonChannelSettings)
-    .where(
-      and(
-        eq(carryonChannelSettings.tenantId, tenantId),
-        eq(carryonChannelSettings.workspaceId, workspaceId),
-      ),
-    );
-  if (!row) return { ...DEFAULT_CHANNEL_SETTINGS };
-  return {
-    shortsEnabled: row.shortsEnabled,
-    longFormEnabled: row.longFormEnabled,
-    liveEnabled: row.liveEnabled,
-    defaultVisibility: row.defaultVisibility,
-    topics: row.topics,
-    saved: true,
-  };
-}
-
-export async function getChannelSettings(
-  db: Database,
-  context: AccessContext,
-): Promise<ChannelSettings> {
-  assertCan(context, "carryon.read");
-  const workspace = await requireWorkspace(db, context.tenantId);
-  return loadChannelSettings(db, context.tenantId, workspace.id);
-}
-
-export async function saveChannelSettings(
-  db: Database,
-  context: AccessContext,
-  input: ChannelSettingsInput,
-): Promise<void> {
-  assertCanAcrossAllBranches(context, "carryon.manage");
-  const data = channelSettingsSchema.parse(input);
-  await db.transaction(async (tx) => {
-    const workspace = await requireWorkspace(tx, context.tenantId);
-    const values = {
-      shortsEnabled: data.shortsEnabled,
-      longFormEnabled: data.longFormEnabled,
-      liveEnabled: data.liveEnabled,
-      defaultVisibility: data.defaultVisibility,
-      topics: data.topics,
-      updatedByUserId: context.userId,
-    };
-    await tx
-      .insert(carryonChannelSettings)
-      .values({
-        tenantId: context.tenantId,
-        workspaceId: workspace.id,
-        ...values,
-      })
-      .onConflictDoUpdate({
-        target: [
-          carryonChannelSettings.tenantId,
-          carryonChannelSettings.workspaceId,
-        ],
-        set: { ...values, updatedAt: new Date() },
-      });
-    await writeAuditLog(tx, {
-      ...auditBase(context),
-      action: "carryon.channel_settings_saved",
-      resourceType: "carryon_workspace",
-      resourceId: workspace.id,
-      newValues: {
-        shorts: data.shortsEnabled,
-        longForm: data.longFormEnabled,
-        live: data.liveEnabled,
-        visibility: data.defaultVisibility,
-        topicsSet: data.topics !== null,
-      },
-    });
-  });
-}
-
 // ------------------------------------------------------------ branding profile
 
 /**
- * The branding profile of THIS institute's workspace. Later phases append it to generated text, so it takes the
+ * The branding profile of THIS institute's workspace. It is added to the description of a promo Short, so it takes the
  * institute id and never anything else: a draft can only ever carry its own institute's branding.
  */
 export async function loadBrandingProfile(

@@ -87,5 +87,6 @@ export const NEW_LINK_DEFAULTS = {
   relationshipType: "",
   isPrimaryContact: false,
   mayReceiveMessages: false,
+  mayAppearInPromos: false,
   permittedAccess: [...GUARDIAN_ACCESS_AREAS] as string[],
 };

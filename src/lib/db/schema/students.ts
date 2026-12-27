@@ -184,6 +184,11 @@ export const studentGuardians = pgTable(
     mayReceiveMessages: boolean("may_receive_messages")
       .notNull()
       .default(false),
+    /**
+     * This guardian agreed to the child's name, photo and result in the institute's promotional videos (Phase 92,
+     * ADR-0101). Never assumed, separate from messages, and it counts only while the link is verified and active.
+     */
+    mayAppearInPromos: boolean("may_appear_in_promos").notNull().default(false),
     /** What a verified, active link lets this guardian see. Empty means nothing. */
     permittedAccess: text("permitted_access")
       .array()

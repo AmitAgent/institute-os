@@ -1,7 +1,6 @@
-import { existsSync, readFileSync } from "node:fs";
-import path from "node:path";
 import PDFDocument from "pdfkit";
 import { createWriter, MUTED, registerFonts } from "@/lib/pdf/writer";
+import { shippedLogo } from "@/modules/tenancy/shipped-logo";
 
 /**
  * The report card PDF (Phase 41, ADR-0049). Pure layout: `ReportCardDocument` is everything printed, built by the
@@ -24,24 +23,6 @@ export type ReportCardDocument = {
 };
 
 const PAGE = { width: 595, height: 842, margin: 40 }; // A4 portrait, in points.
-
-/** A logo that ships with the app: only a PNG or JPEG under /public, read from disk, never fetched. */
-function logoBytes(logoPath: string | null): Buffer | null {
-  if (
-    !logoPath ||
-    !/^\/[A-Za-z0-9._/-]+\.(png|jpe?g)$/i.test(logoPath) ||
-    logoPath.includes("..")
-  )
-    return null;
-  const full = path.join(process.cwd(), "public", logoPath);
-  if (!full.startsWith(path.join(process.cwd(), "public")) || !existsSync(full))
-    return null;
-  try {
-    return readFileSync(full);
-  } catch {
-    return null;
-  }
-}
 
 export async function renderReportCardPdf(
   document: ReportCardDocument,
@@ -71,7 +52,7 @@ export async function renderReportCardPdf(
   const width = PAGE.width - PAGE.margin * 2;
   const { write, rule } = createWriter(pdf, { left, width });
 
-  const logo = uploadedLogo ?? logoBytes(document.institute.logoPath);
+  const logo = uploadedLogo ?? shippedLogo(document.institute.logoPath);
   const top = pdf.y;
   let textLeft = left;
   if (logo) {

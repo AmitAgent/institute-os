@@ -4,6 +4,8 @@
 - **Date:** 2026-12-16
 - **Phase:** 33 (33A, 33B)
 
+> **Retired by [ADR-0101](0101-promo-shorts-only.md) (2026-12-27).** The feature is gone; its data is kept read-only and can be exported.
+
 ## Context
 
 README §27 makes thumbnails a first-class service: a design brief from the text model (which must not be assumed to

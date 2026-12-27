@@ -6,6 +6,8 @@ const nextConfig: NextConfig = {
   // The assistant's help articles are read from disk at run time (Phase 52, ADR-0060), so they ship with the server.
   outputFileTracingIncludes: {
     "/admin/**": ["./src/modules/assistant/help/**/*.md"],
+    // The worker is sent the institute's logo; one that ships with the app is read from disk (ADR-0101).
+    "/api/worker/**": ["./public/tenants/**/*"],
   },
   experimental: {
     // Homework and resource files (up to 10 MB) are uploaded through a server action so the server can check their

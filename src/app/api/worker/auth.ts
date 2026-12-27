@@ -22,7 +22,12 @@ export function workerRefusal(request: Request): Response | null {
   return null;
 }
 
-/** Mock storage links are relative to this app; the worker needs absolute ones. */
+/** Mock storage links are relative to this app; the worker needs them at the address it called. */
 export function absolute(url: string, request: Request): string {
-  return new URL(url, new URL(request.url).origin).toString();
+  const base = new URL(request.url);
+  const host = request.headers.get("host");
+  return new URL(
+    url,
+    host ? `${base.protocol}//${host}` : base.origin,
+  ).toString();
 }

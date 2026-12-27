@@ -1,7 +1,6 @@
 import {
   BrandingForm,
   BudgetForm,
-  ChannelSettingsForm,
   CheckProviderForm,
   CreateWorkspaceForm,
   WorkspaceForm,
@@ -16,7 +15,6 @@ import {
   formatWhen,
   getBrandingProfile,
   getBudgetLimit,
-  getChannelSettings,
   getUsageSummary,
   getWorkspace,
   textProviderKind,
@@ -29,7 +27,6 @@ import {
   createWorkspaceAction,
   saveBrandingAction,
   saveBudgetAction,
-  saveChannelSettingsAction,
   updateWorkspaceAction,
 } from "./actions";
 
@@ -62,7 +59,7 @@ function Section({
   );
 }
 
-/** AI CarryON settings (Phase 29A): workspace, channel settings, branding profile and AI budget. */
+/** AI CarryON settings (Phase 29A): workspace, branding profile and AI budget. */
 export default async function CarryonPage() {
   const access = await requirePermission("carryon.read");
   const tenant = await requireTenant();
@@ -90,8 +87,7 @@ export default async function CarryonPage() {
       </div>
     );
 
-  const [channel, branding, limit, usage] = await Promise.all([
-    getChannelSettings(db, access),
+  const [branding, limit, usage] = await Promise.all([
     getBrandingProfile(db, access),
     getBudgetLimit(db, access),
     getUsageSummary(db, access),
@@ -110,10 +106,9 @@ export default async function CarryonPage() {
         <ul className="flex flex-wrap gap-x-6">
           {(
             [
-              ["/admin/carryon/content", m.content.link],
-              ["/admin/carryon/live", m.liveClasses.link],
-              ["/admin/carryon/autopilot", m.autopilot.link],
+              ["/admin/carryon/promos", m.promos.link],
               ["/admin/carryon/youtube", m.youtube.link],
+              ["/admin/carryon/archive", m.archive.link],
             ] as const
           ).map(([href, label]) => (
             <li key={href}>
@@ -213,24 +208,6 @@ export default async function CarryonPage() {
             <CheckProviderForm action={checkProviderAction} />
           </div>
         ) : null}
-      </Section>
-
-      <Section id="channel" title={m.channelHeading} intro={m.channelIntro}>
-        {canManage ? (
-          <ChannelSettingsForm
-            action={saveChannelSettingsAction}
-            current={channel}
-          />
-        ) : (
-          <ul className="list-disc pl-6">
-            {channel.shortsEnabled ? <li>{m.shorts}</li> : null}
-            {channel.longFormEnabled ? <li>{m.longForm}</li> : null}
-            {channel.liveEnabled ? <li>{m.live}</li> : null}
-            <li>
-              {m.defaultVisibility}: {m.visibilities[channel.defaultVisibility]}
-            </li>
-          </ul>
-        )}
       </Section>
 
       <Section id="branding" title={m.brandingHeading} intro={m.brandingIntro}>

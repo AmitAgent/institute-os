@@ -540,12 +540,12 @@ export const PERMISSIONS = {
   "carryon.read": {
     module: "carryon",
     description:
-      "See the AI CarryON workspace: channel settings, branding profile, AI budget and AI usage.",
+      "See the AI CarryON workspace: Promo Shorts, branding profile, AI budget and AI usage.",
   },
   "carryon.manage": {
     module: "carryon",
     description:
-      "Set up AI CarryON, change its settings, branding profile and AI budget, and connect or disconnect its YouTube channel (owner only).",
+      "Set up AI CarryON, make, approve and send Promo Shorts, change its branding profile and AI budget, and connect or disconnect its YouTube channel (owner only).",
   },
   "branches.read": {
     module: "branches",

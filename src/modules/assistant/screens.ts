@@ -83,9 +83,7 @@ export type HelpTopic =
   | "meetings"
   | "carryon"
   | "youtube"
-  | "live-classes"
-  | "content-projects"
-  | "autopilot"
+  | "promo-shorts"
   | "access"
   | "maintenance"
   | "features"
@@ -1547,50 +1545,28 @@ export const SCREENS: readonly Screen[] = [
     "youtube",
   ),
   s(
-    "live-classes",
-    "/admin/carryon/live",
-    "Live classes",
-    "लाइव क्लास",
+    "promo-shorts",
+    "/admin/carryon/promos",
+    "Promo Shorts",
+    "प्रोमो Shorts",
     "carryon.read",
-    "live-classes",
+    "promo-shorts",
   ),
   s(
-    "content-projects",
-    "/admin/carryon/content",
-    "Videos and live class planning",
-    "वीडियो और लाइव क्लास योजना",
-    "carryon.read",
-    "content-projects",
+    "promo-sources",
+    "/admin/carryon/promos/sources",
+    "Photos, admissions, fees and toppers for Shorts",
+    "Shorts के लिए फ़ोटो, एडमिशन, फीस और टॉपर",
+    "carryon.manage",
+    "promo-shorts",
   ),
   s(
-    "content-project",
-    "/admin/carryon/content/[projectId]",
-    "Video or live class",
-    "वीडियो या लाइव क्लास",
+    "carryon-archive",
+    "/admin/carryon/archive",
+    "Earlier CarryON work",
+    "CarryON का पुराना काम",
     "carryon.read",
-    "content-projects",
-    {
-      record: { projectId: "other" },
-    },
-  ),
-  s(
-    "live-chat",
-    "/admin/carryon/content/[projectId]/chat/[sessionId]",
-    "Live chat",
-    "लाइव चैट",
-    "carryon.read",
-    "live-classes",
-    {
-      record: { projectId: "other", sessionId: "other" },
-    },
-  ),
-  s(
-    "autopilot",
-    "/admin/carryon/autopilot",
-    "AutoPilot",
-    "AutoPilot",
-    "carryon.read",
-    "autopilot",
+    "carryon",
   ),
 ];
 

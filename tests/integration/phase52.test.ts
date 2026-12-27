@@ -481,8 +481,8 @@ describe("Phase 52: Sir's assistant everywhere", () => {
 
     const help = await ask(
       owner,
-      "Live class kaise schedule karte hain?",
-      '{"tool":"explainFeature","args":{"topic":"live-classes"}}',
+      "Promo Short kaise banta hai?",
+      '{"tool":"explainFeature","args":{"topic":"promo-shorts"}}',
     );
     expect(help.parts[0]!.sections.length).toBeGreaterThan(0);
 
@@ -503,23 +503,13 @@ describe("Phase 52: Sir's assistant everywhere", () => {
 
   it("prepares actions without writing anything, and lists what is missing", async () => {
     const before = await counts();
+    // Live classes are no longer prepared (ADR-0101): the request is not understood, never half done.
     const live = await ask(
       owner,
       "कल सुबह 10 बजे Physics की live class schedule करनी है",
-      JSON.stringify({
-        tool: "prepareAction",
-        args: {
-          action: "liveClass",
-          subject: "Physics",
-          date: shiftDay(TODAY, 1),
-          time: "10:00",
-        },
-      }),
+      '{"tool":"prepareAction","args":{"action":"liveClass","subject":"Physics"}}',
     );
-    expect(live.parts[0]!.go?.href).toMatch(
-      /^\/admin\/carryon\/content\?type=live&topic=Physics/,
-    );
-    expect(live.parts[0]!.go?.auto).toBe(false);
+    expect(live.parts.some((p) => p.go)).toBe(false);
 
     const payment = await ask(
       owner,
@@ -539,21 +529,6 @@ describe("Phase 52: Sir's assistant everywhere", () => {
       '{"tool":"prepareAction","args":{"action":"noticeDraft"}}',
     );
     expect(notice.parts[0]!.missing.length).toBeGreaterThan(0);
-
-    const past = await ask(
-      owner,
-      "kal ki live class",
-      JSON.stringify({
-        tool: "prepareAction",
-        args: {
-          action: "liveClass",
-          subject: "Physics",
-          date: shiftDay(TODAY, -1),
-          time: "10:00",
-        },
-      }),
-    );
-    expect(past.parts[0]!.status).toBe("refused");
 
     const after = await counts();
     expect({ ...after, audit: undefined }).toEqual({
