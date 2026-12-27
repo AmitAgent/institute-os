@@ -8,6 +8,7 @@ import {
   ProgramCard,
 } from "@/components/public/parts";
 import { HeroLogin } from "@/components/public/login";
+import { cn } from "@/lib/cn";
 import { messages } from "@/lib/messages";
 import type { TenantConfig } from "@/modules/tenancy";
 import type {
@@ -191,12 +192,20 @@ function SchoolHero(props: HeroProps) {
   );
 }
 
-/** Coaching: a block in the main colour, words on the left, photo (or logo) on the right; courses come next. */
+/**
+ * Coaching: a block in the main colour, words on the left, photo on the right; courses come next. Without a photo the
+ * logo stands on the block's own colour, and without a logo either the words take the whole width.
+ */
 function CoachingHero(props: HeroProps) {
   const text = "text-on-brand";
+  const picture = props.main || props.tenant.branding.logoPath;
   return (
     <section
-      className={`grid items-center gap-6 overflow-hidden rounded-card p-6 sm:p-10 md:grid-cols-2 ${PRIMARY}`}
+      className={cn(
+        "grid items-center gap-6 overflow-hidden rounded-card p-6 sm:p-10",
+        picture && "md:grid-cols-2",
+        PRIMARY,
+      )}
     >
       <div className="flex min-w-0 flex-col items-start gap-3">
         <HeroText {...props} soft={text} strong={text} />
@@ -207,17 +216,21 @@ function CoachingHero(props: HeroProps) {
       </div>
       {props.main ? (
         <Photo photo={props.main} first className="aspect-[4/3] rounded-card" />
-      ) : (
-        <div className="flex justify-center rounded-control bg-surface p-4 empty:hidden">
-          <Logo tenant={props.tenant} className="h-40 w-40" />
+      ) : picture ? (
+        <div className="flex justify-center">
+          <Logo tenant={props.tenant} className="h-40 w-40 sm:h-56 sm:w-56" />
         </div>
-      )}
+      ) : null}
     </section>
   );
 }
 
-/** Modern: a large photo with the words in a white card over its lower edge; the gallery comes next. */
+/**
+ * Modern: a large photo with the words in a white card over its lower edge; the gallery comes next. Without a photo a
+ * plain panel in the main colour carries the logo, and without a logo either only the card is left.
+ */
 function ModernHero(props: HeroProps) {
+  const picture = props.main || props.tenant.branding.logoPath;
   return (
     <section className="flex flex-col items-start">
       {props.main ? (
@@ -226,15 +239,17 @@ function ModernHero(props: HeroProps) {
           first
           className="aspect-[4/3] rounded-card sm:aspect-[21/9]"
         />
+      ) : picture ? (
+        <div className="flex w-full justify-center rounded-card bg-brand px-6 pt-8 pb-20 sm:pt-12 sm:pb-24">
+          <Logo tenant={props.tenant} className="h-40 w-40 sm:h-56 sm:w-56" />
+        </div>
       ) : null}
       <div
-        className={`relative flex max-w-2xl flex-col items-start gap-4 border-l-4 border-accent bg-surface p-6 ${
-          props.main ? "-mt-12 mr-4 rounded-r-card shadow-lg sm:ml-8" : ""
-        }`}
-      >
-        {props.main ? null : (
-          <Logo tenant={props.tenant} className="h-24 w-24" />
+        className={cn(
+          "relative flex max-w-2xl flex-col items-start gap-4 border-l-4 border-accent bg-surface p-6",
+          picture && "-mt-12 mr-4 rounded-r-card shadow-lg sm:ml-8",
         )}
+      >
         <HeroText {...props} />
         <div className="flex flex-wrap gap-3">
           <AdmissionsLink className={PRIMARY} />

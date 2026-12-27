@@ -1,5 +1,9 @@
 # Implementation status
 
+2026-12-27: Phase 97 (website hero without a campus photo) done in code, no migration: the Coaching and Modern templates show
+the logo on a plain panel in the institute's main colour, or no picture when there is no logo (ADR-0094, point 9).
+Tests: `website-templates.test.tsx`.
+
 2026-12-27: Phase 96 (UI redesign, batch 3 of 3) done in code, no migration: every other staff page, the public website in
 all three templates, account pages and super admin use the theme tokens and shared components (ADR-0102). `theme-tokens.test.ts`
 now guards all of `src/app` and `src/components`.
