@@ -1,5 +1,13 @@
 # Implementation status
 
+2026-12-27: Phase 93 (UI redesign), batch 1 of 3 done in code: ADR-0102, migration `0103_ui_themes`, plan
+`docs/plans/ui-redesign.md`. Design tokens and shared components, two themes (Modern by default, Classic), a grouped menu,
+and per-institute theme, sign-in photo and welcome line from the super admin with a live preview and a colour check.
+Receipts, report cards and ID cards print the logo and a band in the main colour. Moved: shell, sign-in, Dashboard, Command
+Centre, Students, Fee account, Payment, Attendance. Tests: `theme-tokens.test.ts`, `portal-shell.test.tsx`,
+`phase93.test.ts`. Not done: the parent and student pages (batch 2) and every other page (batch 3), which have the new
+shell and fonts but their old contents; trying it on a real phone.
+
 2026-12-27: Phase 92 (Promo Shorts only) done in code: ADR-0101, migration `0102_promo_shorts`. CarryON now makes only
 promotional Shorts: owner's switch (off by default), daily or weekly drafts in Hindi, English or Hinglish, photos,
 admission openings, public fee lines, and toppers only while a verified guardian agrees. The worker renders a 15 to 30

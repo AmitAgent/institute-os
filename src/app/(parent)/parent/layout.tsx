@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
 import { AppShell } from "@/components/shared/app-shell";
-import { requirePermission } from "@/modules/identity-access/context";
+import {
+  getRequestPerson,
+  requirePermission,
+} from "@/modules/identity-access/context";
 import {
   otherPortals,
   visibleNav,
@@ -20,6 +23,7 @@ export default async function ParentLayout({
       tenant={tenant}
       nav={visibleNav("parent", access)}
       portals={otherPortals("parent", access)}
+      person={await getRequestPerson()}
     >
       {children}
     </AppShell>

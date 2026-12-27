@@ -4,6 +4,11 @@ import { messages } from "@/lib/messages";
 import { brandCssVars } from "@/modules/tenancy";
 import { isSuperAdminRequest } from "@/modules/super-admin/host";
 import { getCurrentTenantResult } from "@/modules/tenancy/current";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/noto-sans";
+import "@fontsource-variable/noto-sans-devanagari";
+import "@fontsource-variable/noto-serif";
+import "@fontsource-variable/noto-serif-devanagari";
 import "./globals.css";
 
 // The tenant is chosen per request from the Host header, so every page is rendered on demand.
@@ -51,6 +56,7 @@ export default async function RootLayout({
   return (
     <html lang={result.ok ? result.config.settings.defaultLanguage : "en"}>
       <body
+        data-theme={result.ok ? result.config.branding.theme : "modern"}
         style={result.ok ? brandCssVars(result.config.branding) : undefined}
       >
         {children}

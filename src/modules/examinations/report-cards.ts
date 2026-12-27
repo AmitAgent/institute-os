@@ -22,6 +22,7 @@ import {
 import { canTeachGroup } from "@/modules/staff";
 import { formatDate } from "@/modules/students/format";
 import { loadLogo } from "@/modules/tenancy/logo";
+import { readablePrimary } from "@/modules/tenancy/theme";
 import type { TenantConfig } from "@/modules/tenancy/types";
 import { ExaminationNotFoundError } from "./errors";
 import {
@@ -74,12 +75,15 @@ export type CardInstitute = {
   details: string[];
   timeZone: string;
   logoPath: string | null;
+  /** The main colour, printed as a band (ADR-0102). */
+  color?: string;
 };
 
 export function cardInstitute(config: TenantConfig): CardInstitute {
   return {
     ...receiptInstitute(config),
     logoPath: config.branding.logoPath,
+    color: readablePrimary(config.branding.primaryColor),
   };
 }
 
@@ -1005,6 +1009,7 @@ export async function previewReportCardPdf(
       document,
       now,
       await uploadedLogo(db, context.tenantId, institute),
+      institute.color,
     ),
   };
 }
@@ -1077,7 +1082,12 @@ export async function generateReportCards(
       remark,
       now,
     );
-    const bytes = await renderReportCardPdf(document, now, logo);
+    const bytes = await renderReportCardPdf(
+      document,
+      now,
+      logo,
+      institute.color,
+    );
     await db.transaction(async (tx) => {
       // One generation at a time per card and student: versions never collide.
       await tx.execute(

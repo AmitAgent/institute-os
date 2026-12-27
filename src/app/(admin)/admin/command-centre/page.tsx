@@ -3,6 +3,9 @@ import { BarList, ColumnChart } from "@/components/reporting/charts";
 import { Metric, MetricCard } from "@/components/reporting/dashboard-parts";
 import { GetFilterForm } from "@/components/reporting/filter-form";
 import { Alert } from "@/components/ui/alert";
+import { PageHeader } from "@/components/ui/page-header";
+import { Card } from "@/components/ui/card";
+import { ButtonLink } from "@/components/ui/button";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { shiftDay } from "@/modules/attendance";
@@ -152,17 +155,16 @@ export default async function CommandCentrePage({
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.title}</h1>
-        <p className="text-slate-700">{m.intro}</p>
-        <Link
-          href="/admin/reports"
-          className="inline-flex min-h-11 items-center self-start underline"
-        >
-          {m.reportsLink}
-        </Link>
-      </div>
+    <div className="flex flex-col gap-stack">
+      <PageHeader
+        title={m.title}
+        description={m.intro}
+        actions={
+          <ButtonLink variant="secondary" href="/admin/reports">
+            {m.reportsLink}
+          </ButtonLink>
+        }
+      />
       <GetFilterForm
         submitLabel={m.apply}
         selects={[
@@ -184,16 +186,10 @@ export default async function CommandCentrePage({
       />
       {!anything ? <Alert variant="info">{m.nothing}</Alert> : null}
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-stack md:grid-cols-2 xl:grid-cols-3">
         {registers ? (
-          <section
-            aria-labelledby="registers-heading"
-            className="flex flex-col gap-3 rounded-md border border-slate-300 p-4"
-          >
-            <h2 id="registers-heading" className="text-lg font-semibold">
-              {m.registersHeading}
-            </h2>
-            <p className="text-sm text-slate-700">
+          <Card id="registers-heading" title={m.registersHeading}>
+            <p className="text-sm text-ink-muted">
               {now} · {m.attendanceToday}:{" "}
               {todayPercent === null ? m.noMarksYet : `${todayPercent}%`}
             </p>
@@ -214,11 +210,11 @@ export default async function CommandCentrePage({
             )}
             <Link
               href="/admin/attendance"
-              className="inline-flex min-h-11 items-center underline"
+              className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
             >
               {m.attendanceLink}
             </Link>
-          </section>
+          </Card>
         ) : null}
 
         {staff ? (
@@ -260,7 +256,7 @@ export default async function CommandCentrePage({
               <dt className="col-span-2">
                 <Link
                   href="/admin/leave/attendance"
-                  className="inline-flex min-h-11 items-center underline"
+                  className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
                 >
                   {m.staffAttendanceLink}
                 </Link>
@@ -448,14 +444,8 @@ export default async function CommandCentrePage({
       </div>
 
       {marks ? (
-        <section
-          aria-labelledby="marks-heading"
-          className="flex flex-col gap-3 rounded-md border border-slate-300 p-4"
-        >
-          <h2 id="marks-heading" className="text-lg font-semibold">
-            {m.marksHeading}
-          </h2>
-          <p className="text-sm text-slate-700">{m.marksIntro}</p>
+        <Card id="marks-heading" title={m.marksHeading}>
+          <p className="text-sm text-ink-muted">{m.marksIntro}</p>
           {marks.length === 0 ? (
             <p>{m.marksNone}</p>
           ) : (
@@ -483,16 +473,16 @@ export default async function CommandCentrePage({
           )}
           <Link
             href="/admin/exams"
-            className="inline-flex min-h-11 items-center underline"
+            className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
           >
             {m.examsLink}
           </Link>
-        </section>
+        </Card>
       ) : null}
 
-      <section className="flex flex-col gap-6">
+      <section className="flex flex-col gap-stack">
         <h2 className="text-xl font-semibold">{m.chartsHeading}</h2>
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid gap-stack lg:grid-cols-2">
           {attendanceTrend ? (
             <ColumnChart
               title={m.chartAttendance}

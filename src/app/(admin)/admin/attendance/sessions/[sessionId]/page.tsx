@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   AbsenceAlertForm,
@@ -8,6 +7,9 @@ import {
 import { ReadOnlyRegister } from "@/components/attendance/student-card";
 import { Alert } from "@/components/ui/alert";
 import { EmptyState } from "@/components/ui/states";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import {
@@ -60,26 +62,26 @@ export default async function AttendanceSessionPage({
       timeZone,
     }).format(value);
   return (
-    <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href="/admin/attendance"
-        className="inline-flex min-h-11 items-center underline"
-      >
-        {m.back}
-      </Link>
-      <div>
-        <h1 className="text-wrap-name text-2xl font-semibold">
-          {sheet.groupLabel}
-        </h1>
-        <p className="mt-1 text-slate-700">
-          {m.sheetMeta
-            .replace("{date}", formatAttendanceDate(sheet.sessionDate))
-            .replace("{session}", sheet.sessionLabel)}
-        </p>
-        <p className="mt-1 text-sm text-slate-700">
-          {formatCounts(sheet.counts)}
-        </p>
-      </div>
+    <div className="flex max-w-4xl flex-col gap-stack">
+      <PageHeader
+        back={{ href: "/admin/attendance", label: m.back }}
+        title={sheet.groupLabel}
+        badge={
+          <Badge tone={sheet.status === "submitted" ? "success" : "warning"}>
+            {m.sessionStatus[sheet.status]}
+          </Badge>
+        }
+        description={
+          <>
+            <p>
+              {m.sheetMeta
+                .replace("{date}", formatAttendanceDate(sheet.sessionDate))
+                .replace("{session}", sheet.sessionLabel)}
+            </p>
+            <p className="text-sm">{formatCounts(sheet.counts)}</p>
+          </>
+        }
+      />
       {sheet.status === "submitted" ? (
         <Alert variant="info">
           {m.submittedOn.replace(
@@ -116,30 +118,27 @@ export default async function AttendanceSessionPage({
         />
       )}
       {panel && sheet.status === "submitted" ? (
-        <section aria-labelledby="alerts" className="flex flex-col gap-3">
-          <h2 id="alerts" className="text-lg font-semibold">
-            {m.alertsHeading}
-          </h2>
+        <Card id="alerts" title={m.alertsHeading}>
           {panel.mode === "off" ? (
-            <p className="text-slate-700">{m.alertsOff}</p>
+            <p className="text-ink-muted">{m.alertsOff}</p>
           ) : panel.channels.length === 0 ? (
-            <p className="text-slate-700">{m.alertsNoChannel}</p>
+            <p className="text-ink-muted">{m.alertsNoChannel}</p>
           ) : panel.absent.length === 0 ? (
-            <p className="text-slate-700">{m.alertsNone}</p>
+            <p className="text-ink-muted">{m.alertsNone}</p>
           ) : (
             <>
               {panel.mode === "auto" ? (
-                <p className="text-slate-700">{m.alertsAuto}</p>
+                <p className="text-ink-muted">{m.alertsAuto}</p>
               ) : null}
               {panel.sentAt ? (
-                <p className="text-sm text-slate-700">
+                <p className="text-sm text-ink-muted">
                   {m.alertsSentBy
                     .replace("{date}", when(panel.sentAt))
                     .replace("{person}", panel.sentBy ?? "")}
                 </p>
               ) : null}
-              <figure className="rounded-md border border-slate-300 bg-slate-50 p-3">
-                <figcaption className="text-sm font-medium text-slate-700">
+              <figure className="rounded-card border border-line bg-sunken p-3">
+                <figcaption className="text-sm font-medium text-ink-muted">
                   {m.alertsPreview}
                 </figcaption>
                 <p className="mt-1">{panel.preview}</p>
@@ -164,17 +163,17 @@ export default async function AttendanceSessionPage({
                   return (
                     <li
                       key={student.enrollmentId}
-                      className="flex flex-col gap-2 rounded-md border border-slate-300 p-3"
+                      className="flex flex-col gap-2 rounded-card border border-line p-3"
                     >
                       <span className="text-wrap-name font-medium">
                         {student.fullName}
                       </span>
                       {lines.length === 0 ? (
-                        <span className="text-sm text-slate-700">
+                        <span className="text-sm text-ink-muted">
                           {m.alertsNoLines}
                         </span>
                       ) : (
-                        <ul className="text-sm text-slate-700">
+                        <ul className="text-sm text-ink-muted">
                           {lines.map((line, i) => (
                             <li key={i}>
                               {line.guardianName} ·{" "}
@@ -204,14 +203,11 @@ export default async function AttendanceSessionPage({
               </ul>
             </>
           )}
-        </section>
+        </Card>
       ) : null}
       {sheet.canCorrect ? (
-        <section aria-labelledby="correct" className="flex flex-col gap-3">
-          <h2 id="correct" className="text-lg font-semibold">
-            {m.correctHeading}
-          </h2>
-          <p className="text-slate-700">{m.correctIntro}</p>
+        <Card id="correct" title={m.correctHeading}>
+          <p className="text-ink-muted">{m.correctIntro}</p>
           <CorrectionForm
             action={correctMarkAction}
             students={sheet.rows
@@ -222,29 +218,23 @@ export default async function AttendanceSessionPage({
               }))}
             statuses={attendanceStatusOptions}
           />
-        </section>
+        </Card>
       ) : null}
       {sheet.status === "submitted" ? (
-        <section aria-labelledby="history" className="flex flex-col gap-3">
-          <h2 id="history" className="text-lg font-semibold">
-            {m.historyHeading}
-          </h2>
+        <Card id="history" title={m.historyHeading}>
           {corrections.length === 0 ? (
-            <p className="text-slate-700">{m.historyEmpty}</p>
+            <p className="text-ink-muted">{m.historyEmpty}</p>
           ) : (
             <ol className="flex flex-col gap-2">
               {corrections.map((c) => (
-                <li
-                  key={c.id}
-                  className="rounded-md border border-slate-300 p-3"
-                >
+                <li key={c.id} className="rounded-card border border-line p-3">
                   <p className="text-wrap-name font-medium">
                     {m.historyLine
                       .replace("{student}", c.studentName)
                       .replace("{from}", m.statuses[c.previousStatus])
                       .replace("{to}", m.statuses[c.newStatus])}
                   </p>
-                  <p className="text-sm text-slate-700">
+                  <p className="text-sm text-ink-muted">
                     {m.historyBy
                       .replace("{date}", when(c.correctedAt))
                       .replace("{person}", c.correctedBy)
@@ -254,7 +244,7 @@ export default async function AttendanceSessionPage({
               ))}
             </ol>
           )}
-        </section>
+        </Card>
       ) : null}
     </div>
   );

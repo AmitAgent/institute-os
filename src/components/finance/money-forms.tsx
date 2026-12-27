@@ -11,7 +11,7 @@ import { messages } from "@/lib/messages";
 const m = messages.moneyOut;
 type Option = { value: string; label: string };
 const select =
-  "min-h-11 rounded-md border border-slate-400 bg-white px-3 text-base";
+  "min-h-11 rounded-control border border-line-strong bg-surface px-3 text-base";
 
 function Hidden({ values }: { values: Record<string, string> }) {
   return (
@@ -51,7 +51,7 @@ function Select({
           </option>
         ))}
       </select>
-      {error ? <span className="text-red-700">{error}</span> : null}
+      {error ? <span className="text-danger">{error}</span> : null}
     </label>
   );
 }

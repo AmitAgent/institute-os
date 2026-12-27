@@ -2,9 +2,17 @@
 import { useEffect, useState } from "react";
 import { fieldError, fieldValue } from "@/components/organisation/action-form";
 import { FormField } from "@/components/ui/form-field";
+import { THEMES } from "@/lib/db/schema/tenancy";
 import { messages } from "@/lib/messages";
 import type { FormState } from "@/modules/organisation/form-state";
-import { brandCssVars } from "@/modules/tenancy/theme";
+import {
+  accentIsReadable,
+  contrastRatio,
+  primaryIsReadable,
+  readableTextOn,
+} from "@/modules/tenancy/theme";
+import { BrandingPreview } from "./branding-preview";
+import { PhotoInput } from "./photo-input";
 
 const m = messages.superAdmin.branding;
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -16,13 +24,30 @@ export type BrandingValues = {
   tagline: string;
   primaryColor: string;
   accentColor: string;
+  theme: string;
+  welcomeLine: string;
 };
 const TEXT_FIELDS = [
   ["name", 120],
   ["brandName", 80],
   ["shortName", 40],
   ["tagline", 160],
+  ["welcomeLine", 160],
 ] as const;
+/** What the server will say about a colour, while it is being chosen. */
+function verdict(key: (typeof COLOR_FIELDS)[number], hex: string) {
+  const ok =
+    key === "primaryColor" ? primaryIsReadable(hex) : accentIsReadable(hex);
+  const against = key === "primaryColor" ? "#ffffff" : readableTextOn(hex);
+  return {
+    ok,
+    text: ok
+      ? m.contrast.replace("{ratio}", contrastRatio(hex, against).toFixed(1))
+      : key === "primaryColor"
+        ? m.tooLight
+        : m.unreadable,
+  };
+}
 const COLOR_FIELDS = ["primaryColor", "accentColor"] as const;
 
 /** The branding fields with a preview that follows what is typed or chosen, before anything is saved. */
@@ -30,11 +55,14 @@ export function BrandingFields({
   state,
   saved,
   logoUrl,
+  photoUrl,
 }: {
   state: FormState;
   saved: BrandingValues;
   /** The present logo, or null. */
   logoUrl: string | null;
+  /** The present sign-in photo, or null. */
+  photoUrl: string | null;
 }) {
   const [values, setValues] = useState<BrandingValues>(() => ({
     ...saved,
@@ -47,6 +75,14 @@ export function BrandingFields({
   }));
   const [picked, setPicked] = useState<string | null>(null);
   const [remove, setRemove] = useState(false);
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [removePhoto, setRemovePhoto] = useState(false);
+  useEffect(
+    () => () => {
+      if (photo) URL.revokeObjectURL(photo);
+    },
+    [photo],
+  );
   useEffect(
     () => () => {
       if (picked) URL.revokeObjectURL(picked);
@@ -80,26 +116,55 @@ export function BrandingFields({
             error={fieldError(state, key)}
           />
         ))}
-        {COLOR_FIELDS.map((key) => (
-          <div key={key} className="flex items-end gap-3">
-            <input
-              type="color"
-              aria-label={`${m.fields[key]}: ${m.pick}`}
-              value={colors[key].toLowerCase()}
-              onChange={(e) => set(key, e.target.value)}
-              className="h-11 w-14 rounded border border-slate-500"
-            />
-            <FormField
-              label={m.fields[key]}
-              name={key}
-              maxLength={7}
-              required
-              value={values[key]}
-              onChange={(e) => set(key, e.target.value)}
-              error={fieldError(state, key)}
-            />
-          </div>
-        ))}
+        {COLOR_FIELDS.map((key) => {
+          const typed = HEX.test(values[key])
+            ? verdict(key, values[key])
+            : null;
+          return (
+            <div key={key} className="flex flex-col gap-1">
+              <div className="flex items-end gap-3">
+                <input
+                  type="color"
+                  aria-label={`${m.fields[key]}: ${m.pick}`}
+                  value={colors[key].toLowerCase()}
+                  onChange={(e) => set(key, e.target.value)}
+                  className="h-11 w-14 rounded-control border border-line-strong"
+                />
+                <FormField
+                  label={m.fields[key]}
+                  hint={m.hints[key]}
+                  name={key}
+                  maxLength={7}
+                  required
+                  value={values[key]}
+                  onChange={(e) => set(key, e.target.value)}
+                  error={fieldError(state, key)}
+                />
+              </div>
+              <p
+                aria-live="polite"
+                className={`text-sm ${typed && !typed.ok ? "font-medium text-danger" : "text-ink-muted"}`}
+              >
+                {typed?.text}
+              </p>
+            </div>
+          );
+        })}
+        <fieldset className="flex flex-col gap-1">
+          <legend className="text-sm font-medium">{m.theme}</legend>
+          {THEMES.map((theme) => (
+            <label key={theme} className="flex min-h-11 items-center gap-2">
+              <input
+                type="radio"
+                name="theme"
+                value={theme}
+                checked={values.theme === theme}
+                onChange={() => set("theme", theme)}
+              />
+              {m.themes[theme]}
+            </label>
+          ))}
+        </fieldset>
         <FormField
           label={m.fields.logo}
           hint={m.hints.logo}
@@ -125,41 +190,52 @@ export function BrandingFields({
             {m.removeLogo}
           </label>
         ) : null}
+        <PhotoInput
+          name="signInPhoto"
+          label={m.fields.signInPhoto}
+          hint={m.hints.signInPhoto}
+          required={false}
+          error={fieldError(state, "signInPhoto")}
+          onPicked={(file) => {
+            setPhoto(file ? URL.createObjectURL(file) : null);
+            if (file) setRemovePhoto(false);
+          }}
+        />
+        {photo ? (
+          <label className="flex min-h-11 items-start gap-2">
+            <input
+              type="checkbox"
+              name="photoAgreed"
+              value="yes"
+              required
+              className="mt-1"
+            />
+            {m.photoAgreed}
+          </label>
+        ) : null}
+        {photoUrl ? (
+          <label className="flex min-h-11 items-center gap-2">
+            <input
+              type="checkbox"
+              name="removeSignInPhoto"
+              value="yes"
+              checked={removePhoto}
+              onChange={(e) => setRemovePhoto(e.target.checked)}
+            />
+            {m.removePhoto}
+          </label>
+        ) : null}
       </div>
-      <section aria-label={m.preview} className="flex flex-col gap-2">
-        <h3 className="font-semibold">{m.preview}</h3>
-        <div
-          style={brandCssVars(colors)}
-          className="overflow-hidden rounded-lg border border-slate-300"
-        >
-          <div className="flex items-center gap-3 border-b-4 border-[var(--brand-accent)] bg-[var(--brand-primary)] px-4 py-3 text-[var(--brand-on-primary)]">
-            {logo ? (
-              // eslint-disable-next-line @next/next/no-img-element -- a local file not uploaded yet, or a guarded route
-              <img
-                src={logo}
-                alt=""
-                className="h-12 w-12 shrink-0 object-contain"
-              />
-            ) : null}
-            <span className="flex flex-col leading-tight">
-              {values.brandName ? (
-                <span className="text-sm font-medium">{values.brandName}</span>
-              ) : null}
-              <span className="font-semibold">{values.name}</span>
-            </span>
-          </div>
-          <div className="flex flex-col items-start gap-3 bg-white p-4">
-            <p className="text-2xl font-bold text-slate-950">{values.name}</p>
-            {values.tagline ? (
-              <p className="text-slate-700">{values.tagline}</p>
-            ) : null}
-            <span className="inline-flex min-h-11 items-center rounded-md bg-[var(--brand-primary)] px-5 font-semibold text-[var(--brand-on-primary)]">
-              {messages.public.admissionsCta}
-            </span>
-          </div>
-        </div>
-        <p className="text-sm text-slate-700">{m.previewNote}</p>
-      </section>
+      <BrandingPreview
+        name={values.name}
+        brandName={values.brandName}
+        tagline={values.tagline}
+        welcomeLine={values.welcomeLine}
+        theme={values.theme === "classic" ? "classic" : "modern"}
+        colors={colors}
+        logoUrl={logo}
+        photoUrl={photo ?? (removePhoto ? null : photoUrl)}
+      />
     </div>
   );
 }

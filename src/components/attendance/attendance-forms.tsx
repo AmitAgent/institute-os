@@ -45,11 +45,11 @@ export function NativeSelect({
       .join(" ") || undefined;
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm font-medium text-slate-900">
+      <label htmlFor={id} className="text-sm font-medium text-ink">
         {label}
       </label>
       {hint ? (
-        <p id={`${id}-hint`} className="text-sm text-slate-700">
+        <p id={`${id}-hint`} className="text-sm text-ink-muted">
           {hint}
         </p>
       ) : null}
@@ -60,7 +60,7 @@ export function NativeSelect({
         defaultValue={value}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
-        className="min-h-11 rounded-md border border-slate-500 bg-white px-3 text-base text-slate-900"
+        className="min-h-11 rounded-control border border-line-strong bg-surface px-3 text-base text-ink"
       >
         {placeholder !== undefined ? (
           <option value="">{placeholder}</option>
@@ -72,7 +72,7 @@ export function NativeSelect({
         ))}
       </select>
       {error ? (
-        <p id={`${id}-error`} className="text-sm font-medium text-red-800">
+        <p id={`${id}-error`} className="text-sm font-medium text-danger">
           {error}
         </p>
       ) : null}
@@ -194,13 +194,13 @@ export function MarkingForm({
           return (
             <li
               key={row.enrollmentId}
-              className="rounded-md border border-slate-300 p-3"
+              className="rounded-card border border-line bg-surface p-3 shadow-card"
             >
               <fieldset>
                 <legend className="text-wrap-name font-medium">
                   {row.fullName}
                   {row.admissionNumber ? (
-                    <span className="ml-2 text-sm font-normal text-slate-700">
+                    <span className="ml-2 text-sm font-normal text-ink-muted">
                       {row.admissionNumber}
                     </span>
                   ) : null}
@@ -209,7 +209,7 @@ export function MarkingForm({
                   {STATUSES.map((status) => (
                     <label
                       key={status}
-                      className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-slate-400 px-3 has-[:checked]:border-indigo-700 has-[:checked]:bg-indigo-50"
+                      className="flex min-h-11 cursor-pointer items-center gap-2 rounded-control border border-line-strong px-3 has-[:checked]:border-brand has-[:checked]:bg-brand-soft has-[:checked]:font-semibold"
                     >
                       <input
                         type="radio"

@@ -37,18 +37,16 @@ export function RefundList({
       {refunds.map((r) => (
         <li
           key={r.id}
-          className="flex flex-col gap-2 rounded-md border border-slate-300 p-3"
+          className="flex flex-col gap-2 rounded-card border border-line p-3"
         >
           <p className="flex flex-wrap items-center gap-2">
-            <span className="font-mono font-medium">
+            <span className="num font-medium">
               {formatPaise(r.amountPaise)}
             </span>
             <span>· {m.methods[r.method]}</span>
-            {r.reference ? (
-              <span className="font-mono">· {r.reference}</span>
-            ) : null}
+            {r.reference ? <span className="num">· {r.reference}</span> : null}
             <span>· {formatDay(r.paidOn)}</span>
-            <span className="rounded bg-slate-100 px-2 text-sm">
+            <span className="rounded-badge bg-sunken px-2 text-sm">
               {m.status[r.status]}
             </span>
           </p>
@@ -62,12 +60,12 @@ export function RefundList({
               </a>
             </p>
           ) : null}
-          <p className="text-sm text-slate-700">
+          <p className="text-sm text-ink-muted">
             {r.reason} — {r.requestedByName},{" "}
             {formatDate(r.createdAt, timeZone)}
           </p>
           {r.decidedByName && r.decidedAt ? (
-            <p className="text-sm text-slate-700">
+            <p className="text-sm text-ink-muted">
               {m.status[r.status]}: {r.decidedByName},{" "}
               {formatDate(r.decidedAt, timeZone)}
               {r.decisionNote ? ` — ${r.decisionNote}` : ""}
@@ -111,28 +109,26 @@ export function AdjustmentList({
       {adjustments.map((a) => (
         <li
           key={a.id}
-          className="flex flex-col gap-2 rounded-md border border-slate-300 p-3"
+          className="flex flex-col gap-2 rounded-card border border-line p-3"
         >
           <p className="flex flex-wrap items-center gap-2">
             <span
-              className={
-                a.reversal ? "font-mono line-through" : "font-mono font-medium"
-              }
+              className={a.reversal ? "num line-through" : "num font-medium"}
             >
               {formatPaise(a.amountPaise)}
             </span>
             <span>· {m.kinds[a.kind]}</span>
             {a.reversal ? (
-              <span className="rounded bg-slate-100 px-2 text-sm">
+              <span className="rounded-badge bg-sunken px-2 text-sm">
                 {m.reversed}
               </span>
             ) : null}
           </p>
-          <p className="text-sm text-slate-700">
+          <p className="text-sm text-ink-muted">
             {a.reason} — {a.createdByName}, {formatDate(a.createdAt, timeZone)}
           </p>
           {a.reversal ? (
-            <p className="text-sm text-slate-700">
+            <p className="text-sm text-ink-muted">
               {m.reversed}: {a.reversal.byName},{" "}
               {formatDate(a.reversal.at, timeZone)} — {a.reversal.reason}
             </p>

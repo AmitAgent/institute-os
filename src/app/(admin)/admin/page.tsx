@@ -5,6 +5,8 @@ import {
   Metric,
   MetricCard,
 } from "@/components/reporting/dashboard-parts";
+import { PageHeader } from "@/components/ui/page-header";
+import { ButtonLink } from "@/components/ui/button";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { formatPaise } from "@/modules/finance";
@@ -99,27 +101,28 @@ export default async function AdminHome({
   const anything = students || attendance || usage || finance || showWork;
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold">{m.title}</h1>
-        {anything ? <p className="mt-1 text-slate-700">{m.intro}</p> : null}
-      </div>
-      {can(access, "reports.view") ? (
-        <Link
-          href="/admin/command-centre"
-          className="inline-flex min-h-12 items-center self-start rounded-md bg-indigo-700 px-5 font-semibold text-white hover:bg-indigo-800"
-        >
-          {messages.commandCentre.title}
-        </Link>
-      ) : null}
-      {ownProfileId ? (
-        <Link
-          href={`/admin/staff/${ownProfileId}`}
-          className="inline-flex min-h-11 items-center underline"
-        >
-          {messages.staff.myProfile}
-        </Link>
-      ) : null}
+    <div className="flex flex-col gap-stack">
+      <PageHeader
+        title={m.title}
+        description={anything ? m.intro : undefined}
+        actions={
+          <>
+            {ownProfileId ? (
+              <ButtonLink
+                variant="secondary"
+                href={`/admin/staff/${ownProfileId}`}
+              >
+                {messages.staff.myProfile}
+              </ButtonLink>
+            ) : null}
+            {can(access, "reports.view") ? (
+              <ButtonLink href="/admin/command-centre">
+                {messages.commandCentre.title}
+              </ButtonLink>
+            ) : null}
+          </>
+        }
+      />
       {problem ? <Alert variant="error">{problem}</Alert> : null}
       {students || attendance || finance ? (
         <DashboardFilterForm
@@ -132,7 +135,7 @@ export default async function AdminHome({
         />
       ) : null}
       {!anything ? <Alert variant="info">{m.nothingToShow}</Alert> : null}
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-stack md:grid-cols-2 xl:grid-cols-3">
         {showWork ? (
           <MetricCard
             id="work"
@@ -160,7 +163,7 @@ export default async function AdminHome({
               {work.pendingApprovals !== null ? (
                 <Link
                   href="/admin/approvals"
-                  className="inline-flex min-h-11 items-center underline"
+                  className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
                 >
                   {m.approvals.approvalsLink}
                 </Link>
@@ -168,7 +171,7 @@ export default async function AdminHome({
               {work.openTasks !== null ? (
                 <Link
                   href="/admin/tasks"
-                  className="inline-flex min-h-11 items-center underline"
+                  className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
                 >
                   {m.approvals.tasksLink}
                 </Link>

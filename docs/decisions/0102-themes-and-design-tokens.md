@@ -31,8 +31,8 @@ professional look, chosen per institute, with no change to what the software doe
 
 3. **Every institute gets `modern`** when this is released; the provider can switch any of them to `classic`.
 4. **Navigation is grouped** (People, Teaching, Money and so on), because 45 entries cannot be scanned. The entries, their
-   addresses and who sees them do not change: `visibleNav` still decides. On a phone the first four entries and a Menu
-   button are at the bottom of the screen.
+   addresses and who sees them do not change: `visibleNav` still decides. On a phone the four most used entries
+   (only ones the person has) and a Menu button are at the bottom of the screen.
 5. **Search in the top bar** is the existing student search. It shows only with `students.read`, and the students page
    checks again.
 6. **Fonts are served by us** (`@fontsource`, SIL Open Font License), never by Google, so no visitor's address leaves the

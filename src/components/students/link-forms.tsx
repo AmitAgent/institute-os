@@ -107,14 +107,14 @@ export function VerifyLinkForm({
         <>
           <input type="hidden" name="linkId" value={linkId} />
           <div className="flex flex-col gap-1">
-            <label htmlFor={id} className="text-sm font-medium text-slate-900">
+            <label htmlFor={id} className="text-sm font-medium text-ink">
               {m.verifyMethod}
             </label>
             <select
               id={id}
               name="method"
               defaultValue={fieldValue(state, "method", "")}
-              className="min-h-11 w-full rounded-md border border-slate-500 bg-white px-3 text-base text-slate-900"
+              className="min-h-11 w-full rounded-control border border-line-strong bg-surface px-3 text-base text-ink"
             >
               <option value="">{m.chooseMethod}</option>
               {methods.map((method) => (
@@ -124,7 +124,7 @@ export function VerifyLinkForm({
               ))}
             </select>
             {fieldError(state, "method") ? (
-              <p className="text-sm font-medium text-red-800">
+              <p className="text-sm font-medium text-danger">
                 {fieldError(state, "method")}
               </p>
             ) : null}
@@ -156,10 +156,10 @@ export function RevokeLinkForm({
         <>
           <input type="hidden" name="linkId" value={linkId} />
           <div className="flex flex-col gap-1">
-            <label htmlFor={id} className="text-sm font-medium text-slate-900">
+            <label htmlFor={id} className="text-sm font-medium text-ink">
               {m.revokeReason}
             </label>
-            <p className="text-sm text-slate-700">{m.revokeReasonHint}</p>
+            <p className="text-sm text-ink-muted">{m.revokeReasonHint}</p>
             <input
               id={id}
               name="reason"
@@ -167,10 +167,10 @@ export function RevokeLinkForm({
               maxLength={200}
               autoComplete="off"
               defaultValue={fieldValue(state, "reason", "")}
-              className="min-h-11 w-full rounded-md border border-slate-500 bg-white px-3 text-base text-slate-900"
+              className="min-h-11 w-full rounded-control border border-line-strong bg-surface px-3 text-base text-ink"
             />
             {fieldError(state, "reason") ? (
-              <p className="text-sm font-medium text-red-800">
+              <p className="text-sm font-medium text-danger">
                 {fieldError(state, "reason")}
               </p>
             ) : null}

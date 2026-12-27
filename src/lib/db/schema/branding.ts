@@ -68,3 +68,26 @@ export const websitePhotos = pgTable(
     ),
   ],
 );
+
+/**
+ * The photo on the sign-in page (Phase 93, ADR-0102): at most one, JPEG without camera data. Public like the page it is
+ * on, so the provider adds it only with the institute's word that everyone in it agreed.
+ */
+export const instituteSignInPhotos = pgTable(
+  "institute_signin_photos",
+  {
+    id: idColumn(),
+    tenantId: tenantIdColumn(),
+    sha256: text("sha256").notNull(),
+    bytes: bytea("bytes").notNull(),
+    createdAt: createdAtColumn(),
+  },
+  (t) => [
+    unique("institute_signin_photos_tenant_key").on(t.tenantId),
+    check(
+      "institute_signin_photos_valid",
+      sql`${t.sha256} ~ '^[0-9a-f]{64}$' AND ${t.sha256} = encode(sha256(${t.bytes}), 'hex')
+        AND octet_length(${t.bytes}) BETWEEN 1 AND 409600`,
+    ),
+  ],
+);

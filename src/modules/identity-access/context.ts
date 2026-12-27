@@ -104,6 +104,15 @@ export async function getRequestMaintenance(): Promise<MaintenanceStatus | null>
   return (await resolveForRequest()).maintenance;
 }
 
+/** The signed-in person's name for the profile menu (Phase 93), already loaded for this request. */
+export async function getRequestPerson(): Promise<{
+  name: string;
+  email: string;
+} | null> {
+  const { user } = await resolveForRequest();
+  return user && { name: user.name, email: user.email };
+}
+
 function denyPage(reason: AccessFailure, nextPath?: string): never {
   if (reason === "unauthenticated") redirect(signInUrl(nextPath));
   if (reason === "no_tenant") notFound();

@@ -50,12 +50,12 @@ export function LinkFields({
       <div className="flex flex-col gap-1">
         <label
           htmlFor={relationshipId}
-          className="text-sm font-medium text-slate-900"
+          className="text-sm font-medium text-ink"
         >
           {m.relationship}
         </label>
         {warnOnRelationshipChange ? (
-          <p className="text-sm text-slate-700">
+          <p className="text-sm text-ink-muted">
             {m.relationshipChangeWarning}
           </p>
         ) : null}
@@ -68,7 +68,7 @@ export function LinkFields({
             values.relationshipType,
           )}
           aria-invalid={error ? true : undefined}
-          className="min-h-11 w-full max-w-sm rounded-md border border-slate-500 bg-white px-3 text-base text-slate-900"
+          className="min-h-11 w-full max-w-sm rounded-control border border-line-strong bg-surface px-3 text-base text-ink"
         >
           <option value="">{m.chooseRelationship}</option>
           {options.relationships.map((option) => (
@@ -78,7 +78,7 @@ export function LinkFields({
           ))}
         </select>
         {error ? (
-          <p className="text-sm font-medium text-red-800">{error}</p>
+          <p className="text-sm font-medium text-danger">{error}</p>
         ) : null}
       </div>
 
@@ -110,7 +110,7 @@ export function LinkFields({
           />
           <span>{m.mayReceiveMessages}</span>
         </label>
-        <p className="text-sm text-slate-700">{m.mayReceiveMessagesHint}</p>
+        <p className="text-sm text-ink-muted">{m.mayReceiveMessagesHint}</p>
       </div>
 
       <div className="flex flex-col gap-1">
@@ -127,11 +127,11 @@ export function LinkFields({
           />
           <span>{m.mayAppearInPromos}</span>
         </label>
-        <p className="text-sm text-slate-700">{m.mayAppearInPromosHint}</p>
+        <p className="text-sm text-ink-muted">{m.mayAppearInPromosHint}</p>
       </div>
 
       <fieldset className="flex flex-col gap-1">
-        <legend className="text-sm font-medium text-slate-900">
+        <legend className="text-sm font-medium text-ink">
           {m.permittedAccessLegend}
         </legend>
         <div className="flex flex-wrap gap-x-6">
@@ -152,7 +152,7 @@ export function LinkFields({
           ))}
         </div>
         {areaError ? (
-          <p className="text-sm font-medium text-red-800">{areaError}</p>
+          <p className="text-sm font-medium text-danger">{areaError}</p>
         ) : null}
       </fieldset>
     </>

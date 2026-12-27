@@ -37,7 +37,7 @@ export function AssistantPanel(props: Omit<AssistantChatProps, "compact">) {
         type="button"
         onClick={() => setOpen(true)}
         aria-expanded={open}
-        className="hidden min-h-11 items-center gap-2 rounded-md border border-current px-3 font-medium sm:inline-flex"
+        className="hidden min-h-11 items-center gap-2 rounded-control border border-current px-3 text-sm font-medium whitespace-nowrap sm:inline-flex"
       >
         ✨ {m.openPanel}
       </button>
@@ -46,7 +46,7 @@ export function AssistantPanel(props: Omit<AssistantChatProps, "compact">) {
         onClick={() => setOpen(true)}
         aria-expanded={open}
         aria-label={m.openPanel}
-        className="fixed bottom-4 right-4 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--brand-primary)] text-2xl text-[var(--brand-on-primary)] shadow-lg sm:hidden"
+        className="fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 flex h-14 w-14 items-center justify-center rounded-full bg-brand text-2xl text-on-brand shadow-pop sm:hidden"
       >
         ✨
       </button>
@@ -55,15 +55,15 @@ export function AssistantPanel(props: Omit<AssistantChatProps, "compact">) {
         aria-modal="true"
         aria-labelledby={titleId}
         hidden={!open}
-        className="fixed inset-0 z-40"
+        className="fixed inset-0 z-40 text-ink"
       >
         <div
-          className="absolute inset-0 bg-black/40"
+          className="absolute inset-0 bg-overlay"
           onClick={() => setOpen(false)}
           aria-hidden="true"
         />
-        <div className="absolute inset-y-0 right-0 flex w-full flex-col bg-white text-slate-900 shadow-xl sm:w-[32rem]">
-          <div className="flex items-center justify-between gap-2 border-b border-slate-300 px-4 py-3">
+        <div className="absolute inset-y-0 right-0 flex w-full flex-col bg-surface shadow-pop sm:w-[32rem]">
+          <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
             <h2 id={titleId} className="text-lg font-semibold">
               {m.panelTitle}
             </h2>
@@ -71,7 +71,7 @@ export function AssistantPanel(props: Omit<AssistantChatProps, "compact">) {
               <Link
                 href="/admin/assistant"
                 onClick={() => setOpen(false)}
-                className="inline-flex min-h-11 items-center text-sm underline"
+                className="inline-flex min-h-11 items-center text-sm font-medium text-brand underline underline-offset-4"
               >
                 {m.openFull}
               </Link>
@@ -80,7 +80,7 @@ export function AssistantPanel(props: Omit<AssistantChatProps, "compact">) {
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label={m.closePanel}
-                className="flex h-11 w-11 items-center justify-center rounded-md text-xl hover:bg-slate-100"
+                className="flex h-11 w-11 items-center justify-center rounded-control text-xl hover:bg-sunken"
               >
                 ✕
               </button>
@@ -88,7 +88,7 @@ export function AssistantPanel(props: Omit<AssistantChatProps, "compact">) {
           </div>
           <div className="flex-1 overflow-y-auto px-4 py-3">
             <AssistantChat {...props} compact />
-            <p className="mt-4 text-xs text-slate-700">{m.privacy}</p>
+            <p className="mt-4 text-xs text-ink-muted">{m.privacy}</p>
           </div>
         </div>
       </div>

@@ -1,5 +1,6 @@
 import PDFDocument from "pdfkit";
 import { createWriter, MUTED, registerFonts } from "@/lib/pdf/writer";
+import { drawBand } from "@/lib/pdf/brand";
 import { shippedLogo } from "@/modules/tenancy/shipped-logo";
 
 /**
@@ -29,6 +30,8 @@ export async function renderReportCardPdf(
   createdAt: Date,
   /** The institute's uploaded logo (Phase 81), when it has one. */
   uploadedLogo: Buffer | null = null,
+  /** The institute's main colour (ADR-0102), for the band at the top. */
+  color: string | null = null,
 ): Promise<Buffer> {
   const pdf = new PDFDocument({
     size: [PAGE.width, PAGE.height],
@@ -52,6 +55,7 @@ export async function renderReportCardPdf(
   const width = PAGE.width - PAGE.margin * 2;
   const { write, rule } = createWriter(pdf, { left, width });
 
+  if (color) drawBand(pdf, { logo: null, color }, 8);
   const logo = uploadedLogo ?? shippedLogo(document.institute.logoPath);
   const top = pdf.y;
   let textLeft = left;

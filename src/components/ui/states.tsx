@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 
 export function LoadingState({ label = messages.states.loading }) {
   return (
-    <div role="status" className="p-6 text-slate-700">
+    <div role="status" className="p-6 text-ink-muted">
       {label}
     </div>
   );
@@ -20,9 +20,9 @@ export function EmptyState({
   body?: string;
 }) {
   return (
-    <div className="rounded-md border border-dashed border-slate-400 p-6 text-center">
-      <p className="font-semibold text-slate-900">{title}</p>
-      {body ? <p className="mt-1 text-sm text-slate-700">{body}</p> : null}
+    <div className="rounded-card border border-dashed border-line-strong bg-surface p-6 text-center">
+      <p className="font-semibold text-ink">{title}</p>
+      {body ? <p className="mt-1 text-sm text-ink-muted">{body}</p> : null}
     </div>
   );
 }
@@ -31,10 +31,10 @@ export function ErrorState({ onRetry }: { onRetry?: () => void }) {
   return (
     <div
       role="alert"
-      className="rounded-md border border-red-700 bg-red-50 p-6"
+      className="rounded-card border border-danger-line bg-danger-soft p-6"
     >
-      <p className="font-semibold text-red-950">{messages.states.errorTitle}</p>
-      <p className="mt-1 text-sm text-red-950">{messages.states.errorBody}</p>
+      <p className="font-semibold text-danger">{messages.states.errorTitle}</p>
+      <p className="mt-1 text-sm text-danger">{messages.states.errorBody}</p>
       {onRetry ? (
         <Button className="mt-4" onClick={onRetry}>
           {messages.states.retry}

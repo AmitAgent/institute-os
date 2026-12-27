@@ -5,9 +5,9 @@ const m = messages.students;
 export type LinkStatusKind = "access" | "unverified" | "revoked";
 
 const styles: Record<LinkStatusKind, string> = {
-  access: "border-green-700 bg-green-50 text-green-950",
-  unverified: "border-amber-700 bg-amber-50 text-amber-950",
-  revoked: "border-red-700 bg-red-50 text-red-950",
+  access: "border-success-line bg-success-soft text-success",
+  unverified: "border-warning-line bg-warning-soft text-warning",
+  revoked: "border-danger-line bg-danger-soft text-danger",
 };
 
 const labels: Record<LinkStatusKind, string> = {
@@ -28,7 +28,7 @@ export function linkStatusKind(link: {
 export function LinkStatusBadge({ kind }: { kind: LinkStatusKind }) {
   return (
     <span
-      className={`inline-block rounded-full border px-2 py-0.5 text-xs font-medium ${styles[kind]}`}
+      className={`inline-block rounded-badge border px-2 py-0.5 text-xs font-medium ${styles[kind]}`}
     >
       {labels[kind]}
     </span>

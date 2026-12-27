@@ -5,13 +5,13 @@ batch starts after the owner has looked at the last one.
 
 ## Batch 1: `phase/93-ui-redesign`
 
-- [ ] Tokens, two themes, fonts
-- [ ] `src/components/ui`: PageHeader, Card, StatTile, DataTable, Button and link button, form fields, Badge, EmptyState, Tabs
-- [ ] AppShell: sidebar or top tabs, top bar (logo, search, assistant, profile), bottom navigation on phones
-- [ ] Branding: theme, sign-in photo, welcome line, contrast check, live preview (migration 0103)
-- [ ] Receipts, report cards and ID cards: logo and main colour
-- [ ] Sign-in, Dashboard, Command Centre, Students list and profile, Fee account, Payment and receipt, Attendance
-- [ ] Guard test for fixed colours; contrast tests for both themes
+- [x] Tokens, two themes, fonts
+- [x] `src/components/ui`: PageHeader, Card, StatTile, DataTable, Button and link button, form fields, Badge, EmptyState, Tabs
+- [x] AppShell: sidebar or top tabs, top bar (logo, search, assistant, profile), bottom navigation on phones
+- [x] Branding: theme, sign-in photo, welcome line, contrast check, live preview (migration 0103)
+- [x] Receipts, report cards and ID cards: logo and main colour
+- [x] Sign-in, Dashboard, Command Centre, Students list and profile, Fee account, Payment and receipt, Attendance
+- [x] Guard test for fixed colours; contrast tests for both themes
 
 ## Batch 2: `phase/94-ui-portals`
 

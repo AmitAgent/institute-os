@@ -1,5 +1,6 @@
 import "server-only";
 import PDFDocument from "pdfkit";
+import { drawBand, drawLogo, type PaperBrand } from "@/lib/pdf/brand";
 import { registerFonts, scriptRuns } from "@/lib/pdf/writer";
 import type { CertificatePdfData, IdCardPdfData } from "./certificates";
 
@@ -46,6 +47,8 @@ const FIXED = new Date("2026-01-01T00:00:00Z");
 export async function renderDocumentPdf(
   data: CertificatePdfData | IdCardPdfData,
   verifyUrl: string,
+  /** Printed on ID cards (ADR-0102): the logo and a band in the main colour. */
+  brand: PaperBrand | null = null,
 ): Promise<Buffer> {
   if (data.kind === "certificate") {
     const pdf = new PDFDocument({
@@ -105,8 +108,14 @@ export async function renderDocumentPdf(
   registerFonts(pdf);
   const done = collect(pdf);
   const width = 242.6 - 24;
+  drawBand(pdf, brand, 5);
+  const logo = drawLogo(pdf, brand, 242.6 - 12 - 34, 12, 34);
   pdf.fillColor("#111827");
-  write(pdf, data.institute, { size: 10, bold: true, width });
+  write(pdf, data.institute, {
+    size: 10,
+    bold: true,
+    width: logo ? width - 40 : width,
+  });
   pdf.moveDown(0.4);
   write(pdf, data.fullName, { size: 12, bold: true, width });
   write(pdf, data.group, { size: 8, width });

@@ -81,6 +81,25 @@ export function readPhoto(
 
 export const photoPath = (sha256: string) => `/branding/photos/${sha256}.jpg`;
 
+export const signInPhotoPath = (sha256: string) =>
+  `/branding/sign-in/${sha256}.jpg`;
+
+/** The sign-in photo (Phase 93) by its file name, for this institute only, or null. */
+export async function loadSignInPhoto(
+  db: DbExecutor,
+  tenantId: string,
+  file: string,
+): Promise<{ bytes: Buffer; contentType: string } | null> {
+  const sha256 = /^([0-9a-f]{64})\.jpg$/.exec(file)?.[1];
+  if (!sha256) return null;
+  const sp = schema.instituteSignInPhotos;
+  const [row] = await db
+    .select({ bytes: sp.bytes })
+    .from(sp)
+    .where(and(eq(sp.tenantId, tenantId), eq(sp.sha256, sha256)));
+  return row ? { bytes: row.bytes, contentType: "image/jpeg" } : null;
+}
+
 /** One photo of this institute by its file name (`<sha256>.jpg`), or null. */
 export async function loadPhoto(
   db: DbExecutor,

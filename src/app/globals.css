@@ -1,33 +1,159 @@
 @import "tailwindcss";
 
+/*
+ * Design tokens (Phase 93, ADR-0102). Pages use the names below by meaning (bg-surface, text-ink-muted, rounded-card)
+ * and never a fixed colour. A theme is one block of values, chosen with data-theme; tests/unit/theme-tokens.test.ts
+ * checks that every text colour passes WCAG AA in each of them.
+ */
+@theme inline {
+  --color-canvas: var(--t-canvas);
+  --color-surface: var(--t-surface);
+  --color-sunken: var(--t-sunken);
+  --color-line: var(--t-line);
+  --color-line-strong: var(--t-line-strong);
+  --color-ink: var(--t-ink);
+  --color-ink-muted: var(--t-ink-muted);
+
+  --color-brand: var(--brand-primary);
+  --color-on-brand: var(--brand-on-primary);
+  --color-brand-hover: color-mix(in srgb, var(--brand-primary) 86%, black);
+  --color-brand-soft: color-mix(in srgb, var(--brand-primary) 9%, white);
+  --color-accent: var(--brand-accent);
+  --color-on-accent: var(--brand-on-accent);
+
+  --color-success: var(--t-success);
+  --color-success-soft: var(--t-success-soft);
+  --color-success-line: var(--t-success-line);
+  --color-warning: var(--t-warning);
+  --color-warning-soft: var(--t-warning-soft);
+  --color-warning-line: var(--t-warning-line);
+  --color-danger: var(--t-danger);
+  --color-danger-soft: var(--t-danger-soft);
+  --color-danger-line: var(--t-danger-line);
+  --color-danger-strong: var(--t-danger-strong);
+  --color-on-danger: var(--t-on-danger);
+  --color-info: var(--t-info);
+  --color-info-soft: var(--t-info-soft);
+  --color-info-line: var(--t-info-line);
+  --color-overlay: var(--t-overlay);
+
+  --radius-card: var(--t-radius-card);
+  --radius-control: var(--t-radius-control);
+  --radius-badge: var(--t-radius-badge);
+  --shadow-card: var(--t-shadow-card);
+  --shadow-pop: 0 12px 32px rgb(15 23 42 / 0.18);
+
+  --font-sans: var(--t-font-sans);
+  --font-heading: var(--t-font-heading);
+
+  /* p-card, gap-stack, py-row: how tight the theme is. */
+  --spacing-card: var(--t-space-card);
+  --spacing-stack: var(--t-space-stack);
+  --spacing-row: var(--t-space-row);
+}
+
 :root {
   color-scheme: light;
-  --background: #ffffff;
-  --foreground: #0f172a;
-  /* Neutral defaults; the root layout overrides these from the tenant's branding. */
+  /* Neutral defaults; the root layout overrides these from the institute's branding. */
   --brand-primary: #1e3a8a;
   --brand-on-primary: #ffffff;
   --brand-accent: #b45309;
   --brand-on-accent: #ffffff;
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family:
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    Roboto,
-    "Helvetica Neue",
-    Arial,
-    /* Devanagari (Hindi names and text, Phase 19B): Android, Windows, Apple. */
-    "Noto Sans Devanagari",
-    "Nirmala UI",
-    "Kohinoor Devanagari",
-    sans-serif;
-  font-size: 1rem;
-  line-height: 1.5;
+:root,
+[data-theme="modern"] {
+  --t-canvas: #f5f7fa;
+  --t-surface: #ffffff;
+  --t-sunken: #eef2f7;
+  --t-line: #dde3ec;
+  --t-line-strong: #64748b;
+  --t-ink: #0f172a;
+  --t-ink-muted: #475569;
+
+  --t-success: #14532d;
+  --t-success-soft: #ecfdf3;
+  --t-success-line: #15803d;
+  --t-warning: #713f12;
+  --t-warning-soft: #fffbeb;
+  --t-warning-line: #b45309;
+  --t-danger: #991b1b;
+  --t-danger-soft: #fef2f2;
+  --t-danger-line: #b91c1c;
+  --t-danger-strong: #b91c1c;
+  --t-on-danger: #ffffff;
+  --t-info: #0c4a6e;
+  --t-info-soft: #f0f9ff;
+  --t-info-line: #0369a1;
+  --t-overlay: rgb(15 23 42 / 0.5);
+
+  --t-radius-card: 0.75rem;
+  --t-radius-control: 0.5rem;
+  --t-radius-badge: 999px;
+  --t-shadow-card:
+    0 1px 2px rgb(15 23 42 / 0.05), 0 1px 3px rgb(15 23 42 / 0.06);
+  --t-space-card: 1.25rem;
+  --t-space-stack: 1.5rem;
+  --t-space-row: 0.75rem;
+
+  /* Devanagari follows the Latin font; the last names are for devices that block web fonts. */
+  --t-font-sans:
+    "Inter Variable", "Noto Sans Devanagari Variable", system-ui, sans-serif,
+    "Noto Sans Devanagari", "Nirmala UI", "Kohinoor Devanagari";
+  --t-font-heading: var(--t-font-sans);
+}
+
+[data-theme="classic"] {
+  --t-canvas: #faf8f3;
+  --t-surface: #ffffff;
+  --t-sunken: #f3efe6;
+  --t-line: #d3ccbd;
+  --t-line-strong: #6b6455;
+  --t-ink: #1c1917;
+  --t-ink-muted: #57534e;
+
+  --t-radius-card: 0px;
+  --t-radius-control: 0px;
+  --t-radius-badge: 0px;
+  --t-shadow-card: none;
+  --t-space-card: 0.875rem;
+  --t-space-stack: 1rem;
+  --t-space-row: 0.4rem;
+
+  --t-font-sans:
+    "Noto Sans Variable", "Noto Sans Devanagari Variable", system-ui,
+    sans-serif, "Noto Sans Devanagari", "Nirmala UI", "Kohinoor Devanagari";
+  --t-font-heading:
+    "Noto Serif Variable", "Noto Serif Devanagari Variable", Georgia, serif,
+    "Noto Serif Devanagari", "Noto Sans Devanagari Variable";
+}
+
+@layer base {
+  body,
+  [data-theme] {
+    background: var(--t-canvas);
+    color: var(--t-ink);
+    font-family: var(--t-font-sans);
+  }
+  body {
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--t-font-heading);
+  }
+  /* Digits of one width, so amounts line up. */
+  table,
+  dl,
+  input,
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  dialog {
+    color: var(--t-ink);
+  }
 }
 
 /* Hindi needs room above and below the line for vowel signs, and long names must wrap on small screens. */
@@ -43,4 +169,44 @@ body {
 :focus-visible {
   outline: 3px solid #1d4ed8;
   outline-offset: 2px;
+}
+
+/* On a coloured header the blue ring would not show. */
+.on-brand :focus-visible {
+  outline-color: currentColor;
+}
+
+/* The arrow of a menu that opens in place. */
+summary.no-marker::-webkit-details-marker {
+  display: none;
+}
+summary.no-marker {
+  list-style: none;
+}
+
+/* DataTable on a phone: each row is a card, each cell shows its column's name (ADR-0102). */
+@media (max-width: 639px) {
+  .data-table tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .data-table,
+  .data-table tr,
+  .data-table td {
+    display: block;
+  }
+  .data-table td[data-label]:not([data-label=""]) {
+    display: grid;
+    grid-template-columns: minmax(6rem, 38%) 1fr;
+    gap: 0.75rem;
+    align-items: baseline;
+  }
+  .data-table td[data-label]:not([data-label=""])::before {
+    content: attr(data-label);
+    color: var(--t-ink-muted);
+    font-size: 0.8125rem;
+    /* The heading is already announced from the column header. */
+    content: attr(data-label) / "";
+  }
 }

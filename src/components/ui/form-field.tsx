@@ -18,11 +18,11 @@ export function FormField({ label, hint, error, id, ...rest }: Props) {
 
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={inputId} className="text-sm font-medium text-slate-900">
+      <label htmlFor={inputId} className="text-sm font-medium text-ink">
         {label}
       </label>
       {hint ? (
-        <p id={hintId} className="text-sm text-slate-700">
+        <p id={hintId} className="text-sm text-ink-muted">
           {hint}
         </p>
       ) : null}
@@ -33,7 +33,7 @@ export function FormField({ label, hint, error, id, ...rest }: Props) {
         {...rest}
       />
       {error ? (
-        <p id={errorId} className="text-sm font-medium text-red-800">
+        <p id={errorId} className="text-sm font-medium text-danger">
           {error}
         </p>
       ) : null}

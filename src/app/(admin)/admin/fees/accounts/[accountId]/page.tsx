@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GenerateInvoiceForm } from "@/components/finance/invoice-forms";
 import { InvoicesTable } from "@/components/finance/invoice-parts";
@@ -8,6 +7,10 @@ import { PaymentsTable } from "@/components/finance/payment-parts";
 import { ConcessionForm } from "@/components/finance/concession-forms";
 import { ReasonButtonForm } from "@/components/finance/money-forms";
 import { Alert } from "@/components/ui/alert";
+import { PageHeader } from "@/components/ui/page-header";
+import { Card } from "@/components/ui/card";
+import { StatGrid, StatTile } from "@/components/ui/stat-tile";
+import { Badge } from "@/components/ui/badge";
 import { getDb } from "@/lib/db";
 import { prefillAmount, type SearchParams } from "@/lib/prefill";
 import { messages } from "@/lib/messages";
@@ -67,30 +70,28 @@ export default async function FeeAccountPage({
   const active = account.enrollmentStatus === "active";
 
   return (
-    <div className="flex max-w-4xl flex-col gap-6">
-      <Link
-        href={`/admin/students/${account.studentId}`}
-        className="inline-flex min-h-11 items-center underline"
-      >
-        {account.studentName}
-      </Link>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.accountTitle}</h1>
-        <p className="text-slate-700">
-          {m.accountFor
-            .replace("{student}", account.studentName)
-            .replace(
-              "{program}",
-              `${account.branchName} · ${account.programName}`,
-            )}
-        </p>
-        <p className="text-sm text-slate-700">
-          {m.enrollmentLabel}:{" "}
-          {ENROLLMENT_STATUS_LABELS[
-            account.enrollmentStatus as keyof typeof ENROLLMENT_STATUS_LABELS
-          ] ?? account.enrollmentStatus}
-        </p>
-      </div>
+    <div className="flex max-w-5xl flex-col gap-stack">
+      <PageHeader
+        back={{
+          href: `/admin/students/${account.studentId}`,
+          label: account.studentName,
+        }}
+        title={m.accountTitle}
+        badge={
+          <Badge tone={active ? "success" : "neutral"}>
+            {m.enrollmentLabel}:{" "}
+            {ENROLLMENT_STATUS_LABELS[
+              account.enrollmentStatus as keyof typeof ENROLLMENT_STATUS_LABELS
+            ] ?? account.enrollmentStatus}
+          </Badge>
+        }
+        description={m.accountFor
+          .replace("{student}", account.studentName)
+          .replace(
+            "{program}",
+            `${account.branchName} · ${account.programName}`,
+          )}
+      />
 
       <section
         aria-labelledby="balance-heading"
@@ -100,29 +101,34 @@ export default async function FeeAccountPage({
           {m.balanceHeading}
         </h2>
         {balance ? (
-          <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[14rem_1fr]">
-            <dt className="font-medium">{m.invoicedLabel}</dt>
-            <dd className="font-mono">{formatPaise(balance.invoicedPaise)}</dd>
-            <dt className="font-medium">{m.allocatedLabel}</dt>
-            <dd className="font-mono">{formatPaise(balance.allocatedPaise)}</dd>
-            <dt className="font-medium">{m.balanceLabel}</dt>
-            <dd className="font-mono text-lg font-semibold">
-              {formatPaise(balance.balancePaise)}
-            </dd>
-          </dl>
+          <StatGrid>
+            <StatTile
+              label={m.balanceLabel}
+              value={formatPaise(balance.balancePaise)}
+              tone={balance.balancePaise > 0 ? "danger" : "success"}
+            />
+            <StatTile
+              label={m.invoicedLabel}
+              value={formatPaise(balance.invoicedPaise)}
+            />
+            <StatTile
+              label={m.allocatedLabel}
+              value={formatPaise(balance.allocatedPaise)}
+            />
+          </StatGrid>
         ) : null}
-        <p className="text-sm text-slate-700">{m.balanceNote}</p>
+        <p className="text-sm text-ink-muted">{m.balanceNote}</p>
       </section>
 
       {canCollect ? (
         <section
           aria-labelledby="record-heading"
-          className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+          className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
         >
           <h2 id="record-heading" className="text-lg font-semibold">
             {m.recordHeading}
           </h2>
-          <p className="text-sm text-slate-700">{m.recordIntro}</p>
+          <p className="text-sm text-ink-muted">{m.recordIntro}</p>
           <RecordPaymentForm
             action={recordPaymentAction}
             feeAccountId={account.id}
@@ -135,16 +141,10 @@ export default async function FeeAccountPage({
       ) : null}
 
       {canManage ? (
-        <section
-          aria-labelledby="generate-heading"
-          className="flex flex-col gap-3 border-t border-slate-300 pt-4"
-        >
-          <h2 id="generate-heading" className="text-lg font-semibold">
-            {m.generateHeading}
-          </h2>
+        <Card id="generate-heading" title={m.generateHeading}>
           {active ? (
             <>
-              <p className="text-sm text-slate-700">{m.generateIntro}</p>
+              <p className="text-sm text-ink-muted">{m.generateIntro}</p>
               <GenerateInvoiceForm
                 action={generateInvoiceAction}
                 feeAccountId={account.id}
@@ -154,37 +154,19 @@ export default async function FeeAccountPage({
           ) : (
             <Alert variant="info">{m.accountInactiveNote}</Alert>
           )}
-        </section>
+        </Card>
       ) : null}
 
-      <section
-        aria-labelledby="account-invoices-heading"
-        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
-      >
-        <h2 id="account-invoices-heading" className="text-lg font-semibold">
-          {m.accountInvoicesHeading}
-        </h2>
+      <Card id="account-invoices-heading" title={m.accountInvoicesHeading}>
         <InvoicesTable invoices={invoices} showStudent={false} />
-      </section>
+      </Card>
 
-      <section
-        aria-labelledby="account-payments-heading"
-        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
-      >
-        <h2 id="account-payments-heading" className="text-lg font-semibold">
-          {m.accountPaymentsHeading}
-        </h2>
-        <p className="text-sm text-slate-700">{m.accountPaymentsIntro}</p>
+      <Card id="account-payments-heading" title={m.accountPaymentsHeading}>
+        <p className="text-sm text-ink-muted">{m.accountPaymentsIntro}</p>
         <PaymentsTable payments={payments} showStudent={false} />
-      </section>
-      <section
-        aria-labelledby="concessions-heading"
-        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
-      >
-        <h2 id="concessions-heading" className="text-lg font-semibold">
-          {cm.heading}
-        </h2>
-        <p className="text-sm text-slate-700">{cm.intro}</p>
+      </Card>
+      <Card id="concessions-heading" title={cm.heading}>
+        <p className="text-sm text-ink-muted">{cm.intro}</p>
         {concessions.length === 0 ? (
           <p>{cm.none}</p>
         ) : (
@@ -192,7 +174,7 @@ export default async function FeeAccountPage({
             {concessions.map((c) => (
               <li
                 key={c.id}
-                className="flex flex-col gap-1 rounded-md border border-slate-300 p-3"
+                className="flex flex-col gap-1 rounded-card border border-line p-3"
               >
                 <p className="flex flex-wrap items-center gap-2">
                   <span className="font-medium">
@@ -204,11 +186,9 @@ export default async function FeeAccountPage({
                   <span>
                     {c.fromMonth} – {c.toMonth ?? cm.untilEnded}
                   </span>
-                  <span className="rounded bg-slate-100 px-2 text-sm">
-                    {cm.statuses[c.status]}
-                  </span>
+                  <Badge>{cm.statuses[c.status]}</Badge>
                 </p>
-                <p className="text-sm text-slate-700">
+                <p className="text-sm text-ink-muted">
                   {c.reason} — {c.proposedByName}
                   {c.decidedByName ? ` · ${c.decidedByName}` : ""}
                   {c.ended ? ` · ${c.ended.byName}: ${c.ended.reason}` : ""}
@@ -244,7 +224,7 @@ export default async function FeeAccountPage({
             />
           )
         ) : null}
-      </section>
+      </Card>
     </div>
   );
 }

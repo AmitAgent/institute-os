@@ -8,6 +8,7 @@ import { AppShell } from "@/components/shared/app-shell";
 import { redirect } from "next/navigation";
 import {
   getRequestMaintenance,
+  getRequestPerson,
   requireMember,
   requirePermission,
 } from "@/modules/identity-access/context";
@@ -54,6 +55,7 @@ export default async function AdminLayout({
           (item) => item.slug === "maintenance",
         )}
         portals={otherPortals("admin", member)}
+        person={await getRequestPerson()}
         assistant={null}
       >
         {children}
@@ -84,6 +86,8 @@ export default async function AdminLayout({
       tenant={tenant}
       nav={visibleNav("admin", access)}
       portals={otherPortals("admin", access)}
+      person={await getRequestPerson()}
+      search={can(access, "students.read")}
       assistant={assistant}
     >
       {maintenance ? (

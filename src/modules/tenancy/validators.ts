@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   SUPPORTED_LANGUAGES,
   TENANT_STATUSES,
+  THEMES,
   WEBSITE_TEMPLATES,
 } from "@/lib/db/schema";
 import type { TenantConfig, TenantRecord } from "./types";
@@ -56,6 +57,9 @@ const recordSchema = z.object({
     primaryColor: hexColor,
     accentColor: hexColor,
     websiteTemplate: z.enum(WEBSITE_TEMPLATES).default("school"),
+    theme: z.enum(THEMES).default("modern"),
+    welcomeLine: optionalText.default(null),
+    signInPhotoPath: localAssetPath.nullable().default(null),
   }),
 });
 

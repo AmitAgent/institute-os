@@ -16,23 +16,39 @@ const STEPS = [
 ] as const;
 
 /** Chooses a photo and makes it small in the browser; the server checks and cleans it again. */
-export function PhotoInput({ error }: { error?: string }) {
+export function PhotoInput({
+  error,
+  name = "photo",
+  label = m.file,
+  hint = m.fileHint,
+  required = true,
+  onPicked,
+}: {
+  error?: string;
+  name?: string;
+  label?: string;
+  hint?: string;
+  required?: boolean;
+  /** The small file once it is ready, or null. */
+  onPicked?: (file: File | null) => void;
+}) {
   const [problem, setProblem] = useState<string>();
   const latest = useRef(0);
   return (
     <FormField
-      label={m.file}
-      hint={m.fileHint}
-      name="photo"
+      label={label}
+      hint={hint}
+      name={name}
       type="file"
       accept="image/*"
-      required
+      required={required}
       error={problem ?? error}
       onChange={async (e) => {
         const input = e.currentTarget;
         const file = input.files?.[0];
         const turn = ++latest.current;
         setProblem(undefined);
+        onPicked?.(null);
         if (!file) return;
         input.setCustomValidity(m.working);
         try {
@@ -41,6 +57,7 @@ export function PhotoInput({ error }: { error?: string }) {
           const list = new DataTransfer();
           list.items.add(small);
           input.files = list.files;
+          onPicked?.(small);
         } catch {
           if (turn !== latest.current) return;
           input.value = "";

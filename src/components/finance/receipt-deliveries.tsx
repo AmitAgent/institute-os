@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Alert } from "@/components/ui/alert";
+import { Card } from "@/components/ui/card";
 import { Table } from "@/components/ui/table";
 import { messages } from "@/lib/messages";
 import type { PaymentDelivery } from "@/modules/notifications/deliveries";
@@ -30,14 +31,7 @@ export function ReceiptDeliveries({
   resend: ReactNode;
 }) {
   return (
-    <section
-      aria-labelledby="whatsapp-heading"
-      className="flex flex-col gap-3 border-t border-slate-300 pt-4"
-    >
-      <h2 id="whatsapp-heading" className="text-lg font-semibold">
-        {w.heading}
-      </h2>
-      <p className="text-sm text-slate-700">{w.intro}</p>
+    <Card id="whatsapp-heading" title={w.heading} description={w.intro}>
       {job && (job.status === "queued" || job.status === "running") ? (
         <Alert variant="info">{w.jobWaiting}</Alert>
       ) : null}
@@ -57,7 +51,7 @@ export function ReceiptDeliveries({
             <span key="g">
               {d.guardianName}
               {d.resend ? (
-                <span className="ml-2 text-xs text-slate-600">
+                <span className="ml-2 text-xs text-ink-muted">
                   ({w.resendTag})
                 </span>
               ) : null}
@@ -65,7 +59,7 @@ export function ReceiptDeliveries({
             <span key="s" className="flex flex-col gap-1">
               <span>{w.status[d.status]}</span>
               {d.errorCode ? (
-                <span className="text-xs text-slate-700">
+                <span className="text-xs text-ink-muted">
                   {deliveryReason(d.errorCode)}
                 </span>
               ) : null}
@@ -76,6 +70,6 @@ export function ReceiptDeliveries({
         })}
       />
       {resend}
-    </section>
+    </Card>
   );
 }

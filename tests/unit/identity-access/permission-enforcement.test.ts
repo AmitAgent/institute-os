@@ -26,6 +26,10 @@ const ROUTE_ALLOW_LIST: Record<string, string> = {
     "A website photo (Phase 82, ADR-0094). Public like the website it is on; only the photos of the institute whose host was asked, found by their hash.",
   "src/app/super/institutes/[slug]/photos/[file]/route.ts":
     "The provider's preview of a website photo (Phase 82). Starts with requireProvider: right host, provider session, two-step sign-in.",
+  "src/app/branding/sign-in/[file]/route.ts":
+    "The sign-in page's photo (Phase 93, ADR-0102). Public like the sign-in page; only the photo of the institute whose host was asked, found by its hash.",
+  "src/app/super/institutes/[slug]/sign-in-photo/route.ts":
+    "The provider's preview of the sign-in photo (Phase 93). Starts with requireProvider, like the logo preview.",
   "src/app/super/institutes/[slug]/logo/route.ts":
     "The provider's logo preview (Phase 81). Starts with requireProvider: right host, provider session, two-step sign-in.",
   "src/app/api/cron/jobs/route.ts":

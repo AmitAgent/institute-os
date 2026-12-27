@@ -102,7 +102,7 @@ export function SignInForm({ next }: { next: string }) {
         </Button>
         <button
           type="button"
-          className="min-h-11 self-start py-2 underline"
+          className="min-h-11 self-start py-2 font-medium text-brand underline underline-offset-4"
           onClick={() => {
             setError(null);
             setStep(step === "totp" ? "backup" : "totp");
@@ -134,7 +134,10 @@ export function SignInForm({ next }: { next: string }) {
       <Button type="submit" disabled={busy}>
         {busy ? messages.auth.signingIn : messages.auth.signInButton}
       </Button>
-      <Link href="/forgot-password" className="min-h-11 py-2 underline">
+      <Link
+        href="/forgot-password"
+        className="min-h-11 py-2 font-medium text-brand underline underline-offset-4"
+      >
         {messages.auth.forgotLink}
       </Link>
     </form>

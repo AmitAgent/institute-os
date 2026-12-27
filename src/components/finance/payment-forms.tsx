@@ -61,7 +61,7 @@ export function RecordPaymentForm({
             <div className="flex flex-col gap-1">
               <label
                 htmlFor={methodId}
-                className="text-sm font-medium text-slate-900"
+                className="text-sm font-medium text-ink"
               >
                 {m.recordMethod}
               </label>
@@ -72,7 +72,7 @@ export function RecordPaymentForm({
                 defaultValue={fieldValue(state, "method", "")}
                 aria-invalid={methodError ? true : undefined}
                 aria-describedby={methodError ? `${methodId}-error` : undefined}
-                className="min-h-11 rounded-md border border-slate-500 bg-white px-3 text-base text-slate-900"
+                className="min-h-11 rounded-control border border-line-strong bg-surface px-3 text-base text-ink"
               >
                 <option value="">{m.chooseMethod}</option>
                 {methods.map((option) => (
@@ -84,7 +84,7 @@ export function RecordPaymentForm({
               {methodError ? (
                 <p
                   id={`${methodId}-error`}
-                  className="text-sm font-medium text-red-800"
+                  className="text-sm font-medium text-danger"
                 >
                   {methodError}
                 </p>
@@ -189,7 +189,7 @@ export function AllocateOldestFirstForm({
     >
       <input type="hidden" name="paymentId" value={paymentId} />
       <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
-      <p className="text-sm text-slate-700">{m.allocateOldestHint}</p>
+      <p className="text-sm text-ink-muted">{m.allocateOldestHint}</p>
     </ActionForm>
   );
 }

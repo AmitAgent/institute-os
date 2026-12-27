@@ -122,3 +122,106 @@ export function navForRole(role: Role): NavItem[] {
     })),
   ];
 }
+
+export type NavGroup = { key: string; label: string; items: NavItem[] };
+
+const g = messages.navGroups;
+
+/**
+ * The staff menu in groups (Phase 93): 45 entries in one row cannot be scanned. Only the arrangement; the entries, and
+ * who sees them, come from the list a page is given.
+ */
+const ADMIN_GROUPS: [key: string, label: string, slugs: string[]][] = [
+  ["overview", g.overview, ["", "command-centre", "reports", "assistant"]],
+  [
+    "people",
+    g.people,
+    ["students", "guardians", "admissions", "staff", "leave"],
+  ],
+  [
+    "teaching",
+    g.teaching,
+    [
+      "attendance",
+      "timetable",
+      "homework",
+      "exams",
+      "lessons",
+      "concepts",
+      "activities",
+      "practice",
+      "academics",
+    ],
+  ],
+  [
+    "progress",
+    g.progress,
+    [
+      "insights",
+      "early-warning",
+      "interventions",
+      "support-paths",
+      "growth",
+      "parent-updates",
+      "impact",
+    ],
+  ],
+  ["money", g.money, ["fees", "costs"]],
+  [
+    "communication",
+    g.communication,
+    ["notices", "messages", "requests", "meetings", "tasks", "approvals"],
+  ],
+  [
+    "campus",
+    g.campus,
+    ["visitors", "pickups", "inventory", "repairs", "security-alerts"],
+  ],
+  [
+    "setup",
+    g.setup,
+    [
+      "branches",
+      "programs",
+      "public-site",
+      "carryon",
+      "features",
+      "maintenance",
+      "onboarding",
+      "support",
+    ],
+  ],
+];
+
+/** The given entries in their groups, or null when the list is short enough to show as it is. */
+export function groupNav(items: NavItem[]): NavGroup[] | null {
+  if (items.length <= 10) return null;
+  const left = new Map(items.map((item) => [item.slug, item]));
+  const groups = ADMIN_GROUPS.map(([key, label, slugs]) => ({
+    key,
+    label,
+    items: slugs.flatMap((slug) => {
+      const item = left.get(slug);
+      left.delete(slug);
+      return item ? [item] : [];
+    }),
+  }));
+  // An entry added later without a group is still shown.
+  groups.push({ key: "more", label: g.more, items: [...left.values()] });
+  return groups.filter((group) => group.items.length > 0);
+}
+
+const QUICK = ["", "attendance", "students", "fees", "timetable", "homework"];
+
+/** The four entries at the bottom of a phone's screen: the most used ones this person has. */
+export function quickNav(items: NavItem[]): NavItem[] {
+  const first = QUICK.flatMap((slug) => items.filter((i) => i.slug === slug));
+  return [...first, ...items.filter((i) => !first.includes(i))].slice(0, 4);
+}
+
+export function isActive(item: NavItem, pathname: string): boolean {
+  return (
+    pathname === item.href ||
+    (item.slug !== "" && pathname.startsWith(`${item.href}/`))
+  );
+}
