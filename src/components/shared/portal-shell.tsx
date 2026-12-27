@@ -137,7 +137,7 @@ export function PortalShell({
                 >
                   {messages.auth.security.title}
                 </Link>
-                <InstallApp />
+                <InstallApp language={tenant.settings.defaultLanguage} />
                 <SignOutButton />
               </div>
             </PopMenu>
