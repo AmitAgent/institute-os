@@ -1,5 +1,7 @@
 import { PageHeader } from "@/components/ui/page-header";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import { devPagesAllowed } from "@/lib/dev-pages";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
@@ -7,10 +9,12 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
 import { Table } from "@/components/ui/table";
 import { DialogDemo } from "./dialog-demo";
 
-// Development-only showcase. src/middleware.ts returns a 404 for /dev/* in
-// production; notFound() here is a second layer of protection.
-export default function ComponentShowcase() {
-  if (process.env.NODE_ENV === "production") notFound();
+// Development-only showcase. src/middleware.ts returns a 404 for /dev/* unless APP_ENV is local or test;
+// notFound() here is a second layer of protection.
+export default async function ComponentShowcase() {
+  // Decided for each request, never while building.
+  await connection();
+  if (!devPagesAllowed()) notFound();
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-8 p-6">
       <PageHeader title="Component showcase" />

@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from "node:fs";
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { middleware } from "@/middleware";
@@ -18,6 +19,40 @@ describe("dev pages", () => {
   it("are allowed outside production", () => {
     vi.stubEnv("NODE_ENV", "development");
     expect(middleware(req("/dev/components")).status).toBe(200);
+  });
+
+  // Phase 100: a server started in development mode by mistake must not show them either.
+  it.each(["staging", "production", "Local", "live", ""])(
+    "return 404 when APP_ENV is %j, even in development mode",
+    (appEnv) => {
+      vi.stubEnv("NODE_ENV", "development");
+      vi.stubEnv("APP_ENV", appEnv);
+      for (const path of ["/dev", "/dev/components", "/dev/picture-practice"])
+        expect(middleware(req(path)).status).toBe(404);
+    },
+  );
+
+  it.each(["local", "test"])("open when APP_ENV is %s", (appEnv) => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("APP_ENV", appEnv);
+    expect(middleware(req("/dev/components")).status).toBe(200);
+  });
+
+  it("return 404 in a production build with APP_ENV local", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("APP_ENV", "local");
+    expect(middleware(req("/dev/components")).status).toBe(404);
+  });
+
+  it("every page under src/app/dev checks for itself too", () => {
+    const pages = readdirSync("src/app/dev", { recursive: true })
+      .map(String)
+      .filter((f) => /(^|\/)(page|route)\.tsx?$/.test(f));
+    expect(pages.length).toBeGreaterThan(0);
+    for (const f of pages)
+      expect(readFileSync(`src/app/dev/${f}`, "utf8")).toContain(
+        "if (!devPagesAllowed()) notFound();",
+      );
   });
 });
 
