@@ -14,20 +14,16 @@ import {
   ScreenRefusal,
   NOT_YOURS,
 } from "./env";
+import { messages } from "@/lib/messages";
 import { listDocuments } from "@/modules/admissions/application-documents";
 import {
   listApplications,
   getApplication,
 } from "@/modules/admissions/applications";
 import { listEnquiries, getEnquiry } from "@/modules/admissions/staff";
-import { getAutopilot } from "@/modules/ai-carryon/autopilot";
-import { getChatInbox } from "@/modules/ai-carryon/chat";
-import { listProjects, getProject } from "@/modules/ai-carryon/content";
-import { listLiveBroadcasts } from "@/modules/ai-carryon/live";
-import {
-  getWorkspace,
-  getChannelSettings,
-} from "@/modules/ai-carryon/workspace";
+import { getArchive } from "@/modules/ai-carryon/archive";
+import { getPromoOverview } from "@/modules/ai-carryon/promo";
+import { getWorkspace } from "@/modules/ai-carryon/workspace";
 import { getYouTubeStatus } from "@/modules/ai-carryon/youtube";
 import { loadAssistantSettings } from "@/modules/assistant/settings";
 import { shiftDay } from "@/modules/attendance/sessions";
@@ -100,6 +96,8 @@ import {
   getPublicSiteSettings,
   getInstituteContact,
 } from "@/modules/public-site/admin";
+import { promoPorts } from "@/modules/promo-sources/ports";
+import { getPromoSources } from "@/modules/promo-sources/sources";
 import { listAnnouncements } from "@/modules/public-site/announcements";
 import { attendanceByDay, studentStrength } from "@/modules/reporting/charts";
 import {
@@ -186,9 +184,6 @@ const tasks = async (e: ScreenEnv) => {
     [];
   return [...new Map([...mine, ...all].map((t) => [t.id, t])).values()];
 };
-
-const projects = async (e: ScreenEnv) =>
-  named(await listProjects(e.db, e.context, {}), (p) => p.topic);
 
 /** AI CarryON's screens hold nothing until its workspace is made. */
 const carryon = (tool: ScreenTool): ScreenTool => ({
@@ -1134,7 +1129,6 @@ export const OFFICE_TOOLS: Record<string, ScreenTool> = {
       workspace: await getWorkspace(e.db, e.context).then(
         (w) => w && pick(w, "name", "status"),
       ),
-      channel: await getChannelSettings(e.db, e.context),
     }),
   }),
   "youtube-channel": carryon({
@@ -1146,66 +1140,73 @@ export const OFFICE_TOOLS: Record<string, ScreenTool> = {
       };
     },
   }),
-  "live-classes": carryon({
-    run: async (e) =>
-      list(
-        await listLiveBroadcasts(e.db, e.context, { limit: 100 }),
-        "projectTopic",
-        "state",
-        "scheduledStartAt",
-        "privacy",
-      ),
-  }),
-  "content-projects": carryon({
-    run: async (e) =>
-      list(
-        await listProjects(e.db, e.context, {}),
-        "topic",
-        "contentType",
-        "classLabel",
-        "subject",
-        "status",
-        "currentTitle",
-      ),
-  }),
-  "content-project": carryon({
-    record: "topic of the project",
+  // Shorts and their sources can name children of any class: only someone with the whole institute gets the words.
+  "promo-shorts": carryon({
     run: async (e) => {
-      const id = await recordId(e, "projectId", "content project", () =>
-        projects(e),
-      );
-      const p = found(await getProject(e.db, e.context, id));
-      const latest = p.versions.find((v) => v.version === p.currentVersion);
+      const { wide } = await e.scope();
+      const o = await getPromoOverview(e.db, e.context, promoPorts);
       return {
-        ...pick(p, "topic", "contentType", "classLabel", "subject"),
-        ...pick(p, "chapter", "notes", "status"),
-        draft: latest && pick(latest, "title", "description", "tags"),
+        enabled: o.enabled,
+        schedule:
+          o.settings &&
+          pick(o.settings, "frequency", "weekday", "time", "language"),
+        shorts: list(
+          o.shorts.map((s) => ({
+            ...pick(s, "state", "slotDate", "createdAt", "blocked"),
+            title: wide ? s.version?.title : undefined,
+            video: s.version?.renderState,
+            youtube: s.upload?.state,
+          })),
+          "title",
+          "state",
+          "slotDate",
+          "createdAt",
+          "blocked",
+          "video",
+          "youtube",
+        ),
       };
     },
   }),
-  "live-chat": carryon({
+  "promo-sources": {
     run: async (e) => {
-      const c = found(
-        e.here.sessionId
-          ? await getChatInbox(e.db, e.context, e.here.sessionId)
-          : null,
-      );
+      const { wide } = await e.scope();
+      const s = await getPromoSources(e.db, e.context);
       return {
-        ...pick(c.session, "mode", "state", "messagesSeen"),
-        waiting: list(c.pending, "question", "text", "category"),
-        needsTeacher: list(c.needsTeacher, "text", "category"),
+        photos: wide
+          ? list(s.photos, "subject", "description", "students", "usable")
+          : list(s.photos, "subject", "usable"),
+        openings: list(
+          s.openings,
+          "program",
+          "branch",
+          "batch",
+          "opensOn",
+          "closesOn",
+          "startsOn",
+          "usable",
+        ),
+        fees: list(s.fees, "text", "isPublic"),
+        toppers: wide
+          ? list(s.toppers, "name", "achievement", "usable")
+          : list(s.toppers, "usable"),
       };
     },
-  }),
-  autopilot: carryon({
+  },
+  "carryon-archive": {
     run: async (e) => {
-      const a = await getAutopilot(e.db, e.context);
+      const { tables, files } = await getArchive(e.db, e.context);
+      const names = messages.carryon.archive.tables as Record<string, string>;
       return {
-        ...pick(a.settings, "enabled", "weekday", "publishTime", "format"),
-        runs: list(a.runs, "week", "state", "stage", "topic", "plannedFor"),
+        kept: list(
+          tables.map((t) => ({ part: names[t.name] ?? t.name, rows: t.rows })),
+          "part",
+          "rows",
+        ),
+        files: list(files, "kind", "createdAt"),
       };
     },
-  }),
+  },
 };
 
 async function staffMember(e: ScreenEnv, id: string) {

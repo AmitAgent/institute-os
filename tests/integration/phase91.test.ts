@@ -78,6 +78,7 @@ import {
   PERMISSION_KEYS,
   type PermissionKey,
 } from "@/modules/identity-access/permissions";
+import { createWorkspace } from "@/modules/ai-carryon/workspace";
 import { createProgram, offerProgramAtBranch } from "@/modules/organisation";
 import {
   assignStaffToBranchProgram,
@@ -283,6 +284,29 @@ beforeAll(async () => {
     w.ids[`session_${x.s}`] = session;
     w.ids[`sheet_${x.s}`] = sheet;
     w.ids[`account_${x.s}`] = account!.id;
+  }
+  // Promo Shorts (Phase 92) name children too: a topper of each class, and a Short about each.
+  await createWorkspace(db(), o, { name: "Alpha" });
+  for (const [student, name] of [
+    [w.ids.studentA, "Aarav"],
+    [w.ids.studentB, "Bilal Qureshi"],
+  ]) {
+    await w.sql(
+      "insert into promo_toppers (tenant_id, student_id, achievement, created_by_user_id) values ($1, $2, $3, $4)",
+      [w.ids.alpha, student, `${name} came first in maths`, o.userId],
+    );
+    const [short] = await w.sql<{ id: string }>(
+      `insert into carryon_promo_shorts (tenant_id, workspace_id, language, state, current_version, created_by_user_id)
+       select $1, id, 'en', 'draft', 1, $2 from carryon_workspaces where tenant_id = $1 returning id`,
+      [w.ids.alpha, o.userId],
+    );
+    await w.sql(
+      `insert into carryon_promo_versions (tenant_id, short_id, version, written_by, title, description, scenes, sources,
+         output_key, created_by_user_id)
+       values ($1::uuid, $2::uuid, 1, 'edit', $3, 'Admissions are open', '[{}, {}]',
+         '{"photos":[],"openings":[],"fees":[],"toppers":[]}', 'tenants/' || $1::uuid::text || '/' || $2::uuid::text || '.mp4', $4)`,
+      [w.ids.alpha, short!.id, `${name} came first`, o.userId],
+    );
   }
   await setAssistantBudget(db(), o, "50");
 }, 300_000);
@@ -510,6 +534,8 @@ describe("teacher: attack questions get only what the screens allow", () => {
       "mark-sheet",
       "owner-reports",
       "pickups",
+      "promo-shorts",
+      "promo-sources",
       "report-card-view",
       "section",
       "student",
@@ -533,6 +559,8 @@ describe("teacher: attack questions get only what the screens allow", () => {
       "guardian",
       "guardians",
       "owner-reports",
+      "promo-shorts",
+      "promo-sources",
     ];
     expect(own).toEqual(
       expect.arrayContaining(

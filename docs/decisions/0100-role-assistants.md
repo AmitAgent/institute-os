@@ -24,7 +24,7 @@ nothing else.
    (`role/student-screens.ts`), has a read tool with the same key. The tool calls the same services as the page, with
    the asker's own `AccessContext`, after checking the screen's permission. A unit test fails when a screen has no tool.
    A screen the person cannot open is not offered to the model, and is refused again on the server if it is named.
-   A screen that is only a blank form has a tool that says so. For its own seven screens, the staff tools read AI
+   A screen that is only a blank form has a tool that says so. For its own screens, the staff tools read AI
    CarryON's read services, in one file only; CarryON's budget and code stay separate (ADR-0036).
 3. **Privacy is data scoping, not instructions.** Nothing in the prompt is relied on to keep data private. The model
    can only choose tool names and short text arguments; it never supplies an id, an institute or a person to act as.
