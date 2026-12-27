@@ -1,13 +1,8 @@
 import type { EarlyWarningEvidence } from "@/lib/db/schema/early-warning";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 
 const m = messages.earlyWarning;
-
-const fill = (text: string, values: Record<string, string | number>) =>
-  Object.entries(values).reduce(
-    (out, [k, v]) => out.replaceAll(`{${k}}`, String(v)),
-    text,
-  );
 
 /** The evidence behind an early-warning flag, in words (Phase 74). Staff only. */
 export function EarlyWarningEvidenceText({

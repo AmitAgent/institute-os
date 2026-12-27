@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { getDb } from "@/lib/db";
 import type { ImpactArm, ImpactPhase } from "@/lib/db/schema/impact";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import {
   cohortChoices,
   getEvaluation,
@@ -37,8 +38,6 @@ const field =
   "min-h-11 rounded-control border border-line-strong px-2 bg-surface";
 const card =
   "flex flex-col gap-3 rounded-control border border-line p-3 bg-surface";
-const fill = (text: string, values: Record<string, string | number>) =>
-  text.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? ""));
 
 function shown(v: MeasurementView | undefined) {
   if (!v) return m.notRecorded;
@@ -283,10 +282,7 @@ export default async function EvaluationPage({
                 )}
                 {f.hiddenResponses ? (
                   <p className="text-sm text-ink-muted">
-                    {m.hiddenCount.replace(
-                      "{count}",
-                      String(f.hiddenResponses),
-                    )}
+                    {fill(m.hiddenCount, { count: f.hiddenResponses })}
                   </p>
                 ) : null}
                 {f.groups.flatMap((g) => g.comments).length ? (

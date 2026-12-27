@@ -4,6 +4,12 @@
 database's clock, the one it is checked against (ADR-0034). With an app server clock slightly ahead a new grant did not work
 at first; that also made `phase27.test.ts` fail now and then.
 
+2026-12-28: Phase 105 (small fixes) done in code, no migration: counts read right for one ("1 lesson"; `{count|lesson|lessons}`
+in `messages.ts`, filled by `src/lib/text.ts`); class lists go 1, 2, … 10; coverage lists every class a reader is responsible
+for, with or without a timetable, and an owner who teaches can record without one; the "later phase" pages are gone; clearer
+age-band message. The two coverage pages of Phase 59 were never in git
+(`coverage` in `.gitignore`), and now are. Tests: `text.test.ts`, `navigation.test.ts`, `phase59.test.ts`.
+
 2026-12-28: Phase 103 (install steps in Hindi) done in code, no migration: the "Install app" steps are in Hindi when the
 phone or the institute is set to Hindi, with a button for the other language; the logo on the iPhone icon is as big as on
 Android (ADR-0103). Tests: `pwa.test.tsx`, `pwa-routes.test.ts`. Not done: trying it on real phones.

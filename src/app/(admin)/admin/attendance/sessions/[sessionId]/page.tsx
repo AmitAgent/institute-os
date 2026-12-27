@@ -12,6 +12,7 @@ import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import {
   attendanceStatusOptions,
   attendanceTimeZone,
@@ -151,10 +152,9 @@ export default async function AttendanceSessionPage({
                     "{count}",
                     String(panel.absent.length),
                   )}
-                  confirm={m.alertsConfirm.replace(
-                    "{count}",
-                    String(panel.absent.length),
-                  )}
+                  confirm={fill(m.alertsConfirm, {
+                    count: panel.absent.length,
+                  })}
                 />
               ) : null}
               <ul className="flex flex-col gap-2">
@@ -193,7 +193,7 @@ export default async function AttendanceSessionPage({
                           sessionId={sheet.id}
                           enrollmentId={student.enrollmentId}
                           label={m.alertsSendOne}
-                          confirm={m.alertsConfirm.replace("{count}", "1")}
+                          confirm={fill(m.alertsConfirm, { count: "1" })}
                           variant="secondary"
                         />
                       ) : null}

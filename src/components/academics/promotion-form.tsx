@@ -3,6 +3,7 @@ import { useActionState, useId } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 
 const m = messages.academics.promotion;
 
@@ -86,9 +87,7 @@ export function PromotionForm({
           <Names label={m.alreadyPlaced} names={state.alreadyPlaced} />
         ) : null}
         <Names label={m.unticked} names={state.unticked} />
-        {state.gone ? (
-          <p>{m.gone.replace("{count}", String(state.gone))}</p>
-        ) : null}
+        {state.gone ? <p>{fill(m.gone, { count: state.gone })}</p> : null}
         <Alert variant="warning">{warning}</Alert>
         <div className="flex flex-wrap gap-3">
           <Button

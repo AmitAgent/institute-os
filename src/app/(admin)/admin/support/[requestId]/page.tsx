@@ -4,6 +4,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import { getSupportRequest } from "@/modules/growth";
 import { requirePermission } from "@/modules/identity-access/context";
 import { closeAction } from "../actions";
@@ -11,8 +12,6 @@ import { closeAction } from "../actions";
 export const dynamic = "force-dynamic";
 
 const m = messages.support;
-const fill = (text: string, values: Record<string, string>) =>
-  text.replace(/\{(\w+)\}/g, (_, k: string) => values[k] ?? "");
 const day = (d: Date) =>
   d.toLocaleDateString("en-IN", {
     day: "numeric",

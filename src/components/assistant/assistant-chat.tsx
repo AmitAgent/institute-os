@@ -14,6 +14,7 @@ import { CreateTaskForm } from "@/components/tasks/task-forms";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import type {
   AssistantAnswer,
   AssistantPart,
@@ -478,7 +479,7 @@ function PartView({
             action={props.alertAction}
             sessionId={p.sessionId}
             label={att.alertsSendAll.replace("{count}", String(p.absent))}
-            confirm={att.alertsConfirm.replace("{count}", String(p.absent))}
+            confirm={fill(att.alertsConfirm, { count: p.absent })}
           />
         </section>
       ) : null}

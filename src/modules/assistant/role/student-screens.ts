@@ -101,13 +101,6 @@ export const STUDENT_SCREENS: readonly StudentScreen[] = [
     },
   },
   {
-    key: "student-section",
-    path: "/student/[section]",
-    en: "Other page",
-    hi: "दूसरा पेज",
-    tool: { run: async () => ({ note: "This page has no records yet." }) },
-  },
-  {
     key: "student-timetable",
     path: "/student/timetable",
     en: "My timetable",

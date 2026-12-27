@@ -1,3 +1,4 @@
+import { compareClassNames } from "@/lib/text";
 import { createHash } from "node:crypto";
 import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -539,9 +540,8 @@ export async function cohortChoices(
     where sec.tenant_id = ${context.tenantId} and sec.archived_at is null
     union all
     select 'batch:' || b.id, b.name from coaching_batches b
-    where b.tenant_id = ${context.tenantId} and b.archived_at is null
-    order by 2`);
-  return rows.rows;
+    where b.tenant_id = ${context.tenantId} and b.archived_at is null`);
+  return rows.rows.sort((a, b) => compareClassNames(a.label, b.label));
 }
 
 // ====================================================================

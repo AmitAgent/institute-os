@@ -10,6 +10,7 @@ import { ButtonForm } from "@/components/education/lesson-forms";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import { getConcept } from "@/modules/education/curriculum";
 import { requirePermission } from "@/modules/identity-access/context";
 import { isFeatureEnabled } from "@/modules/operations/feature-flags";
@@ -26,8 +27,6 @@ import {
 export const dynamic = "force-dynamic";
 
 const m = messages.concepts;
-const fill = (text: string, values: Record<string, string | number>) =>
-  text.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? ""));
 
 /**
  * One concept (Phase 60): objectives (AI suggestions marked, waiting for a teacher), what it builds on and what needs

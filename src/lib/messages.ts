@@ -618,7 +618,6 @@ export const messages = {
   states: {
     loading: "Loading…",
     emptyTitle: "Nothing here yet",
-    emptyBody: "This section will be available in a later phase.",
     errorTitle: "Something went wrong",
     errorBody: "Please try again.",
     retry: "Try again",
@@ -1378,7 +1377,7 @@ export const messages = {
     batchAddButton: "Add to batch",
     batchChoose: "Choose a batch",
     batchOption: "{batch} · {course} ({seats})",
-    batchSeatsFree: "{free} of {capacity} seats free",
+    batchSeatsFree: "{free} of {capacity} {capacity|seat|seats} free",
     batchSeatsFull: "full",
     batchSeatsNoLimit: "no limit",
     batchSaving: "Saving…",
@@ -1542,7 +1541,7 @@ export const messages = {
       alreadyPlaced:
         "Already have a place in that year (it is kept; only the old place ends)",
       unticked: "Not ticked, stay where they are",
-      gone: "{count} ticked students are no longer in this section and will be left out.",
+      gone: "{count} ticked {count|student is|students are} no longer in this section and will be left out.",
       warning:
         "Promoted students leave the old section's attendance and marks lists, unless they are already marked there. Promote after final results are entered.",
       early: "The year {year} has not ended yet (it ends on {date}).",
@@ -2000,7 +1999,7 @@ export const messages = {
     none: "No support paths yet.",
     start: "Start a path",
     concept: "Concept",
-    steps: "{count} steps",
+    steps: "{count} {count|step|steps}",
     statuses: { draft: "Draft", reviewed: "Reviewed", archived: "Archived" },
     kinds: {
       check_prerequisite: "Check the prerequisite",
@@ -2035,10 +2034,10 @@ export const messages = {
     chooseClass: "Class and concept",
     show: "Show",
     propose: "Suggest next steps from the evidence",
-    proposed: "{count} new suggestions.",
+    proposed: "{count} new {count|suggestion|suggestions}.",
     noPath: "This concept has no reviewed support path yet.",
     checkOutcomes: "Check whether accepted steps helped",
-    outcomesChecked: "{count} outcomes recorded.",
+    outcomesChecked: "{count} {count|outcome|outcomes} recorded.",
     noSuggestions: "No suggestions for this class and concept.",
     directions: { support: "Support", challenge: "Challenge" },
     evidence: "Evidence: {list}",
@@ -2080,7 +2079,7 @@ export const messages = {
     open: "To check",
     seen: "Seen",
     none: "Nothing to check.",
-    banner: "{count} security alert(s) to check.",
+    banner: "{count} security {count|alert|alerts} to check.",
     bannerLink: "Open security alerts",
     kinds: {
       bulk_export: "Large download",
@@ -2089,7 +2088,7 @@ export const messages = {
       two_factor_off: "Two-factor sign-in turned off",
     },
     details: {
-      bulk_export: "{who} downloaded {what} with {rows} rows.",
+      bulk_export: "{who} downloaded {what} with {rows} {rows|row|rows}.",
       failed_sign_ins:
         "{attempts} failed sign-ins for {who}'s account in one hour ({hour}:00 UTC). Someone may be guessing the password.",
       new_device_at_night:
@@ -2104,7 +2103,7 @@ export const messages = {
   visitors: {
     title: "Visitors",
     intro:
-      "Who came in, why and when. Personal details are erased after {days} days; the counts stay.",
+      "Who came in, why and when. Personal details are erased after {days} {days|day|days}; the counts stay.",
     off: "Visitors and pickup are switched off. The owner can turn them on under Features.",
     none: "No visitors recorded.",
     recordTitle: "Record a visitor",
@@ -2319,7 +2318,7 @@ export const messages = {
       "{from} to {to}: present {present}, late {late}, absent {absent}, leave {leave} (leave is not counted). Attended {percent}% of counted registers; the threshold is {threshold}%.",
     absencesEvidence: "Absent on {dates} (threshold {threshold} in a row).",
     marksEvidence:
-      "{exam} ({on}): {percent}%. Earlier: {earlier}. Down {drop} points (threshold {threshold}).",
+      "{exam} ({on}): {percent}%. Earlier: {earlier}. Down {drop} {drop|point|points} (threshold {threshold}).",
     reviewTitle: "What was done",
     outcome: "Outcome",
     outcomes: {
@@ -2419,7 +2418,7 @@ export const messages = {
     most: "Most updates to one guardian this month",
     on: "On",
     offShort: "Off",
-    everyDays: "every {days} days",
+    everyDays: "every {days} {days|day|days}",
     saved: "Saved.",
     parentTitle: "Updates from teachers",
     parentIntro:
@@ -2502,7 +2501,8 @@ export const messages = {
       "What each dimension means and what evidence supports it, so every teacher can explain it. Word them with your teachers.",
     noRubrics: "No rubrics yet.",
     load: "Load the default rubrics",
-    loaded: "Added {rubrics} rubrics and {dimensions} dimensions.",
+    loaded:
+      "Added {rubrics} {rubrics|rubric|rubrics} and {dimensions} {dimensions|dimension|dimensions}.",
     noLevels: "No levels: notes, observations and work samples only.",
     levels: "Levels (words, never numbers): {levels}",
     meaning: "What it means",
@@ -2623,7 +2623,7 @@ export const messages = {
     save: "Save",
     saved: "Saved.",
     changeFailed: "Not saved: {error}",
-    version: "Changed {count} times",
+    version: "Changed {count} {count|time|times}",
     choose: "Choose",
   },
   attendanceCard: {
@@ -2729,7 +2729,7 @@ export const messages = {
     alertsSendAll: "Send WhatsApp to parents of absent students ({count})",
     alertsSending: "Queuing…",
     alertsConfirm:
-      "Send the absence message to the parents of {count} absent student(s)? Each parent gets it once.",
+      "Send the absence message to the parents of {count} absent {count|student|students}? Each parent gets it once.",
     alertsSendOne: "Message parent",
     alertsQueued:
       "Queued: {queued}. Already sent before: {already}. Not sent: {skipped}.",
@@ -2836,7 +2836,7 @@ export const messages = {
     paperRemoved: "Paper removed.",
     paperLocked: "Marks exist, so maximum and pass marks are fixed.",
     outOf: "out of {max}",
-    papers: "{count} papers",
+    papers: "{count} {count|paper|papers}",
     // Marks (22A.2, 22B)
     sheetsHeading: "Mark sheets",
     sheetsIntro:
@@ -3008,7 +3008,7 @@ export const messages = {
     unmarked: "Not marked",
     pendingLeave: "Leave requests to decide",
     uncovered: "Classes needing a substitute",
-    uncoveredLine: "{name}: {n} group(s) not covered",
+    uncoveredLine: "{name}: {n} {n|group|groups} not covered",
     leaveLink: "Open leave",
     staffAttendanceLink: "Open staff attendance",
     moneyHeading: "Collections today",
@@ -3046,7 +3046,7 @@ export const messages = {
     followUpsHeading: "Intervention follow-ups",
     followUpsLink: "Open interventions",
     followUpsOverdue: "Follow-ups overdue",
-    lessonsOf: "{recorded} of {expected} periods recorded",
+    lessonsOf: "{recorded} of {expected} {expected|period|periods} recorded",
     timetableChanged: "Periods published or retired, last 7 days",
     timetableLink: "Open timetable",
     chartsHeading: "Trends",
@@ -3217,7 +3217,7 @@ export const messages = {
     budgetSaving: "Saving…",
     budgetSaved: "Budget saved.",
     usageLine:
-      "This month: {calls} calls, {spent} of {limit} US dollars spent.",
+      "This month: {calls} {calls|call|calls}, {spent} of {limit} US dollars spent.",
     usageNoBudget: "No budget set: the assistant is off.",
     toolsUsed: "Tools used this month",
     // Phase 52
@@ -3317,7 +3317,7 @@ export const messages = {
     homeworkNext: "Next: {date}",
     attendance: "My attendance",
     attendanceOf: "My attendance · {program}",
-    attendanceNote: "Last {days} days",
+    attendanceNote: "Last {days} {days|day|days}",
     examsHeading: "Upcoming exams",
     examsAll: "All dates",
     examsNext: "Next: {subject}, {date}",
@@ -3606,7 +3606,7 @@ export const messages = {
     asking: "Saving…",
     asked: "Leave requested. Someone else decides it.",
     balanceHeading: "Left this year",
-    balance: "{name}: {left} of {total} days",
+    balance: "{name}: {left} of {total} {total|day|days}",
     mineHeading: "My leave",
     toDecideHeading: "Leave to decide",
     allHeading: "Leave in your branches",
@@ -3618,7 +3618,7 @@ export const messages = {
     cancel: "Cancel leave",
     cancelled: "Leave cancelled. Its substitutes stop at once.",
     cover: "Cover and substitutes",
-    days: "{n} days",
+    days: "{n} {n|day|days}",
     halfDayLabel: "half day",
     statuses: {
       requested: "Waiting",
@@ -3661,7 +3661,7 @@ export const messages = {
     attendanceLink: "Staff attendance",
     tellParents: "Tell parents",
     toldParents:
-      "Queued: {queued} messages. Not sent: {skipped}. Already queued before: {already}.",
+      "Queued: {queued} {queued|message|messages}. Not sent: {skipped}. Already queued before: {already}.",
     tellParentsHint:
       "Sends each guardian of this class who allows notices: “{preview}” The absent teacher and the reason are never mentioned.",
     tellParentsOff:
@@ -3786,7 +3786,8 @@ export const messages = {
     incomplete: "Not complete: a mark is missing",
     absent: "AB",
     missing: "—",
-    attendance: "Attendance: {attended} of {counted} days ({percent}%)",
+    attendance:
+      "Attendance: {attended} of {counted} {counted|day|days} ({percent}%)",
     attendanceNone: "Attendance: no submitted registers in this term",
     remark: "Teacher's remark",
     signTeacher: "Class teacher",
@@ -3866,13 +3867,13 @@ export const messages = {
     intro:
       "Parents see a class's or batch's results once every subject's marks are published. A correction made afterwards reaches parents only when you publish a corrected version.",
     noGroups: "No marks have been entered for any class or batch yet.",
-    sheets: "{published} of {total} subjects published",
+    sheets: "{published} of {total} {total|subject|subjects} published",
     notReady: "Not released: some subjects are not published yet.",
     release: "Release results to parents",
     releasing: "Releasing…",
     released: "Results released to parents.",
     current:
-      "Current: version {version}, {status}, {count} students. Published by {by} on {date}.",
+      "Current: version {version}, {status}, {count} {count|student|students}. Published by {by} on {date}.",
     statuses: {
       published: "published",
       corrected: "corrected",
@@ -3892,7 +3893,7 @@ export const messages = {
     withdrawnNote: "Withdrawn by {by} on {date}: {reason}",
     versionsHeading: "Versions",
     versionLine:
-      "Version {version} ({status}) · {count} students · published by {by} on {date}",
+      "Version {version} ({status}) · {count} {count|student|students} · published by {by} on {date}",
     versionReason: "Reason: {reason}",
     autoOn:
       "Automatic: publishing queues a private message to each eligible parent.",
@@ -3941,7 +3942,7 @@ export const messages = {
     previewIntro:
       "Check who will get a message. Nothing is sent until you press Send.",
     previewCounts:
-      "{students} students · {guardians} parents will get a message · {skipped} not messaged · {excluded} students left out",
+      "{students} {students|student|students} · {guardians} {guardians|parent|parents} will get a message · {skipped} not messaged · {excluded} {excluded|student|students} left out",
     sample: "The message (approved wording)",
     unpublishedHeading: "Not published yet (left out)",
     excludedHeading: "Students left out",
@@ -3955,7 +3956,8 @@ export const messages = {
     sent: "Queued: {queued}. Already sent before: {already}. Not messaged: {skipped}.",
     stop: "Stop unsent messages",
     stopping: "Stopping…",
-    stopped: "Stopped {count} unsent message(s). Press Send to resume.",
+    stopped:
+      "Stopped {count} unsent {count|message|messages}. Press Send to resume.",
     resume: "Resume sending",
     retryFailed: "Retry failed messages",
     retrying: "Retrying…",
@@ -4091,10 +4093,10 @@ export const messages = {
     slotRetired: "Slot retired.",
     publish: "Publish the drafts",
     publishing: "Publishing…",
-    published: "Published {count} slot(s).",
+    published: "Published {count} {count|slot|slots}.",
     copyBatch: "Copy the batch's advertised schedule as drafts",
     copying: "Copying…",
-    copied: "Copied {count} slot(s) as drafts.",
+    copied: "Copied {count} {count|slot as a draft|slots as drafts}.",
     clashesTitle: "Clashes to fix before publishing",
     noClashes: "No clashes. The drafts can be published.",
     noDrafts: "No drafts.",
@@ -4117,7 +4119,7 @@ export const messages = {
     progressIntro:
       "Where this class is with each subject's syllabus. Units without a record count as planned.",
     progressNone: "No syllabus units for this class's subjects yet.",
-    progressCount: "{done} of {total} units completed",
+    progressCount: "{done} of {total} {total|unit|units} completed",
     progressStatus: {
       planned: "Planned",
       in_progress: "In progress",
@@ -4443,7 +4445,7 @@ export const messages = {
     intro:
       "Parents see this subject's mark for their own child now, before approval. The marks still need approval for the report card.",
     who: "Who to share",
-    whole: "Whole class or batch ({count} students)",
+    whole: "Whole class or batch ({count} {count|student|students})",
     preview: "Show preview",
     working: "Working…",
     previewHeading: "Check before sharing",
@@ -5484,7 +5486,7 @@ export const messages = {
       "Switch the newer features on for your institute when you are ready. A feature that is off is hidden and takes no new entries; nothing already recorded is lost.",
     healthHeading: "System health",
     healthOk: "Background jobs are running and no message is stuck.",
-    lastRun: "Background jobs last ran {minutes} minutes ago.",
+    lastRun: "Background jobs last ran {minutes} {minutes|minute|minutes} ago.",
     neverRun: "Background jobs have not run on this server yet.",
     queue:
       "Messages waiting too long: {overdue} · failed in the last 24 hours: {failed}",
@@ -5646,7 +5648,8 @@ export const messages = {
     budgetIntro:
       "A monthly limit for AI help to teachers, kept apart from the assistant's and AI CarryON's. When it is used up, AI help stops for the month; recording lessons and writing activities by hand keep working.",
     budgetNone: "No budget set: AI help is not used.",
-    budgetLine: "Spent this month: {spent} of {limit} · {calls} uses",
+    budgetLine:
+      "Spent this month: {spent} of {limit} · {calls} {calls|use|uses}",
     budgetLabel: "Monthly limit (US dollars)",
     budgetSave: "Save budget",
     budgetSaving: "Saving…",
@@ -5663,13 +5666,13 @@ export const messages = {
     searchButton: "Search",
     onlyWithout: "Only concepts without an objective",
     none: "No concepts yet. They appear when teachers confirm lessons with concepts.",
-    row: "{objectives} objectives · {prerequisites} prerequisites",
-    rowDrafts: "{count} suggestions to review",
+    row: "{objectives} {objectives|objective|objectives} · {prerequisites} {prerequisites|prerequisite|prerequisites}",
+    rowDrafts: "{count} {count|suggestion|suggestions} to review",
     lastTaught: "last taught {date}",
     noObjective: "No objective yet",
     references: "References",
     back: "Back to concepts",
-    taughtTimes: "Taught in {times} lessons, last on {date}.",
+    taughtTimes: "Taught in {times} {times|lesson|lessons}, last on {date}.",
     neverTaught: "Not in a confirmed lesson yet.",
     objectives: "Objectives",
     objectivesHint:
@@ -5712,7 +5715,7 @@ export const messages = {
     suggestHint:
       "AI suggests objectives and links to your institute's own concepts. Nothing counts until a teacher accepts it.",
     suggested:
-      "{objectives} objectives and {prerequisites} links suggested. Accept or reject each one.",
+      "{objectives} {objectives|objective|objectives} and {prerequisites} {prerequisites|link|links} suggested. Accept or reject each one.",
     referencesHint:
       "References teachers attached to this concept in their lessons.",
     referencesNone: "No references attached yet.",
@@ -5791,12 +5794,12 @@ export const messages = {
     none: "No practice questions yet.",
     notLinked: "This sign-in is not linked to a student yet.",
     meta: "{subject} · {concept}",
-    questions: "{count} questions",
+    questions: "{count} {count|question|questions}",
     start: "Start",
     resume: "Carry on",
     again: "Practise again",
     offline: "Do it without a screen",
-    handedIn: "Handed in {count} time(s). Last: {date}.",
+    handedIn: "Handed in {count} {count|time|times}. Last: {date}.",
     readAgain: "Read the last try",
     question: "Question {n} of {total}",
     yourAnswer: "Your answer",
@@ -5884,7 +5887,7 @@ export const messages = {
     entryStatus: "Handed in",
     entryNever: "Not yet",
     entryLast:
-      "{count} time(s) · last {date} · understood {understood}, to read {review}, to look at again {again}",
+      "{count} {count|time|times} · last {date} · understood {understood}, to read {review}, to look at again {again}",
     sourceLabels: {
       student: "on screen",
       guardian_helped: "with a parent",
@@ -5900,7 +5903,7 @@ export const messages = {
     settingsSave: "Save",
     settingsSaved: "Saved.",
     settingsNone: "Kept until the student's record is erased.",
-    settingsCurrent: "Currently erased after {months} months.",
+    settingsCurrent: "Currently erased after {months} {months|month|months}.",
   },
   impact: {
     title: "Impact pilot",
@@ -5989,10 +5992,12 @@ export const messages = {
     openForm: "Open the form",
     closeForm: "Close the form",
     audiences: { teacher: "Teachers", student: "Students" },
-    formLine: "{audience} · {phase} · {status} · {count} answers",
+    formLine:
+      "{audience} · {phase} · {status} · {count} {count|answer|answers}",
     formStatus: { open: "open", closed: "closed" },
     summaryHidden: "Too few answers to show.",
-    hiddenCount: "{count} answers in groups under 5 are not shown.",
+    hiddenCount:
+      "{count} {count|answer|answers} in groups under 5 {count|is|are} not shown.",
     meanLine: "{question} {mean} / 5",
     reportTitle: "Write the report",
     reportIntro:
@@ -6052,7 +6057,7 @@ export const messages = {
     title: "Getting started",
     intro:
       "The steps to get a new institute running. Each is worked out from what is recorded and links to the screen that does it; two are confirmed by you with a note.",
-    progress: "{done} of {total} steps done",
+    progress: "{done} of {total} {total|step|steps} done",
     profile:
       "Set up from {preset} (version {version}) · {board} · languages: {languages}",
     noProfile:
@@ -6114,7 +6119,7 @@ export const messages = {
     whatsapp: "WhatsApp messages sent",
     email: "Emails sent",
     payments: "Online payments",
-    calls: "{n} answers",
+    calls: "{n} {n|answer|answers}",
     refused: "{n} refused by the cap",
     ofCap: "{percent}% of the cap",
     separatelyTitle: "Paid separately",
@@ -6236,7 +6241,7 @@ export const messages = {
     colState: "State",
     colFollowUp: "Follow-up",
     wholeGroup: "Whole class",
-    childrenCount: "{count} children",
+    childrenCount: "{count} {count|child|children}",
     overdue: "Overdue",
     followedUp: "Followed up",
     actions: {
@@ -6327,17 +6332,17 @@ export const messages = {
     off: "Understanding evidence is switched off for your institute. The owner can switch it on under Features.",
     none: "No concepts taught or practised in your classes yet.",
     settings: "Settings",
-    choiceMeta: "{subject} · {evidence} pieces of evidence",
+    choiceMeta: "{subject} · {evidence} {evidence|piece|pieces} of evidence",
     lastTaught: "Last taught {date}",
-    checksDueBadge: "{count} retention check due",
+    checksDueBadge: "{count} retention {count|check|checks} due",
     dueTitle: "Retention checks due",
     dueLine: "{concept} · {group} · due {date}",
     back: "All insights",
     conceptTitle: "{concept} · {group}",
     notEnough:
-      "Not enough evidence yet: {count} of the {min} pieces needed before any conclusion. Keep practising and checking.",
+      "Not enough evidence yet: {count} of the {min} {min|piece|pieces} needed before any conclusion. Keep practising and checking.",
     evidenceLine:
-      "{total} pieces: practice {practice}, explanation checks {explanation}, application checks {application}, retention checks {retention}, observations {observation}.",
+      "{total} {total|piece|pieces}: practice {practice}, explanation checks {explanation}, application checks {application}, retention checks {retention}, observations {observation}.",
     helpTitle: "May need help with this concept",
     helpIntro:
       "Children whose latest evidence on this concept is more often “not yet” or “partly” than “understood”. Each shows why. This is about the concept, never a label for the child.",
@@ -6376,7 +6381,8 @@ export const messages = {
     note: "Note (optional)",
     mistakesTitle: "Common mistakes",
     mistakesNone: "No mistake given by two or more children yet.",
-    mistakeLine: "{children} children answered “{answer}” to “{prompt}”",
+    mistakeLine:
+      "{children} {children|child|children} answered “{answer}” to “{prompt}”",
     propose: "Look for common mistakes and next steps",
     proposed:
       "{mistakes} common mistakes and {steps} next steps proposed. Decide each one below.",
@@ -6408,7 +6414,7 @@ export const messages = {
     },
     accept: "Accept",
     edit: "Accept with my words",
-    basedOn: "Based on {count} pieces of evidence",
+    basedOn: "Based on {count} {count|piece|pieces} of evidence",
     ownStep: "Write a next step",
     wholeGroup: "Whole class or batch",
     save: "Save",
@@ -6494,7 +6500,7 @@ export const messages = {
     unreviewed:
       "AI drafted this. Read every line, change what is wrong, then approve it. Students see nothing until it is approved and published.",
     row: "{type} · {concept} · {band} · {status}",
-    groupsCount: "{count} classes or batches",
+    groupsCount: "{count} {count|class or batch|classes or batches}",
     back: "Back to activities",
     concept: "Concept",
     chooseConcept: "Choose the concept first",
@@ -6536,7 +6542,13 @@ export const messages = {
     remove: "Remove",
     groupChoose: "Class or batch (same age band)",
     noAssignable:
-      "No class or batch of this age band that you teach. The owner sets each class's age band.",
+      "None of the classes and batches you teach is set to the age band “{band}”.",
+    noAssignableOwner: "No class or batch is set to the age band “{band}” yet.",
+    noAssignableAsk:
+      "Ask the institute owner to set the age band of your class, or choose another age band for this activity.",
+    noAssignableSet: "Set the age band of each class",
+    allAssigned:
+      "Every class and batch of the age band “{band}” that you can choose has this activity.",
     sources: "Drafted from",
     sourceKinds: {
       concept: "Concept",
@@ -6565,7 +6577,7 @@ export const messages = {
     references: "References (optional, up to 3)",
     drafting: "Drafting…",
     drafted:
-      "Draft ready. {dropped} items were dropped because they could not be traced to your inputs.",
+      "Draft ready. {dropped} {dropped|item was|items were} dropped because they could not be traced to your inputs.",
     saveTemplate: "Save as template",
     templateName: "Template name",
     templateSaved: "Template saved.",
@@ -6656,7 +6668,8 @@ export const messages = {
     structuring: "Asking AI…",
     structureHint:
       "AI suggests concepts from your note. Student names and numbers are taken out first. Nothing is used until you accept it.",
-    structured: "{added} suggestions added. Accept, edit or reject each one.",
+    structured:
+      "{added} {added|suggestion|suggestions} added. Accept, edit or reject each one.",
     editDraft: "Edit note",
     saveDraft: "Save changes",
     draftSaved: "Changes saved.",
@@ -6685,6 +6698,8 @@ export const messages = {
     coverageIntro:
       "For each class or batch and subject: units taught (lessons recorded), planned, and not yet touched.",
     coverageNone: "Nothing to show yet.",
+    coverageEmpty:
+      "No classes with subjects yet. Add classes and subjects under Academics.",
     coverageFor: "{subject}, {group}",
     state: { taught: "Taught", planned: "Planned", untouched: "Not yet" },
     progress: {
@@ -6699,9 +6714,9 @@ export const messages = {
     conceptsTaught: "Concepts taught",
     timesTaught: "{times}×, last {date}",
     noObjective: "No objective yet",
-    objectives: "{count} objectives",
+    objectives: "{count} {count|objective|objectives}",
     withoutObjective:
-      "{count} of these concepts have no reviewed objective yet. Open a concept to add one.",
+      "{count} of these concepts {count|has|have} no reviewed objective yet. Open a concept to add one.",
     references: "References",
     attach: "Attach a reference",
     attaching: "Attaching…",
@@ -6711,6 +6726,6 @@ export const messages = {
     referencePages: "Pages (optional)",
     noReferences:
       "No published references yet. Add one under Concepts → References.",
-    unplanned: "{count} lessons were not linked to a unit.",
+    unplanned: "{count} {count|lesson was|lessons were} not linked to a unit.",
   },
 } as const;

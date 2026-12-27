@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { getDb } from "@/lib/db";
 import { SUPPORT_TOPICS } from "@/lib/db/schema/growth";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import { SCREENS } from "@/modules/assistant/screens";
 import { listSupportRequests } from "@/modules/growth";
 import { asGrowthNotice } from "@/modules/growth/notices";
@@ -17,8 +18,6 @@ export const dynamic = "force-dynamic";
 const m = messages.support;
 const field =
   "min-h-11 rounded-control border border-line-strong px-2 bg-surface";
-const fill = (text: string, values: Record<string, string>) =>
-  text.replace(/\{(\w+)\}/g, (_, k: string) => values[k] ?? "");
 const day = (d: Date) =>
   d.toLocaleDateString("en-IN", {
     day: "numeric",

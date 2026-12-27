@@ -4,6 +4,7 @@ import { GroupPickForm, ReasonForm } from "@/components/exams/result-forms";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import {
   getDistributionPanel,
   getExamHistory,
@@ -78,18 +79,20 @@ export async function ResultsPanel({
           >
             <p className="font-medium">{g.groupLabel}</p>
             <p className="text-sm text-ink-muted">
-              {m.sheets
-                .replace("{published}", String(g.sheets.published))
-                .replace("{total}", String(g.sheets.total))}
+              {fill(m.sheets, {
+                published: g.sheets.published,
+                total: g.sheets.total,
+              })}
             </p>
             {g.current ? (
               <p className="text-sm">
-                {m.current
-                  .replace("{version}", String(g.current.version))
-                  .replace("{status}", m.statuses[g.current.status])
-                  .replace("{count}", String(g.current.studentCount))
-                  .replace("{by}", g.current.publishedBy)
-                  .replace("{date}", when(g.current.publishedAt))}
+                {fill(m.current, {
+                  version: g.current.version,
+                  status: m.statuses[g.current.status],
+                  count: g.current.studentCount,
+                  by: g.current.publishedBy,
+                  date: when(g.current.publishedAt),
+                })}
               </p>
             ) : !g.ready ? (
               <p className="text-sm">{m.notReady}</p>
@@ -139,12 +142,13 @@ export async function ResultsPanel({
                 <ul className="flex flex-col gap-2 text-sm">
                   {g.versions.map((v) => (
                     <li key={v.id}>
-                      {m.versionLine
-                        .replace("{version}", String(v.version))
-                        .replace("{status}", m.statuses[v.status])
-                        .replace("{count}", String(v.studentCount))
-                        .replace("{by}", v.publishedBy)
-                        .replace("{date}", when(v.publishedAt))}
+                      {fill(m.versionLine, {
+                        version: v.version,
+                        status: m.statuses[v.status],
+                        count: v.studentCount,
+                        by: v.publishedBy,
+                        date: when(v.publishedAt),
+                      })}
                       {v.reason ? (
                         <>
                           <br />

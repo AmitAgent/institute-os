@@ -18,7 +18,7 @@ type Section = { slug: string; label: string };
 const n = messages.nav;
 
 // Sections per experience, taken from README sections 14 and 6-10.
-// Each one is an empty placeholder until its own phase builds it.
+// Each one has its own page (tests/unit/navigation.test.ts checks that it is there, and in git).
 const SECTIONS: Record<Role, Section[]> = {
   public: [
     { slug: "about", label: messages.public.nav.about },

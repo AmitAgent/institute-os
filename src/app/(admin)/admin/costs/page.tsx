@@ -3,14 +3,13 @@ import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import { getRunningCosts } from "@/modules/growth";
 import { requirePermission } from "@/modules/identity-access/context";
 
 export const dynamic = "force-dynamic";
 
 const m = messages.costs;
-const fill = (text: string, values: Record<string, string | number>) =>
-  text.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? ""));
 const usd = (micro: number) => `$${(micro / 1_000_000).toFixed(2)}`;
 const monthName = (ym: string) =>
   new Date(`${ym}-01T00:00:00Z`).toLocaleDateString("en-IN", {

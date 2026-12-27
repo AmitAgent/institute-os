@@ -31,6 +31,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import { requirePermission } from "@/modules/identity-access/context";
 import { can, hasAllBranches } from "@/modules/identity-access/policy";
 import { requireTenant } from "@/modules/tenancy/current";
@@ -717,9 +718,10 @@ type BatchInfo = {
 function seatsText(option: BatchInfo["options"][number]) {
   if (option.free === null) return co.batchSeatsNoLimit;
   if (option.free === 0) return co.batchSeatsFull;
-  return co.batchSeatsFree
-    .replace("{free}", String(option.free))
-    .replace("{capacity}", String(option.capacity));
+  return fill(co.batchSeatsFree, {
+    free: option.free,
+    capacity: option.capacity ?? "",
+  });
 }
 
 /** The batches of one coaching enrollment: where it sits now, earlier batches, and the forms to change them. */

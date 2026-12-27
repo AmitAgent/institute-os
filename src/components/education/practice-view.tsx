@@ -8,6 +8,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import {
   speechLanguage,
   spokenParts,
@@ -32,12 +33,6 @@ export type PracticeActions = {
   move: PracticeFormAction;
   finish: PracticeFormAction;
 };
-
-const fmt = (text: string, values: Record<string, string | number>) =>
-  Object.entries(values).reduce(
-    (t, [k, v]) => t.replace(`{${k}}`, String(v)),
-    text,
-  );
 
 const hidden = (extra: Record<string, string>) =>
   Object.entries(extra).map(([name, value]) => (
@@ -74,11 +69,11 @@ export function PracticeList({
               {item.title}
             </h2>
             <p className="text-sm text-ink-muted">
-              {fmt(m.meta, {
+              {fill(m.meta, {
                 subject: item.subjectName,
                 concept: item.conceptTitle,
               })}{" "}
-              · {fmt(m.questions, { count: item.questionCount })}
+              · {fill(m.questions, { count: item.questionCount })}
             </p>
             <details className="text-sm">
               <summary className="min-h-11 cursor-pointer py-2 font-medium text-brand underline underline-offset-4">
@@ -88,7 +83,7 @@ export function PracticeList({
             </details>
             {item.submittedCount ? (
               <p className="text-sm text-ink-muted">
-                {fmt(m.handedIn, {
+                {fill(m.handedIn, {
                   count: item.submittedCount,
                   date: item.lastSubmittedAt
                     ? formatDate(item.lastSubmittedAt, zone)
@@ -278,7 +273,7 @@ export function PracticeRunner({
   return (
     <div className="flex flex-col gap-4" lang={lang}>
       <p className="text-sm text-ink-muted">
-        {fmt(m.question, {
+        {fill(m.question, {
           n: q.index + 1,
           total: attempt.questionCount,
         })}
@@ -384,7 +379,7 @@ export function PracticeSummary({
         </Alert>
       ) : null}
       <p className="text-sm text-ink-muted">
-        {fmt(m.summaryCounts, {
+        {fill(m.summaryCounts, {
           understood: c.understood,
           review: c.toReview,
           again: c.notYet,
