@@ -7,6 +7,7 @@ import {
   InstituteContact,
   ProgramCard,
 } from "@/components/public/parts";
+import { HeroLogin } from "@/components/public/login";
 import { messages } from "@/lib/messages";
 import type { TenantConfig } from "@/modules/tenancy";
 import type {
@@ -182,7 +183,10 @@ function SchoolHero(props: HeroProps) {
       <div className="flex max-w-2xl flex-col gap-3">
         <HeroText {...props} />
       </div>
-      <AdmissionsLink className={PRIMARY} />
+      <div className="flex flex-wrap justify-center gap-3">
+        <AdmissionsLink className={PRIMARY} />
+        <HeroLogin className="rounded-md text-brand" />
+      </div>
     </section>
   );
 }
@@ -196,7 +200,10 @@ function CoachingHero(props: HeroProps) {
     >
       <div className="flex min-w-0 flex-col items-start gap-3">
         <HeroText {...props} soft={text} strong={text} />
-        <AdmissionsLink className={`mt-2 ${ACCENT}`} />
+        <div className="mt-2 flex flex-wrap gap-3">
+          <AdmissionsLink className={ACCENT} />
+          <HeroLogin className="rounded-md text-on-brand" />
+        </div>
       </div>
       {props.main ? (
         <Photo photo={props.main} first className="aspect-[4/3] rounded-lg" />
@@ -229,7 +236,10 @@ function ModernHero(props: HeroProps) {
           <Logo tenant={props.tenant} className="h-24 w-24" />
         )}
         <HeroText {...props} />
-        <AdmissionsLink className={`rounded-full ${PRIMARY}`} />
+        <div className="flex flex-wrap gap-3">
+          <AdmissionsLink className={`rounded-full ${PRIMARY}`} />
+          <HeroLogin className="rounded-md text-brand" />
+        </div>
       </div>
     </section>
   );

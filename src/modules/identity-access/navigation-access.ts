@@ -44,6 +44,14 @@ const PORTAL_PERMISSIONS: Record<
   student: "portal.student.access",
 };
 
+/** The person's own first page: the office, else the parent portal, else the student portal. Null: none here. */
+export function portalHome(context: AccessContext): string | null {
+  const role = (["admin", "parent", "student"] as const).find((r) =>
+    can(context, PORTAL_PERMISSIONS[r]),
+  );
+  return role ? ROLE_BASE[role] : null;
+}
+
 /** The other portals this person may open, for the portal switcher. */
 export function otherPortals(
   current: Role,

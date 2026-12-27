@@ -14,6 +14,7 @@ import {
 } from "@/modules/maintenance/gate";
 import { getCurrentTenantResult } from "@/modules/tenancy/current";
 import { resolveAccess, type AccessResult } from "./access";
+import { portalHome } from "./navigation-access";
 import type { PermissionKey } from "./permissions";
 import {
   can,
@@ -111,6 +112,12 @@ export async function getRequestPerson(): Promise<{
 } | null> {
   const { user } = await resolveForRequest();
   return user && { name: user.name, email: user.email };
+}
+
+/** For the public website's "Open my portal" (Phase 95): a path in THIS institute, or null for a visitor or non-member. */
+export async function getRequestPortalHome(): Promise<string | null> {
+  const { access } = await resolveForRequest();
+  return access.ok ? portalHome(access.context) : null;
 }
 
 function denyPage(reason: AccessFailure, nextPath?: string): never {

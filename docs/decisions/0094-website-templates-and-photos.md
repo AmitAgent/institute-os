@@ -24,6 +24,9 @@ Every institute's public website looked the same and had no photos.
 6. **Consent:** each photo needs a tick that the institute confirmed everyone in it agreed (parents for a child), and a
    description. The tick is in both audit logs.
 7. A removed photo stops being served at once. A browser that already has it may keep it for up to a day.
+8. **Login on every template (Phase 95, 2026-12-27).** The header (phones too), the top of the first page and the footer
+   link to `/sign-in` on the same host. A signed-in member sees "Open my portal" instead. The public layout works out that
+   path; the pages still read nothing about the visitor (ADR-0007).
 
 ## Consequences
 
