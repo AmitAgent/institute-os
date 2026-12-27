@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { cn } from "@/lib/cn";
 import { messages } from "@/lib/messages";
-import type { NavItem, Role } from "@/lib/navigation";
+import { quickNav, type NavItem, type Role, type Work } from "@/lib/navigation";
 import type { TenantConfig } from "@/modules/tenancy";
 import { InstituteMark } from "./institute-mark";
 import { PopMenu } from "./pop-menu";
@@ -25,6 +25,7 @@ export function PortalShell({
   assistant,
   person,
   search,
+  work,
   children,
 }: {
   role: Role;
@@ -35,6 +36,8 @@ export function PortalShell({
   person?: { name: string; email: string } | null;
   /** Shows the student search. The students page checks the permission again. */
   search?: boolean;
+  /** Whose four entries a phone shows at the bottom. */
+  work?: Work;
   children: ReactNode;
 }) {
   const { branding } = tenant;
@@ -157,7 +160,7 @@ export function PortalShell({
           <ShellFooter tenant={tenant} />
         </div>
       </div>
-      <PhoneNav items={nav} />
+      <PhoneNav items={nav} quick={quickNav(nav, work)} />
     </>
   );
 }

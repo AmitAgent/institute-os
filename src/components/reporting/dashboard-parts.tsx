@@ -4,37 +4,36 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input, Select } from "@/components/ui/input";
+import { cn } from "@/lib/cn";
 import { messages } from "@/lib/messages";
 
 const m = messages.dashboard;
 
-/** One metric card: heading, its period, live or historical, the numbers, and a link to the records behind them. */
+/** Said once, in the page's header: are these numbers of now, or of a period that is over? */
+export function LiveBadge({ live }: { live: boolean }) {
+  return (
+    <Badge tone={live ? "success" : "neutral"}>
+      {live ? m.live : m.historical}
+    </Badge>
+  );
+}
+
+/** One metric card: heading, its period, the numbers, and a link to the records behind them. */
 export function MetricCard({
   id,
   heading,
   period,
-  live,
   link,
   children,
 }: {
   id: string;
   heading: string;
   period: string;
-  live: boolean;
   link: { href: string; label: string } | null;
   children: ReactNode;
 }) {
   return (
-    <Card
-      id={`${id}-heading`}
-      title={heading}
-      description={period}
-      aside={
-        <Badge tone={live ? "success" : "neutral"}>
-          {live ? m.live : m.historical}
-        </Badge>
-      }
-    >
+    <Card id={`${id}-heading`} title={heading} description={period}>
       <dl className="flex flex-col divide-y divide-line">{children}</dl>
       {link ? (
         <Link
@@ -65,7 +64,15 @@ export function Metric({
           <span className="block text-xs text-ink-muted">{note}</span>
         ) : null}
       </dt>
-      <dd className="text-right font-semibold whitespace-nowrap">{value}</dd>
+      <dd
+        className={cn(
+          "num text-right font-semibold",
+          // A number stays in one piece; a sentence ("No attendance …") may wrap.
+          /\d/.test(String(value)) && "whitespace-nowrap",
+        )}
+      >
+        {value}
+      </dd>
     </div>
   );
 }

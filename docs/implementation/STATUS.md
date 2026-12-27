@@ -1,6 +1,6 @@
 # Implementation status
 
-2026-12-27: Phase 93 (UI redesign), batch 1 of 3 done in code: ADR-0102, migration `0103_ui_themes`, plan
+2026-12-27: Phase 93 (UI redesign), batch 1 of 3 done in code: ADR-0102, migration `0104_ui_themes`, plan
 `docs/plans/ui-redesign.md`. Design tokens and shared components, two themes (Modern by default, Classic), a grouped menu,
 and per-institute theme, sign-in photo and welcome line from the super admin with a live preview and a colour check.
 Receipts, report cards and ID cards print the logo and a band in the main colour. Moved: shell, sign-in, Dashboard, Command
@@ -16,6 +16,12 @@ thumbnails, transcripts, notes, lecture clips and AutoPilot are gone; their tabl
 `/admin/carryon/archive`. Tests: `phase92.test.ts`, `phase92-migration.test.ts`, `promo-rules.test.ts`,
 `promo-worker.test.ts`; the whole path was also tried in a browser with the real worker and a pretend AI and YouTube. Fixed
 on the way: the sign-in check refused every call to `/api/worker`, so no render worker could connect. Not done: a rented worker server, a real YouTube upload, the real AI provider.
+
+2026-12-25: Phase 91 (teacher and student assistants) built: ADR-0100, migration `0103_role_assistants`. Every admin and
+student portal screen is a read tool run as the asker: teachers for the classes they teach, students for their own
+records, no parent assistant. Owner's switch for each (off), questions per person per day, shared monthly budget, consent
+note `docs/operations/role-assistant-consent.md`. Tests: `role-assistant.test.ts`, `role-assistant-panel.test.tsx`,
+`phase91.test.ts`. Not done: trying it with the real AI provider, and in a browser and on a phone.
 
 2026-12-25: Institutes on their own domains, and password reset email (ADR-0099, no migration): HTTPS for each institute's
 `primary_domain` only (`/api/tls/allowed`), sign-in and reset links per domain, email through Resend. Tests:

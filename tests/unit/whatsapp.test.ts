@@ -12,7 +12,7 @@ const message = {
   to: "919876543210",
   template: "fee_receipt",
   language: "en",
-  parameters: ["R-000001", "₹1,500.00"],
+  parameters: ["R-000001", "₹1,500"],
 };
 
 describe("WhatsApp numbers (25A.2)", () => {
@@ -96,7 +96,7 @@ describe("providers", () => {
             type: "body",
             parameters: [
               { type: "text", text: "R-000001" },
-              { type: "text", text: "₹1,500.00" },
+              { type: "text", text: "₹1,500" },
             ],
           },
         ],

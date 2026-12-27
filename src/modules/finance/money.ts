@@ -71,7 +71,10 @@ function groupIndian(digits: string): string {
   return `${head},${last3}`;
 }
 
-/** 125050 → "₹1,250.50". Negative amounts (later phases: balances) get a leading minus sign. */
+/**
+ * For people: 125050 → "₹1,250.50", and whole rupees without paise, 125000 → "₹1,250". Without the symbol it is a plain
+ * number for a field or a file, always with two decimals. Negative amounts get a leading minus sign.
+ */
 export function formatPaise(
   value: Paise,
   options: { symbol?: boolean } = {},
@@ -83,8 +86,33 @@ export function formatPaise(
   // Exact for every safe integer: abs % 100 is exact, and dividing a multiple of 100 by 100 is exact.
   const paise = abs % 100;
   const rupees = (abs - paise) / 100;
-  const text = `${groupIndian(String(rupees))}.${String(paise).padStart(2, "0")}`;
+  const decimals =
+    paise === 0 && options.symbol !== false
+      ? ""
+      : `.${String(paise).padStart(2, "0")}`;
+  const text = `${groupIndian(String(rupees))}${decimals}`;
   return `${negative ? "-" : ""}${options.symbol === false ? "" : "₹"}${text}`;
+}
+
+const LAKH = 10_000_000;
+const CRORE = 1_000_000_000;
+
+/**
+ * For a large number on a tile: 130671000 → "₹13.07 L", 1200000000 → "₹1.2 Cr". Rounded to two decimals, so the exact
+ * amount belongs beside it. Below one lakh it is exact.
+ */
+export function formatPaiseShort(value: Paise): string {
+  const abs = Math.abs(value);
+  if (!Number.isSafeInteger(value) || abs < LAKH) return formatPaise(value);
+  // Hundredths, as a whole number. What rounds up to 100 lakh is written as 1 crore.
+  const lakhs = Math.round(abs / (LAKH / 100));
+  const [hundredths, unit] =
+    lakhs < 10_000 ? [lakhs, "L"] : [Math.round(abs / (CRORE / 100)), "Cr"];
+  const part = String(hundredths % 100)
+    .padStart(2, "0")
+    .replace(/0+$/, "");
+  const whole = groupIndian(String(Math.floor(hundredths / 100)));
+  return `${value < 0 ? "-" : ""}₹${whole}${part ? `.${part}` : ""} ${unit}`;
 }
 
 /** 125050 → "1250.50": the value to put back into an amount field. */

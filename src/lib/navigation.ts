@@ -211,12 +211,27 @@ export function groupNav(items: NavItem[]): NavGroup[] | null {
   return groups.filter((group) => group.items.length > 0);
 }
 
-const QUICK = ["", "attendance", "students", "fees", "timetable", "homework"];
+/** The kind of work a staff member does, for the four entries at the bottom of a phone's screen. */
+export type Work = "office" | "teacher";
 
-/** The four entries at the bottom of a phone's screen: the most used ones this person has. */
-export function quickNav(items: NavItem[]): NavItem[] {
-  const first = QUICK.flatMap((slug) => items.filter((i) => i.slug === slug));
-  return [...first, ...items.filter((i) => !first.includes(i))].slice(0, 4);
+const QUICK: Record<Work, string[]> = {
+  office: ["", "attendance", "students", "fees", "timetable", "homework"],
+  teacher: ["attendance", "homework", "exams", "timetable"],
+};
+
+/** Those four entries: the most used ones for this work, and only ones this person has. */
+export function quickNav(items: NavItem[], work: Work = "office"): NavItem[] {
+  const first = QUICK[work].flatMap((slug) =>
+    items.filter((i) => i.slug === slug),
+  );
+  return [...first, ...items.filter((i) => !first.includes(i))]
+    .slice(0, 4)
+    .map((item) =>
+      // For a teacher, the examinations page is where marks are entered.
+      work === "teacher" && item.slug === "exams"
+        ? { ...item, label: messages.shell.marks }
+        : item,
+    );
 }
 
 export function isActive(item: NavItem, pathname: string): boolean {

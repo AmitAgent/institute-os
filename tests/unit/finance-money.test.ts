@@ -3,6 +3,7 @@ import {
   MoneyError,
   addPaise,
   formatPaise,
+  formatPaiseShort,
   isValidAmount,
   paiseToInput,
   parseRupees,
@@ -60,14 +61,31 @@ describe("parseRupees (Phase 15A.1)", () => {
 describe("formatPaise", () => {
   it.each([
     [1, "₹0.01"],
-    [100, "₹1.00"],
+    [100, "₹1"],
     [125050, "₹1,250.50"],
-    [12500000, "₹1,25,000.00"],
-    [1000000000, "₹1,00,00,000.00"],
+    [12500000, "₹1,25,000"],
+    [1000000000, "₹1,00,00,000"],
     [-125050, "-₹1,250.50"],
-    [0, "₹0.00"],
+    [0, "₹0"],
   ])("%i → %s", (paise, text) => {
     expect(formatPaise(paise)).toBe(text);
+  });
+  it("keeps two decimals in fields and files", () => {
+    expect(formatPaise(125000, { symbol: false })).toBe("1,250.00");
+    expect(paiseToInput(125000)).toBe("1250.00");
+  });
+  it.each([
+    [0, "₹0"],
+    [9_999_950, "₹99,999.50"],
+    [10_000_000, "₹1 L"],
+    [130_671_000, "₹13.07 L"],
+    [-130_671_000, "-₹13.07 L"],
+    [999_400_000, "₹99.94 L"],
+    [999_999_900, "₹1 Cr"],
+    [1_200_000_000, "₹1.2 Cr"],
+    [123_456_000_000_000, "₹1,23,456 Cr"],
+  ])("short: %i → %s", (paise, text) => {
+    expect(formatPaiseShort(paise)).toBe(text);
   });
   it("round-trips through the input format", () => {
     for (const paise of [1, 99, 100, 125050, 1000000000]) {

@@ -1,9 +1,9 @@
 "use client";
+import { MoneyTile } from "@/components/finance/money-tile";
 import { SignInScreen } from "@/components/auth/sign-in-screen";
 import { NavIcon } from "@/components/shared/nav-icons";
 import { Badge } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
-import { StatTile } from "@/components/ui/stat-tile";
 import { cn } from "@/lib/cn";
 import type { Theme } from "@/lib/db/schema/tenancy";
 import { messages } from "@/lib/messages";
@@ -55,11 +55,7 @@ export function BrandingPreview({
     <div className="flex min-w-0 flex-1 flex-col gap-3 p-4">
       <p className="font-heading text-xl font-semibold">{n.dashboard}</p>
       <dl>
-        <StatTile
-          label={m.sample.tile}
-          value={formatPaise(SAMPLE_PAISE.day)}
-          note={m.sample.note}
-        />
+        <MoneyTile label={m.sample.tile} paise={SAMPLE_PAISE.day} />
       </dl>
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-line bg-surface p-card shadow-card">
         <span>

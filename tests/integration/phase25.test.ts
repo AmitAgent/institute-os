@@ -656,7 +656,7 @@ describe("receipt hook and consent gate (25B.1)", () => {
     expect(mock.sent[0]!.parameters.slice(0, 3)).toEqual([
       "Phase25 Child",
       (before[0] as { r: { receipt_number: string } }).r.receipt_number,
-      "₹1,500.00",
+      "₹1,500",
     ]);
     const rows = await deliveries(jobId!);
     expect(
@@ -1238,7 +1238,7 @@ describe("email channel, reminders and delivery history (26B)", () => {
     expect(email.sent).toHaveLength(1);
     expect(email.sent[0]!.to).toBe("p25-parent@example.in");
     expect(email.sent[0]!.subject).toMatch(/^Receipt /);
-    expect(email.sent[0]!.text).toContain("₹95.00");
+    expect(email.sent[0]!.text).toContain("₹95");
     expect(email.sent[0]!.text).not.toMatch(/98765/);
     const rows = await deliveries(ej!.id);
     expect(

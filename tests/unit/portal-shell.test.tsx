@@ -8,6 +8,15 @@ import {
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { AppShell } from "@/components/shared/app-shell";
 import { groupNav, navForRole, quickNav } from "@/lib/navigation";
+import {
+  visibleNav,
+  workOf,
+} from "@/modules/identity-access/navigation-access";
+import type { AccessContext } from "@/modules/identity-access/policy";
+import {
+  OWNER_ROLE_KEY,
+  ROLE_TEMPLATES,
+} from "@/modules/identity-access/role-templates";
 import { parseTenantRecord } from "@/modules/tenancy/validators";
 import { record } from "./tenancy/fixtures";
 
@@ -65,6 +74,35 @@ describe("menu groups", () => {
       "students",
       "fees",
     ]);
+  });
+});
+
+describe("the phone's entries by work", () => {
+  const staff = (role: string) => {
+    const permissions = new Set(
+      ROLE_TEMPLATES.find((r) => r.key === role)!.permissions,
+    );
+    const context = { permissions } as unknown as AccessContext;
+    return quickNav(visibleNav("admin", context), workOf(context));
+  };
+  test("a teacher has Attendance, Homework, Marks and Timetable", () => {
+    expect(staff("teacher").map((i) => [i.label, i.href])).toEqual([
+      ["Attendance", "/admin/attendance"],
+      ["Homework", "/admin/homework"],
+      ["Marks", "/admin/exams"],
+      ["Timetable", "/admin/timetable"],
+    ]);
+  });
+  test("the owner has Dashboard, Attendance, Students and Fees; other office staff what they may open of it", () => {
+    expect(staff(OWNER_ROLE_KEY).map((i) => i.label)).toEqual([
+      "Dashboard",
+      "Attendance",
+      "Students",
+      "Fees",
+    ]);
+    for (const role of ["principal", "accountant", "branch_coordinator"])
+      expect(staff(role)[0]!.label).toBe("Dashboard");
+    expect(staff("accountant").map((i) => i.label)).toContain("Fees");
   });
 });
 

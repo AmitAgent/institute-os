@@ -1,5 +1,5 @@
 {
-  "id": "516ecfdf-10d5-4fd9-aa17-af6b6da34637",
+  "id": "463ca6bd-a767-4464-803a-562a6900c843",
   "prevId": "bd6a38fd-1255-49a8-b17c-49e4841d4f75",
   "version": "7",
   "dialect": "postgresql",
@@ -256,25 +256,6 @@
           "notNull": true,
           "default": "'school'"
         },
-        "theme": {
-          "name": "theme",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'modern'"
-        },
-        "welcome_line": {
-          "name": "welcome_line",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "signin_photo_path": {
-          "name": "signin_photo_path",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp (3) with time zone",
@@ -337,18 +318,6 @@
         "tenant_branding_website_template_valid": {
           "name": "tenant_branding_website_template_valid",
           "value": "\"tenant_branding\".\"website_template\" IN ('school', 'coaching', 'modern')"
-        },
-        "tenant_branding_theme_valid": {
-          "name": "tenant_branding_theme_valid",
-          "value": "\"tenant_branding\".\"theme\" IN ('modern', 'classic')"
-        },
-        "tenant_branding_welcome_line_valid": {
-          "name": "tenant_branding_welcome_line_valid",
-          "value": "\"tenant_branding\".\"welcome_line\" IS NULL OR (btrim(\"tenant_branding\".\"welcome_line\") <> '' AND char_length(\"tenant_branding\".\"welcome_line\") <= 160)"
-        },
-        "tenant_branding_signin_photo_valid": {
-          "name": "tenant_branding_signin_photo_valid",
-          "value": "\"tenant_branding\".\"signin_photo_path\" IS NULL OR \"tenant_branding\".\"signin_photo_path\" ~ '^/branding/sign-in/[0-9a-f]{64}[.]jpg$'"
         },
         "tenant_branding_logo_path_local": {
           "name": "tenant_branding_logo_path_local",
@@ -27279,6 +27248,27 @@
           "notNull": true,
           "default": false
         },
+        "teacher_assistant": {
+          "name": "teacher_assistant",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "student_assistant": {
+          "name": "student_assistant",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "role_daily_limit": {
+          "name": "role_daily_limit",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 20
+        },
         "updated_by_user_id": {
           "name": "updated_by_user_id",
           "type": "uuid",
@@ -27332,7 +27322,12 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "assistant_settings_role_limit_valid": {
+          "name": "assistant_settings_role_limit_valid",
+          "value": "\"assistant_settings\".\"role_daily_limit\" BETWEEN 1 AND 200"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.assistant_usage": {
@@ -27415,6 +27410,25 @@
           "primaryKey": false,
           "notNull": false
         },
+        "audience": {
+          "name": "audience",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "step": {
+          "name": "step",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "screen_keys": {
+          "name": "screen_keys",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::text[]"
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp (3) with time zone",
@@ -27447,6 +27461,34 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "assistant_usage_role_day_idx": {
+          "name": "assistant_usage_role_day_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "step = 'choose'",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -27484,6 +27526,14 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
+        "assistant_usage_role_valid": {
+          "name": "assistant_usage_role_valid",
+          "value": "(\"assistant_usage\".\"audience\" IS NULL) = (\"assistant_usage\".\"step\" IS NULL) AND (\"assistant_usage\".\"audience\" IS NULL OR \"assistant_usage\".\"audience\" IN ('teacher', 'student')) AND (\"assistant_usage\".\"step\" IS NULL OR \"assistant_usage\".\"step\" IN ('choose', 'answer'))"
+        },
+        "assistant_usage_screens_valid": {
+          "name": "assistant_usage_screens_valid",
+          "value": "cardinality(\"assistant_usage\".\"screen_keys\") <= 3 AND array_to_string(\"assistant_usage\".\"screen_keys\", ',', '?') ~ '^([a-z0-9-]{1,60}(,[a-z0-9-]{1,60}){0,2})?$' AND (\"assistant_usage\".\"audience\" IS NOT NULL OR cardinality(\"assistant_usage\".\"screen_keys\") = 0)"
+        },
         "assistant_usage_status_valid": {
           "name": "assistant_usage_status_valid",
           "value": "\"assistant_usage\".\"status\" IN ('reserved', 'succeeded', 'failed', 'blocked')"
@@ -44270,78 +44320,6 @@
         "institute_logos_valid": {
           "name": "institute_logos_valid",
           "value": "\"institute_logos\".\"sha256\" ~ '^[0-9a-f]{64}$' AND \"institute_logos\".\"content_type\" IN ('image/png', 'image/jpeg')\n        AND octet_length(\"institute_logos\".\"bytes\") BETWEEN 1 AND 204800\n        AND \"institute_logos\".\"sha256\" = encode(sha256(\"institute_logos\".\"bytes\"), 'hex')"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.institute_signin_photos": {
-      "name": "institute_signin_photos",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "tenant_id": {
-          "name": "tenant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sha256": {
-          "name": "sha256",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "bytes": {
-          "name": "bytes",
-          "type": "bytea",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp (3) with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "institute_signin_photos_tenant_id_tenants_id_fk": {
-          "name": "institute_signin_photos_tenant_id_tenants_id_fk",
-          "tableFrom": "institute_signin_photos",
-          "tableTo": "tenants",
-          "columnsFrom": [
-            "tenant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "institute_signin_photos_tenant_key": {
-          "name": "institute_signin_photos_tenant_key",
-          "nullsNotDistinct": false,
-          "columns": [
-            "tenant_id"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {
-        "institute_signin_photos_valid": {
-          "name": "institute_signin_photos_valid",
-          "value": "\"institute_signin_photos\".\"sha256\" ~ '^[0-9a-f]{64}$' AND \"institute_signin_photos\".\"sha256\" = encode(sha256(\"institute_signin_photos\".\"bytes\"), 'hex')\n        AND octet_length(\"institute_signin_photos\".\"bytes\") BETWEEN 1 AND 409600"
         }
       },
       "isRLSEnabled": false

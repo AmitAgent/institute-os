@@ -18,21 +18,21 @@ export function StatTile({
       <dt className="text-sm text-ink-muted">{label}</dt>
       <dd
         className={cn(
-          "text-2xl font-semibold break-words",
+          "num text-xl font-semibold break-words sm:text-2xl",
           tone === "danger" && "text-danger",
           tone === "success" && "text-success",
         )}
       >
         {value}
       </dd>
-      {note ? <dd className="text-xs text-ink-muted">{note}</dd> : null}
+      {note ? <dd className="num text-xs text-ink-muted">{note}</dd> : null}
     </div>
   );
 }
 
 export function StatGrid({ children }: { children: ReactNode }) {
   return (
-    <dl className="grid grid-cols-1 gap-3 min-[26rem]:grid-cols-2 lg:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))]">
+    <dl className="grid grid-cols-2 gap-3 lg:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))]">
       {children}
     </dl>
   );

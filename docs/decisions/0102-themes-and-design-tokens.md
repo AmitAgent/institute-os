@@ -31,8 +31,10 @@ professional look, chosen per institute, with no change to what the software doe
 
 3. **Every institute gets `modern`** when this is released; the provider can switch any of them to `classic`.
 4. **Navigation is grouped** (People, Teaching, Money and so on), because 45 entries cannot be scanned. The entries, their
-   addresses and who sees them do not change: `visibleNav` still decides. On a phone the four most used entries
-   (only ones the person has) and a Menu button are at the bottom of the screen.
+   addresses and who sees them do not change: `visibleNav` still decides. On a phone four entries and a
+   Menu button are at the bottom of the screen, by work: Dashboard, Attendance, Students and Fees for the owner and the
+   office; Attendance, Homework, Marks and Timetable for a teacher. Only entries the person has. The assistant is in the top
+   bar on every screen size: nothing floats over the page.
 5. **Search in the top bar** is the existing student search. It shows only with `students.read`, and the students page
    checks again.
 6. **Fonts are served by us** (`@fontsource`, SIL Open Font License), never by Google, so no visitor's address leaves the
@@ -65,3 +67,11 @@ move to tokens in batch 3).
 - A third theme is one more token block and one more value in the check constraint.
 - The provider's own site keeps one neutral look.
 - Dark mode is not part of this, but tokens make it possible.
+
+## After the first review (2026-12-27)
+
+- Money is written without ".00" when it is whole rupees, everywhere people read it: screens, receipts, messages, the
+  assistant. Form fields and exported files keep two decimals. Tiles use the short Indian form (₹13.07 L, ₹1.2 Cr) with the
+  exact amount below it, because the short form is rounded.
+- "Live" or "Historical" is said once, in the header of the Dashboard and the Command Centre.
+- Modern stays the default for every institute.

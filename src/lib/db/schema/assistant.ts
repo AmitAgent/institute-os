@@ -108,6 +108,16 @@ export const ASSISTANT_USAGE_STATUSES = [
 ] as const;
 export type AssistantUsageStatus = (typeof ASSISTANT_USAGE_STATUSES)[number];
 
+/**
+ * The teacher and student assistants (Phase 91, ADR-0100). `null` audience on a usage row means the owner's assistant.
+ * A question is a `choose` call (which screens to read) and, usually, an `answer` call; only `choose` counts as a question.
+ */
+export const ROLE_AUDIENCES = ["teacher", "student"] as const;
+export type RoleAudience = (typeof ROLE_AUDIENCES)[number];
+export type RoleStep = "choose" | "answer";
+export const ROLE_DAILY_LIMIT_DEFAULT = 20;
+export const ROLE_DAILY_LIMIT_MAX = 200;
+
 /** One row per institute; no row means no budget, so nothing is sent. */
 export const assistantBudgets = pgTable(
   "assistant_budgets",
@@ -158,6 +168,13 @@ export const assistantUsage = pgTable(
       .notNull()
       .default(0),
     errorCode: text("error_code"),
+    /** Phase 91: which role assistant, which of its two calls, and the screens it read (keys only). */
+    audience: text("audience").$type<RoleAudience>(),
+    step: text("step").$type<RoleStep>(),
+    screenKeys: text("screen_keys")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     createdAt: createdAtColumn(),
     completedAt: timestamp("completed_at", {
       withTimezone: true,
@@ -167,6 +184,17 @@ export const assistantUsage = pgTable(
   },
   (t) => [
     index("assistant_usage_month_idx").on(t.tenantId, t.createdAt),
+    index("assistant_usage_role_day_idx")
+      .on(t.tenantId, t.userId, t.createdAt)
+      .where(sql`step = 'choose'`),
+    check(
+      "assistant_usage_role_valid",
+      sql`(${t.audience} IS NULL) = (${t.step} IS NULL) AND (${t.audience} IS NULL OR ${t.audience} IN ('teacher', 'student')) AND (${t.step} IS NULL OR ${t.step} IN ('choose', 'answer'))`,
+    ),
+    check(
+      "assistant_usage_screens_valid",
+      sql`cardinality(${t.screenKeys}) <= 3 AND array_to_string(${t.screenKeys}, ',', '?') ~ '^([a-z0-9-]{1,60}(,[a-z0-9-]{1,60}){0,2})?$' AND (${t.audience} IS NOT NULL OR cardinality(${t.screenKeys}) = 0)`,
+    ),
     check(
       "assistant_usage_status_valid",
       sql`${t.status} IN ('reserved', 'succeeded', 'failed', 'blocked')`,
@@ -203,20 +231,35 @@ export const assistantUsage = pgTable(
  * - `keepRecent`: keep each member's last 20 questions (text only) for re-asking; they can be cleared.
  * - `collectRequests`: a “request this question” button records unanswered questions for the developer.
  */
-export const assistantSettings = pgTable("assistant_settings", {
-  tenantId: uuid("tenant_id")
-    .primaryKey()
-    .references(() => tenants.id),
-  openDirectly: boolean("open_directly").notNull().default(false),
-  aiSummary: boolean("ai_summary").notNull().default(false),
-  keepRecent: boolean("keep_recent").notNull().default(false),
-  collectRequests: boolean("collect_requests").notNull().default(false),
-  updatedByUserId: uuid("updated_by_user_id")
-    .notNull()
-    .references(() => users.id),
-  createdAt: createdAtColumn(),
-  updatedAt: updatedAtColumn(),
-});
+export const assistantSettings = pgTable(
+  "assistant_settings",
+  {
+    tenantId: uuid("tenant_id")
+      .primaryKey()
+      .references(() => tenants.id),
+    openDirectly: boolean("open_directly").notNull().default(false),
+    aiSummary: boolean("ai_summary").notNull().default(false),
+    keepRecent: boolean("keep_recent").notNull().default(false),
+    collectRequests: boolean("collect_requests").notNull().default(false),
+    /** Phase 91 (ADR-0100): the teacher and student assistants, and questions per person per day. */
+    teacherAssistant: boolean("teacher_assistant").notNull().default(false),
+    studentAssistant: boolean("student_assistant").notNull().default(false),
+    roleDailyLimit: integer("role_daily_limit")
+      .notNull()
+      .default(ROLE_DAILY_LIMIT_DEFAULT),
+    updatedByUserId: uuid("updated_by_user_id")
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAtColumn(),
+    updatedAt: updatedAtColumn(),
+  },
+  (t) => [
+    check(
+      "assistant_settings_role_limit_valid",
+      sql`${t.roleDailyLimit} BETWEEN 1 AND 200`,
+    ),
+  ],
+);
 
 /**
  * Follow-up memory (Phase 52, ADR-0060): the last student, guardian, group, exam, staff member and period one member

@@ -1,4 +1,5 @@
 "use client";
+import { Sparkles } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
@@ -8,8 +9,8 @@ import { AssistantChat, type AssistantChatProps } from "./assistant-chat";
 const m = messages.assistant;
 
 /**
- * “Ask Assistant” on every admin screen (Phase 52, ADR-0060): a button in the header, a floating button on phones,
- * and a side panel (full screen on phones). The panel stays mounted while Sir moves between pages, so the
+ * “Ask Assistant” on every admin screen (Phase 52, ADR-0060): a button in the header (only its picture on
+ * phones) and a side panel (full screen on phones). The panel stays mounted while Sir moves between pages, so the
  * conversation and its follow-up memory carry on; each question sends the page Sir is on.
  */
 export function AssistantPanel(props: Omit<AssistantChatProps, "compact">) {
@@ -46,9 +47,9 @@ export function AssistantPanel(props: Omit<AssistantChatProps, "compact">) {
         onClick={() => setOpen(true)}
         aria-expanded={open}
         aria-label={m.openPanel}
-        className="fixed right-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 flex h-14 w-14 items-center justify-center rounded-full bg-brand text-2xl text-on-brand shadow-pop sm:hidden"
+        className="inline-flex size-11 items-center justify-center rounded-control sm:hidden"
       >
-        ✨
+        <Sparkles aria-hidden className="size-5" />
       </button>
       <div
         role="dialog"

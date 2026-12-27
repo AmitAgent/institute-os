@@ -1,7 +1,12 @@
 import type { ReactNode } from "react";
 import { NavLinks } from "@/components/shared/nav-links";
 import { messages } from "@/lib/messages";
-import { navForRole, type NavItem, type Role } from "@/lib/navigation";
+import {
+  navForRole,
+  type NavItem,
+  type Role,
+  type Work,
+} from "@/lib/navigation";
 import { cn } from "@/lib/cn";
 import type { TenantConfig } from "@/modules/tenancy";
 import { InstituteMark } from "./institute-mark";
@@ -15,6 +20,7 @@ export function AppShell({
   assistant = null,
   person,
   search,
+  work,
   children,
 }: {
   role: Role;
@@ -29,6 +35,8 @@ export function AppShell({
   person?: { name: string; email: string } | null;
   /** The student search in the bar, for people who may read students. */
   search?: boolean;
+  /** Whose four entries a phone shows at the bottom. Office unless said. */
+  work?: Work;
   children: ReactNode;
 }) {
   const { branding, settings } = tenant;
@@ -85,6 +93,7 @@ export function AppShell({
           assistant={assistant}
           person={person}
           search={search}
+          work={work}
         >
           {children}
         </PortalShell>

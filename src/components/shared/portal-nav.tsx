@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 import type { Theme } from "@/lib/db/schema/tenancy";
 import { messages } from "@/lib/messages";
-import { groupNav, isActive, quickNav, type NavItem } from "@/lib/navigation";
+import { groupNav, isActive, type NavItem } from "@/lib/navigation";
 import { NavIcon } from "./nav-icons";
 import { PopMenu } from "./pop-menu";
 
@@ -135,17 +135,27 @@ export function DesktopNav({
       <TopTabs items={items} pathname={pathname} />
     </nav>
   ) : (
-    <nav
-      aria-label={messages.menuLabel}
-      className="sticky top-16 h-[calc(100dvh-4rem)] w-64 shrink-0 overflow-y-auto border-r border-line bg-surface p-3 max-lg:hidden"
-    >
-      <SideList items={items} pathname={pathname} />
-    </nav>
+    // The panel is as tall as the page; the menu inside stays in view and scrolls by itself.
+    <div className="w-64 shrink-0 border-r border-line bg-surface max-lg:hidden print:hidden">
+      <nav
+        aria-label={messages.menuLabel}
+        className="sticky top-16 max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain p-3"
+      >
+        <SideList items={items} pathname={pathname} />
+      </nav>
+    </div>
   );
 }
 
 /** Four entries and Menu at the bottom of the screen; Menu opens the whole list in a dialog. */
-export function PhoneNav({ items }: { items: NavItem[] }) {
+export function PhoneNav({
+  items,
+  quick,
+}: {
+  items: NavItem[];
+  /** The entries for this person's work (`quickNav`). */
+  quick: NavItem[];
+}) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -153,7 +163,6 @@ export function PhoneNav({ items }: { items: NavItem[] }) {
   useEffect(() => {
     if (open) dialog.current?.showModal();
   }, [open]);
-  const quick = quickNav(items);
   const cell =
     "flex min-h-14 w-full flex-col items-center justify-center gap-0.5 px-1 text-xs font-medium";
   return (

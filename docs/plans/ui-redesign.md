@@ -8,7 +8,7 @@ batch starts after the owner has looked at the last one.
 - [x] Tokens, two themes, fonts
 - [x] `src/components/ui`: PageHeader, Card, StatTile, DataTable, Button and link button, form fields, Badge, EmptyState, Tabs
 - [x] AppShell: sidebar or top tabs, top bar (logo, search, assistant, profile), bottom navigation on phones
-- [x] Branding: theme, sign-in photo, welcome line, contrast check, live preview (migration 0103)
+- [x] Branding: theme, sign-in photo, welcome line, contrast check, live preview (migration 0104)
 - [x] Receipts, report cards and ID cards: logo and main colour
 - [x] Sign-in, Dashboard, Command Centre, Students list and profile, Fee account, Payment and receipt, Attendance
 - [x] Guard test for fixed colours; contrast tests for both themes
@@ -27,8 +27,3 @@ batch starts after the owner has looked at the last one.
 1. Fixed colours become tokens. 2. Its heading, boxes, numbers and tables become the shared components. 3. No text, link,
    form field, action or permission check changes; existing tests are not edited to make them pass. 4. Screenshots in both
    themes; no sideways scrolling at 390 pixels.
-
-## Merge order
-
-PR #103 carries a migration numbered 0102, which `main` already has, so it must be renumbered before it merges. If it
-merges before batch 1, this migration (0103) moves up instead.

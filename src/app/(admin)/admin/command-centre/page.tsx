@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { BarList, ColumnChart } from "@/components/reporting/charts";
-import { Metric, MetricCard } from "@/components/reporting/dashboard-parts";
+import {
+  LiveBadge,
+  Metric,
+  MetricCard,
+} from "@/components/reporting/dashboard-parts";
 import { GetFilterForm } from "@/components/reporting/filter-form";
 import { Alert } from "@/components/ui/alert";
 import { PageHeader } from "@/components/ui/page-header";
@@ -158,6 +162,7 @@ export default async function CommandCentrePage({
     <div className="flex flex-col gap-stack">
       <PageHeader
         title={m.title}
+        badge={<LiveBadge live />}
         description={m.intro}
         actions={
           <ButtonLink variant="secondary" href="/admin/reports">
@@ -222,7 +227,6 @@ export default async function CommandCentrePage({
             id="staff"
             heading={m.staffHeading}
             period={now}
-            live
             link={{ href: "/admin/leave", label: m.leaveLink }}
           >
             {staff.marks ? (
@@ -270,7 +274,6 @@ export default async function CommandCentrePage({
             id="money"
             heading={m.moneyHeading}
             period={now}
-            live
             link={{
               href: `/admin/fees/reports?from=${today}&to=${today}`,
               label: m.feesLink,
@@ -297,7 +300,6 @@ export default async function CommandCentrePage({
             id="admissions"
             heading={m.admissionsHeading}
             period={now}
-            live
             link={{ href: "/admin/admissions", label: m.admissionsLink }}
           >
             <Metric label={m.newToday} value={admissions.newToday} />
@@ -315,7 +317,6 @@ export default async function CommandCentrePage({
             id="complaints"
             heading={m.complaintsHeading}
             period={now}
-            live
             link={{
               href: "/admin/requests?show=overdue",
               label: m.requestsLink,
@@ -332,7 +333,6 @@ export default async function CommandCentrePage({
             id="results"
             heading={m.resultsHeading}
             period={now}
-            live
             link={
               results.failedMessages !== null
                 ? { href: "/admin/messages", label: m.messagesLink }
@@ -362,7 +362,6 @@ export default async function CommandCentrePage({
             id="work"
             heading={m.workHeading}
             period={now}
-            live
             link={
               work.pendingApprovals !== null
                 ? { href: "/admin/approvals", label: m.approvalsLink }
@@ -389,7 +388,6 @@ export default async function CommandCentrePage({
             id="lessons"
             heading={m.lessonsHeading}
             period={now}
-            live
             link={{ href: "/admin/lessons", label: m.lessonsLink }}
           >
             {lessons.length === 0 ? (
@@ -414,7 +412,6 @@ export default async function CommandCentrePage({
             id="follow-ups"
             heading={m.followUpsHeading}
             period={now}
-            live
             link={{ href: "/admin/interventions", label: m.followUpsLink }}
           >
             <Metric label={m.followUpsOverdue} value={followUps} />
@@ -426,7 +423,6 @@ export default async function CommandCentrePage({
             id="timetable"
             heading={m.timetableHeading}
             period={now}
-            live
             link={{ href: "/admin/timetable", label: m.timetableLink }}
           >
             <Metric

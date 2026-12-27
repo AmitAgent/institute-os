@@ -1131,6 +1131,17 @@ Business rules to keep:
 - [x] Own and demo institutes: no setup fee and a free period with an end date.
 - [x] Write down when an institute that never pays again is closed, after data export and notice (ADR-0084).
 
+## Phase 91 — Teacher and student assistants
+
+Built (ADR-0100). Off until the owner switches them on. Not yet tried with the real AI provider.
+
+- [x] Every admin, teacher and student portal screen has a read tool with that screen's permission; tests fail without.
+- [x] Up to 3 tools a question, run as the asker; the model answers from those results and general knowledge.
+- [x] Teachers: own classes and batches. Students: own records, hints for homework. No parent assistant.
+- [x] Attack tests: fees, salaries, other classes, other students, "ignore rules".
+- [x] Owner's switches, daily limit per person, consent note.
+- [ ] Quality of answers and homework hints checked with the real AI provider, in Hindi and English.
+
 ## Demo script lines to keep as “planned” until built
 
 - [x] Scene 4: absent notifications to parents → Phase 39.

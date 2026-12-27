@@ -9,7 +9,8 @@ import { ReasonButtonForm } from "@/components/finance/money-forms";
 import { Alert } from "@/components/ui/alert";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card } from "@/components/ui/card";
-import { StatGrid, StatTile } from "@/components/ui/stat-tile";
+import { MoneyTile } from "@/components/finance/money-tile";
+import { StatGrid } from "@/components/ui/stat-tile";
 import { Badge } from "@/components/ui/badge";
 import { getDb } from "@/lib/db";
 import { prefillAmount, type SearchParams } from "@/lib/prefill";
@@ -102,18 +103,15 @@ export default async function FeeAccountPage({
         </h2>
         {balance ? (
           <StatGrid>
-            <StatTile
+            <MoneyTile
               label={m.balanceLabel}
-              value={formatPaise(balance.balancePaise)}
+              paise={balance.balancePaise}
               tone={balance.balancePaise > 0 ? "danger" : "success"}
             />
-            <StatTile
-              label={m.invoicedLabel}
-              value={formatPaise(balance.invoicedPaise)}
-            />
-            <StatTile
+            <MoneyTile label={m.invoicedLabel} paise={balance.invoicedPaise} />
+            <MoneyTile
               label={m.allocatedLabel}
-              value={formatPaise(balance.allocatedPaise)}
+              paise={balance.allocatedPaise}
             />
           </StatGrid>
         ) : null}
