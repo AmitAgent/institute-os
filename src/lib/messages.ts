@@ -587,6 +587,10 @@ export const messages = {
   dialog: { close: "Close" },
   public: {
     admissionsCta: "Admissions",
+    login: "Login",
+    loginHindi: "लॉगिन",
+    loginAll: "Parent / Student / Staff login",
+    openPortal: "Open my portal",
     contactHeading: "Contact",
     phoneLabel: "Phone",
     emailLabel: "Email",

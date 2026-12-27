@@ -1,5 +1,9 @@
 # Implementation status
 
+2026-12-27: Phase 95 (Login on the public website) done in code, no migration: a Login button in the header, at the top of
+the first page and in the footer, in all three templates; signed-in members see "Open my portal" (ADR-0094, point 8).
+Tests: `website-login.test.tsx`, `portal-home.test.ts`.
+
 2026-12-27: Phase 94 (UI redesign, batch 2 of 3) done in code, migration `0105_pay_overdue`: every parent and student page and the
 components they share with staff pages use the design tokens and shared components, in both themes. Receipts print ".00"
 again (`formatPaiseOnPaper`); screens, messages and the assistant do not. Parents can pay everything

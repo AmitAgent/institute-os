@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { FooterLogin, HeaderLogin } from "@/components/public/login";
 import { NavLinks } from "@/components/shared/nav-links";
 import { messages } from "@/lib/messages";
 import {
@@ -64,10 +65,13 @@ export function AppShell({
             )}
           >
             <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
-              <InstituteMark tenant={tenant} />
-              <p className="hidden text-sm sm:block">
-                {messages.experiences[role]}
-              </p>
+              <InstituteMark tenant={tenant} className="min-w-0" />
+              <div className="flex shrink-0 items-center gap-4">
+                <p className="hidden text-sm sm:block">
+                  {messages.experiences[role]}
+                </p>
+                <HeaderLogin light={light} />
+              </div>
             </div>
             <NavLinks items={nav} />
           </header>
@@ -82,7 +86,9 @@ export function AppShell({
           <ShellFooter
             tenant={tenant}
             showPlace={settings.publicContactApproved}
-          />
+          >
+            <FooterLogin />
+          </ShellFooter>
         </>
       ) : (
         <PortalShell

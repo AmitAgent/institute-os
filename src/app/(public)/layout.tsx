@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
+import { PortalHomeProvider } from "@/components/public/login";
 import { AppShell } from "@/components/shared/app-shell";
+import { getRequestPortalHome } from "@/modules/identity-access/context";
 import { isSuperAdminRequest } from "@/modules/super-admin/host";
 import { requireTenant } from "@/modules/tenancy/current";
 
@@ -12,8 +14,10 @@ export default async function PublicLayout({
   if (await isSuperAdminRequest()) redirect("/super");
   const tenant = await requireTenant();
   return (
-    <AppShell role="public" tenant={tenant}>
-      {children}
-    </AppShell>
+    <PortalHomeProvider href={await getRequestPortalHome()}>
+      <AppShell role="public" tenant={tenant}>
+        {children}
+      </AppShell>
+    </PortalHomeProvider>
   );
 }

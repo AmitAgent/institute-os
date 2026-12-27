@@ -168,9 +168,12 @@ export function PortalShell({
 export function ShellFooter({
   tenant,
   showPlace = true,
+  children,
 }: {
   tenant: TenantConfig;
   showPlace?: boolean;
+  /** Extra links, on the public website. */
+  children?: ReactNode;
 }) {
   const place = showPlace
     ? [tenant.settings.city, tenant.settings.state].filter(Boolean).join(", ")
@@ -182,6 +185,7 @@ export function ShellFooter({
           © {new Date().getFullYear()} {tenant.name}
           {place ? ` · ${place}` : ""}
         </p>
+        {children}
         <p>{messages.footer.poweredBy}</p>
       </div>
     </footer>

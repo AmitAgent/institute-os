@@ -22,7 +22,7 @@ batch starts after the owner has looked at the last one.
 - [x] Paper keeps ".00": receipts
 - [x] After the review: one payment for everything overdue, icons on links, Now and Next, homework due
 
-## Batch 3: `phase/95-ui-rest`
+## Batch 3: `phase/96-ui-rest`
 
 - [ ] Every other staff page, public website, account pages, super admin
 - [ ] The guard test covers all of `src/app` and `src/components`
