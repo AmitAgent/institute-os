@@ -1089,7 +1089,7 @@ export const messages = {
     missingColumns: "These columns are missing: {columns}.",
     noRows: "There are no students below the headings.",
     tooManyRows:
-      "The file has {count} students. At most {max} fit in one import: split the file.",
+      "Students in the file: {count}. At most {max} fit in one import: split the file.",
     problems: {
       empty: "{column} is empty.",
       name: "“{value}” cannot be a name: at most 100 characters.",
