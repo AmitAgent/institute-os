@@ -500,6 +500,28 @@ export const messages = {
     search: "Search students",
     searchHint: "Search students…",
   },
+  installApp: {
+    title: "Install app",
+    intro:
+      "Put this app on your phone's home screen. It then opens like any other app, without typing the address.",
+    installNow: "Install now",
+    android: "Android phone",
+    androidSteps: [
+      "Open this page in Chrome.",
+      "Tap the ⋮ menu at the top right.",
+      "Tap “Add to Home screen” or “Install app”, then “Install”.",
+    ],
+    iphone: "iPhone",
+    iphoneSteps: [
+      "Open this page in Safari.",
+      "Tap the Share button (a square with an arrow). If you do not see it, tap ••• first.",
+      "Tap “Add to Home Screen”, then “Add”.",
+    ],
+    note: "On an iPhone you sign in once more in the new app. The app needs the internet. On a shared phone, sign out when you finish.",
+    offlineTitle: "No internet connection",
+    offlineText: "Check your connection, then try again.",
+    offlineRetry: "Try again",
+  },
   navGroups: {
     overview: "Overview",
     people: "People",

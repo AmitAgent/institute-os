@@ -7,6 +7,7 @@ import { messages } from "@/lib/messages";
 import { quickNav, type NavItem, type Role, type Work } from "@/lib/navigation";
 import type { TenantConfig } from "@/modules/tenancy";
 import { InstituteMark } from "./institute-mark";
+import { InstallApp } from "./install-app";
 import { PopMenu } from "./pop-menu";
 import { DesktopNav, PhoneNav } from "./portal-nav";
 import { PortalSwitcher } from "./portal-switcher";
@@ -136,6 +137,7 @@ export function PortalShell({
                 >
                   {messages.auth.security.title}
                 </Link>
+                <InstallApp />
                 <SignOutButton />
               </div>
             </PopMenu>

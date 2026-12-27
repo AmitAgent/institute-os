@@ -1,7 +1,9 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { messages } from "@/lib/messages";
+import { appIconPath, appShortName, MANIFEST_PATH } from "@/modules/pwa";
 import { brandCssVars } from "@/modules/tenancy";
+import { readablePrimary } from "@/modules/tenancy/theme";
 import { isSuperAdminRequest } from "@/modules/super-admin/host";
 import { getCurrentTenantResult } from "@/modules/tenancy/current";
 import "@fontsource-variable/inter";
@@ -32,8 +34,21 @@ export async function generateMetadata(): Promise<Metadata> {
       template: `%s | ${branding.shortName ?? name}`,
     },
     description: branding.tagline ?? name,
-    icons: branding.logoPath ? { icon: branding.logoPath } : undefined,
+    // Phase 102 (ADR-0103): what a phone needs to put the institute's app on its home screen.
+    manifest: MANIFEST_PATH,
+    appleWebApp: { capable: true, title: appShortName(result.config) },
+    icons: {
+      icon: branding.logoPath ?? undefined,
+      apple: appIconPath(result.config, "apple-180.png"),
+    },
   };
+}
+
+export async function generateViewport(): Promise<Viewport> {
+  const result = await getCurrentTenantResult();
+  return result.ok
+    ? { themeColor: readablePrimary(result.config.branding.primaryColor) }
+    : {};
 }
 
 export default async function RootLayout({
