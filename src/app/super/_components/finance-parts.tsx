@@ -4,6 +4,7 @@ import { SuperHeader } from "@/app/super/_components/super-header";
 import type { Field } from "@/components/super/fields";
 import { LEDGER_METHODS } from "@/lib/db/schema";
 import { messages } from "@/lib/messages";
+export { fill } from "@/lib/text";
 import { formatPaise } from "@/modules/finance/money";
 import { providerToday } from "@/modules/super-admin/input";
 import type { PartnerActor } from "@/modules/super-admin/partners";
@@ -13,9 +14,6 @@ const f = messages.superAdmin.finance;
 /** ₹ with a minus in front, for amounts that may be below zero. */
 export const money = (paise: number) =>
   paise < 0 ? `−${formatPaise(-paise)}` : formatPaise(paise);
-
-export const fill = (text: string, values: Record<string, string>) =>
-  text.replace(/\{(\w+)\}/g, (_, k: string) => values[k] ?? "");
 
 /** A moment as an Indian day and time. */
 export const indiaTime = (at: Date) =>

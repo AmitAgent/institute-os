@@ -8,6 +8,7 @@ import { getMaintenanceGateway } from "@/integrations/payments";
 import { getDb } from "@/lib/db";
 import { getEnv } from "@/lib/env";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import { formatDay, formatPaise } from "@/modules/finance";
 import {
   getRequestMaintenance,
@@ -32,8 +33,6 @@ import {
 export const dynamic = "force-dynamic";
 
 const m = messages.maintenance;
-const fill = (text: string, values: Record<string, string>) =>
-  text.replace(/\{(\w+)\}/g, (_, k: string) => values[k] ?? "");
 
 const PLAN_MONTHS = [1, 3, 6, 12] as const;
 
