@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { SuperHeader } from "@/app/super/_components/super-header";
 import type { Field } from "@/components/super/fields";
@@ -39,7 +40,7 @@ export function FinancePage({
     <>
       <SuperHeader email={partner.email} />
       <main className="flex flex-col gap-6">
-        <div>
+        <div className="flex flex-col gap-3">
           <nav aria-label={f.title} className="flex flex-wrap gap-x-4">
             {(
               [
@@ -53,14 +54,13 @@ export function FinancePage({
               <Link
                 key={path}
                 href={`/super/finance${path}`}
-                className="inline-flex min-h-11 items-center underline"
+                className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
               >
                 {label}
               </Link>
             ))}
           </nav>
-          <h1 className="text-2xl font-semibold">{title}</h1>
-          <p className="text-slate-700">{intro}</p>
+          <PageHeader title={title} description={intro} />
         </div>
         {children}
       </main>
@@ -69,7 +69,7 @@ export function FinancePage({
 }
 
 export const panel =
-  "flex max-w-xl flex-col gap-3 rounded-lg border border-slate-300 p-4";
+  "flex max-w-xl flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card";
 
 export const methodField: Field = {
   name: "method",

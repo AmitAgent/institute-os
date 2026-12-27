@@ -138,12 +138,12 @@ export function AddPhotoForm({
           {students.length ? (
             <label className="flex flex-col gap-1">
               <span className="text-sm font-medium">{m.students}</span>
-              <span className="text-sm text-slate-700">{m.studentsHint}</span>
+              <span className="text-sm text-ink-muted">{m.studentsHint}</span>
               <select
                 multiple
                 name="studentIds"
                 size={Math.min(8, students.length)}
-                className="rounded-md border border-slate-500 bg-white p-2"
+                className="rounded-control border border-line-strong bg-surface p-2"
               >
                 {students.map((s) => (
                   <option key={s.value} value={s.value}>
@@ -153,7 +153,7 @@ export function AddPhotoForm({
               </select>
             </label>
           ) : (
-            <p className="text-sm text-slate-700">{m.noStudents}</p>
+            <p className="text-sm text-ink-muted">{m.noStudents}</p>
           )}
         </>
       )}

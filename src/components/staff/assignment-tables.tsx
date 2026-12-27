@@ -43,7 +43,7 @@ export function TeacherAssignmentTable({
           <Link
             key="n"
             href={`/admin/staff/${row.staffId}`}
-            className="inline-flex min-h-11 items-center underline"
+            className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
           >
             {row.staffName}
           </Link>
@@ -51,7 +51,7 @@ export function TeacherAssignmentTable({
           <Link
             key="g"
             href={`/admin/academics/sections/${row.sectionId}`}
-            className="inline-flex min-h-11 items-center underline"
+            className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
           >
             {row.groupLabel}
           </Link>
@@ -59,7 +59,7 @@ export function TeacherAssignmentTable({
           <Link
             key="g"
             href={`/admin/academics/coaching/batches/${row.batchId}`}
-            className="inline-flex min-h-11 items-center underline"
+            className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
           >
             {row.groupLabel}
           </Link>

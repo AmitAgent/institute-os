@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/ui/page-header";
 import {
   AddFeeForm,
   AddOpeningForm,
@@ -45,12 +45,12 @@ function Section({
   return (
     <section
       aria-labelledby={id}
-      className="flex flex-col gap-4 border-t border-slate-300 pt-4"
+      className="flex flex-col gap-4 rounded-card border border-line bg-surface p-card shadow-card"
     >
-      <h2 id={id} className="text-xl font-semibold">
+      <h2 id={id} className="text-lg font-semibold">
         {title}
       </h2>
-      <p className="text-sm text-slate-700">{intro}</p>
+      <p className="text-sm text-ink-muted">{intro}</p>
       {children}
     </section>
   );
@@ -70,19 +70,14 @@ export default async function PromoSourcesPage() {
     access,
   );
   const item =
-    "flex flex-col gap-2 rounded-md border border-slate-300 p-3 sm:flex-row sm:items-center sm:justify-between";
+    "flex flex-col gap-2 rounded-control border border-line p-3 sm:flex-row sm:items-center sm:justify-between bg-surface";
   return (
     <div className="flex max-w-4xl flex-col gap-8">
-      <div>
-        <Link
-          href="/admin/carryon/promos"
-          className="inline-flex min-h-11 items-center underline"
-        >
-          {m.back}
-        </Link>
-        <h1 className="text-2xl font-semibold">{m.title}</h1>
-        <p className="mt-1 text-slate-700">{m.intro}</p>
-      </div>
+      <PageHeader
+        back={{ href: "/admin/carryon/promos", label: m.back }}
+        title={m.title}
+        description={m.intro}
+      />
       {enabled ? null : (
         <Alert variant="info">{messages.carryon.errors.promo_off}</Alert>
       )}
@@ -93,25 +88,25 @@ export default async function PromoSourcesPage() {
             {photos.map((p) => (
               <li
                 key={p.id}
-                className="flex flex-col gap-2 rounded-md border border-slate-300 p-3"
+                className="flex flex-col gap-2 rounded-control border border-line p-3 bg-surface"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element -- a private file behind a short-lived link */}
                 <img
                   src={p.url}
                   alt={p.description}
                   loading="lazy"
-                  className="aspect-video w-full rounded object-cover"
+                  className="aspect-video w-full rounded-control object-cover"
                 />
                 <p>
                   {m.subjects[p.subject]}: {p.description}
                 </p>
                 {p.students.length ? (
-                  <p className="text-sm text-slate-700">
+                  <p className="text-sm text-ink-muted">
                     {m.shows.replace("{names}", p.students.join(", "))}
                   </p>
                 ) : null}
                 {p.usable ? null : (
-                  <p className="text-sm font-medium text-red-800">
+                  <p className="text-sm font-medium text-danger">
                     {m.notUsable}
                   </p>
                 )}
@@ -142,7 +137,7 @@ export default async function PromoSourcesPage() {
                     , {m.until.replace("{date}", day(o.closesOn))}
                   </p>
                   {o.usable ? null : (
-                    <p className="text-sm font-medium text-red-800">
+                    <p className="text-sm font-medium text-danger">
                       {m.openingOver}
                     </p>
                   )}
@@ -212,7 +207,7 @@ export default async function PromoSourcesPage() {
                     {t.name}: {t.achievement}
                   </p>
                   {t.usable ? null : (
-                    <p className="text-sm font-medium text-red-800">
+                    <p className="text-sm font-medium text-danger">
                       {m.notUsable}
                     </p>
                   )}

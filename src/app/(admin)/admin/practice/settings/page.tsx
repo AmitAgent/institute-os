@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/ui/page-header";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { getDb } from "@/lib/db";
@@ -26,14 +26,11 @@ export default async function PracticeSettingsPage({
   const notice = asNotice(query.notice);
   return (
     <div className="flex max-w-xl flex-col gap-6">
-      <Link
-        href="/admin/practice"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {m.adminTitle}
-      </Link>
-      <h1 className="text-2xl font-semibold">{m.settingsTitle}</h1>
-      <p className="text-slate-700">{m.settingsIntro}</p>
+      <PageHeader
+        back={{ href: "/admin/practice", label: m.adminTitle }}
+        title={m.settingsTitle}
+        description={m.settingsIntro}
+      />
       {query.saved ? <Alert variant="success">{m.settingsSaved}</Alert> : null}
       {notice ? (
         <Alert variant="warning">
@@ -55,7 +52,7 @@ export default async function PracticeSettingsPage({
             name="months"
             inputMode="numeric"
             defaultValue={settings.retentionMonths ?? ""}
-            className="min-h-11 rounded-md border border-slate-500 px-2"
+            className="min-h-11 rounded-control border border-line-strong px-2 bg-surface"
           />
         </label>
         <Button type="submit" className="self-start">

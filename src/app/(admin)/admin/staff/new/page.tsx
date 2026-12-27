@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/ui/page-header";
 import { StaffForm } from "@/components/staff/staff-forms";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
@@ -18,16 +18,11 @@ export default async function NewStaffPage() {
 
   return (
     <div className="flex max-w-xl flex-col gap-6">
-      <Link
-        href="/admin/staff"
-        className="inline-flex min-h-11 items-center underline"
-      >
-        {m.backToStaff}
-      </Link>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.newStaffTitle}</h1>
-        <p className="text-slate-700">{m.newStaffIntro}</p>
-      </div>
+      <PageHeader
+        back={{ href: "/admin/staff", label: m.backToStaff }}
+        title={m.newStaffTitle}
+        description={m.newStaffIntro}
+      />
       {branches.length === 0 ? (
         <Alert variant="info">{m.noBranches}</Alert>
       ) : (

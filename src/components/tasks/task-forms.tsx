@@ -34,7 +34,7 @@ function Select({
         defaultValue={defaultValue}
         required={required}
         aria-invalid={error ? true : undefined}
-        className="min-h-11 rounded-control border border-line-strong px-3"
+        className="min-h-11 rounded-control border border-line-strong px-3 bg-surface"
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>
@@ -84,7 +84,7 @@ export function CreateTaskForm({
               rows={3}
               maxLength={4000}
               defaultValue={fieldValue(state, "description", "")}
-              className="rounded-card border border-line p-3"
+              className="rounded-card border border-line p-3 bg-surface"
             />
           </label>
           <Select
@@ -205,7 +205,7 @@ export function CompleteTaskForm({
               required
               maxLength={2000}
               defaultValue={fieldValue(state, "note", "")}
-              className="rounded-card border border-line p-3"
+              className="rounded-card border border-line p-3 bg-surface"
             />
             {fieldError(state, "note") ? (
               <span className="text-sm text-danger">

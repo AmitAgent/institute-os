@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { ApplicationStatusBadge } from "@/components/admissions/application-status-badge";
 import { Alert } from "@/components/ui/alert";
@@ -48,21 +49,18 @@ export default async function ApplicationsPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.title}</h1>
-        <p className="text-slate-700">{m.intro}</p>
-      </div>
+      <PageHeader title={m.title} description={m.intro} />
       <nav className="flex flex-wrap gap-4">
         <Link
           href="/admin/admissions"
-          className="inline-flex min-h-11 items-center underline"
+          className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
         >
           {m.navEnquiries}
         </Link>
         {can(access, "admissions.manage") ? (
           <Link
             href="/admin/admissions/applications/new"
-            className="inline-flex min-h-11 items-center underline"
+            className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
           >
             {m.newApplication}
           </Link>
@@ -81,8 +79,8 @@ export default async function ApplicationsPage({
               aria-current={current ? "page" : undefined}
               className={
                 current
-                  ? "inline-flex min-h-11 items-center rounded-md border border-indigo-700 bg-indigo-50 px-4 font-medium text-indigo-950"
-                  : "inline-flex min-h-11 items-center rounded-md border border-slate-400 px-4 text-slate-900 hover:bg-slate-50"
+                  ? "inline-flex min-h-11 items-center rounded-control border border-brand bg-brand-soft px-4 font-medium text-brand"
+                  : "inline-flex min-h-11 items-center rounded-control border border-line-strong px-4 text-ink hover:bg-sunken"
               }
             >
               {filter.label}
@@ -114,7 +112,7 @@ export default async function ApplicationsPage({
           <Link
             key="o"
             href={`/admin/admissions/applications/${application.id}`}
-            className="inline-flex min-h-11 items-center underline"
+            className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
           >
             {m.open}
             <span className="sr-only"> {application.applicantName}</span>
@@ -126,7 +124,7 @@ export default async function ApplicationsPage({
           {list.page > 1 ? (
             <Link
               href={href(status, list.page - 1)}
-              className="inline-flex min-h-11 items-center underline"
+              className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
             >
               {messages.students.previousPage}
             </Link>
@@ -134,7 +132,7 @@ export default async function ApplicationsPage({
           {list.hasNext ? (
             <Link
               href={href(status, list.page + 1)}
-              className="inline-flex min-h-11 items-center underline"
+              className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
             >
               {messages.students.nextPage}
             </Link>

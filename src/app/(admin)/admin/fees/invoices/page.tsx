@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { InvoicesTable } from "@/components/finance/invoice-parts";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
@@ -34,16 +35,11 @@ export default async function InvoicesPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <Link
-        href="/admin/fees"
-        className="inline-flex min-h-11 items-center underline"
-      >
-        {m.backToFees}
-      </Link>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.invoicesTitle}</h1>
-        <p className="text-slate-700">{m.invoicesIntro}</p>
-      </div>
+      <PageHeader
+        back={{ href: "/admin/fees", label: m.backToFees }}
+        title={m.invoicesTitle}
+        description={m.invoicesIntro}
+      />
       {!hasAllBranches(access) ? (
         <Alert variant="info">{m.limitedNote}</Alert>
       ) : null}
@@ -55,7 +51,7 @@ export default async function InvoicesPage({
         <div className="flex flex-col gap-1">
           <label
             htmlFor="invoice-month"
-            className="text-sm font-medium text-slate-900"
+            className="text-sm font-medium text-ink"
           >
             {m.filterMonth}
           </label>
@@ -64,13 +60,13 @@ export default async function InvoicesPage({
             type="month"
             name="month"
             defaultValue={month}
-            className="min-h-11 rounded-md border border-slate-500 bg-white px-3 text-base text-slate-900"
+            className="min-h-11 rounded-control border border-line-strong bg-surface px-3 text-base text-ink"
           />
         </div>
         <div className="flex flex-col gap-1">
           <label
             htmlFor="invoice-status"
-            className="text-sm font-medium text-slate-900"
+            className="text-sm font-medium text-ink"
           >
             {m.filterStatus}
           </label>
@@ -78,7 +74,7 @@ export default async function InvoicesPage({
             id="invoice-status"
             name="status"
             defaultValue={status}
-            className="min-h-11 rounded-md border border-slate-500 bg-white px-3 text-base text-slate-900"
+            className="min-h-11 rounded-control border border-line-strong bg-surface px-3 text-base text-ink"
           >
             <option value="">{m.anyStatus}</option>
             {invoiceStatusOptions.map((option) => (
@@ -88,16 +84,13 @@ export default async function InvoicesPage({
             ))}
           </select>
         </div>
-        <button
-          type="submit"
-          className="inline-flex min-h-11 items-center rounded-md border border-slate-500 px-4 font-medium text-slate-900 hover:bg-slate-50"
-        >
+        <button type="submit" className={buttonClass("secondary")}>
           {m.filter}
         </button>
       </form>
       <InvoicesTable invoices={invoices} showStudent />
       {invoices.length >= INVOICE_LIST_LIMIT ? (
-        <p className="text-sm text-slate-700">
+        <p className="text-sm text-ink-muted">
           {m.listLimitNote.replace("{n}", String(INVOICE_LIST_LIMIT))}
         </p>
       ) : null}

@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
@@ -33,8 +34,10 @@ export const dynamic = "force-dynamic";
 const m = messages.insights;
 const fill = (text: string, values: Record<string, string | number>) =>
   text.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? ""));
-const field = "min-h-11 rounded-md border border-slate-500 px-2";
-const card = "flex flex-col gap-2 rounded-md border border-slate-300 p-3";
+const field =
+  "min-h-11 rounded-control border border-line-strong px-2 bg-surface";
+const card =
+  "flex flex-col gap-2 rounded-control border border-line p-3 bg-surface";
 
 function Hidden({
   back,
@@ -109,41 +112,38 @@ export default async function ConceptInsightPage({
     }${e.note ? ` · ${e.note}` : ""}`;
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href="/admin/insights"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {m.back}
-      </Link>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-wrap-name text-2xl font-semibold">
-          {fill(m.conceptTitle, {
-            concept: page.scope.concept.title,
-            group: page.scope.groupLabel,
-          })}
-        </h1>
-        <p className="text-slate-700">{page.scope.concept.subjectName}</p>
-        <p className="text-slate-700">
-          {fill(m.evidenceLine, {
-            total: page.totalEvidence,
-            practice: page.byType.practice,
-            explanation: page.byType.explanation_check,
-            application: page.byType.application_check,
-            retention: page.byType.delayed_retention,
-            observation: page.byType.teacher_observation,
-          })}
-        </p>
-      </div>
+      <PageHeader
+        back={{ href: "/admin/insights", label: m.back }}
+        title={fill(m.conceptTitle, {
+          concept: page.scope.concept.title,
+          group: page.scope.groupLabel,
+        })}
+        description={
+          <div className="flex flex-col gap-1">
+            <p>{page.scope.concept.subjectName}</p>
+            <p className="text-ink-muted">
+              {fill(m.evidenceLine, {
+                total: page.totalEvidence,
+                practice: page.byType.practice,
+                explanation: page.byType.explanation_check,
+                application: page.byType.application_check,
+                retention: page.byType.delayed_retention,
+                observation: page.byType.teacher_observation,
+              })}
+            </p>
+          </div>
+        }
+      />
       <div className="flex flex-wrap gap-4">
         <Link
           href={`/admin/insights/${page.scope.concept.id}/experience?group=${encodeURIComponent(page.scope.groupKey)}`}
-          className="inline-flex min-h-11 items-center underline"
+          className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
         >
           {messages.experience.open}
         </Link>
         <Link
           href={`/admin/support-paths/suggestions?group=${encodeURIComponent(page.scope.groupKey)}&concept=${page.scope.concept.id}`}
-          className="inline-flex min-h-11 items-center underline"
+          className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
         >
           {messages.supportPaths.open}
         </Link>
@@ -152,13 +152,13 @@ export default async function ConceptInsightPage({
         <div className="flex flex-wrap gap-4">
           <Link
             href={`/admin/interventions/new?group=${encodeURIComponent(page.scope.groupKey)}&concept=${page.scope.concept.id}`}
-            className="inline-flex min-h-11 items-center underline"
+            className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
           >
             {messages.interventions.planIntervention}
           </Link>
           <Link
             href={`/admin/interventions/tips/${page.scope.concept.id}?group=${encodeURIComponent(page.scope.groupKey)}`}
-            className="inline-flex min-h-11 items-center underline"
+            className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
           >
             {messages.interventions.tipsLink}
           </Link>
@@ -184,8 +184,8 @@ export default async function ConceptInsightPage({
         </Alert>
       ) : (
         <section className="flex flex-col gap-2">
-          <h2 className="text-xl font-semibold">{m.helpTitle}</h2>
-          <p className="text-sm text-slate-700">{m.helpIntro}</p>
+          <h2 className="text-lg font-semibold">{m.helpTitle}</h2>
+          <p className="text-sm text-ink-muted">{m.helpIntro}</p>
           {page.mayNeedHelp.length === 0 ? (
             <p>{m.helpNone}</p>
           ) : (
@@ -221,8 +221,8 @@ export default async function ConceptInsightPage({
       ) : null}
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-xl font-semibold">{m.stepsTitle}</h2>
-        <p className="text-sm text-slate-700">{m.stepsIntro}</p>
+        <h2 className="text-lg font-semibold">{m.stepsTitle}</h2>
+        <p className="text-sm text-ink-muted">{m.stepsIntro}</p>
         {page.recommendations.length === 0 ? (
           <p>{m.stepsNone}</p>
         ) : (
@@ -235,7 +235,7 @@ export default async function ConceptInsightPage({
                 </p>
                 <p>{r.text}</p>
                 {r.evidenceIds.length ? (
-                  <p className="text-sm text-slate-700">
+                  <p className="text-sm text-ink-muted">
                     {fill(m.basedOn, { count: r.evidenceIds.length })}
                   </p>
                 ) : null}
@@ -257,7 +257,7 @@ export default async function ConceptInsightPage({
                         name="text"
                         rows={2}
                         maxLength={400}
-                        className="rounded-md border border-slate-500 p-2"
+                        className="rounded-control border border-line-strong p-2 bg-surface"
                       />
                     </label>
                     <div className="flex flex-wrap gap-2">
@@ -288,7 +288,7 @@ export default async function ConceptInsightPage({
           </ul>
         )}
         {page.canRecord ? (
-          <details className="rounded-md border border-slate-300 p-3">
+          <details className="rounded-card border border-line bg-surface p-card shadow-card">
             <summary className="min-h-11 cursor-pointer">{m.ownStep}</summary>
             <form action={writeStepAction} className="mt-2 flex flex-col gap-2">
               {hidden}
@@ -319,7 +319,7 @@ export default async function ConceptInsightPage({
                 rows={2}
                 maxLength={400}
                 required
-                className="rounded-md border border-slate-500 p-2"
+                className="rounded-control border border-line-strong p-2 bg-surface"
               />
               <Button type="submit" className="self-start">
                 {m.save}
@@ -330,7 +330,7 @@ export default async function ConceptInsightPage({
       </section>
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-xl font-semibold">{m.mistakesTitle}</h2>
+        <h2 className="text-lg font-semibold">{m.mistakesTitle}</h2>
         {page.mistakes.length === 0 ? (
           page.enoughEvidence ? (
             <p>{m.mistakesNone}</p>
@@ -359,7 +359,7 @@ export default async function ConceptInsightPage({
                 <li key={s.id} className={card}>
                   <p>
                     {s.pattern}{" "}
-                    <span className="text-sm text-slate-700">
+                    <span className="text-sm text-ink-muted">
                       ({m.summaryStatus[s.status]})
                     </span>
                   </p>
@@ -404,7 +404,7 @@ export default async function ConceptInsightPage({
           </>
         ) : null}
         {page.canRecord ? (
-          <details className="rounded-md border border-slate-300 p-3">
+          <details className="rounded-card border border-line bg-surface p-card shadow-card">
             <summary className="min-h-11 cursor-pointer">
               {m.ownMistake}
             </summary>
@@ -428,8 +428,8 @@ export default async function ConceptInsightPage({
       </section>
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-xl font-semibold">{m.openTitle}</h2>
-        <p className="text-sm text-slate-700">{m.openIntro}</p>
+        <h2 className="text-lg font-semibold">{m.openTitle}</h2>
+        <p className="text-sm text-ink-muted">{m.openIntro}</p>
         {page.openAnswers.length === 0 ? (
           <p>{m.openNone}</p>
         ) : (
@@ -445,11 +445,11 @@ export default async function ConceptInsightPage({
                   {m.expected}: {a.expected}
                   {a.rubric ? ` · ${m.rubric}: ${a.rubric}` : ""}
                 </p>
-                <p className="text-wrap-name rounded bg-slate-100 p-2">
+                <p className="text-wrap-name rounded-control bg-sunken p-2">
                   {m.answer}: {a.answer}
                 </p>
                 {a.suggestion ? (
-                  <p className="text-sm text-slate-700">
+                  <p className="text-sm text-ink-muted">
                     {fill(m.suggested, {
                       result: m.results[a.suggestion.result],
                       reason: a.suggestion.reason,
@@ -509,8 +509,8 @@ export default async function ConceptInsightPage({
       </section>
 
       <section id="checks" className="flex flex-col gap-2">
-        <h2 className="text-xl font-semibold">{m.checksTitle}</h2>
-        <p className="text-sm text-slate-700">{m.checksIntro}</p>
+        <h2 className="text-lg font-semibold">{m.checksTitle}</h2>
+        <p className="text-sm text-ink-muted">{m.checksIntro}</p>
         {page.retentionChecks.map((c) => (
           <div key={c.id} className={card}>
             <p className="font-medium">
@@ -567,7 +567,7 @@ export default async function ConceptInsightPage({
 
       {page.canRecord ? (
         <section className="flex flex-col gap-2">
-          <h2 className="text-xl font-semibold">{m.recordTitle}</h2>
+          <h2 className="text-lg font-semibold">{m.recordTitle}</h2>
           <form action={recordAction} className="flex flex-col gap-2">
             {hidden}
             <label className="flex flex-col gap-1">
@@ -613,7 +613,7 @@ export default async function ConceptInsightPage({
                 name="note"
                 rows={2}
                 maxLength={600}
-                className="rounded-md border border-slate-500 p-2"
+                className="rounded-control border border-line-strong p-2 bg-surface"
               />
             </label>
             <Button type="submit" className="self-start">
@@ -624,7 +624,7 @@ export default async function ConceptInsightPage({
       ) : null}
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-xl font-semibold">{m.childrenTitle}</h2>
+        <h2 className="text-lg font-semibold">{m.childrenTitle}</h2>
         <ul className="flex flex-col gap-2">
           {page.children.map((c) => (
             <li key={c.enrollmentId} className={card}>
@@ -640,7 +640,7 @@ export default async function ConceptInsightPage({
                   ? m.states[c.judgement.state]
                   : m.states.not_enough}
               </p>
-              <p className="text-sm text-slate-700">
+              <p className="text-sm text-ink-muted">
                 {fill(m.childCounts, {
                   understood: c.counts.understood,
                   partly: c.counts.partly,

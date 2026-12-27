@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -61,55 +62,56 @@ export default async function ConceptPage({
     }));
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href="/admin/concepts"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {m.back}
-      </Link>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-wrap-name text-2xl font-semibold">{view.title}</h1>
-        <p className="text-slate-700">
-          {view.subjectName}
-          {view.description ? ` · ${view.description}` : ""}
-        </p>
-        <p className="text-sm text-slate-700">
-          {view.lessons.times
-            ? fill(m.taughtTimes, {
-                times: view.lessons.times,
-                date: view.lessons.lastTaughtOn ?? "",
-              })
-            : m.neverTaught}
-        </p>
-      </div>
+      <PageHeader
+        back={{ href: "/admin/concepts", label: m.back }}
+        title={view.title}
+        description={
+          <div className="flex flex-col gap-1">
+            <p>
+              <>
+                {view.subjectName}
+                {view.description ? ` · ${view.description}` : ""}
+              </>
+            </p>
+            <p className="text-sm text-ink-muted">
+              {view.lessons.times
+                ? fill(m.taughtTimes, {
+                    times: view.lessons.times,
+                    date: view.lessons.lastTaughtOn ?? "",
+                  })
+                : m.neverTaught}
+            </p>
+          </div>
+        }
+      />
       {!on ? <Alert variant="info">{m.off}</Alert> : null}
       {on && !view.canEdit ? (
-        <p className="text-sm text-slate-700">{m.readOnly}</p>
+        <p className="text-sm text-ink-muted">{m.readOnly}</p>
       ) : null}
 
       <section aria-labelledby="objectives" className="flex flex-col gap-3">
         <h2 id="objectives" className="text-lg font-semibold">
           {m.objectives}
         </h2>
-        <p className="text-sm text-slate-700">{m.objectivesHint}</p>
+        <p className="text-sm text-ink-muted">{m.objectivesHint}</p>
         {objectives.length === 0 ? (
-          <p className="text-slate-700">{m.objectivesNone}</p>
+          <p className="text-ink-muted">{m.objectivesNone}</p>
         ) : (
           <ul className="flex flex-col gap-2">
             {objectives.map((o) => (
               <li
                 key={o.id}
-                className={`flex flex-col gap-2 rounded-md border p-3 ${
-                  o.status === "draft" ? "border-amber-500" : "border-slate-300"
+                className={`flex flex-col gap-2 rounded-control border p-3 bg-surface ${
+                  o.status === "draft" ? "border-warning-line" : "border-line"
                 }`}
               >
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium">{o.statement}</span>
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs">
+                  <span className="rounded-badge bg-sunken px-2 py-0.5 text-xs">
                     {m.evidenceTypes[o.evidenceType]}
                   </span>
                   {o.status === "draft" ? (
-                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs">
+                    <span className="rounded-badge bg-warning-soft px-2 py-0.5 text-xs">
                       {m.sourceAi}
                     </span>
                   ) : null}
@@ -144,16 +146,16 @@ export default async function ConceptPage({
         <h2 id="prerequisites" className="text-lg font-semibold">
           {m.prerequisites}
         </h2>
-        <p className="text-sm text-slate-700">{m.prerequisitesHint}</p>
+        <p className="text-sm text-ink-muted">{m.prerequisitesHint}</p>
         {links.length === 0 ? (
-          <p className="text-slate-700">{m.prerequisitesNone}</p>
+          <p className="text-ink-muted">{m.prerequisitesNone}</p>
         ) : (
           <ul className="flex flex-col gap-2">
             {links.map((p) => (
               <li
                 key={p.id}
-                className={`flex flex-col gap-2 rounded-md border p-3 ${
-                  p.status === "draft" ? "border-amber-500" : "border-slate-300"
+                className={`flex flex-col gap-2 rounded-control border p-3 bg-surface ${
+                  p.status === "draft" ? "border-warning-line" : "border-line"
                 }`}
               >
                 <div className="flex flex-wrap items-center gap-2">
@@ -165,12 +167,12 @@ export default async function ConceptPage({
                     {p.title}
                   </Link>
                   {p.subjectName !== view.subjectName ? (
-                    <span className="text-sm text-slate-700">
+                    <span className="text-sm text-ink-muted">
                       ({p.subjectName})
                     </span>
                   ) : null}
                   {p.status === "draft" ? (
-                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs">
+                    <span className="rounded-badge bg-warning-soft px-2 py-0.5 text-xs">
                       {m.sourceAi}
                     </span>
                   ) : null}
@@ -240,7 +242,7 @@ export default async function ConceptPage({
 
       {edit && ai ? (
         <section className="flex flex-col gap-1">
-          <p className="text-sm text-slate-700">{m.suggestHint}</p>
+          <p className="text-sm text-ink-muted">{m.suggestHint}</p>
           <ButtonForm
             action={suggestConceptAction}
             label={m.suggest}
@@ -254,9 +256,9 @@ export default async function ConceptPage({
         <h2 id="references" className="text-lg font-semibold">
           {m.references}
         </h2>
-        <p className="text-sm text-slate-700">{m.referencesHint}</p>
+        <p className="text-sm text-ink-muted">{m.referencesHint}</p>
         {view.references.length === 0 ? (
-          <p className="text-slate-700">{m.referencesNone}</p>
+          <p className="text-ink-muted">{m.referencesNone}</p>
         ) : (
           <ul className="flex flex-col gap-1">
             {view.references.map((r) => (
@@ -267,7 +269,7 @@ export default async function ConceptPage({
                 >
                   {r.title}
                 </Link>
-                <span className="text-sm text-slate-700">
+                <span className="text-sm text-ink-muted">
                   {" "}
                   · {messages.references.kinds[r.kind]}
                   {r.pages ? ` · ${r.pages}` : ""}

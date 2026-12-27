@@ -47,7 +47,10 @@ export function ResetPasswordForm({ token }: { token: string }) {
     return (
       <div className="flex flex-col gap-4">
         <Alert variant="success">{messages.auth.resetDone}</Alert>
-        <Link href="/sign-in" className="min-h-11 py-2 underline">
+        <Link
+          href="/sign-in"
+          className="min-h-11 py-2 font-medium text-brand underline underline-offset-4"
+        >
           {messages.auth.signInButton}
         </Link>
       </div>

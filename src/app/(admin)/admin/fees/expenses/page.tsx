@@ -1,5 +1,6 @@
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { randomUUID } from "node:crypto";
-import Link from "next/link";
 import {
   CategoryForm,
   ExpenseForm,
@@ -65,14 +66,11 @@ export default async function ExpensesPage({
   const query = `from=${range.from}&to=${range.to}`;
   return (
     <div className="flex max-w-5xl flex-col gap-6">
-      <Link
-        href="/admin/fees"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {messages.fees.title}
-      </Link>
-      <h1 className="text-2xl font-semibold">{m.expensesTitle}</h1>
-      <p className="text-slate-700">{m.expensesIntro}</p>
+      <PageHeader
+        back={{ href: "/admin/fees", label: messages.fees.title }}
+        title={m.expensesTitle}
+        description={m.expensesIntro}
+      />
       <form method="get" className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1 text-sm font-medium">
           {m.from}
@@ -80,7 +78,7 @@ export default async function ExpensesPage({
             type="date"
             name="from"
             defaultValue={range.from}
-            className="min-h-11 rounded-md border border-slate-400 px-3"
+            className="min-h-11 rounded-control border border-line-strong px-3 bg-surface"
           />
         </label>
         <label className="flex flex-col gap-1 text-sm font-medium">
@@ -89,19 +87,16 @@ export default async function ExpensesPage({
             type="date"
             name="to"
             defaultValue={range.to}
-            className="min-h-11 rounded-md border border-slate-400 px-3"
+            className="min-h-11 rounded-control border border-line-strong px-3 bg-surface"
           />
         </label>
-        <button
-          type="submit"
-          className="min-h-11 rounded-md bg-indigo-700 px-4 font-medium text-white hover:bg-indigo-800"
-        >
+        <button type="submit" className={buttonClass("primary")}>
           {m.show}
         </button>
         {can(access, "fees.export") ? (
           <a
             href={`/admin/fees/export?report=expenses&${query}`}
-            className="inline-flex min-h-11 items-center underline"
+            className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
           >
             {m.export}
           </a>
@@ -109,7 +104,7 @@ export default async function ExpensesPage({
       </form>
       {rangeError ? <Alert variant="error">{rangeError}</Alert> : null}
       <p className="font-medium">
-        {m.total}: <span className="font-mono">{formatPaise(total)}</span>
+        {m.total}: <span className="num">{formatPaise(total)}</span>
       </p>
       {expenses.length === 0 ? (
         <EmptyState title={m.noExpenses} body="" />
@@ -118,15 +113,11 @@ export default async function ExpensesPage({
           {expenses.map((e) => (
             <li
               key={e.id}
-              className="flex flex-col gap-1 rounded-md border border-slate-300 p-3"
+              className="flex flex-col gap-1 rounded-control border border-line p-3 bg-surface"
             >
               <p className="flex flex-wrap items-center gap-2">
                 <span
-                  className={
-                    e.voided
-                      ? "font-mono line-through"
-                      : "font-mono font-medium"
-                  }
+                  className={e.voided ? "num line-through" : "num font-medium"}
                 >
                   {formatPaise(e.amountPaise)}
                 </span>
@@ -135,19 +126,19 @@ export default async function ExpensesPage({
                   {formatDay(e.paidOn)} · {e.branchName}
                 </span>
                 {e.voided ? (
-                  <span className="rounded bg-slate-100 px-2 text-sm">
+                  <span className="inline-block rounded-badge border border-line-strong bg-sunken px-2 py-0.5 text-xs font-medium text-ink">
                     {m.voided}
                   </span>
                 ) : null}
               </p>
-              <p className="text-sm text-slate-700">
+              <p className="text-sm text-ink-muted">
                 {m.paidBy}: {e.paidBy}
                 {e.payee ? ` · ${m.payee}: ${e.payee}` : ""}
                 {e.reference ? ` · ${e.reference}` : ""}
                 {e.note ? ` · ${e.note}` : ""} · {e.recordedByName}
               </p>
               {e.voided ? (
-                <p className="text-sm text-slate-700">
+                <p className="text-sm text-ink-muted">
                   {m.voided}: {e.voided.byName} — {e.voided.reason}
                 </p>
               ) : null}
@@ -155,7 +146,7 @@ export default async function ExpensesPage({
                 {e.hasBill ? (
                   <a
                     href={`/admin/fees/expenses/${e.id}/bill`}
-                    className="inline-flex min-h-11 items-center underline"
+                    className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
                   >
                     {m.viewBill}
                   </a>
@@ -175,8 +166,8 @@ export default async function ExpensesPage({
         </ul>
       )}
       {record ? (
-        <section className="flex flex-col gap-3 border-t border-slate-300 pt-4">
-          <h2 className="text-xl font-semibold">{m.newExpense}</h2>
+        <section className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card">
+          <h2 className="text-lg font-semibold">{m.newExpense}</h2>
           {categories.length === 0 ? (
             <p>{m.noCategories}</p>
           ) : (
@@ -193,8 +184,8 @@ export default async function ExpensesPage({
           )}
         </section>
       ) : null}
-      <section className="flex flex-col gap-3 border-t border-slate-300 pt-4">
-        <h2 className="text-xl font-semibold">{m.categories}</h2>
+      <section className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card">
+        <h2 className="text-lg font-semibold">{m.categories}</h2>
         <ul className="flex flex-col gap-2">
           {categories.map((c) => (
             <li key={c.id} className="flex flex-wrap items-center gap-3">

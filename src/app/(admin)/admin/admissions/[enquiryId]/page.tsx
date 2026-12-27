@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EnquiryStatusBadge } from "@/components/admissions/status-badge";
@@ -56,16 +57,11 @@ export default async function EnquiryDetailPage({
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href="/admin/admissions"
-        className="inline-flex min-h-11 items-center underline"
-      >
-        {m.back}
-      </Link>
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold">{enquiry.childName}</h1>
-        <EnquiryStatusBadge status={enquiry.status} />
-      </div>
+      <PageHeader
+        back={{ href: "/admin/admissions", label: m.back }}
+        title={enquiry.childName}
+        badge={<EnquiryStatusBadge status={enquiry.status} />}
+      />
 
       <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[14rem_1fr]">
         <dt className="font-medium">{m.colGuardian}</dt>
@@ -74,7 +70,7 @@ export default async function EnquiryDetailPage({
         <dd>
           <a
             href={telHref(enquiry.phone)}
-            className="inline-flex min-h-11 items-center underline"
+            className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
           >
             {enquiry.phone}
           </a>
@@ -92,12 +88,12 @@ export default async function EnquiryDetailPage({
         <dt className="font-medium">{m.detailSource}</dt>
         <dd>{m.sourcePublicForm}</dd>
         <dt className="font-medium">{m.detailConsent}</dt>
-        <dd className="text-sm text-slate-800">{enquiry.consentNoticeText}</dd>
+        <dd className="text-sm text-ink">{enquiry.consentNoticeText}</dd>
       </dl>
 
       <section
         aria-labelledby="status-heading"
-        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+        className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
       >
         <h2 id="status-heading" className="text-lg font-semibold">
           {m.statusHeading}
@@ -119,12 +115,12 @@ export default async function EnquiryDetailPage({
 
       <section
         aria-labelledby="followup-heading"
-        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+        className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
       >
         <h2 id="followup-heading" className="text-lg font-semibold">
           {d.followupHeading}
         </h2>
-        <p className="text-slate-700">{d.followupIntro}</p>
+        <p className="text-ink-muted">{d.followupIntro}</p>
         <p className="flex flex-wrap items-center gap-2">
           <span>
             {d.owner}: {followup.assignedName ?? d.noOwner}
@@ -135,7 +131,7 @@ export default async function EnquiryDetailPage({
             </span>
           ) : null}
           {followup.overdue ? (
-            <span className="rounded bg-red-100 px-2 text-sm font-medium text-red-900">
+            <span className="rounded-badge bg-danger-soft px-2 text-sm font-medium text-danger">
               {d.overdue}
             </span>
           ) : null}
@@ -164,7 +160,7 @@ export default async function EnquiryDetailPage({
             {followup.activities.map((item) => (
               <li
                 key={item.id}
-                className="rounded-md border border-slate-300 p-3 text-sm"
+                className="rounded-control border border-line p-3 text-sm bg-surface"
               >
                 <p className="font-medium">
                   {d.activityKinds[item.kind]}
@@ -185,7 +181,7 @@ export default async function EnquiryDetailPage({
 
       <section
         aria-labelledby="application-heading"
-        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+        className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
       >
         <h2 id="application-heading" className="text-lg font-semibold">
           {a.startApplicationHeading}
@@ -193,7 +189,7 @@ export default async function EnquiryDetailPage({
         {application ? (
           <Link
             href={`/admin/admissions/applications/${application.id}`}
-            className="inline-flex min-h-11 items-center underline"
+            className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
           >
             {a.openApplication}
           </Link>

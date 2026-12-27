@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { notFound } from "next/navigation";
 import {
   AssignForm,
@@ -49,19 +50,16 @@ export default async function ActivityPage({
   const base = `/admin/activities/${view.id}`;
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href="/admin/activities"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {m.back}
-      </Link>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-wrap-name text-2xl font-semibold">{view.title}</h1>
-        <p className="text-slate-700">
-          {m.types[view.type]} · {view.conceptTitle} · {view.subjectName} ·{" "}
-          {view.bandName} · {m.status[view.status]}
-        </p>
-      </div>
+      <PageHeader
+        back={{ href: "/admin/activities", label: m.back }}
+        title={view.title}
+        description={
+          <>
+            {m.types[view.type]} · {view.conceptTitle} · {view.subjectName} ·{" "}
+            {view.bandName} · {m.status[view.status]}
+          </>
+        }
+      />
       {!on ? <Alert variant="info">{m.off}</Alert> : null}
       {view.unreviewed ? <Alert variant="warning">{m.unreviewed}</Alert> : null}
 
@@ -79,19 +77,19 @@ export default async function ActivityPage({
       <nav aria-label={m.worksheet} className="flex flex-wrap gap-4">
         <a
           href={`${base}/worksheet`}
-          className="inline-flex min-h-11 items-center underline"
+          className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
         >
           {m.worksheet}
         </a>
         <a
           href={`${base}/worksheet?answers=1`}
-          className="inline-flex min-h-11 items-center underline"
+          className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
         >
           {m.worksheetTeacher}
         </a>
         <a
           href={`${base}/text`}
-          className="inline-flex min-h-11 items-center underline"
+          className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
         >
           {m.textOnly}
         </a>
@@ -107,7 +105,7 @@ export default async function ActivityPage({
           <select
             name="band"
             defaultValue={view.bandId}
-            className="min-h-11 rounded-md border border-slate-500 px-3"
+            className="min-h-11 rounded-control border border-line-strong px-3 bg-surface"
           >
             {bands.map((b) => (
               <option key={b.id} value={b.id}>
@@ -116,10 +114,7 @@ export default async function ActivityPage({
             ))}
           </select>
         </label>
-        <button
-          type="submit"
-          className="min-h-11 rounded-md border border-slate-500 px-3"
-        >
+        <button type="submit" className={buttonClass("secondary")}>
           {m.preview}
         </button>
       </form>
@@ -145,7 +140,7 @@ export default async function ActivityPage({
           {m.groups}
         </h2>
         {view.groups.length === 0 ? (
-          <p className="text-slate-700">{m.groupsNone}</p>
+          <p className="text-ink-muted">{m.groupsNone}</p>
         ) : (
           <ul className="flex flex-col gap-1">
             {view.groups.map((g) => (
@@ -177,7 +172,7 @@ export default async function ActivityPage({
               }))}
             />
           ) : (
-            <p className="text-sm text-slate-700">{m.noAssignable}</p>
+            <p className="text-sm text-ink-muted">{m.noAssignable}</p>
           )
         ) : null}
       </section>
@@ -203,7 +198,7 @@ export default async function ActivityPage({
 
       {edit && open ? (
         <details>
-          <summary className="min-h-11 cursor-pointer py-2 underline">
+          <summary className="min-h-11 cursor-pointer py-2 font-medium text-brand underline underline-offset-4">
             {m.edit}
           </summary>
           <EditActivityForm
@@ -223,7 +218,7 @@ export default async function ActivityPage({
       ) : null}
       {edit ? (
         <details>
-          <summary className="min-h-11 cursor-pointer py-2 underline">
+          <summary className="min-h-11 cursor-pointer py-2 font-medium text-brand underline underline-offset-4">
             {m.saveTemplate}
           </summary>
           <TemplateForm

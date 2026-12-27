@@ -1,3 +1,5 @@
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { ButtonForm, GradeScaleForm } from "@/components/exams/exam-forms";
 import {
@@ -55,68 +57,65 @@ export default async function ExamsPage() {
     can(access, "exams.publish");
   return (
     <div className="flex max-w-4xl flex-col gap-8">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">{m.title}</h1>
-          <p className="mt-1 text-slate-700">{m.intro}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link
-            href="/admin/exams/report-cards"
-            className="inline-flex min-h-11 items-center rounded-md border border-slate-400 px-4 font-medium hover:bg-slate-50"
-          >
-            {messages.reportCards.title}
-          </Link>
-          <Link
-            href="/admin/exams/analysis"
-            className="inline-flex min-h-11 items-center rounded-md border border-slate-400 px-4 font-medium hover:bg-slate-50"
-          >
-            {messages.reportCards.analysis}
-          </Link>
-          {sharedTests ? (
+      <PageHeader
+        title={m.title}
+        description={m.intro}
+        actions={
+          <>
             <Link
-              href="/admin/exams/shared"
-              className="inline-flex min-h-11 items-center rounded-md border border-slate-400 px-4 font-medium hover:bg-slate-50"
+              href="/admin/exams/report-cards"
+              className={buttonClass("secondary")}
             >
-              {messages.classTestShare.listTitle}
+              {messages.reportCards.title}
             </Link>
-          ) : null}
-          {can(access, "exams.distribute") ? (
             <Link
-              href="/admin/exams/distribute"
-              className="inline-flex min-h-11 items-center rounded-md border border-slate-400 px-4 font-medium hover:bg-slate-50"
+              href="/admin/exams/analysis"
+              className={buttonClass("secondary")}
             >
-              {m.sendResults}
+              {messages.reportCards.analysis}
             </Link>
-          ) : null}
-          {can(access, "exams.configure_notifications") ? (
-            <Link
-              href="/admin/exams/settings"
-              className="inline-flex min-h-11 items-center rounded-md border border-slate-400 px-4 font-medium hover:bg-slate-50"
-            >
-              {m.resultSettings}
-            </Link>
-          ) : null}
-          {manage && scales.length > 0 ? (
-            <Link
-              href="/admin/exams/new"
-              className="inline-flex min-h-11 items-center rounded-md bg-indigo-700 px-4 font-medium text-white hover:bg-indigo-800"
-            >
-              {m.newExam}
-            </Link>
-          ) : null}
-        </div>
-      </div>
+            {sharedTests ? (
+              <Link
+                href="/admin/exams/shared"
+                className={buttonClass("secondary")}
+              >
+                {messages.classTestShare.listTitle}
+              </Link>
+            ) : null}
+            {can(access, "exams.distribute") ? (
+              <Link
+                href="/admin/exams/distribute"
+                className={buttonClass("secondary")}
+              >
+                {m.sendResults}
+              </Link>
+            ) : null}
+            {can(access, "exams.configure_notifications") ? (
+              <Link
+                href="/admin/exams/settings"
+                className={buttonClass("secondary")}
+              >
+                {m.resultSettings}
+              </Link>
+            ) : null}
+            {manage && scales.length > 0 ? (
+              <Link href="/admin/exams/new" className={buttonClass("primary")}>
+                {m.newExam}
+              </Link>
+            ) : null}
+          </>
+        }
+      />
 
       {reviews ? (
         <section
           aria-labelledby="review-heading"
           className="flex flex-col gap-3"
         >
-          <h2 id="review-heading" className="text-xl font-semibold">
+          <h2 id="review-heading" className="text-lg font-semibold">
             {m.reviewHeading}
           </h2>
-          <p className="text-slate-700">{m.reviewIntro}</p>
+          <p className="text-ink-muted">{m.reviewIntro}</p>
           {queue.length === 0 ? (
             <EmptyState title={m.noReview} body="" />
           ) : (
@@ -125,7 +124,7 @@ export default async function ExamsPage() {
                 <li key={q.sheetId}>
                   <Link
                     href={`/admin/exams/sheets/${q.sheetId}`}
-                    className="flex min-h-11 flex-col gap-1 rounded-md border border-slate-300 p-3 hover:bg-slate-50"
+                    className="flex min-h-11 flex-col gap-1 rounded-control border border-line p-3 transition-colors hover:border-brand hover:bg-brand-soft bg-surface"
                   >
                     <span className="flex flex-wrap items-center gap-2">
                       <span className="text-wrap-name font-medium">
@@ -133,7 +132,7 @@ export default async function ExamsPage() {
                       </span>
                       <SheetStatusBadge status={q.status} />
                     </span>
-                    <span className="text-sm text-slate-700">
+                    <span className="text-sm text-ink-muted">
                       {q.groupLabel} · {q.branchName}
                     </span>
                   </Link>
@@ -149,10 +148,10 @@ export default async function ExamsPage() {
           aria-labelledby="my-papers-heading"
           className="flex flex-col gap-3"
         >
-          <h2 id="my-papers-heading" className="text-xl font-semibold">
+          <h2 id="my-papers-heading" className="text-lg font-semibold">
             {m.myPapersHeading}
           </h2>
-          <p className="text-slate-700">{m.myPapersIntro}</p>
+          <p className="text-ink-muted">{m.myPapersIntro}</p>
           {myPapers.length === 0 ? (
             <EmptyState title={m.noMyPapers} body="" />
           ) : (
@@ -160,7 +159,7 @@ export default async function ExamsPage() {
               {myPapers.map((p) => (
                 <li
                   key={`${p.paperId}|${p.groupKey}`}
-                  className="flex flex-col gap-2 rounded-md border border-slate-300 p-3"
+                  className="flex flex-col gap-2 rounded-control border border-line p-3 bg-surface"
                 >
                   <span className="flex flex-wrap items-center gap-2">
                     <span className="text-wrap-name font-medium">
@@ -168,14 +167,14 @@ export default async function ExamsPage() {
                     </span>
                     {p.status ? <SheetStatusBadge status={p.status} /> : null}
                   </span>
-                  <span className="text-sm text-slate-700">
+                  <span className="text-sm text-ink-muted">
                     {p.groupLabel} ·{" "}
                     {m.outOf.replace("{max}", plainNumber(p.maxMarks))}
                   </span>
                   {p.sheetId ? (
                     <Link
                       href={`/admin/exams/sheets/${p.sheetId}`}
-                      className="inline-flex min-h-11 items-center self-start underline"
+                      className="inline-flex min-h-11 items-center self-start font-medium text-brand underline underline-offset-4"
                     >
                       {p.status === "draft" ? m.openSheet : m.viewSheet}
                     </Link>
@@ -200,7 +199,7 @@ export default async function ExamsPage() {
           aria-labelledby="exams-heading"
           className="flex flex-col gap-3"
         >
-          <h2 id="exams-heading" className="text-xl font-semibold">
+          <h2 id="exams-heading" className="text-lg font-semibold">
             {m.examsHeading}
           </h2>
           {exams.length === 0 ? (
@@ -211,7 +210,7 @@ export default async function ExamsPage() {
                 <li key={exam.id}>
                   <Link
                     href={`/admin/exams/${exam.id}`}
-                    className="flex min-h-11 flex-col gap-1 rounded-md border border-slate-300 p-3 hover:bg-slate-50"
+                    className="flex min-h-11 flex-col gap-1 rounded-control border border-line p-3 transition-colors hover:border-brand hover:bg-brand-soft bg-surface"
                   >
                     <span className="flex flex-wrap items-center gap-2">
                       <span className="text-wrap-name font-medium">
@@ -220,7 +219,7 @@ export default async function ExamsPage() {
                       <Badge>{m.categories[exam.category]}</Badge>
                       {exam.gradeScaleIsDemo ? <DemoBadge /> : null}
                     </span>
-                    <span className="text-sm text-slate-700">
+                    <span className="text-sm text-ink-muted">
                       {exam.groupLabel} · {exam.branchName} ·{" "}
                       {m.papers.replace("{count}", String(exam.paperCount))}
                     </span>
@@ -233,10 +232,10 @@ export default async function ExamsPage() {
       ) : null}
 
       <section aria-labelledby="scales-heading" className="flex flex-col gap-3">
-        <h2 id="scales-heading" className="text-xl font-semibold">
+        <h2 id="scales-heading" className="text-lg font-semibold">
           {m.scalesHeading}
         </h2>
-        <p className="text-slate-700">{m.scalesIntro}</p>
+        <p className="text-ink-muted">{m.scalesIntro}</p>
         {scales.length === 0 ? (
           <EmptyState title={m.noScales} body="" />
         ) : (
@@ -256,7 +255,7 @@ export default async function ExamsPage() {
                 pendingLabel={m.addingDemo}
               />
             )}
-            <details className="rounded-md border border-slate-300 p-3">
+            <details className="rounded-card border border-line bg-surface p-card shadow-card">
               <summary className="min-h-11 cursor-pointer content-center font-medium">
                 {m.newScale}
               </summary>

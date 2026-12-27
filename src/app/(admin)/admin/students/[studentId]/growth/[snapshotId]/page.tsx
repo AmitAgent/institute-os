@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { notFound } from "next/navigation";
 import { dayLabel } from "@/components/continuity/history-list";
 import { Alert } from "@/components/ui/alert";
@@ -11,7 +12,8 @@ import { confirmSnapshotAction, saveSnapshotAction } from "../actions";
 export const dynamic = "force-dynamic";
 
 const m = messages.growthProfile;
-const field = "min-h-11 rounded-md border border-slate-400 px-2";
+const field =
+  "min-h-11 rounded-control border border-line-strong px-2 bg-surface";
 
 /**
  * One growth profile for the student's teacher (Phase 70): each dimension with what it means, the note, the evidence
@@ -33,23 +35,25 @@ export default async function SnapshotPage({
   const good = ["saved", "confirmed", "started"].includes(outcome ?? "");
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href={`/admin/students/${studentId}/growth`}
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {m.studentTitle.replace("{name}", view.fullName)}
-      </Link>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-wrap-name text-2xl font-semibold">
-          {view.fullName}:{" "}
-          {m.period
-            .replace("{from}", dayLabel(view.periodStart))
-            .replace("{to}", dayLabel(view.periodEnd))}
-        </h1>
-        <p className="text-slate-700">
-          {view.rubric.name} · {m.statuses[view.status]}
-        </p>
-      </div>
+      <PageHeader
+        back={{
+          href: `/admin/students/${studentId}/growth`,
+          label: m.studentTitle.replace("{name}", view.fullName),
+        }}
+        title={
+          <>
+            {view.fullName}:{" "}
+            {m.period
+              .replace("{from}", dayLabel(view.periodStart))
+              .replace("{to}", dayLabel(view.periodEnd))}
+          </>
+        }
+        description={
+          <>
+            {view.rubric.name} · {m.statuses[view.status]}
+          </>
+        }
+      />
       {outcome ? (
         <Alert variant={good ? "success" : "error"}>
           {outcome === "confirmed"
@@ -72,7 +76,7 @@ export default async function SnapshotPage({
             defaultValue={view.summary}
             maxLength={1200}
             rows={3}
-            className="rounded-md border border-slate-400 p-2"
+            className="rounded-control border border-line-strong p-2 bg-surface"
           />
         </label>
         {view.dimensions.map((d) => {
@@ -80,14 +84,14 @@ export default async function SnapshotPage({
           return (
             <fieldset
               key={d.dimensionId}
-              className="flex flex-col gap-2 rounded-md border border-slate-300 p-3"
+              className="flex flex-col gap-2 rounded-control border border-line p-3 bg-surface"
             >
               <legend className="px-1 font-semibold">{d.name}</legend>
               <input type="hidden" name="dimension" value={d.dimensionId} />
-              <p className="text-sm text-slate-700">
+              <p className="text-sm text-ink-muted">
                 {m.meaning}: {d.meaning}
               </p>
-              <p className="text-sm text-slate-700">
+              <p className="text-sm text-ink-muted">
                 {m.evidenceHint}: {d.evidenceHint}
               </p>
               {d.earlier ? (
@@ -134,7 +138,7 @@ export default async function SnapshotPage({
                   defaultValue={d.note}
                   maxLength={400}
                   rows={2}
-                  className="rounded-md border border-slate-400 p-2"
+                  className="rounded-control border border-line-strong p-2 bg-surface"
                 />
               </label>
               {view.rubric.levels.length ? (
@@ -165,7 +169,7 @@ export default async function SnapshotPage({
         ) : null}
         <button
           type="submit"
-          className="min-h-11 self-start rounded-md border border-slate-500 px-4 font-medium"
+          className={buttonClass("secondary", "self-start")}
         >
           {m.save}
         </button>
@@ -174,10 +178,7 @@ export default async function SnapshotPage({
         <form action={confirmSnapshotAction}>
           <input type="hidden" name="studentId" value={studentId} />
           <input type="hidden" name="snapshotId" value={view.id} />
-          <button
-            type="submit"
-            className="min-h-11 rounded-md bg-slate-900 px-4 font-medium text-white"
-          >
+          <button type="submit" className={buttonClass("primary")}>
             {m.confirm}
           </button>
         </form>

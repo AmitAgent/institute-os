@@ -24,8 +24,9 @@ batch starts after the owner has looked at the last one.
 
 ## Batch 3: `phase/96-ui-rest`
 
-- [ ] Every other staff page, public website, account pages, super admin
-- [ ] The guard test covers all of `src/app` and `src/components`
+- [x] Every other staff page, public website (all three templates), account pages, super admin
+- [x] Hand-made tables use `DataTable`; only the cashbook, with its two-level heading, keeps its own
+- [x] The guard test covers all of `src/app` and `src/components`
 
 ## How a page is moved
 

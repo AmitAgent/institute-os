@@ -37,14 +37,14 @@ export function EnquiryStatusForm({
         <>
           <input type="hidden" name="enquiryId" value={enquiryId} />
           <div className="flex flex-col gap-1">
-            <label htmlFor={id} className="text-sm font-medium text-slate-900">
+            <label htmlFor={id} className="text-sm font-medium text-ink">
               {m.statusLabel}
             </label>
             <select
               id={id}
               name="status"
               defaultValue={fieldValue(state, "status", status)}
-              className="min-h-11 w-full rounded-md border border-slate-500 bg-white px-3 text-base text-slate-900"
+              className="min-h-11 w-full rounded-control border border-line-strong bg-surface px-3 text-base text-ink"
             >
               {options.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -53,7 +53,7 @@ export function EnquiryStatusForm({
               ))}
             </select>
             {fieldError(state, "status") ? (
-              <p className="text-sm font-medium text-red-800">
+              <p className="text-sm font-medium text-danger">
                 {fieldError(state, "status")}
               </p>
             ) : null}

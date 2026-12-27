@@ -1,3 +1,5 @@
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { dayLabel } from "@/components/continuity/history-list";
@@ -13,7 +15,8 @@ import { startSnapshotAction } from "./actions";
 export const dynamic = "force-dynamic";
 
 const m = messages.growthProfile;
-const field = "min-h-11 rounded-md border border-slate-400 px-2";
+const field =
+  "min-h-11 rounded-control border border-line-strong px-2 bg-surface";
 
 /** A student's growth profiles for their teachers and reviewers (Phase 70); anyone else gets 404. */
 export default async function StudentGrowthPage({
@@ -39,18 +42,11 @@ export default async function StudentGrowthPage({
   monthAgo.setUTCMonth(monthAgo.getUTCMonth() - 1);
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href={`/admin/students/${studentId}`}
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {found.fullName}
-      </Link>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-wrap-name text-2xl font-semibold">
-          {m.studentTitle.replace("{name}", found.fullName)}
-        </h1>
-        <p className="text-slate-700">{m.intro}</p>
-      </div>
+      <PageHeader
+        back={{ href: `/admin/students/${studentId}`, label: found.fullName }}
+        title={m.studentTitle.replace("{name}", found.fullName)}
+        description={m.intro}
+      />
       {outcome ? <Alert variant="error">{outcome}</Alert> : null}
       {found.snapshots.length === 0 ? (
         <p>{m.none}</p>
@@ -60,7 +56,7 @@ export default async function StudentGrowthPage({
             <li key={s.id}>
               <Link
                 href={`/admin/students/${studentId}/growth/${s.id}`}
-                className="inline-flex min-h-11 flex-wrap items-center gap-2 underline"
+                className="inline-flex min-h-11 flex-wrap items-center gap-2 font-medium text-brand underline underline-offset-4"
               >
                 {m.period
                   .replace("{from}", dayLabel(s.periodStart))
@@ -73,7 +69,7 @@ export default async function StudentGrowthPage({
       )}
       {rubrics.length ? (
         <section aria-labelledby="start" className="flex flex-col gap-3">
-          <h2 id="start" className="text-xl font-semibold">
+          <h2 id="start" className="text-lg font-semibold">
             {m.start}
           </h2>
           <form action={startSnapshotAction} className="flex flex-col gap-3">
@@ -112,7 +108,7 @@ export default async function StudentGrowthPage({
             </div>
             <button
               type="submit"
-              className="min-h-11 self-start rounded-md border border-slate-500 px-4 font-medium"
+              className={buttonClass("secondary", "self-start")}
             >
               {m.start}
             </button>

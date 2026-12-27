@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -75,53 +76,53 @@ export default async function MeetingDayPage({
     return (
       <section
         key={s.id}
-        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+        className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
       >
         <h2 className="text-lg font-semibold">{s.teacherName}</h2>
-        <p className="flex flex-wrap gap-2 text-sm text-slate-700">
+        <p className="flex flex-wrap gap-2 text-sm text-ink-muted">
           <span>
             {m.hours}: {s.startsAt}–{s.endsAt}
           </span>
           {s.room ? <span>· {s.room}</span> : null}
           {s.openToAll ? (
-            <span className="rounded bg-slate-100 px-2">
+            <span className="rounded-badge bg-sunken px-2">
               {m.openToAllBadge}
             </span>
           ) : null}
         </p>
-        <ul className="flex flex-col divide-y divide-slate-200 rounded-md border border-slate-300">
+        <ul className="flex flex-col divide-y divide-line rounded-control border border-line">
           {s.slots.map((slot) => (
             <li key={slot.time} className="flex flex-col gap-2 p-3">
               <p className="flex flex-wrap items-center gap-2">
-                <span className="font-mono font-medium">{slot.time}</span>
+                <span className="num font-medium">{slot.time}</span>
                 {slot.booking ? (
                   <>
                     <span className="font-medium">
                       {slot.booking.studentName}
                     </span>
-                    <span className="text-sm text-slate-700">
+                    <span className="text-sm text-ink-muted">
                       {slot.booking.bookedBy
                         ? `${m.bookedBy} ${slot.booking.bookedBy}`
                         : m.bookedByOffice}
                     </span>
-                    <span className="rounded bg-slate-100 px-2 text-sm">
+                    <span className="inline-block rounded-badge border border-line-strong bg-sunken px-2 py-0.5 text-xs font-medium text-ink">
                       {m.outcomes[slot.booking.status]}
                     </span>
                     {talking ? (
                       <Link
                         href={`/admin/interventions/meetings/${slot.booking.id}`}
-                        className="inline-flex min-h-11 items-center underline"
+                        className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
                       >
                         {messages.interventions.talkingLink}
                       </Link>
                     ) : null}
                   </>
                 ) : (
-                  <span className="text-slate-700">{m.free}</span>
+                  <span className="text-ink-muted">{m.free}</span>
                 )}
               </p>
               {slot.booking && slot.booking.outcomeNote ? (
-                <p className="text-sm whitespace-pre-line text-slate-800">
+                <p className="text-sm whitespace-pre-line text-ink">
                   {slot.booking.outcomeNote}
                 </p>
               ) : null}
@@ -160,7 +161,7 @@ export default async function MeetingDayPage({
             <summary className="min-h-11 cursor-pointer py-2">
               {m.cancelled} ({s.cancelled.length})
             </summary>
-            <ul className="list-disc pl-6 text-sm text-slate-700">
+            <ul className="list-disc pl-6 text-sm text-ink-muted">
               {s.cancelled.map((c) => (
                 <li key={c.id}>
                   {c.time} · {c.studentName}
@@ -188,31 +189,30 @@ export default async function MeetingDayPage({
 
   return (
     <div className="flex max-w-4xl flex-col gap-6">
-      <Link
-        href="/admin/meetings"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {m.back}
-      </Link>
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold">{day.title}</h1>
-        <p className="flex flex-wrap items-center gap-2">
-          <span>{formatMeetingDay(day.heldOn)}</span>
-          <span>· {day.branchName}</span>
-          <span>
-            · {day.slotMinutes} {m.slotMinutes.toLowerCase()}
-          </span>
-          <span className="rounded bg-slate-100 px-2 text-sm">
-            {m.statuses[day.status]}
-          </span>
-        </p>
-        {day.note ? (
-          <p className="whitespace-pre-line text-slate-800">{day.note}</p>
-        ) : null}
-        {day.manage && day.status === "draft" ? (
-          <p className="text-slate-700">{m.draftHint}</p>
-        ) : null}
-      </div>
+      <PageHeader
+        back={{ href: "/admin/meetings", label: m.back }}
+        title={day.title}
+        description={
+          <div className="flex flex-col gap-1">
+            <p className="flex flex-wrap items-center gap-2">
+              <span>{formatMeetingDay(day.heldOn)}</span>
+              <span>· {day.branchName}</span>
+              <span>
+                · {day.slotMinutes} {m.slotMinutes.toLowerCase()}
+              </span>
+              <span className="inline-block rounded-badge border border-line-strong bg-sunken px-2 py-0.5 text-xs font-medium text-ink">
+                {m.statuses[day.status]}
+              </span>
+            </p>
+            {day.note ? (
+              <p className="whitespace-pre-line text-ink">{day.note}</p>
+            ) : null}
+            {day.manage && day.status === "draft" ? (
+              <p className="text-ink-muted">{m.draftHint}</p>
+            ) : null}
+          </div>
+        }
+      />
 
       {statusButtons.length > 0 ? (
         <div className="flex flex-wrap items-end gap-3">
@@ -227,7 +227,7 @@ export default async function MeetingDayPage({
           ))}
           <Link
             href="/admin/notices"
-            className="inline-flex min-h-11 items-center underline"
+            className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
           >
             {m.noticeLink}
           </Link>
@@ -237,9 +237,9 @@ export default async function MeetingDayPage({
       {day.sittings.map(sittingCard)}
 
       {day.manage && students.length > 0 ? (
-        <section className="flex flex-col gap-3 border-t border-slate-300 pt-4">
+        <section className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card">
           <h2 className="text-lg font-semibold">{m.bookForFamily}</h2>
-          <p className="text-sm text-slate-700">{m.bookForFamilyHint}</p>
+          <p className="text-sm text-ink-muted">{m.bookForFamilyHint}</p>
           <BookForFamilyForm
             action={bookForFamilyAction}
             students={students.map((s) => ({ value: s.id, label: s.name }))}
@@ -253,7 +253,7 @@ export default async function MeetingDayPage({
       ) : null}
 
       {day.manage && live && upcoming ? (
-        <section className="flex flex-col gap-3 border-t border-slate-300 pt-4">
+        <section className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card">
           <h2 className="text-lg font-semibold">{m.addTeacher}</h2>
           <SittingForm
             action={addSittingAction}
@@ -264,7 +264,7 @@ export default async function MeetingDayPage({
       ) : null}
 
       {day.manage && live ? (
-        <section className="flex max-w-xl flex-col gap-3 border-t border-slate-300 pt-4">
+        <section className="flex max-w-xl flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card">
           <h2 className="text-lg font-semibold">{m.editHeading}</h2>
           <DayForm
             action={updateDayAction}
@@ -277,7 +277,7 @@ export default async function MeetingDayPage({
               draft: day.status === "draft",
             }}
           />
-          <p className="text-sm text-slate-700">{m.cancelHint}</p>
+          <p className="text-sm text-ink-muted">{m.cancelHint}</p>
           <MeetingButton
             action={setDayStatusAction}
             hidden={{ dayId: day.id, status: "cancelled" }}

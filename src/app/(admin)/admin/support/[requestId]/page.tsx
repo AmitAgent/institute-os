@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/ui/page-header";
 import { notFound } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -37,39 +37,36 @@ export default async function SupportRequestPage({
   if (!r) notFound();
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href="/admin/support"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {m.title}
-      </Link>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-wrap-name text-2xl font-semibold">{r.subject}</h1>
-        <p className="text-slate-700">
-          {m.statuses[r.status]} · {m.topics[r.topic]} ·{" "}
-          {fill(m.raisedBy, { name: r.raisedBy, date: day(r.createdAt) })}
-          {r.screen ? ` · ${r.screen}` : ""}
-        </p>
-      </div>
+      <PageHeader
+        back={{ href: "/admin/support", label: m.title }}
+        title={r.subject}
+        description={
+          <>
+            {m.statuses[r.status]} · {m.topics[r.topic]} ·{" "}
+            {fill(m.raisedBy, { name: r.raisedBy, date: day(r.createdAt) })}
+            {r.screen ? ` · ${r.screen}` : ""}
+          </>
+        }
+      />
       {query.sent ? <Alert variant="success">{m.sent}</Alert> : null}
       <p className="whitespace-pre-line">{r.body}</p>
-      <section className="flex flex-col gap-1 rounded-md border border-slate-300 p-3">
-        <h2 className="text-xl font-semibold">{m.answer}</h2>
+      <section className="flex flex-col gap-1 rounded-card border border-line bg-surface p-card shadow-card">
+        <h2 className="text-lg font-semibold">{m.answer}</h2>
         {r.response ? (
           <>
             <p className="whitespace-pre-line">{r.response}</p>
             {r.respondedAt ? (
-              <p className="text-sm text-slate-700">{day(r.respondedAt)}</p>
+              <p className="text-sm text-ink-muted">{day(r.respondedAt)}</p>
             ) : null}
           </>
         ) : (
-          <p className="text-slate-700">{m.noAnswer}</p>
+          <p className="text-ink-muted">{m.noAnswer}</p>
         )}
       </section>
       {r.status !== "closed" ? (
         <form action={closeAction} className="flex flex-col gap-2">
           <input type="hidden" name="requestId" value={r.id} />
-          <p className="text-sm text-slate-700">{m.closeHint}</p>
+          <p className="text-sm text-ink-muted">{m.closeHint}</p>
           <Button type="submit" variant="secondary" className="self-start">
             {m.close}
           </Button>

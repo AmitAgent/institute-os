@@ -55,9 +55,8 @@ export function BranchForm({
             <input type="hidden" name="branchId" value={branch.id} />
           ) : null}
           {editing ? (
-            <p className="text-sm text-slate-700">
-              {m.code}: <span className="font-mono">{saved.code}</span>.{" "}
-              {m.codeFixed}
+            <p className="text-sm text-ink-muted">
+              {m.code}: <span className="num">{saved.code}</span>. {m.codeFixed}
             </p>
           ) : (
             <FormField

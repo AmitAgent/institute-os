@@ -1,3 +1,5 @@
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -80,21 +82,16 @@ export default async function ClassPage({
 
   return (
     <div className="flex max-w-4xl flex-col gap-8">
-      <Link
-        href="/admin/academics/classes"
-        className="inline-flex min-h-11 items-center underline"
-      >
-        {m.backToClasses}
-      </Link>
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold">{klass.name}</h1>
-          <StatusBadge archived={archived} />
-        </div>
-        <p className="text-slate-700">
-          {klass.programName} · {klass.branchName}
-        </p>
-      </div>
+      <PageHeader
+        back={{ href: "/admin/academics/classes", label: m.backToClasses }}
+        title={klass.name}
+        badge={<StatusBadge archived={archived} />}
+        description={
+          <>
+            {klass.programName} · {klass.branchName}
+          </>
+        }
+      />
       {archived ? <Alert variant="warning">{m.archivedBanner}</Alert> : null}
       {!canManage ? <Alert variant="info">{m.readOnlyNote}</Alert> : null}
 
@@ -118,7 +115,7 @@ export default async function ClassPage({
           <h2 id="class-subjects" className="text-lg font-semibold">
             {m.classSubjectsHeading}
           </h2>
-          <p className="text-slate-700">{m.classSubjectsIntro}</p>
+          <p className="text-ink-muted">{m.classSubjectsIntro}</p>
           <ClassSubjectsForm
             action={setClassSubjectsAction}
             classId={klass.id}
@@ -132,24 +129,21 @@ export default async function ClassPage({
         <h2 id="sections" className="text-lg font-semibold">
           {m.sectionsHeading}
         </h2>
-        <p className="text-slate-700">{m.sectionsIntro}</p>
+        <p className="text-ink-muted">{m.sectionsIntro}</p>
         {years.length === 0 ? (
           <Alert variant="info">{m.noYearsForSections}</Alert>
         ) : (
           <>
             <form method="get" className="flex flex-wrap items-end gap-2">
               <div className="flex flex-col gap-1">
-                <label
-                  htmlFor="year"
-                  className="text-sm font-medium text-slate-900"
-                >
+                <label htmlFor="year" className="text-sm font-medium text-ink">
                   {m.chooseYear}
                 </label>
                 <select
                   id="year"
                   name="year"
                   defaultValue={selected?.id}
-                  className="min-h-11 rounded-md border border-slate-500 bg-white px-3 text-base text-slate-900"
+                  className="min-h-11 rounded-control border border-line-strong bg-surface px-3 text-base text-ink"
                 >
                   {years.map((year) => (
                     <option key={year.id} value={year.id}>
@@ -159,10 +153,7 @@ export default async function ClassPage({
                   ))}
                 </select>
               </div>
-              <button
-                type="submit"
-                className="inline-flex min-h-11 items-center rounded-md border border-slate-500 px-4 font-medium text-slate-900 hover:bg-slate-50"
-              >
+              <button type="submit" className={buttonClass("secondary")}>
                 {m.showYear}
               </button>
             </form>
@@ -179,7 +170,7 @@ export default async function ClassPage({
                 <Link
                   key="o"
                   href={`/admin/academics/sections/${section.id}`}
-                  className="inline-flex min-h-11 items-center underline"
+                  className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
                 >
                   {m.open}
                   <span className="sr-only"> {section.name}</span>
@@ -190,7 +181,7 @@ export default async function ClassPage({
         )}
 
         {canAddSection && selected ? (
-          <details className="rounded-md border border-slate-400 p-4">
+          <details className="rounded-card border border-line bg-surface p-card shadow-card">
             <summary className="min-h-11 cursor-pointer py-2 font-medium">
               {m.addSection} ({selected.name})
             </summary>
@@ -208,12 +199,12 @@ export default async function ClassPage({
         ) : null}
 
         {canManage && selected && selected.archivedAt === null ? (
-          <details className="rounded-md border border-slate-400 p-4">
+          <details className="rounded-card border border-line bg-surface p-card shadow-card">
             <summary className="min-h-11 cursor-pointer py-2 font-medium">
               {m.copyHeading}
             </summary>
             <div className="mt-4 flex flex-col gap-3">
-              <p className="max-w-2xl text-slate-700">{m.copyIntro}</p>
+              <p className="max-w-2xl text-ink-muted">{m.copyIntro}</p>
               {copySources.length === 0 ? (
                 <p>{m.copyNothingElse}</p>
               ) : (
@@ -234,13 +225,13 @@ export default async function ClassPage({
       {canManage ? (
         <section
           aria-labelledby="status"
-          className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+          className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
         >
           <h2 id="status" className="text-lg font-semibold">
             {m.status}
           </h2>
           {archived ? null : (
-            <p className="text-sm text-slate-700">{m.archiveNote}</p>
+            <p className="text-sm text-ink-muted">{m.archiveNote}</p>
           )}
           <ArchiveForm
             archived={archived}

@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/ui/page-header";
+import { buttonClass } from "@/components/ui/button";
 import { notFound } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -20,8 +21,10 @@ import {
 export const dynamic = "force-dynamic";
 
 const m = messages.impact;
-const field = "min-h-11 rounded-md border border-slate-500 px-2";
-const card = "flex flex-col gap-3 rounded-md border border-slate-300 p-3";
+const field =
+  "min-h-11 rounded-control border border-line-strong px-2 bg-surface";
+const card =
+  "flex flex-col gap-3 rounded-control border border-line p-3 bg-surface";
 const fill = (text: string, values: Record<string, string | number>) =>
   text.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? ""));
 
@@ -72,26 +75,26 @@ export default async function ImpactReportPage({
   ] as const;
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href={`/admin/impact/${r.evaluationId}`}
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {n.evaluation.title}
-      </Link>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-wrap-name text-2xl font-semibold">
-          {m.reportHeading.replace("{title}", n.evaluation.title)}
-        </h1>
-        <p className="text-slate-700">
-          {r.status === "final" ? m.final : m.draft} · {n.evaluation.question}
-        </p>
-        <a
-          href={`/admin/impact/reports/${r.id}/pdf`}
-          className="inline-flex min-h-11 items-center self-start underline"
-        >
-          {m.pdf}
-        </a>
-      </div>
+      <PageHeader
+        back={{
+          href: `/admin/impact/${r.evaluationId}`,
+          label: n.evaluation.title,
+        }}
+        title={m.reportHeading.replace("{title}", n.evaluation.title)}
+        description={
+          <>
+            {r.status === "final" ? m.final : m.draft} · {n.evaluation.question}
+          </>
+        }
+        actions={
+          <a
+            href={`/admin/impact/reports/${r.id}/pdf`}
+            className={buttonClass("secondary")}
+          >
+            {m.pdf}
+          </a>
+        }
+      />
       {query.saved ? <Alert variant="success">{m.saved}</Alert> : null}
       {notice ? <Alert variant="warning">{m.notices[notice]}</Alert> : null}
 
@@ -107,7 +110,7 @@ export default async function ImpactReportPage({
                 maxLength={4000}
                 rows={4}
                 defaultValue={text}
-                className="rounded-md border border-slate-500 p-2"
+                className="rounded-control border border-line-strong p-2 bg-surface"
               />
             </label>
           ))}
@@ -118,14 +121,14 @@ export default async function ImpactReportPage({
       ) : (
         parts.map(([name, label, text]) => (
           <section key={name} className="flex flex-col gap-1">
-            <h2 className="text-xl font-semibold">{label}</h2>
+            <h2 className="text-lg font-semibold">{label}</h2>
             <p className="whitespace-pre-line">{text || "—"}</p>
           </section>
         ))
       )}
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-xl font-semibold">{m.numbersTitle}</h2>
+        <h2 className="text-lg font-semibold">{m.numbersTitle}</h2>
         <ul className="flex flex-col gap-2">
           {n.measures.map((x) => (
             <li key={x.measure}>
@@ -151,7 +154,7 @@ export default async function ImpactReportPage({
       </section>
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-xl font-semibold">{m.reliabilityTitle}</h2>
+        <h2 className="text-lg font-semibold">{m.reliabilityTitle}</h2>
         <p className="text-sm">
           {fill(m.reliabilityLine, {
             jobs: rel.jobs,
@@ -171,7 +174,7 @@ export default async function ImpactReportPage({
       </section>
 
       <section className="flex flex-col gap-2">
-        <h2 className="text-xl font-semibold">{m.formsTitle}</h2>
+        <h2 className="text-lg font-semibold">{m.formsTitle}</h2>
         {n.feedback.map((f) => (
           <div key={f.formId} className="text-sm">
             <p className="font-medium">
@@ -198,17 +201,17 @@ export default async function ImpactReportPage({
       {r.status === "draft" ? (
         <form action={finaliseAction} className={card}>
           {hidden}
-          <p className="text-slate-700">{m.finaliseHint}</p>
+          <p className="text-ink-muted">{m.finaliseHint}</p>
           <Button type="submit" className="self-start">
             {m.finalise}
           </Button>
         </form>
       ) : (
         <section className="flex flex-col gap-3">
-          <h2 className="text-xl font-semibold">{m.planTitle}</h2>
+          <h2 className="text-lg font-semibold">{m.planTitle}</h2>
           {r.plan.length === 0 ? (
             <>
-              <p className="text-slate-700">{m.planNone}</p>
+              <p className="text-ink-muted">{m.planNone}</p>
               <form action={planFromReportAction}>
                 {hidden}
                 <Button type="submit" variant="secondary">
@@ -228,7 +231,7 @@ export default async function ImpactReportPage({
                     })}{" "}
                     · {m.planStatuses[p.status as "open"]}
                     {p.overdue ? (
-                      <strong className="text-red-800">
+                      <strong className="text-danger">
                         {" "}
                         · {m.planOverdue}
                       </strong>

@@ -11,7 +11,7 @@ export default async function NoAccessPage() {
   const session = await requireSession(NO_ACCESS_PATH);
   return (
     <AuthCard title={messages.noAccess.title} intro={messages.noAccess.body}>
-      <p className="text-sm text-slate-700">
+      <p className="text-sm text-ink-muted">
         {messages.noAccess.signedInAs} {session.user.email}
       </p>
       <div>

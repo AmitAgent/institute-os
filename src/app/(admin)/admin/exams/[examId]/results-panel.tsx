@@ -62,10 +62,10 @@ export async function ResultsPanel({
   const released = publications.groups.filter((g) => g.current);
   return (
     <section aria-labelledby="results-heading" className="flex flex-col gap-4">
-      <h2 id="results-heading" className="text-xl font-semibold">
+      <h2 id="results-heading" className="text-lg font-semibold">
         {m.heading}
       </h2>
-      <p className="text-slate-700">{m.intro}</p>
+      <p className="text-ink-muted">{m.intro}</p>
       <Alert variant="info">
         {publications.autoNotify ? m.autoOn : m.autoOff}
       </Alert>
@@ -74,10 +74,10 @@ export async function ResultsPanel({
         {publications.groups.map((g) => (
           <li
             key={g.groupKey}
-            className="flex flex-col gap-2 rounded-md border border-slate-300 p-3"
+            className="flex flex-col gap-2 rounded-control border border-line p-3 bg-surface"
           >
             <p className="font-medium">{g.groupLabel}</p>
-            <p className="text-sm text-slate-700">
+            <p className="text-sm text-ink-muted">
               {m.sheets
                 .replace("{published}", String(g.sheets.published))
                 .replace("{total}", String(g.sheets.total))}
@@ -170,9 +170,9 @@ export async function ResultsPanel({
       </ul>
 
       {panel ? (
-        <div className="flex flex-col gap-3 border-t border-slate-300 pt-4">
+        <div className="flex flex-col gap-3 border-t border-line pt-4">
           <h3 className="text-lg font-semibold">{m.distributionHeading}</h3>
-          <p className="text-slate-700">{m.distributionIntro}</p>
+          <p className="text-ink-muted">{m.distributionIntro}</p>
           {panel.channels.length === 0 ? (
             <Alert variant="warning">{m.noChannel}</Alert>
           ) : null}
@@ -192,8 +192,11 @@ export async function ResultsPanel({
                 "skipped",
               ] as const
             ).map((k) => (
-              <div key={k} className="rounded-md border border-slate-300 p-2">
-                <dt className="text-slate-700">{m.counts[k]}</dt>
+              <div
+                key={k}
+                className="rounded-control border border-line p-2 bg-surface"
+              >
+                <dt className="text-ink-muted">{m.counts[k]}</dt>
                 <dd className="text-lg font-semibold">
                   {k === "delivered"
                     ? panel.counts.delivered + panel.counts.read
@@ -237,7 +240,7 @@ export async function ResultsPanel({
                   <li key={b.id}>
                     <Link
                       href={`/admin/exams/${examId}/distribution/${b.id}`}
-                      className="inline-flex min-h-11 items-center underline"
+                      className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
                     >
                       {m.batchLine
                         .replace("{date}", when(b.createdAt))
@@ -259,7 +262,7 @@ export async function ResultsPanel({
       ) : null}
 
       {history && history.length > 0 ? (
-        <div className="flex flex-col gap-2 border-t border-slate-300 pt-4">
+        <div className="flex flex-col gap-2 border-t border-line pt-4">
           <h3 className="text-lg font-semibold">{m.historyHeading}</h3>
           {history.map((h) => (
             <div key={h.groupKey} className="text-sm">

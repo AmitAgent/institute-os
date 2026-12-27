@@ -24,5 +24,5 @@ export function AutoRefresh({
     }, seconds * 1000);
     return () => window.clearInterval(timer);
   }, [router, seconds]);
-  return <p className="text-sm text-slate-700">{label}</p>;
+  return <p className="text-sm text-ink-muted">{label}</p>;
 }

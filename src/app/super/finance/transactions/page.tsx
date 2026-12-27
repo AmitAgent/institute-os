@@ -59,7 +59,7 @@ export default async function TransactionsPage({
         key={filter[name] ?? ""}
         name={name}
         defaultValue={filter[name] ?? ""}
-        className="min-h-11 rounded-md border border-slate-500 px-3 py-2"
+        className="min-h-11 rounded-control border border-line-strong px-3 py-2 bg-surface"
       >
         <option value="">{f.filter.all}</option>
         {options.map(([value, text]) => (
@@ -73,8 +73,8 @@ export default async function TransactionsPage({
   return (
     <FinancePage partner={partner} title={f.nav.transactions} intro={f.intro}>
       <section className={panel}>
-        <h2 className="text-xl font-semibold">{f.record}</h2>
-        <p className="text-slate-700">
+        <h2 className="text-lg font-semibold">{f.record}</h2>
+        <p className="text-ink-muted">
           {fill(f.recordIntro, { name: partner.partnerName })}
         </p>
         <FieldsForm
@@ -118,7 +118,7 @@ export default async function TransactionsPage({
         />
       </section>
       <section className="flex flex-col gap-3">
-        <h2 className="text-xl font-semibold">{f.history}</h2>
+        <h2 className="text-lg font-semibold">{f.history}</h2>
         <form className="flex flex-wrap items-end gap-3">
           {select(
             "partner",
@@ -171,7 +171,7 @@ export default async function TransactionsPage({
             <span key="purpose" className="flex flex-col">
               <span className="break-words">{r.purpose}</span>
               {r.description ? (
-                <span className="break-words whitespace-pre-line text-slate-700">
+                <span className="break-words whitespace-pre-line text-ink-muted">
                   {r.description}
                 </span>
               ) : null}
@@ -196,7 +196,7 @@ export default async function TransactionsPage({
               <span>
                 {r.createdByName === "server" ? f.server : r.createdByName}
               </span>
-              <span className="text-slate-700">{indiaTime(r.createdAt)}</span>
+              <span className="text-ink-muted">{indiaTime(r.createdAt)}</span>
             </span>,
           ])}
         />
@@ -204,7 +204,7 @@ export default async function TransactionsPage({
           {filter.page > 1 ? (
             <Link
               href={page(filter.page - 1)}
-              className="inline-flex min-h-11 items-center underline"
+              className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
             >
               {f.filter.newer}
             </Link>
@@ -212,7 +212,7 @@ export default async function TransactionsPage({
           {more ? (
             <Link
               href={page(filter.page + 1)}
-              className="inline-flex min-h-11 items-center underline"
+              className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
             >
               {f.filter.older}
             </Link>

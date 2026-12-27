@@ -1,3 +1,5 @@
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
@@ -27,33 +29,32 @@ export default async function EarlyWarningFlagPage({
   if (!flag) notFound();
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href="/admin/early-warning"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {m.title}
-      </Link>
-      <h1 className="text-wrap-name text-2xl font-semibold">
-        {flag.studentName} · {m.kinds[flag.kind]}
-      </h1>
+      <PageHeader
+        back={{ href: "/admin/early-warning", label: m.title }}
+        title={
+          <>
+            {flag.studentName} · {m.kinds[flag.kind]}
+          </>
+        }
+      />
       <Link
         href={`/admin/students/${flag.studentId}`}
-        className="inline-flex min-h-11 items-center self-start underline"
+        className="inline-flex min-h-11 items-center self-start font-medium text-brand underline underline-offset-4"
       >
         {m.openStudent}
       </Link>
       {outcome ? <Alert variant="info">{outcome}</Alert> : null}
       <section aria-labelledby="evidence" className="flex flex-col gap-2">
-        <h2 id="evidence" className="text-xl font-semibold">
+        <h2 id="evidence" className="text-lg font-semibold">
           {m.evidenceTitle}
         </h2>
-        <p className="text-sm text-slate-700">
+        <p className="text-sm text-ink-muted">
           {m.raisedOn.replace("{day}", flag.raisedOn)}
         </p>
         <EarlyWarningEvidenceText evidence={flag.evidence} />
       </section>
       <section aria-labelledby="review" className="flex flex-col gap-2">
-        <h2 id="review" className="text-xl font-semibold">
+        <h2 id="review" className="text-lg font-semibold">
           {m.reviewTitle}
         </h2>
         {flag.status === "open" ? (
@@ -82,12 +83,12 @@ export default async function EarlyWarningFlagPage({
                 name="note"
                 maxLength={500}
                 rows={3}
-                className="rounded-md border border-slate-400 p-2"
+                className="rounded-control border border-line-strong p-2 bg-surface"
               />
             </label>
             <button
               type="submit"
-              className="min-h-11 self-start rounded-md border border-slate-500 px-4 font-medium"
+              className={buttonClass("secondary", "self-start")}
             >
               {m.save}
             </button>

@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { notFound } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
@@ -19,9 +20,9 @@ import {
 export const dynamic = "force-dynamic";
 
 const m = messages.experience;
-const field = "min-h-11 rounded-md border border-slate-400 px-2";
-const button =
-  "min-h-11 self-start rounded-md border border-slate-500 px-4 font-medium";
+const field =
+  "min-h-11 rounded-control border border-line-strong px-2 bg-surface";
+const button = buttonClass("secondary", "self-start");
 
 /** What a class chooses from for one concept, and its optional creative tasks (Phase 72, ADR-0077). */
 export default async function ExperiencePage({
@@ -44,27 +45,23 @@ export default async function ExperiencePage({
   );
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href={`/admin/insights/${page.conceptId}?group=${encodeURIComponent(page.groupKey)}`}
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {m.back}
-      </Link>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-wrap-name text-2xl font-semibold">
-          {m.title
-            .replace("{group}", page.groupLabel)
-            .replace("{concept}", page.conceptTitle)}
-        </h1>
-        <p className="text-slate-700">{m.intro}</p>
-      </div>
+      <PageHeader
+        back={{
+          href: `/admin/insights/${page.conceptId}?group=${encodeURIComponent(page.groupKey)}`,
+          label: m.back,
+        }}
+        title={m.title
+          .replace("{group}", page.groupLabel)
+          .replace("{concept}", page.conceptTitle)}
+        description={m.intro}
+      />
       {outcome ? (
         <Alert variant={outcome === "saved" ? "success" : "error"}>
           {outcome === "saved" ? m.saved : m.failed.replace("{error}", outcome)}
         </Alert>
       ) : null}
       <section aria-labelledby="choice" className="flex flex-col gap-3">
-        <h2 id="choice" className="text-xl font-semibold">
+        <h2 id="choice" className="text-lg font-semibold">
           {m.choice}
         </h2>
         {page.activities.length === 0 ? (
@@ -103,14 +100,14 @@ export default async function ExperiencePage({
         )}
       </section>
       <section aria-labelledby="creative" className="flex flex-col gap-3">
-        <h2 id="creative" className="text-xl font-semibold">
+        <h2 id="creative" className="text-lg font-semibold">
           {m.creative}
         </h2>
         {page.tasks.length === 0 ? <p>{m.noTasks}</p> : null}
         {page.tasks.map((t) => (
           <article
             key={t.id}
-            className="flex flex-col gap-2 rounded-md border border-slate-300 p-3"
+            className="flex flex-col gap-2 rounded-card border border-line bg-surface p-card shadow-card"
           >
             <h3 className="font-semibold">
               {m.kinds[t.kind]}: {t.title}
@@ -189,7 +186,7 @@ export default async function ExperiencePage({
         {page.canEdit ? (
           <form
             action={taskAction}
-            className="flex flex-col gap-3 border-t border-slate-300 pt-3"
+            className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
           >
             {hidden}
             <label className="flex flex-col gap-1 text-sm">
@@ -213,7 +210,7 @@ export default async function ExperiencePage({
                 maxLength={800}
                 rows={3}
                 required
-                className="rounded-md border border-slate-400 p-2"
+                className="rounded-control border border-line-strong p-2 bg-surface"
               />
             </label>
             <button type="submit" className={button}>

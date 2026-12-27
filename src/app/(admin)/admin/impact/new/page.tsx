@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/ui/page-header";
 import { EvaluationFields } from "@/components/education/evaluation-fields";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -27,13 +27,10 @@ export default async function NewEvaluationPage({
   const notice = asImpactNotice(query.notice);
   return (
     <div className="flex max-w-2xl flex-col gap-6">
-      <Link
-        href="/admin/impact"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {m.back}
-      </Link>
-      <h1 className="text-2xl font-semibold">{m.newTitle}</h1>
+      <PageHeader
+        back={{ href: "/admin/impact", label: m.back }}
+        title={m.newTitle}
+      />
       {notice ? <Alert variant="warning">{m.notices[notice]}</Alert> : null}
       <form action={createEvaluationAction} className="flex flex-col gap-4">
         <EvaluationFields choices={choices} started={false} />

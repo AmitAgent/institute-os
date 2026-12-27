@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/ui/page-header";
 import { RefundList } from "@/components/finance/money-parts";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
@@ -19,14 +19,11 @@ export default async function RefundsPage() {
   const refunds = await listRefunds(getDb(), access);
   return (
     <div className="flex max-w-4xl flex-col gap-6">
-      <Link
-        href="/admin/fees"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {messages.fees.title}
-      </Link>
-      <h1 className="text-2xl font-semibold">{m.refundsQueue}</h1>
-      <p className="text-slate-700">{m.refundsQueueIntro}</p>
+      <PageHeader
+        back={{ href: "/admin/fees", label: messages.fees.title }}
+        title={m.refundsQueue}
+        description={m.refundsQueueIntro}
+      />
       <RefundList
         refunds={refunds}
         timeZone={tenant.settings.timezone}

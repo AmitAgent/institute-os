@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { notFound } from "next/navigation";
 import { ButtonForm } from "@/components/exams/exam-forms";
 import { Badge } from "@/components/exams/exam-parts";
@@ -16,7 +17,8 @@ export const dynamic = "force-dynamic";
 
 const m = messages.homework;
 const c = messages.continuity;
-const field = "min-h-11 rounded-md border border-slate-400 px-2";
+const field =
+  "min-h-11 rounded-control border border-line-strong px-2 bg-surface";
 
 /** One homework or resource item for staff who may read it (Phase 23B.1); anyone else gets 404. */
 export default async function HomeworkItemPage({
@@ -38,39 +40,38 @@ export default async function HomeworkItemPage({
       : null;
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href="/admin/homework"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {m.back}
-      </Link>
-      <div className="flex flex-col gap-2">
-        <h1 className="text-wrap-name text-2xl font-semibold">{item.title}</h1>
-        <p className="flex flex-wrap items-center gap-2 text-slate-700">
-          <Badge>{m.kinds[item.kind]}</Badge>
-          <Badge>{m.status[item.status]}</Badge>
-          {item.subjectName ? <span>{item.subjectName}</span> : null}
-          {item.dueOn ? (
-            <span>{m.due.replace("{date}", item.dueOn)}</span>
-          ) : null}
-        </p>
-        <p className="text-sm text-slate-700">
-          {m.forGroups.replace("{groups}", item.groups.join(", "))} ·{" "}
-          {m.by.replace("{name}", item.createdByName)}
-        </p>
-      </div>
+      <PageHeader
+        back={{ href: "/admin/homework", label: m.back }}
+        title={item.title}
+        description={
+          <div className="flex flex-col gap-1">
+            <p className="flex flex-wrap items-center gap-2 text-ink-muted">
+              <Badge>{m.kinds[item.kind]}</Badge>
+              <Badge>{m.status[item.status]}</Badge>
+              {item.subjectName ? <span>{item.subjectName}</span> : null}
+              {item.dueOn ? (
+                <span>{m.due.replace("{date}", item.dueOn)}</span>
+              ) : null}
+            </p>
+            <p className="text-sm text-ink-muted">
+              {m.forGroups.replace("{groups}", item.groups.join(", "))} ·{" "}
+              {m.by.replace("{name}", item.createdByName)}
+            </p>
+          </div>
+        }
+      />
       {item.status === "draft" ? (
         <Alert variant="info">{m.draftNote}</Alert>
       ) : item.status === "published" ? (
         <Alert variant="info">{m.frozenNote}</Alert>
       ) : null}
       {item.body ? (
-        <p className="whitespace-pre-line text-slate-900">{item.body}</p>
+        <p className="whitespace-pre-line text-ink">{item.body}</p>
       ) : null}
       {item.fileName ? (
         <a
           href={`/admin/homework/${item.id}/file`}
-          className="inline-flex min-h-11 items-center self-start underline"
+          className="inline-flex min-h-11 items-center self-start font-medium text-brand underline underline-offset-4"
         >
           {m.download.replace("{name}", item.fileName)}
         </a>
@@ -97,10 +98,10 @@ export default async function HomeworkItemPage({
       ) : null}
       {sheet ? (
         <section aria-labelledby="who" className="flex flex-col gap-3">
-          <h2 id="who" className="text-xl font-semibold">
+          <h2 id="who" className="text-lg font-semibold">
             {c.sheetTitle}
           </h2>
-          <p className="text-slate-700">{c.sheetIntro}</p>
+          <p className="text-ink-muted">{c.sheetIntro}</p>
           {outcome ? (
             <Alert variant={outcome === "saved" ? "success" : "error"}>
               {outcome === "saved"
@@ -112,19 +113,19 @@ export default async function HomeworkItemPage({
             {sheet.map((row) => (
               <li
                 key={row.enrollmentId}
-                className="rounded-md border border-slate-300 p-3"
+                className="rounded-control border border-line p-3 bg-surface"
               >
                 <details>
                   <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-2 py-2">
                     <span className="text-wrap-name font-medium">
                       {row.fullName}
                     </span>
-                    <span className="text-sm text-slate-700">{row.group}</span>
-                    <span className="rounded border border-slate-400 px-2 py-0.5 text-sm">
+                    <span className="text-sm text-ink-muted">{row.group}</span>
+                    <span className="rounded-badge border border-line-strong px-2 py-0.5 text-sm">
                       {c.statuses[row.status]}
                     </span>
                     {row.source ? (
-                      <span className="text-sm text-slate-700">
+                      <span className="text-sm text-ink-muted">
                         {c.sources[row.source]}
                       </span>
                     ) : null}
@@ -135,7 +136,7 @@ export default async function HomeworkItemPage({
                     </p>
                   ) : null}
                   {row.version > 1 ? (
-                    <p className="text-sm text-slate-700">
+                    <p className="text-sm text-ink-muted">
                       {c.version.replace("{count}", String(row.version - 1))}
                     </p>
                   ) : null}
@@ -219,7 +220,7 @@ export default async function HomeworkItemPage({
                     ) : null}
                     <button
                       type="submit"
-                      className="min-h-11 self-start rounded-md border border-slate-500 px-4 font-medium"
+                      className={buttonClass("secondary", "self-start")}
                     >
                       {c.save}
                     </button>

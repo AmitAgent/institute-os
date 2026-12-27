@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { ProgramForm } from "@/components/organisation/program-form";
 import { StatusBadge, modelLabel } from "@/components/organisation/badges";
@@ -21,10 +22,7 @@ export default async function ProgramsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.programsTitle}</h1>
-        <p className="text-slate-700">{m.programsIntro}</p>
-      </div>
+      <PageHeader title={m.programsTitle} description={m.programsIntro} />
 
       {!hasAllBranches(access) ? (
         <Alert variant="info">{m.limitedNote}</Alert>
@@ -45,7 +43,7 @@ export default async function ProgramsPage() {
           <span key="n" className="font-medium">
             {program.name}
           </span>,
-          <span key="c" className="font-mono">
+          <span key="c" className="num">
             {program.code}
           </span>,
           modelLabel(program.academicModel),
@@ -56,7 +54,7 @@ export default async function ProgramsPage() {
           <Link
             key="o"
             href={`/admin/programs/${program.id}`}
-            className="inline-flex min-h-11 items-center underline"
+            className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
           >
             {m.open}
             <span className="sr-only"> {program.name}</span>
@@ -65,7 +63,7 @@ export default async function ProgramsPage() {
       />
 
       {canManage ? (
-        <details className="rounded-md border border-slate-400 p-4">
+        <details className="rounded-card border border-line bg-surface p-card shadow-card">
           <summary className="min-h-11 cursor-pointer py-2 font-medium">
             {m.addProgram}
           </summary>

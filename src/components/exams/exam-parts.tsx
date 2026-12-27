@@ -11,14 +11,14 @@ export function Badge({
   tone?: "slate" | "amber" | "green" | "indigo";
 }) {
   const tones = {
-    slate: "border-slate-400 bg-slate-50 text-slate-900",
-    amber: "border-amber-600 bg-amber-50 text-amber-950",
-    green: "border-green-700 bg-green-50 text-green-950",
-    indigo: "border-indigo-700 bg-indigo-50 text-indigo-950",
+    slate: "border-line-strong bg-sunken text-ink",
+    amber: "border-warning-line bg-warning-soft text-warning",
+    green: "border-success-line bg-success-soft text-success",
+    indigo: "border-brand bg-brand-soft text-brand",
   };
   return (
     <span
-      className={`inline-flex items-center rounded border px-2 py-0.5 text-sm ${tones[tone]}`}
+      className={`inline-flex items-center rounded-badge border px-2 py-0.5 text-sm ${tones[tone]}`}
     >
       {children}
     </span>
@@ -43,13 +43,13 @@ export function SheetStatusBadge({ status }: { status: SheetStatus }) {
 
 export function GradeScaleCard({ scale }: { scale: GradeScaleView }) {
   return (
-    <div className="flex flex-col gap-2 rounded-md border border-slate-300 p-3">
+    <div className="flex flex-col gap-2 rounded-control border border-line p-3 bg-surface">
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-medium">{scale.name}</span>
         {scale.isDemo ? <DemoBadge /> : null}
         {scale.inUse ? <Badge>{m.inUse}</Badge> : null}
       </div>
-      <p className="text-sm text-slate-700">
+      <p className="text-sm text-ink-muted">
         {m.passAt.replace("{percent}", String(Number(scale.passPercent)))}
       </p>
       <p className="text-sm">
@@ -58,7 +58,7 @@ export function GradeScaleCard({ scale }: { scale: GradeScaleView }) {
           .join(" · ")}
       </p>
       {scale.isDemo ? (
-        <p className="text-sm text-amber-900">{m.demoHint}</p>
+        <p className="text-sm text-warning">{m.demoHint}</p>
       ) : null}
     </div>
   );
@@ -99,10 +99,10 @@ export function ResultList({
         return (
           <li
             key={line.enrollmentId}
-            className="flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-md border border-slate-300 p-3"
+            className="flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-control border border-line p-3 bg-surface"
           >
             <span className="text-wrap-name font-medium">{line.fullName}</span>
-            <span className="flex flex-wrap gap-3 text-slate-900">
+            <span className="flex flex-wrap gap-3 text-ink">
               <span>{r.marks}</span>
               {r.percent ? <span>{r.percent}</span> : null}
               {r.grade ? (

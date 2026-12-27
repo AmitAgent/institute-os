@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BatchForm } from "@/components/academics/coaching-forms";
@@ -79,21 +80,19 @@ export default async function BatchPage({
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href={`/admin/academics/coaching/courses/${batch.courseId}`}
-        className="inline-flex min-h-11 items-center underline"
-      >
-        {m.backToCourse}
-      </Link>
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold">{batch.name}</h1>
-          <StatusBadge archived={archived} />
-        </div>
-        <p className="text-slate-700">
-          {batch.courseName} · {m.seats}: {batch.capacity ?? m.noLimit}
-        </p>
-      </div>
+      <PageHeader
+        back={{
+          href: `/admin/academics/coaching/courses/${batch.courseId}`,
+          label: m.backToCourse,
+        }}
+        title={batch.name}
+        badge={<StatusBadge archived={archived} />}
+        description={
+          <>
+            {batch.courseName} · {m.seats}: {batch.capacity ?? m.noLimit}
+          </>
+        }
+      />
       {archived ? <Alert variant="warning">{a.archivedBanner}</Alert> : null}
       {!canManage ? <Alert variant="info">{a.readOnlyNote}</Alert> : null}
 
@@ -121,10 +120,10 @@ export default async function BatchPage({
         emptyTitle={m.noTimings}
         rows={batch.slots.map((slot) => [
           WEEKDAY_NAMES[slot.weekday - 1],
-          <span key="f" className="font-mono">
+          <span key="f" className="num">
             {slot.startsAt}
           </span>,
-          <span key="t" className="font-mono">
+          <span key="t" className="num">
             {slot.endsAt}
           </span>,
           slot.room ?? "",
@@ -133,7 +132,7 @@ export default async function BatchPage({
 
       <section
         aria-labelledby="roster-heading"
-        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+        className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
       >
         <h2 id="roster-heading" className="text-lg font-semibold">
           {m.rosterHeading}
@@ -154,7 +153,7 @@ export default async function BatchPage({
               <Link
                 key="n"
                 href={`/admin/students/${row.studentId}`}
-                className="inline-flex min-h-11 items-center underline"
+                className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
               >
                 {row.studentName}
               </Link>,
@@ -168,14 +167,14 @@ export default async function BatchPage({
 
       <section
         aria-labelledby="teachers-heading"
-        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+        className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
       >
         <h2 id="teachers-heading" className="text-lg font-semibold">
           {st.teachersHeading}
         </h2>
         {seesTeachers ? (
           <>
-            <p className="text-slate-700">{st.teachersIntroBatch}</p>
+            <p className="text-ink-muted">{st.teachersIntroBatch}</p>
             <TeacherAssignmentTable
               rows={teachers}
               show="teacher"
@@ -233,13 +232,13 @@ export default async function BatchPage({
       {canManage ? (
         <section
           aria-labelledby="status"
-          className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+          className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
         >
           <h2 id="status" className="text-lg font-semibold">
             {a.status}
           </h2>
           {archived ? null : (
-            <p className="text-sm text-slate-700">{a.archiveNote}</p>
+            <p className="text-sm text-ink-muted">{a.archiveNote}</p>
           )}
           <ArchiveForm
             archived={archived}

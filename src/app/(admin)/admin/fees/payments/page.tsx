@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { PaymentsTable } from "@/components/finance/payment-parts";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
@@ -31,16 +32,11 @@ export default async function PaymentsPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <Link
-        href="/admin/fees"
-        className="inline-flex min-h-11 items-center underline"
-      >
-        {m.backToFees}
-      </Link>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.paymentsTitle}</h1>
-        <p className="text-slate-700">{m.paymentsIntro}</p>
-      </div>
+      <PageHeader
+        back={{ href: "/admin/fees", label: m.backToFees }}
+        title={m.paymentsTitle}
+        description={m.paymentsIntro}
+      />
       {!hasAllBranches(access) ? (
         <Alert variant="info">{m.limitedNote}</Alert>
       ) : null}
@@ -52,7 +48,7 @@ export default async function PaymentsPage({
         <div className="flex flex-col gap-1">
           <label
             htmlFor="payment-method"
-            className="text-sm font-medium text-slate-900"
+            className="text-sm font-medium text-ink"
           >
             {m.filterMethod}
           </label>
@@ -60,7 +56,7 @@ export default async function PaymentsPage({
             id="payment-method"
             name="method"
             defaultValue={method}
-            className="min-h-11 rounded-md border border-slate-500 bg-white px-3 text-base text-slate-900"
+            className="min-h-11 rounded-control border border-line-strong bg-surface px-3 text-base text-ink"
           >
             <option value="">{m.anyMethod}</option>
             {paymentMethodOptions.map((option) => (
@@ -70,16 +66,13 @@ export default async function PaymentsPage({
             ))}
           </select>
         </div>
-        <button
-          type="submit"
-          className="inline-flex min-h-11 items-center rounded-md border border-slate-500 px-4 font-medium text-slate-900 hover:bg-slate-50"
-        >
+        <button type="submit" className={buttonClass("secondary")}>
           {m.filter}
         </button>
       </form>
       <PaymentsTable payments={payments} showStudent />
       {payments.length >= PAYMENT_LIST_LIMIT ? (
-        <p className="text-sm text-slate-700">
+        <p className="text-sm text-ink-muted">
           {m.paymentsLimitNote.replace("{n}", String(PAYMENT_LIST_LIMIT))}
         </p>
       ) : null}

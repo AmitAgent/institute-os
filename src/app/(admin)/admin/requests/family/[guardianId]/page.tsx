@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/ui/page-header";
 import { notFound } from "next/navigation";
 import { RaiseRequestForm } from "@/components/family-desk/forms";
 import { RequestList } from "@/components/family-desk/request-list";
@@ -32,15 +32,13 @@ export default async function FamilyHistoryPage({
   const zone = tenant.settings.timezone;
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href={`/admin/guardians/${history.guardianId}`}
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {history.guardianName}
-      </Link>
-      <h1 className="text-2xl font-semibold">
-        {m.historyTitle.replace("{name}", history.guardianName)}
-      </h1>
+      <PageHeader
+        back={{
+          href: `/admin/guardians/${history.guardianId}`,
+          label: history.guardianName,
+        }}
+        title={m.historyTitle.replace("{name}", history.guardianName)}
+      />
 
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">{m.historyRequests}</h2>
@@ -52,7 +50,7 @@ export default async function FamilyHistoryPage({
       </section>
 
       {can(access, "complaints.manage") ? (
-        <section className="flex flex-col gap-3 border-t border-slate-300 pt-4">
+        <section className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card">
           <h2 className="text-lg font-semibold">{m.raiseForFamily}</h2>
           <RaiseRequestForm
             action={raiseForFamilyAction}
@@ -66,7 +64,7 @@ export default async function FamilyHistoryPage({
         </section>
       ) : null}
 
-      <section className="flex flex-col gap-3 border-t border-slate-300 pt-4">
+      <section className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card">
         <h2 className="text-lg font-semibold">{m.historyMessages}</h2>
         {history.deliveries === null ? (
           <Alert variant="info">{m.historyNoPermission}</Alert>

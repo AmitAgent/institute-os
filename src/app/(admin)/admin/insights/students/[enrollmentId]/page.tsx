@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getDb } from "@/lib/db";
@@ -13,7 +14,8 @@ export const dynamic = "force-dynamic";
 const m = messages.insights;
 const fill = (text: string, values: Record<string, string | number>) =>
   text.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? ""));
-const card = "flex flex-col gap-2 rounded-md border border-slate-300 p-3";
+const card =
+  "flex flex-col gap-2 rounded-control border border-line p-3 bg-surface";
 
 /**
  * One student's concepts with the evidence behind each (Phase 63), for staff who teach or oversee one of the student's
@@ -34,21 +36,16 @@ export default async function StudentConceptsPage({
   const zone = tenant.settings.timezone;
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href="/admin/insights"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {m.back}
-      </Link>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-wrap-name text-2xl font-semibold">
-          {fill(m.studentTitle, { name: view.fullName })}
-        </h1>
-        <p className="text-slate-700">
-          {view.groups.map((g) => g.label).join(", ")}
-        </p>
-        <p className="text-slate-700">{m.studentIntro}</p>
-      </div>
+      <PageHeader
+        back={{ href: "/admin/insights", label: m.back }}
+        title={fill(m.studentTitle, { name: view.fullName })}
+        description={
+          <div className="flex flex-col gap-1">
+            <p>{view.groups.map((g) => g.label).join(", ")}</p>
+            <p className="text-ink-muted">{m.studentIntro}</p>
+          </div>
+        }
+      />
       {view.concepts.length === 0 ? (
         <p>{m.studentNone}</p>
       ) : (
@@ -87,14 +84,14 @@ export default async function StudentConceptsPage({
         </ul>
       )}
       <section className="flex flex-col gap-2">
-        <h2 className="text-xl font-semibold">{m.observationsTitle}</h2>
+        <h2 className="text-lg font-semibold">{m.observationsTitle}</h2>
         {view.observations.length === 0 ? (
           <p>{m.observationsNone}</p>
         ) : (
           <ul className="flex flex-col gap-2">
             {view.observations.map((o) => (
               <li key={o.id} className={card}>
-                <p className="text-sm text-slate-700">
+                <p className="text-sm text-ink-muted">
                   {formatDay(o.observedOn)} · {o.writtenByName}
                   {o.conceptTitle ? ` · ${o.conceptTitle}` : ""}
                 </p>
@@ -104,7 +101,7 @@ export default async function StudentConceptsPage({
           </ul>
         )}
       </section>
-      <section className="flex flex-col gap-2 border-t border-slate-300 pt-4">
+      <section className="flex flex-col gap-2 rounded-card border border-line bg-surface p-card shadow-card">
         <h2 className="text-lg font-semibold">{m.contextTitle}</h2>
         <p className="text-sm">
           {fill(m.contextAttendance, view.context.attendance)}

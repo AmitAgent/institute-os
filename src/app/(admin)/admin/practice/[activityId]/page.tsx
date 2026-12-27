@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/ui/page-header";
 import { notFound } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -40,19 +40,16 @@ export default async function PracticeEntryPage({
   const notice = asNotice(query.notice ?? null);
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href="/admin/practice"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {m.adminTitle}
-      </Link>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-wrap-name text-2xl font-semibold">
-          {fill(m.entryTitle, { title: sheet.title })}
-        </h1>
-        <p className="text-slate-700">{sheet.groupLabel}</p>
-        <p className="text-slate-700">{m.entryIntro}</p>
-      </div>
+      <PageHeader
+        back={{ href: "/admin/practice", label: m.adminTitle }}
+        title={fill(m.entryTitle, { title: sheet.title })}
+        description={
+          <div className="flex flex-col gap-1">
+            <p>{sheet.groupLabel}</p>
+            <p className="text-ink-muted">{m.entryIntro}</p>
+          </div>
+        }
+      />
       {query.created !== undefined ? (
         <Alert variant="success">
           {fill(m.entryDone, {
@@ -90,12 +87,12 @@ export default async function PracticeEntryPage({
         {sheet.students.map((s) => (
           <fieldset
             key={s.enrollmentId}
-            className="flex flex-col gap-2 rounded-md border border-slate-300 p-3"
+            className="flex flex-col gap-2 rounded-control border border-line p-3 bg-surface"
           >
             <legend className="text-wrap-name px-1 font-semibold">
               {s.fullName}
             </legend>
-            <p className="text-sm text-slate-700">
+            <p className="text-sm text-ink-muted">
               {m.entryStatus}:{" "}
               {s.lastAt && s.lastCounts
                 ? fill(m.entryLast, {
@@ -114,7 +111,7 @@ export default async function PracticeEntryPage({
                   <input
                     name={`a:${s.enrollmentId}:${q.index}`}
                     maxLength={1000}
-                    className="min-h-11 rounded-md border border-slate-500 px-2"
+                    className="min-h-11 rounded-control border border-line-strong px-2 bg-surface"
                   />
                 </label>
               ))}
@@ -126,8 +123,8 @@ export default async function PracticeEntryPage({
         </Button>
       </form>
       {sheet.students.some((s) => s.lastAttemptId) ? (
-        <section className="flex flex-col gap-3 border-t border-slate-300 pt-4">
-          <h2 className="text-xl font-semibold">{m.commentLabel}</h2>
+        <section className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card">
+          <h2 className="text-lg font-semibold">{m.commentLabel}</h2>
           {sheet.students
             .filter((s) => s.lastAttemptId)
             .map((s) => (
@@ -155,7 +152,7 @@ export default async function PracticeEntryPage({
                     ? (["easy", "tricky", "next"] as const)
                         .filter((k) => s.reflection?.[k])
                         .map((k) => (
-                          <span key={k} className="text-sm text-slate-700">
+                          <span key={k} className="text-sm text-ink-muted">
                             {messages.experience.reflect[k]}: {s.reflection![k]}
                           </span>
                         ))
@@ -165,7 +162,7 @@ export default async function PracticeEntryPage({
                     rows={2}
                     maxLength={600}
                     defaultValue={s.teacherComment ?? ""}
-                    className="rounded-md border border-slate-500 p-2"
+                    className="rounded-control border border-line-strong p-2 bg-surface"
                   />
                 </label>
                 <Button

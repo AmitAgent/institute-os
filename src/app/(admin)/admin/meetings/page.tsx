@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { DayForm } from "@/components/meetings/forms";
 import { getDb } from "@/lib/db";
@@ -26,28 +27,26 @@ export default async function MeetingsPage() {
   ]);
   return (
     <div className="flex max-w-4xl flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.staffTitle}</h1>
-        <p className="text-slate-700">
-          {manage ? m.staffIntro : m.teacherIntro}
-        </p>
-      </div>
+      <PageHeader
+        title={m.staffTitle}
+        description={manage ? m.staffIntro : m.teacherIntro}
+      />
       {days.length === 0 ? (
         <p>{m.none}</p>
       ) : (
-        <ul className="flex flex-col divide-y divide-slate-200 rounded-md border border-slate-300">
+        <ul className="flex flex-col divide-y divide-line rounded-control border border-line">
           {days.map((d) => (
             <li key={d.id} className="flex flex-col gap-1 p-3">
               <Link
                 href={`/admin/meetings/${d.id}`}
-                className="inline-flex min-h-11 items-center font-medium underline"
+                className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
               >
                 {d.title}
               </Link>
-              <p className="flex flex-wrap gap-2 text-sm text-slate-700">
+              <p className="flex flex-wrap gap-2 text-sm text-ink-muted">
                 <span>{formatMeetingDay(d.heldOn)}</span>
                 <span>· {d.branchName}</span>
-                <span className="rounded bg-slate-100 px-2">
+                <span className="rounded-badge bg-sunken px-2">
                   {m.statuses[d.status]}
                 </span>
                 <span>
@@ -57,7 +56,7 @@ export default async function MeetingsPage() {
                   · {m.booked}: {d.booked}
                 </span>
                 {d.sitting ? (
-                  <span className="rounded bg-indigo-50 px-2 text-indigo-900">
+                  <span className="rounded-badge bg-brand-soft px-2 text-brand">
                     {m.youSit}
                   </span>
                 ) : null}
@@ -67,7 +66,7 @@ export default async function MeetingsPage() {
         </ul>
       )}
       {manage && branches.length > 0 ? (
-        <section className="flex max-w-xl flex-col gap-3 border-t border-slate-300 pt-4">
+        <section className="flex max-w-xl flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card">
           <h2 className="text-lg font-semibold">{m.newDay}</h2>
           <DayForm
             action={createDayAction}

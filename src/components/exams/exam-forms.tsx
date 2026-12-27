@@ -72,11 +72,11 @@ export function GradeScaleForm({ action }: { action: FormAction }) {
           <div className="flex flex-col gap-1">
             <label
               htmlFor="scale-bands"
-              className="text-sm font-medium text-slate-900"
+              className="text-sm font-medium text-ink"
             >
               {m.bands}
             </label>
-            <p id="scale-bands-hint" className="text-sm text-slate-700">
+            <p id="scale-bands-hint" className="text-sm text-ink-muted">
               {m.bandsHint}
             </p>
             <textarea
@@ -87,10 +87,10 @@ export function GradeScaleForm({ action }: { action: FormAction }) {
               aria-describedby="scale-bands-hint"
               aria-invalid={fieldError(state, "bands") ? true : undefined}
               defaultValue={fieldValue(state, "bands", "")}
-              className="rounded-md border border-slate-500 p-3 font-mono text-base"
+              className="rounded-control border border-line-strong p-3 num text-base bg-surface"
             />
             {fieldError(state, "bands") ? (
-              <p className="text-sm font-medium text-red-800">
+              <p className="text-sm font-medium text-danger">
                 {fieldError(state, "bands")}
               </p>
             ) : null}
@@ -309,7 +309,7 @@ export function PaperForm({
             />
           </div>
           {locked ? (
-            <p className="text-sm text-slate-700">{m.paperLocked}</p>
+            <p className="text-sm text-ink-muted">{m.paperLocked}</p>
           ) : null}
         </>
       )}

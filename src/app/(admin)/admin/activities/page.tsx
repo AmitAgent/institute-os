@@ -1,3 +1,5 @@
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
@@ -37,16 +39,13 @@ export default async function ActivitiesPage({
   ]);
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.title}</h1>
-        <p className="text-slate-700">{m.intro}</p>
-      </div>
+      <PageHeader title={m.title} description={m.intro} />
       {!on ? <Alert variant="info">{m.off}</Alert> : null}
       <div className="flex flex-wrap gap-4">
         {manage && on ? (
           <Link
             href="/admin/activities/new"
-            className="inline-flex min-h-11 items-center rounded-md border border-slate-500 px-3"
+            className={buttonClass("secondary")}
           >
             {m.new}
           </Link>
@@ -54,7 +53,7 @@ export default async function ActivitiesPage({
         {configure ? (
           <Link
             href="/admin/activities/bands"
-            className="inline-flex min-h-11 items-center underline"
+            className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
           >
             {m.bands}
           </Link>
@@ -66,7 +65,7 @@ export default async function ActivitiesPage({
           <select
             name="status"
             defaultValue={status}
-            className="min-h-11 rounded-md border border-slate-500 px-3"
+            className="min-h-11 rounded-control border border-line-strong px-3 bg-surface"
           >
             <option value="">{m.anyStatus}</option>
             {Object.entries(m.status).map(([value, label]) => (
@@ -76,10 +75,7 @@ export default async function ActivitiesPage({
             ))}
           </select>
         </label>
-        <button
-          type="submit"
-          className="min-h-11 rounded-md border border-slate-500 px-3"
-        >
+        <button type="submit" className={buttonClass("secondary")}>
           {m.filter}
         </button>
       </form>
@@ -88,7 +84,10 @@ export default async function ActivitiesPage({
       ) : (
         <ul className="flex flex-col gap-2">
           {rows.map((a) => (
-            <li key={a.id} className="rounded-md border border-slate-300 p-3">
+            <li
+              key={a.id}
+              className="rounded-control border border-line p-3 bg-surface"
+            >
               <Link
                 href={`/admin/activities/${a.id}`}
                 className="font-medium underline"
@@ -96,11 +95,11 @@ export default async function ActivitiesPage({
                 {a.title}
               </Link>
               {a.source === "ai_draft" ? (
-                <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs">
+                <span className="ml-2 rounded-badge bg-sunken px-2 py-0.5 text-xs">
                   {m.sourceAi}
                 </span>
               ) : null}
-              <p className="text-sm text-slate-700">
+              <p className="text-sm text-ink-muted">
                 {fill(m.row, {
                   type: m.types[a.type],
                   concept: a.conceptTitle,

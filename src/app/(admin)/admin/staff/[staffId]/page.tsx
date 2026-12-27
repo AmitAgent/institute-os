@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -99,12 +100,12 @@ export default async function StaffProfilePage({
       {can(access, "staff.read") ? (
         <Link
           href="/admin/staff"
-          className="inline-flex min-h-11 items-center underline"
+          className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
         >
           {m.backToStaff}
         </Link>
       ) : null}
-      <h1 className="text-2xl font-semibold">{person.fullName}</h1>
+      <PageHeader title={person.fullName} />
       {person.archivedAt ? (
         <Alert variant="info">{m.archivedNote}</Alert>
       ) : null}
@@ -160,12 +161,12 @@ export default async function StaffProfilePage({
 
       <section
         aria-labelledby="account-heading"
-        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+        className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
       >
         <h2 id="account-heading" className="text-lg font-semibold">
           {m.accountHeading}
         </h2>
-        {canManage ? <p className="text-slate-700">{m.accountIntro}</p> : null}
+        {canManage ? <p className="text-ink-muted">{m.accountIntro}</p> : null}
         {person.account ? (
           <>
             <p>
@@ -207,14 +208,14 @@ export default async function StaffProfilePage({
 
       <section
         aria-labelledby="pairs-heading"
-        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+        className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
       >
         <h2 id="pairs-heading" className="text-lg font-semibold">
           {m.pairsHeading}
         </h2>
         {seesStaff ? (
           <>
-            <p className="text-slate-700">{m.pairsIntro}</p>
+            <p className="text-ink-muted">{m.pairsIntro}</p>
             <StaffAssignmentTable
               rows={pairs}
               {...(canManage ? { endAction: endStaffAssignmentAction } : {})}
@@ -238,14 +239,14 @@ export default async function StaffProfilePage({
 
       <section
         aria-labelledby="teaching-heading"
-        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+        className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
       >
         <h2 id="teaching-heading" className="text-lg font-semibold">
           {m.teachingHeading}
         </h2>
         {seesTeaching || person.isOwn ? (
           <>
-            <p className="text-slate-700">{m.teachingIntro}</p>
+            <p className="text-ink-muted">{m.teachingIntro}</p>
             <TeacherAssignmentTable
               rows={teaching}
               show="group"
@@ -262,12 +263,12 @@ export default async function StaffProfilePage({
       {canManage ? (
         <section
           aria-labelledby="archive-heading"
-          className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+          className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
         >
           <h2 id="archive-heading" className="text-lg font-semibold">
             {m.archiveHeading}
           </h2>
-          <p className="text-slate-700">{m.archiveIntro}</p>
+          <p className="text-ink-muted">{m.archiveIntro}</p>
           {person.archivedAt ? (
             <StaffButtonForm
               action={restoreStaffAction}

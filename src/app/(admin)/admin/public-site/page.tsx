@@ -1,3 +1,5 @@
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import {
   InstituteContactForm,
@@ -48,13 +50,15 @@ export default async function PublicSitePage() {
 
   return (
     <div className="flex max-w-3xl flex-col gap-8">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold">{m.title}</h1>
-        <p className="text-slate-700">{m.intro}</p>
-        <Link href="/" className="inline-flex min-h-11 items-center underline">
-          {m.viewSite}
-        </Link>
-      </div>
+      <PageHeader
+        title={m.title}
+        description={m.intro}
+        actions={
+          <Link href="/" className={buttonClass("secondary")}>
+            {m.viewSite}
+          </Link>
+        }
+      />
 
       <section aria-labelledby="text-heading" className="flex flex-col gap-3">
         <h2 id="text-heading" className="text-lg font-semibold">
@@ -72,12 +76,12 @@ export default async function PublicSitePage() {
 
       <section
         aria-labelledby="contact-heading"
-        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+        className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
       >
         <h2 id="contact-heading" className="text-lg font-semibold">
           {m.instituteContactHeading}
         </h2>
-        <p className="text-sm text-slate-700">{m.instituteContactIntro}</p>
+        <p className="text-sm text-ink-muted">{m.instituteContactIntro}</p>
         <InstituteContactForm
           action={updateInstituteContactAction}
           contact={contact}
@@ -86,12 +90,12 @@ export default async function PublicSitePage() {
 
       <section
         aria-labelledby="listing-heading"
-        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+        className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
       >
         <h2 id="listing-heading" className="text-lg font-semibold">
           {m.listingHeading}
         </h2>
-        <p className="text-sm text-slate-700">{m.listingIntro}</p>
+        <p className="text-sm text-ink-muted">{m.listingIntro}</p>
         <h3 className="text-base font-semibold">{m.programsHeading}</h3>
         <Table
           caption={m.programsHeading}
@@ -105,7 +109,7 @@ export default async function PublicSitePage() {
             <Link
               key="o"
               href={`/admin/programs/${program.id}`}
-              className="inline-flex min-h-11 items-center underline"
+              className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
             >
               {m.open}
             </Link>,
@@ -125,7 +129,7 @@ export default async function PublicSitePage() {
             <Link
               key="o"
               href={`/admin/branches/${branch.id}`}
-              className="inline-flex min-h-11 items-center underline"
+              className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
             >
               {m.open}
             </Link>,
@@ -135,25 +139,25 @@ export default async function PublicSitePage() {
 
       <section
         aria-labelledby="announcements-heading"
-        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+        className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
       >
         <h2 id="announcements-heading" className="text-lg font-semibold">
           {d.announcementsHeading}
         </h2>
-        <p className="text-slate-700">{d.announcementsIntro}</p>
+        <p className="text-ink-muted">{d.announcementsIntro}</p>
         <ul className="flex flex-col gap-3">
           {announcements.map((a) => (
             <li
               key={a.id}
-              className="flex flex-col gap-2 rounded-md border border-slate-300 p-3"
+              className="flex flex-col gap-2 rounded-control border border-line p-3 bg-surface"
             >
               <p className="flex flex-wrap items-center gap-2">
                 <span className="font-medium">{a.title}</span>
-                <span className="rounded bg-slate-100 px-2 text-sm">
+                <span className="inline-block rounded-badge border border-line-strong bg-sunken px-2 py-0.5 text-xs font-medium text-ink">
                   {d.announcementStatuses[a.status]}
                 </span>
                 {a.expiresOn ? (
-                  <span className="text-sm text-slate-700">
+                  <span className="text-sm text-ink-muted">
                     {d.announcementExpires}: {a.expiresOn}
                   </span>
                 ) : null}

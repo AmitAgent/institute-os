@@ -1,3 +1,5 @@
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import {
   HiddenButtonForm,
@@ -35,18 +37,13 @@ export default async function ReportCardsPage() {
   ]);
   return (
     <div className="flex max-w-4xl flex-col gap-8">
-      <Link
-        href="/admin/exams"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {messages.exams.title}
-      </Link>
-      <div>
-        <h1 className="text-2xl font-semibold">{m.title}</h1>
-        <p className="mt-1 text-slate-700">{m.intro}</p>
-      </div>
+      <PageHeader
+        back={{ href: "/admin/exams", label: messages.exams.title }}
+        title={m.title}
+        description={m.intro}
+      />
       <section aria-labelledby="choose-heading" className="flex flex-col gap-3">
-        <h2 id="choose-heading" className="text-xl font-semibold">
+        <h2 id="choose-heading" className="text-lg font-semibold">
           {m.choose}
         </h2>
         {choices.length === 0 ? (
@@ -56,7 +53,7 @@ export default async function ReportCardsPage() {
             {choices.map((c) => (
               <li
                 key={cardParam(c.key)}
-                className="rounded-md border border-slate-300 p-3"
+                className="rounded-control border border-line p-3 bg-surface"
               >
                 <p className="text-wrap-name font-medium">
                   {c.title}
@@ -67,7 +64,7 @@ export default async function ReportCardsPage() {
                     <li key={g.groupKey}>
                       <Link
                         href={`/admin/exams/report-cards/view?card=${encodeURIComponent(cardParam(c.key))}&group=${encodeURIComponent(g.groupKey)}`}
-                        className="inline-flex min-h-11 items-center rounded-md border border-slate-400 px-3 hover:bg-slate-50"
+                        className={buttonClass("secondary")}
                       >
                         {g.label}
                       </Link>
@@ -80,19 +77,19 @@ export default async function ReportCardsPage() {
         )}
       </section>
       <section aria-labelledby="terms-heading" className="flex flex-col gap-3">
-        <h2 id="terms-heading" className="text-xl font-semibold">
+        <h2 id="terms-heading" className="text-lg font-semibold">
           {m.templates}
         </h2>
-        <p className="text-slate-700">{m.templatesIntro}</p>
+        <p className="text-ink-muted">{m.templatesIntro}</p>
         <ul className="flex flex-col gap-2">
           {templates.map((t) => (
             <li
               key={t.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-slate-300 p-3"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-line p-3 bg-surface"
             >
               <span>
                 <span className="font-medium">{t.name}</span>
-                <span className="block text-sm text-slate-700">
+                <span className="block text-sm text-ink-muted">
                   {t.examinations.map((e) => e.name).join(" · ")}
                 </span>
               </span>
@@ -107,7 +104,7 @@ export default async function ReportCardsPage() {
           ))}
         </ul>
         {manage && exams.length > 0 ? (
-          <details className="rounded-md border border-slate-300 p-3">
+          <details className="rounded-card border border-line bg-surface p-card shadow-card">
             <summary className="min-h-11 cursor-pointer font-medium">
               {m.newTemplate}
             </summary>

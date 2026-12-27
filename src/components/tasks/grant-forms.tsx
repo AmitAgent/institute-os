@@ -24,7 +24,7 @@ function Select(props: {
       <select
         name={props.name}
         defaultValue={props.defaultValue}
-        className="min-h-11 rounded-md border border-slate-400 px-3"
+        className="min-h-11 rounded-control border border-line-strong px-3 bg-surface"
       >
         {props.options.map((o) => (
           <option key={o.value} value={o.value}>
@@ -33,7 +33,7 @@ function Select(props: {
         ))}
       </select>
       {props.error ? (
-        <span className="text-sm text-red-800">{props.error}</span>
+        <span className="text-sm text-danger">{props.error}</span>
       ) : null}
     </label>
   );

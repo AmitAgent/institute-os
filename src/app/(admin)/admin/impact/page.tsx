@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { Alert } from "@/components/ui/alert";
 import { EmptyState } from "@/components/ui/states";
@@ -23,33 +24,30 @@ export default async function ImpactPage() {
   const rows = on ? await listEvaluations(getDb(), access) : [];
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.title}</h1>
-        <p className="text-slate-700">{m.intro}</p>
-      </div>
+      <PageHeader title={m.title} description={m.intro} />
       {!on ? (
         <Alert variant="info">{m.off}</Alert>
       ) : (
         <>
           <Link
             href="/admin/impact/new"
-            className="inline-flex min-h-11 items-center self-start underline"
+            className="inline-flex min-h-11 items-center self-start font-medium text-brand underline underline-offset-4"
           >
             {m.create}
           </Link>
           {rows.length === 0 ? (
             <EmptyState title={m.none} />
           ) : (
-            <ul className="flex flex-col divide-y divide-slate-200 rounded-md border border-slate-300">
+            <ul className="flex flex-col divide-y divide-line rounded-control border border-line">
               {rows.map((r) => (
                 <li key={r.id} className="flex flex-col gap-1 p-3">
                   <Link
                     href={`/admin/impact/${r.id}`}
-                    className="inline-flex min-h-11 items-center font-medium underline"
+                    className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
                   >
                     {r.title}
                   </Link>
-                  <span className="text-sm text-slate-700">
+                  <span className="text-sm text-ink-muted">
                     {m.statuses[r.status]} · {m.designs[r.design]} ·{" "}
                     {formatDay(r.followUpTo)}
                   </span>

@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -34,25 +35,32 @@ export default async function OnboardingPage({
   const p = view.profile;
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.title}</h1>
-        <p className="text-slate-700">{m.intro}</p>
-        <p className="font-medium">
-          {fill(m.progress, { done: view.doneCount, total: view.steps.length })}
-        </p>
-        <p className="text-sm text-slate-700">
-          {p
-            ? fill(m.profile, {
-                preset: p.presetName,
-                version: p.presetVersion,
-                board: p.board,
-                languages: p.languages
-                  .map((l) => (l === "hi" ? "हिन्दी" : "English"))
-                  .join(", "),
-              })
-            : m.noProfile}
-        </p>
-      </div>
+      <PageHeader
+        title={m.title}
+        description={
+          <div className="flex flex-col gap-1">
+            <p>{m.intro}</p>
+            <p className="font-medium">
+              {fill(m.progress, {
+                done: view.doneCount,
+                total: view.steps.length,
+              })}
+            </p>
+            <p className="text-sm text-ink-muted">
+              {p
+                ? fill(m.profile, {
+                    preset: p.presetName,
+                    version: p.presetVersion,
+                    board: p.board,
+                    languages: p.languages
+                      .map((l) => (l === "hi" ? "हिन्दी" : "English"))
+                      .join(", "),
+                  })
+                : m.noProfile}
+            </p>
+          </div>
+        }
+      />
       {query.saved ? <Alert variant="success">{m.saved}</Alert> : null}
       {query.error ? <Alert variant="warning">{m.noteNeeded}</Alert> : null}
       <ol className="flex flex-col gap-3">
@@ -65,17 +73,17 @@ export default async function OnboardingPage({
             <li
               key={s.step}
               id={s.step}
-              className="flex flex-col gap-2 rounded-md border border-slate-300 p-3"
+              className="flex flex-col gap-2 rounded-control border border-line p-3 bg-surface"
             >
               <div className="flex flex-wrap items-center gap-2">
                 <span
-                  className={`rounded px-2 py-0.5 text-sm font-medium ${s.done ? "bg-green-100 text-green-900" : "bg-amber-100 text-amber-900"}`}
+                  className={`rounded-badge px-2 py-0.5 text-sm font-medium ${s.done ? "bg-success-soft text-success" : "bg-warning-soft text-warning"}`}
                 >
                   {s.done ? m.done : m.todo}
                 </span>
                 <h2 className="text-lg font-semibold">{info.name}</h2>
               </div>
-              <p className="text-slate-700">{info.hint}</p>
+              <p className="text-ink-muted">{info.hint}</p>
               {s.count !== null ? (
                 <p className="text-sm">{fill(m.counted, { count: s.count })}</p>
               ) : null}
@@ -104,7 +112,7 @@ export default async function OnboardingPage({
                       minLength={5}
                       maxLength={300}
                       aria-invalid={query.error === s.step || undefined}
-                      className="min-h-11 rounded-md border border-slate-500 px-2"
+                      className="min-h-11 rounded-control border border-line-strong px-2 bg-surface"
                     />
                   </label>
                   <Button type="submit">{m.confirm}</Button>
@@ -112,7 +120,7 @@ export default async function OnboardingPage({
               ) : (
                 <Link
                   href={ONBOARDING_LINKS[s.step]}
-                  className="inline-flex min-h-11 items-center self-start underline"
+                  className="inline-flex min-h-11 items-center self-start font-medium text-brand underline underline-offset-4"
                 >
                   {m.open}
                 </Link>

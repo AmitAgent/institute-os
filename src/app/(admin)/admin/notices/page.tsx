@@ -1,3 +1,5 @@
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import {
   NoticeStatusBadge,
@@ -33,27 +35,24 @@ export default async function NoticesPage({
   ]);
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">{m.title}</h1>
-          <p className="mt-1 text-slate-700">{m.intro}</p>
-        </div>
-        {can(access, "notices.manage") ? (
-          <Link
-            href="/admin/notices/new"
-            className="inline-flex min-h-11 items-center rounded-md bg-indigo-700 px-4 font-medium text-white hover:bg-indigo-800"
-          >
-            {m.newNotice}
-          </Link>
-        ) : null}
-      </div>
+      <PageHeader
+        title={m.title}
+        description={m.intro}
+        actions={
+          can(access, "notices.manage") ? (
+            <Link href="/admin/notices/new" className={buttonClass("primary")}>
+              {m.newNotice}
+            </Link>
+          ) : null
+        }
+      />
       <nav aria-label={m.title} className="flex flex-wrap gap-2">
         {[undefined, ...FILTERS].map((f) => (
           <Link
             key={f ?? "all"}
             href={f ? `/admin/notices?status=${f}` : "/admin/notices"}
             aria-current={f === filter ? "page" : undefined}
-            className="inline-flex min-h-11 items-center rounded-md border border-slate-400 px-3 aria-[current=page]:border-indigo-700 aria-[current=page]:bg-indigo-50"
+            className={buttonClass("secondary")}
           >
             {f ? m.status[f] : m.filterAll}
           </Link>
@@ -67,13 +66,13 @@ export default async function NoticesPage({
             <li key={notice.id}>
               <Link
                 href={`/admin/notices/${notice.id}`}
-                className="flex min-h-11 flex-col gap-1 rounded-md border border-slate-300 p-3 hover:bg-slate-50"
+                className="flex min-h-11 flex-col gap-1 rounded-control border border-line p-3 transition-colors hover:border-brand hover:bg-brand-soft bg-surface"
               >
                 <span className="flex flex-wrap items-center gap-2">
                   <span className="font-medium">{notice.title}</span>
                   <NoticeStatusBadge notice={notice} />
                 </span>
-                <span className="text-sm text-slate-700">
+                <span className="text-sm text-ink-muted">
                   {m.createdOn.replace(
                     "{date}",
                     formatNoticeTime(notice.createdAt, timeZone),

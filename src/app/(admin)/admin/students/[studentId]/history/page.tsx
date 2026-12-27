@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/ui/page-header";
 import { notFound } from "next/navigation";
 import {
   HistoryFilters,
@@ -43,18 +43,14 @@ export default async function StudentHistoryPage({
   if (!history) notFound();
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href={`/admin/students/${studentId}`}
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {history.student.fullName}
-      </Link>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-wrap-name text-2xl font-semibold">
-          {m.historyTitle.replace("{name}", history.student.fullName)}
-        </h1>
-        <p className="text-slate-700">{m.historyIntro}</p>
-      </div>
+      <PageHeader
+        back={{
+          href: `/admin/students/${studentId}`,
+          label: history.student.fullName,
+        }}
+        title={m.historyTitle.replace("{name}", history.student.fullName)}
+        description={m.historyIntro}
+      />
       <HistoryFilters
         subjects={history.subjects}
         subjectId={history.subjectId}
@@ -69,7 +65,7 @@ export default async function StudentHistoryPage({
             : m.sinceNone}
         </Alert>
       ) : null}
-      <p className="text-sm text-slate-700">
+      <p className="text-sm text-ink-muted">
         {m.period
           .replace("{from}", dayLabel(history.from))
           .replace("{to}", dayLabel(history.to))}

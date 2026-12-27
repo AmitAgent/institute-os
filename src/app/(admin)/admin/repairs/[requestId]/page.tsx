@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { notFound } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
@@ -12,7 +13,8 @@ import { updateRepairAction } from "../../inventory/actions";
 export const dynamic = "force-dynamic";
 
 const m = messages.repairs;
-const field = "min-h-11 rounded-md border border-slate-400 px-2";
+const field =
+  "min-h-11 rounded-control border border-line-strong px-2 bg-surface";
 
 /** One repair request with its history; managers move it on (Phase 76). */
 export default async function RepairPage({
@@ -31,22 +33,21 @@ export default async function RepairPage({
   const closed = r.status === "done" || r.status === "cancelled";
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href="/admin/repairs"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {m.title}
-      </Link>
-      <h1 className="text-2xl font-semibold">
-        {r.branchName} · {r.location}
-      </h1>
+      <PageHeader
+        back={{ href: "/admin/repairs", label: m.title }}
+        title={
+          <>
+            {r.branchName} · {r.location}
+          </>
+        }
+      />
       <p>
         {m.urgencies[r.urgency]} · {m.statuses[r.status]}
         {r.itemName ? ` · ${r.itemName}` : ""}
         {r.assignedTo ? ` · ${m.assignedTo}: ${r.assignedTo}` : ""}
       </p>
       <p className="whitespace-pre-line">{r.description}</p>
-      <p className="text-sm text-slate-700">
+      <p className="text-sm text-ink-muted">
         {m.reported
           .replace("{name}", r.reportedBy)
           .replace("{day}", r.createdAt.toISOString().slice(0, 10))}
@@ -61,7 +62,7 @@ export default async function RepairPage({
       {canManage && !closed ? (
         <form
           action={updateRepairAction}
-          className="flex flex-col gap-3 rounded-md border border-slate-300 p-4"
+          className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
         >
           <input type="hidden" name="requestId" value={r.id} />
           <h2 className="text-lg font-semibold">{m.updateTitle}</h2>
@@ -90,7 +91,7 @@ export default async function RepairPage({
               name="note"
               maxLength={500}
               rows={3}
-              className="rounded-md border border-slate-400 p-2"
+              className="rounded-control border border-line-strong p-2 bg-surface"
             />
           </label>
           <label className="flex flex-col gap-1">
@@ -99,14 +100,14 @@ export default async function RepairPage({
           </label>
           <button
             type="submit"
-            className="min-h-11 self-start rounded-md border border-slate-500 px-4 font-medium"
+            className={buttonClass("secondary", "self-start")}
           >
             {m.save}
           </button>
         </form>
       ) : null}
       <section aria-labelledby="history" className="flex flex-col gap-2">
-        <h2 id="history" className="text-xl font-semibold">
+        <h2 id="history" className="text-lg font-semibold">
           {m.historyTitle}
         </h2>
         <ul className="flex flex-col gap-1">

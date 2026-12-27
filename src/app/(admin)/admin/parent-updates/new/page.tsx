@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { notFound } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
@@ -13,7 +14,8 @@ import { createUpdateAction } from "../actions";
 export const dynamic = "force-dynamic";
 
 const m = messages.parentUpdates;
-const field = "min-h-11 rounded-md border border-slate-400 px-2";
+const field =
+  "min-h-11 rounded-control border border-line-strong px-2 bg-surface";
 
 /** Write a parent update about one student the person may follow (Phase 73). */
 export default async function NewParentUpdatePage({
@@ -32,13 +34,10 @@ export default async function NewParentUpdatePage({
   if (!follow || !student) notFound();
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href={`/admin/students/${student}`}
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {follow.fullName}
-      </Link>
-      <h1 className="text-2xl font-semibold">{m.newFor}</h1>
+      <PageHeader
+        back={{ href: `/admin/students/${student}`, label: follow.fullName }}
+        title={m.newFor}
+      />
       {outcome ? <Alert variant="error">{outcome}</Alert> : null}
       <form action={createUpdateAction} className="flex flex-col gap-4">
         <input type="hidden" name="studentId" value={student} />
@@ -60,9 +59,9 @@ export default async function NewParentUpdatePage({
             maxLength={600}
             rows={5}
             aria-describedby="body-hint"
-            className="rounded-md border border-slate-400 p-2"
+            className="rounded-control border border-line-strong p-2 bg-surface"
           />
-          <span id="body-hint" className="text-sm text-slate-700">
+          <span id="body-hint" className="text-sm text-ink-muted">
             {m.bodyHint}
           </span>
         </label>
@@ -72,12 +71,12 @@ export default async function NewParentUpdatePage({
             name="howToHelp"
             maxLength={300}
             rows={3}
-            className="rounded-md border border-slate-400 p-2"
+            className="rounded-control border border-line-strong p-2 bg-surface"
           />
         </label>
         <button
           type="submit"
-          className="min-h-11 self-start rounded-md border border-slate-500 px-4 font-medium"
+          className={buttonClass("secondary", "self-start")}
         >
           {m.saveDraft}
         </button>

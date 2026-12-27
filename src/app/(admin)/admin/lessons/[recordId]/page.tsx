@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -73,29 +74,24 @@ export default async function LessonRecordPage({
   const pending = view.concepts.filter((c) => c.reviewStatus === "pending");
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href="/admin/lessons"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {m.back}
-      </Link>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-wrap-name text-2xl font-semibold">
-          {fill(m.recordTitle, {
-            subject: view.subjectName,
-            group: view.groupLabel,
-            date: view.taughtOn,
-          })}
-        </h1>
-        <p className="text-slate-700">
-          {fill(m.teacher, { name: view.teacherName })} ·{" "}
-          {m.status[view.status]}
-          {view.version > 1
-            ? ` · ${fill(m.versionOf, { version: view.version })}`
-            : ""}
-          {view.unitTitle ? ` · ${view.unitTitle}` : ""}
-        </p>
-      </div>
+      <PageHeader
+        back={{ href: "/admin/lessons", label: m.back }}
+        title={fill(m.recordTitle, {
+          subject: view.subjectName,
+          group: view.groupLabel,
+          date: view.taughtOn,
+        })}
+        description={
+          <>
+            {fill(m.teacher, { name: view.teacherName })} ·{" "}
+            {m.status[view.status]}
+            {view.version > 1
+              ? ` · ${fill(m.versionOf, { version: view.version })}`
+              : ""}
+            {view.unitTitle ? ` · ${view.unitTitle}` : ""}
+          </>
+        }
+      />
       {!on ? <Alert variant="info">{m.off}</Alert> : null}
 
       <section aria-labelledby="note" className="flex flex-col gap-2">
@@ -104,13 +100,13 @@ export default async function LessonRecordPage({
         </h2>
         <p
           lang={view.language === "en" ? "en" : "hi"}
-          className="whitespace-pre-wrap rounded-md bg-slate-50 p-3"
+          className="whitespace-pre-wrap rounded-control bg-sunken p-3"
         >
           {view.note}
         </p>
         {edit && draft ? (
           <details>
-            <summary className="min-h-11 cursor-pointer py-2 underline">
+            <summary className="min-h-11 cursor-pointer py-2 font-medium text-brand underline underline-offset-4">
               {m.editDraft}
             </summary>
             <DraftForm
@@ -130,33 +126,33 @@ export default async function LessonRecordPage({
           {m.concepts}
         </h2>
         {view.concepts.length === 0 ? (
-          <p className="text-slate-700">{m.conceptsNone}</p>
+          <p className="text-ink-muted">{m.conceptsNone}</p>
         ) : (
           <ul className="flex flex-col gap-2">
             {view.concepts.map((c) => (
               <li
                 key={c.id}
-                className={`flex flex-col gap-2 rounded-md border p-3 ${
+                className={`flex flex-col gap-2 rounded-control border p-3 bg-surface ${
                   c.reviewStatus === "pending"
-                    ? "border-amber-500"
-                    : "border-slate-300"
+                    ? "border-warning-line"
+                    : "border-line"
                 }`}
               >
                 <div className="flex flex-wrap items-center gap-2">
                   <span
                     className={
                       c.reviewStatus === "rejected"
-                        ? "text-slate-500 line-through"
+                        ? "text-ink-muted line-through"
                         : "font-medium"
                     }
                   >
                     {c.title}
                   </span>
-                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs">
+                  <span className="rounded-badge bg-sunken px-2 py-0.5 text-xs">
                     {c.source === "ai_draft" ? m.sourceAi : m.sourceTeacher}
                   </span>
                   {c.reviewStatus === "pending" ? (
-                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs">
+                    <span className="rounded-badge bg-warning-soft px-2 py-0.5 text-xs">
                       {m.pending}
                     </span>
                   ) : c.reviewStatus === "rejected" ? (
@@ -164,7 +160,7 @@ export default async function LessonRecordPage({
                   ) : null}
                 </div>
                 {c.description ? (
-                  <p className="text-sm text-slate-700">{c.description}</p>
+                  <p className="text-sm text-ink-muted">{c.description}</p>
                 ) : null}
                 {(attached.get(c.id) ?? []).length ? (
                   <ul
@@ -197,7 +193,7 @@ export default async function LessonRecordPage({
                 ) : null}
                 {view.mine && conceptsOn && c.reviewStatus === "accepted" ? (
                   <details>
-                    <summary className="min-h-11 cursor-pointer py-2 text-sm underline">
+                    <summary className="min-h-11 cursor-pointer py-2 text-sm font-medium text-brand underline underline-offset-4">
                       {m.attach}
                     </summary>
                     {attachable.length ? (
@@ -208,7 +204,7 @@ export default async function LessonRecordPage({
                         references={attachable}
                       />
                     ) : (
-                      <p className="text-sm text-slate-700">{m.noReferences}</p>
+                      <p className="text-sm text-ink-muted">{m.noReferences}</p>
                     )}
                   </details>
                 ) : null}
@@ -238,7 +234,7 @@ export default async function LessonRecordPage({
             <AddConceptsForm action={addConceptsAction} recordId={view.id} />
             {ai ? (
               <div className="flex flex-col gap-1">
-                <p className="text-sm text-slate-700">{m.structureHint}</p>
+                <p className="text-sm text-ink-muted">{m.structureHint}</p>
                 <ButtonForm
                   action={structureNoteAction}
                   label={m.structure}
@@ -257,7 +253,7 @@ export default async function LessonRecordPage({
             {m.confirm}
           </h2>
           {pending.length ? (
-            <p className="text-sm text-amber-900">{m.pending}</p>
+            <p className="text-sm text-warning">{m.pending}</p>
           ) : null}
           <ConfirmLessonForm
             action={confirmLessonAction}
@@ -269,7 +265,7 @@ export default async function LessonRecordPage({
 
       {edit && !draft ? (
         <details>
-          <summary className="min-h-11 cursor-pointer py-2 underline">
+          <summary className="min-h-11 cursor-pointer py-2 font-medium text-brand underline underline-offset-4">
             {m.correct}
           </summary>
           <CorrectLessonForm
@@ -308,9 +304,9 @@ export default async function LessonRecordPage({
             {view.history.map((h) => (
               <li
                 key={h.version}
-                className="rounded-md border border-slate-300 p-3"
+                className="rounded-control border border-line p-3 bg-surface"
               >
-                <p className="text-sm text-slate-700">
+                <p className="text-sm text-ink-muted">
                   {fill(m.correctedBy, {
                     version: h.version,
                     name: h.correctedByName,
@@ -320,7 +316,7 @@ export default async function LessonRecordPage({
                 </p>
                 <p className="whitespace-pre-wrap">{h.note}</p>
                 {h.concepts.length ? (
-                  <p className="text-sm text-slate-700">
+                  <p className="text-sm text-ink-muted">
                     {h.concepts.join(" · ")}
                   </p>
                 ) : null}

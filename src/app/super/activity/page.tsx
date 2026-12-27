@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { SuperHeader } from "@/app/super/_components/super-header";
 import { Table } from "@/components/ui/table";
 import { getControlDb } from "@/lib/db";
@@ -19,8 +20,7 @@ export default async function ActivityPage() {
     <>
       <SuperHeader email={provider.email} />
       <main className="flex flex-col gap-4">
-        <h1 className="text-2xl font-semibold">{m.activity}</h1>
-        <p className="text-slate-700">{m.activityIntro}</p>
+        <PageHeader title={m.activity} description={m.activityIntro} />
         <Table
           caption={m.activity}
           headers={[
@@ -38,7 +38,7 @@ export default async function ActivityPage() {
             r.action,
             r.instituteSlug ?? "—",
             m.outcome[r.outcome],
-            <span key="d" className="font-mono text-xs break-all">
+            <span key="d" className="num text-xs break-all">
               {r.details ? JSON.stringify(r.details) : ""}
             </span>,
           ])}

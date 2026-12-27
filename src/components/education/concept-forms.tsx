@@ -321,7 +321,7 @@ export function ReferenceForm({
             {r.ownWork}
           </label>
           {fieldError(state, "ownWork") ? (
-            <p className="text-sm text-red-800">
+            <p className="text-sm text-danger">
               {fieldError(state, "ownWork")}
             </p>
           ) : null}
@@ -349,7 +349,7 @@ export function AuthoriseForm({
       {(state) => (
         <>
           <input type="hidden" name="referenceId" value={referenceId} />
-          <p className="text-sm text-slate-700">{r.authoriseHint}</p>
+          <p className="text-sm text-ink-muted">{r.authoriseHint}</p>
           <NativeSelect
             label={r.use}
             name="use"

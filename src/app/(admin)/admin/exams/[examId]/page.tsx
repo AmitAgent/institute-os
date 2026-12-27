@@ -1,3 +1,5 @@
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ButtonForm, ExamForm, PaperForm } from "@/components/exams/exam-forms";
@@ -63,43 +65,44 @@ export default async function ExamPage({
     : [[], []];
   return (
     <div className="flex max-w-4xl flex-col gap-8">
-      <Link
-        href="/admin/exams"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {m.title}
-      </Link>
-      <div className="flex flex-col gap-2">
-        <h1 className="text-wrap-name text-2xl font-semibold">{exam.name}</h1>
-        <p className="flex flex-wrap items-center gap-2 text-slate-700">
-          <Badge>{m.kinds[exam.kind]}</Badge>
-          <Badge>{m.categories[exam.category]}</Badge>
-          {exam.archived ? <Badge>{m.archived}</Badge> : null}
-          <span>
-            {exam.groupLabel} · {exam.branchName}
-          </span>
-        </p>
-        <p className="flex flex-wrap items-center gap-2 text-sm text-slate-700">
-          {m.scale}: {exam.gradeScaleName}
-          {exam.gradeScaleIsDemo ? <DemoBadge /> : null}
-        </p>
-        {exam.gradeScaleIsDemo ? (
-          <Alert variant="warning">{m.demoHint}</Alert>
-        ) : null}
-        {exam.archived ? <Alert variant="info">{m.archivedNote}</Alert> : null}
-      </div>
+      <PageHeader
+        back={{ href: "/admin/exams", label: m.title }}
+        title={exam.name}
+        description={
+          <div className="flex flex-col gap-1">
+            <p className="flex flex-wrap items-center gap-2 text-ink-muted">
+              <Badge>{m.kinds[exam.kind]}</Badge>
+              <Badge>{m.categories[exam.category]}</Badge>
+              {exam.archived ? <Badge>{m.archived}</Badge> : null}
+              <span>
+                {exam.groupLabel} · {exam.branchName}
+              </span>
+            </p>
+            <p className="flex flex-wrap items-center gap-2 text-sm text-ink-muted">
+              {m.scale}: {exam.gradeScaleName}
+              {exam.gradeScaleIsDemo ? <DemoBadge /> : null}
+            </p>
+            {exam.gradeScaleIsDemo ? (
+              <Alert variant="warning">{m.demoHint}</Alert>
+            ) : null}
+            {exam.archived ? (
+              <Alert variant="info">{m.archivedNote}</Alert>
+            ) : null}
+          </div>
+        }
+      />
 
       {exam.hasMarks ? (
         <Link
           href={`/admin/exams/${exam.id}/results`}
-          className="inline-flex min-h-11 items-center self-start rounded-md border border-slate-400 px-4 font-medium hover:bg-slate-50"
+          className={buttonClass("secondary", "self-start")}
         >
           {m.viewResults}
         </Link>
       ) : null}
 
       <section aria-labelledby="papers-heading" className="flex flex-col gap-3">
-        <h2 id="papers-heading" className="text-xl font-semibold">
+        <h2 id="papers-heading" className="text-lg font-semibold">
           {m.papersHeading}
         </h2>
         {exam.papers.length === 0 ? <p>{m.noPapers}</p> : null}
@@ -107,27 +110,27 @@ export default async function ExamPage({
           {exam.papers.map((paper) => (
             <li
               key={paper.id}
-              className="flex flex-col gap-3 rounded-md border border-slate-300 p-3"
+              className="flex flex-col gap-3 rounded-control border border-line p-3 bg-surface"
             >
               <p className="font-medium">
                 {paper.subjectName}{" "}
-                <span className="font-normal text-slate-700">
+                <span className="font-normal text-ink-muted">
                   {m.outOf.replace("{max}", plainNumber(paper.maxMarks))}
                 </span>
               </p>
               {(sheets.get(paper.id) ?? []).length === 0 ? (
-                <p className="text-sm text-slate-700">{m.noSheets}</p>
+                <p className="text-sm text-ink-muted">{m.noSheets}</p>
               ) : (
                 <ul className="flex flex-col gap-1">
                   {(sheets.get(paper.id) ?? []).map((s) => (
                     <li key={s.id}>
                       <Link
                         href={`/admin/exams/sheets/${s.id}`}
-                        className="flex min-h-11 flex-wrap items-center gap-2 underline"
+                        className="flex min-h-11 flex-wrap items-center gap-2 font-medium text-brand underline underline-offset-4"
                       >
                         <span>{s.groupLabel}</span>
                         <SheetStatusBadge status={s.status} />
-                        <span className="text-sm text-slate-700 no-underline">
+                        <span className="text-sm text-ink-muted no-underline">
                           {m.sheetEntered.replace(
                             "{entered}",
                             String(s.entered),
@@ -166,7 +169,7 @@ export default async function ExamPage({
           ))}
         </ul>
         {manage && subjects.length > 0 ? (
-          <div className="rounded-md border border-dashed border-slate-400 p-3">
+          <div className="rounded-control border border-dashed border-line p-3 bg-surface">
             <PaperForm
               action={addPaperAction}
               examId={exam.id}
@@ -180,7 +183,7 @@ export default async function ExamPage({
 
       {manage ? (
         <section aria-labelledby="edit-heading" className="flex flex-col gap-3">
-          <h2 id="edit-heading" className="text-xl font-semibold">
+          <h2 id="edit-heading" className="text-lg font-semibold">
             {m.editExam}
           </h2>
           <ExamForm

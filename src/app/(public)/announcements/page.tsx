@@ -22,15 +22,13 @@ export default async function AnnouncementsPage() {
           {announcements.map((a) => (
             <li
               key={`${a.publishedAt.toISOString()}-${a.title}`}
-              className="flex flex-col gap-2 rounded-lg border border-slate-200 p-4"
+              className="flex flex-col gap-2 rounded-control border border-line p-4 bg-surface"
             >
-              <h2 className="text-xl font-semibold text-slate-950">
-                {a.title}
-              </h2>
-              <p className="text-sm text-slate-700">
+              <h2 className="text-lg font-semibold text-ink">{a.title}</h2>
+              <p className="text-sm text-ink-muted">
                 {a.publishedAt.toISOString().slice(0, 10)}
               </p>
-              <p className="whitespace-pre-line text-slate-900">{a.body}</p>
+              <p className="whitespace-pre-line text-ink">{a.body}</p>
             </li>
           ))}
         </ul>

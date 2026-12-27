@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActivityContentView } from "@/components/education/activity-view";
@@ -31,7 +32,7 @@ export default async function PreviewPage({
   const back = (
     <Link
       href={`/admin/activities/${activityId}`}
-      className="inline-flex min-h-11 items-center self-start underline"
+      className="inline-flex min-h-11 items-center self-start font-medium text-brand underline underline-offset-4"
     >
       {m.back}
     </Link>
@@ -55,13 +56,11 @@ export default async function PreviewPage({
   return (
     <div className="flex max-w-2xl flex-col gap-4">
       {back}
-      <h1 className="text-wrap-name text-2xl font-semibold">
-        {fill(m.previewTitle, { title: preview.title })}
-      </h1>
-      <p className="text-slate-700">
-        {fill(m.previewIntro, { band: preview.bandName })}
-      </p>
-      <div className="rounded-md border border-slate-300 p-4">
+      <PageHeader
+        title={fill(m.previewTitle, { title: preview.title })}
+        description={fill(m.previewIntro, { band: preview.bandName })}
+      />
+      <div className="rounded-card border border-line bg-surface p-card shadow-card">
         <ActivityContentView
           content={preview.content}
           answers={false}

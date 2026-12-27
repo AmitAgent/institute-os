@@ -56,7 +56,7 @@ function MultiSelect({
   if (options.length === 0) return null;
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm font-medium text-slate-900">
+      <label htmlFor={id} className="text-sm font-medium text-ink">
         {label}
       </label>
       <select
@@ -65,7 +65,7 @@ function MultiSelect({
         multiple
         defaultValue={chosen}
         size={Math.min(6, Math.max(3, options.length))}
-        className="rounded-md border border-slate-500 bg-white px-2 py-1 text-base text-slate-900"
+        className="w-full rounded-control border border-line-strong bg-surface px-2 py-1 text-base text-ink"
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>
@@ -114,11 +114,11 @@ export function NoticeForm({
           <div className="flex flex-col gap-1">
             <label
               htmlFor="notice-body"
-              className="text-sm font-medium text-slate-900"
+              className="text-sm font-medium text-ink"
             >
               {m.body}
             </label>
-            <p className="text-sm text-slate-700">{m.bodyHint}</p>
+            <p className="text-sm text-ink-muted">{m.bodyHint}</p>
             <textarea
               id="notice-body"
               name="body"
@@ -126,10 +126,10 @@ export function NoticeForm({
               maxLength={5000}
               rows={6}
               defaultValue={fieldValue(state, "body", current.body)}
-              className="rounded-md border border-slate-500 bg-white px-3 py-2 text-base text-slate-900"
+              className="rounded-control border border-line-strong bg-surface px-3 py-2 text-base text-ink"
             />
             {fieldError(state, "body") ? (
-              <p className="text-sm font-medium text-red-800">
+              <p className="text-sm font-medium text-danger">
                 {fieldError(state, "body")}
               </p>
             ) : null}
@@ -142,11 +142,11 @@ export function NoticeForm({
             defaultValue={fieldValue(state, "expiresAt", current.expiresAt)}
             error={fieldError(state, "expiresAt")}
           />
-          <fieldset className="flex flex-col gap-3 rounded-md border border-slate-300 p-3">
+          <fieldset className="flex flex-col gap-3 rounded-control border border-line p-3 bg-surface">
             <legend className="px-1 font-medium">{m.audienceHeading}</legend>
-            <p className="text-sm text-slate-700">{m.audienceHint}</p>
+            <p className="text-sm text-ink-muted">{m.audienceHint}</p>
             {fieldError(state, "audiences") ? (
-              <p className="text-sm font-medium text-red-800">
+              <p className="text-sm font-medium text-danger">
                 {fieldError(state, "audiences")}
               </p>
             ) : null}

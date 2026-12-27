@@ -1,3 +1,5 @@
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
@@ -45,14 +47,11 @@ export default async function ConceptsPage({
   ]);
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.title}</h1>
-        <p className="text-slate-700">{m.intro}</p>
-      </div>
+      <PageHeader title={m.title} description={m.intro} />
       {!on ? <Alert variant="info">{m.off}</Alert> : null}
       <Link
         href="/admin/concepts/references"
-        className="inline-flex min-h-11 items-center self-start underline"
+        className="inline-flex min-h-11 items-center self-start font-medium text-brand underline underline-offset-4"
       >
         {m.references}
       </Link>
@@ -62,7 +61,7 @@ export default async function ConceptsPage({
           <select
             name="subject"
             defaultValue={subject}
-            className="min-h-11 rounded-md border border-slate-500 px-3"
+            className="min-h-11 rounded-control border border-line-strong px-3 bg-surface"
           >
             <option value="">{m.allSubjects}</option>
             {subjects.map((s) => (
@@ -78,7 +77,7 @@ export default async function ConceptsPage({
             name="q"
             defaultValue={q}
             maxLength={80}
-            className="min-h-11 rounded-md border border-slate-500 px-3"
+            className="min-h-11 rounded-control border border-line-strong px-3 bg-surface"
           />
         </label>
         <label className="flex min-h-11 items-center gap-2">
@@ -91,10 +90,7 @@ export default async function ConceptsPage({
           />
           {m.onlyWithout}
         </label>
-        <button
-          type="submit"
-          className="min-h-11 rounded-md border border-slate-500 px-3"
-        >
+        <button type="submit" className={buttonClass("secondary")}>
           {m.searchButton}
         </button>
       </form>
@@ -103,15 +99,18 @@ export default async function ConceptsPage({
       ) : (
         <ul className="flex flex-col gap-2">
           {rows.map((c) => (
-            <li key={c.id} className="rounded-md border border-slate-300 p-3">
+            <li
+              key={c.id}
+              className="rounded-control border border-line p-3 bg-surface"
+            >
               <Link
                 href={`/admin/concepts/${c.id}`}
                 className="font-medium underline"
               >
                 {c.title}
               </Link>{" "}
-              <span className="text-sm text-slate-700">· {c.subjectName}</span>
-              <p className="text-sm text-slate-700">
+              <span className="text-sm text-ink-muted">· {c.subjectName}</span>
+              <p className="text-sm text-ink-muted">
                 {c.objectives
                   ? fill(m.row, {
                       objectives: c.objectives,

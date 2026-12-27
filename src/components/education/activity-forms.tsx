@@ -213,7 +213,7 @@ export function DraftActivityForm({
       {(state) => (
         <>
           <input type="hidden" name="conceptId" value={conceptId} />
-          <p className="text-sm text-slate-700">{m.draftAiHint}</p>
+          <p className="text-sm text-ink-muted">{m.draftAiHint}</p>
           <NativeSelect
             label={m.type}
             name="type"

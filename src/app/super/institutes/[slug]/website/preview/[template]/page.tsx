@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/ui/page-header";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/shared/app-shell";
 import { PublicHome } from "@/components/shared/public-home";
@@ -37,21 +37,16 @@ export default async function PreviewPage({
   };
   return (
     <div className="flex flex-col gap-4">
-      <Link
-        href={`${base}/website`}
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {w.title}
-      </Link>
-      <h1 className="text-2xl font-semibold">
-        {w.previewTitle.replace("{template}", w.templates[template])}
-      </h1>
-      <p className="text-slate-700">{w.previewNote}</p>
+      <PageHeader
+        back={{ href: `${base}/website`, label: w.title }}
+        title={w.previewTitle.replace("{template}", w.templates[template])}
+        description={w.previewNote}
+      />
       {page && branding ? (
         <div
           inert
           style={brandCssVars(branding)}
-          className="overflow-hidden rounded-lg border-2 border-slate-400"
+          className="overflow-hidden rounded-control border-2 border-line-strong"
         >
           <AppShell role="public" tenant={{ ...page.tenant, branding }}>
             <PublicHome

@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { notFound } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,7 @@ export default function ComponentShowcase() {
   if (process.env.NODE_ENV === "production") notFound();
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-8 p-6">
-      <h1 className="text-2xl font-semibold">Component showcase</h1>
+      <PageHeader title="Component showcase" />
       <section className="flex flex-wrap gap-3">
         <Button>Primary</Button>
         <Button variant="secondary">Secondary</Button>

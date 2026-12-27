@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/ui/page-header";
 import { notFound } from "next/navigation";
 import { ArchiveForm, NameForm } from "@/components/academics/forms";
 import { StatusBadge } from "@/components/organisation/badges";
@@ -30,21 +30,16 @@ export default async function SubjectPage({
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href="/admin/academics/subjects"
-        className="inline-flex min-h-11 items-center underline"
-      >
-        {m.backToSubjects}
-      </Link>
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold">{subject.name}</h1>
-          <StatusBadge archived={archived} />
-        </div>
-        <p className="text-slate-700">
-          {subject.programName} · {subject.branchName}
-        </p>
-      </div>
+      <PageHeader
+        back={{ href: "/admin/academics/subjects", label: m.backToSubjects }}
+        title={subject.name}
+        badge={<StatusBadge archived={archived} />}
+        description={
+          <>
+            {subject.programName} · {subject.branchName}
+          </>
+        }
+      />
       {archived ? <Alert variant="warning">{m.archivedBanner}</Alert> : null}
       {!canManage ? <Alert variant="info">{m.readOnlyNote}</Alert> : null}
       {canManage && !archived ? (
@@ -61,13 +56,13 @@ export default async function SubjectPage({
       {canManage ? (
         <section
           aria-labelledby="status"
-          className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+          className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
         >
           <h2 id="status" className="text-lg font-semibold">
             {m.status}
           </h2>
           {archived ? null : (
-            <p className="text-sm text-slate-700">{m.archiveNote}</p>
+            <p className="text-sm text-ink-muted">{m.archiveNote}</p>
           )}
           <ArchiveForm
             archived={archived}

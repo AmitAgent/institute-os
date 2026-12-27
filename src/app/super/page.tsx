@@ -1,3 +1,5 @@
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { FieldsForm } from "@/components/super/fields";
 import { SuperHeader } from "@/app/super/_components/super-header";
@@ -22,22 +24,26 @@ export default async function InstitutesPage() {
     <>
       <SuperHeader email={provider.email} />
       <main className="flex flex-col gap-4">
-        <h1 className="text-2xl font-semibold">{m.institutes}</h1>
-        <Link
-          href="/super/institutes/new"
-          className="inline-flex min-h-11 items-center self-start underline"
-        >
-          {a.open}
-        </Link>
+        <PageHeader
+          title={m.institutes}
+          actions={
+            <Link
+              href="/super/institutes/new"
+              className={buttonClass("primary")}
+            >
+              {a.open}
+            </Link>
+          }
+        />
         {jobs.length ? (
           <section className="flex flex-col gap-3">
-            <h2 className="text-xl font-semibold">{a.waiting}</h2>
-            <p className="text-slate-700">{a.waitingNote}</p>
+            <h2 className="text-lg font-semibold">{a.waiting}</h2>
+            <p className="text-ink-muted">{a.waitingNote}</p>
             <ul className="flex flex-col gap-3">
               {jobs.map((job) => (
                 <li
                   key={job.id}
-                  className="flex flex-col gap-2 rounded-lg border border-slate-300 p-4"
+                  className="flex flex-col gap-2 rounded-control border border-line p-4 bg-surface"
                 >
                   <p className="font-semibold">
                     {job.name} ({job.slug}) · {a.statuses[job.status]}
@@ -45,7 +51,7 @@ export default async function InstitutesPage() {
                   {job.status === "failed" ? (
                     <>
                       <p>{job.problem}</p>
-                      <p className="text-slate-700">{a.removeNote}</p>
+                      <p className="text-ink-muted">{a.removeNote}</p>
                       <div className="flex flex-wrap gap-4">
                         <FieldsForm
                           action={retryJobAction}
@@ -86,7 +92,7 @@ export default async function InstitutesPage() {
                   <Link
                     key="name"
                     href={`/super/institutes/${i.slug}`}
-                    className="inline-flex min-h-11 items-center underline"
+                    className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
                   >
                     {i.name}
                   </Link>,

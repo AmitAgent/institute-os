@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/ui/page-header";
 import { LearningItemForm } from "@/components/learning/learning-forms";
 import { EmptyState } from "@/components/ui/states";
 import { getDb } from "@/lib/db";
@@ -24,16 +24,11 @@ export default async function NewHomeworkPage() {
   ]);
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href="/admin/homework"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {m.back}
-      </Link>
-      <div>
-        <h1 className="text-2xl font-semibold">{m.newItem}</h1>
-        <p className="mt-1 text-slate-700">{m.newIntro}</p>
-      </div>
+      <PageHeader
+        back={{ href: "/admin/homework", label: m.back }}
+        title={m.newItem}
+        description={m.newIntro}
+      />
       {groups.length === 0 ? (
         <EmptyState title={m.noGroups} body="" />
       ) : (

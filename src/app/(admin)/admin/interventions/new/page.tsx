@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/ui/page-header";
 import { notFound } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,8 @@ import { createAction } from "../actions";
 export const dynamic = "force-dynamic";
 
 const m = messages.interventions;
-const field = "min-h-11 rounded-md border border-slate-500 px-2";
+const field =
+  "min-h-11 rounded-control border border-line-strong px-2 bg-surface";
 
 /** Plan an intervention for one concept in one class or batch (Phase 64). */
 export default async function NewInterventionPage({
@@ -35,17 +36,15 @@ export default async function NewInterventionPage({
   const back = `/admin/interventions/new?group=${encodeURIComponent(choices.scope.groupKey)}&concept=${choices.scope.concept.id}`;
   return (
     <div className="flex max-w-2xl flex-col gap-6">
-      <Link
-        href={`/admin/insights/${choices.scope.concept.id}?group=${encodeURIComponent(choices.scope.groupKey)}`}
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {m.backToConcept}
-      </Link>
-      <h1 className="text-wrap-name text-2xl font-semibold">
-        {m.newTitle
+      <PageHeader
+        back={{
+          href: `/admin/insights/${choices.scope.concept.id}?group=${encodeURIComponent(choices.scope.groupKey)}`,
+          label: m.backToConcept,
+        }}
+        title={m.newTitle
           .replace("{concept}", choices.scope.concept.title)
           .replace("{group}", choices.scope.groupLabel)}
-      </h1>
+      />
       {notice ? <Alert variant="warning">{m.notices[notice]}</Alert> : null}
       <form action={createAction} className="flex flex-col gap-4">
         <input type="hidden" name="back" value={back} />
@@ -72,7 +71,7 @@ export default async function NewInterventionPage({
             required
             maxLength={500}
             rows={3}
-            className="rounded-md border border-slate-500 p-2"
+            className="rounded-control border border-line-strong p-2 bg-surface"
           />
         </label>
         <label className="flex flex-col gap-1">

@@ -1,3 +1,5 @@
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { RoomForm, PeriodForm } from "@/components/timetable/timetable-forms";
 import { SlotList } from "@/components/timetable/slot-list";
@@ -35,28 +37,30 @@ export default async function TimetablePage() {
   );
   return (
     <div className="flex max-w-4xl flex-col gap-8">
-      <div>
-        <h1 className="text-2xl font-semibold">{m.title}</h1>
-        <p className="mt-1 text-slate-700">{m.intro}</p>
-        {can(access, "syllabus.manage") ? (
-          <Link
-            href="/admin/timetable/syllabus"
-            className="mt-2 inline-flex min-h-11 items-center underline"
-          >
-            {m.syllabusLink}
-          </Link>
-        ) : null}
-      </div>
+      <PageHeader
+        title={m.title}
+        description={m.intro}
+        actions={
+          can(access, "syllabus.manage") ? (
+            <Link
+              href="/admin/timetable/syllabus"
+              className={buttonClass("secondary")}
+            >
+              {m.syllabusLink}
+            </Link>
+          ) : null
+        }
+      />
       <section className="flex flex-col gap-3">
-        <h2 className="text-xl font-semibold">{m.myWeek}</h2>
+        <h2 className="text-lg font-semibold">{m.myWeek}</h2>
         {week.length === 0 ? (
-          <p className="text-slate-700">{m.myWeekNone}</p>
+          <p className="text-ink-muted">{m.myWeekNone}</p>
         ) : (
           <SlotList slots={week} showGroup />
         )}
       </section>
       <section className="flex flex-col gap-3">
-        <h2 className="text-xl font-semibold">{m.groups}</h2>
+        <h2 className="text-lg font-semibold">{m.groups}</h2>
         {groups.length === 0 ? (
           <EmptyState title={m.groupsNone} />
         ) : (
@@ -65,7 +69,7 @@ export default async function TimetablePage() {
               <li key={g.key}>
                 <Link
                   href={`/admin/timetable/${encodeURIComponent(g.key)}`}
-                  className="text-wrap-name flex min-h-11 items-center rounded-md border border-slate-300 px-3 hover:bg-slate-50"
+                  className="text-wrap-name flex min-h-11 items-center rounded-control border border-line px-3 bg-surface hover:border-brand hover:bg-brand-soft"
                 >
                   {g.label}
                 </Link>
@@ -77,14 +81,14 @@ export default async function TimetablePage() {
       {can(access, "timetable.manage") && branches.length > 0 ? (
         <section className="flex flex-col gap-4">
           <div>
-            <h2 className="text-xl font-semibold">{m.setup}</h2>
-            <p className="mt-1 text-slate-700">{m.setupIntro}</p>
+            <h2 className="text-lg font-semibold">{m.setup}</h2>
+            <p className="mt-1 text-ink-muted">{m.setupIntro}</p>
           </div>
           <ul className="flex flex-col gap-2">
             {setups.map((s) => (
               <li
                 key={s.branch.value}
-                className="rounded-md border border-slate-300 p-3 text-sm"
+                className="rounded-control border border-line p-3 text-sm bg-surface"
               >
                 <p className="font-semibold">{s.branch.label}</p>
                 <p>

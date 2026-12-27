@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import {
   BrandingForm,
   BudgetForm,
@@ -48,12 +49,12 @@ function Section({
   return (
     <section
       aria-labelledby={`${id}-heading`}
-      className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+      className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
     >
-      <h2 id={`${id}-heading`} className="text-xl font-semibold">
+      <h2 id={`${id}-heading`} className="text-lg font-semibold">
         {title}
       </h2>
-      {intro ? <p className="text-sm text-slate-700">{intro}</p> : null}
+      {intro ? <p className="text-sm text-ink-muted">{intro}</p> : null}
       {children}
     </section>
   );
@@ -70,10 +71,7 @@ export default async function CarryonPage() {
   if (!workspace)
     return (
       <div className="flex max-w-4xl flex-col gap-6">
-        <div>
-          <h1 className="text-2xl font-semibold">{m.title}</h1>
-          <p className="mt-1 text-slate-700">{m.intro}</p>
-        </div>
+        <PageHeader title={m.title} description={m.intro} />
         {canManage ? (
           <Section id="setup" title={m.setupHeading} intro={m.setupIntro}>
             <CreateWorkspaceForm
@@ -97,10 +95,7 @@ export default async function CarryonPage() {
 
   return (
     <div className="flex max-w-4xl flex-col gap-8">
-      <div>
-        <h1 className="text-2xl font-semibold">{m.title}</h1>
-        <p className="mt-1 text-slate-700">{m.intro}</p>
-      </div>
+      <PageHeader title={m.title} description={m.intro} />
       {canManage ? null : <Alert variant="info">{m.readOnly}</Alert>}
       <nav aria-label={m.sectionsNav}>
         <ul className="flex flex-wrap gap-x-6">
@@ -114,7 +109,7 @@ export default async function CarryonPage() {
             <li key={href}>
               <Link
                 href={href}
-                className="inline-flex min-h-11 items-center underline"
+                className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
               >
                 {label}
               </Link>
@@ -148,19 +143,19 @@ export default async function CarryonPage() {
       <Section id="usage" title={m.usageHeading} intro={m.usageIntro}>
         <dl className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-4">
           <div>
-            <dt className="text-sm text-slate-700">{m.spent}</dt>
+            <dt className="text-sm text-ink-muted">{m.spent}</dt>
             <dd className="text-xl font-semibold">
               {formatMicroUsd(usage.spentMicroUsd)}
             </dd>
           </div>
           <div>
-            <dt className="text-sm text-slate-700">{m.remaining}</dt>
+            <dt className="text-sm text-ink-muted">{m.remaining}</dt>
             <dd className="text-xl font-semibold">
               {formatMicroUsd(usage.remainingMicroUsd)}
             </dd>
           </div>
           <div>
-            <dt className="text-sm text-slate-700">{m.callsLabel}</dt>
+            <dt className="text-sm text-ink-muted">{m.callsLabel}</dt>
             <dd className="text-xl font-semibold">
               {usage.calls.succeeded +
                 usage.calls.failed +
@@ -168,7 +163,7 @@ export default async function CarryonPage() {
             </dd>
           </div>
           <div>
-            <dt className="text-sm text-slate-700">
+            <dt className="text-sm text-ink-muted">
               {m.usageStatuses.blocked}
             </dt>
             <dd className="text-xl font-semibold">{usage.calls.blocked}</dd>
@@ -204,7 +199,7 @@ export default async function CarryonPage() {
         {canManage && providerKind !== "off" ? (
           <div className="flex flex-col gap-2">
             <h3 className="font-semibold">{m.checkHeading}</h3>
-            <p className="text-sm text-slate-700">{m.checkIntro}</p>
+            <p className="text-sm text-ink-muted">{m.checkIntro}</p>
             <CheckProviderForm action={checkProviderAction} />
           </div>
         ) : null}

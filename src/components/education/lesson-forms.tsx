@@ -1,4 +1,5 @@
 "use client";
+import { buttonClass } from "@/components/ui/button";
 import { useEffect, useRef, useState } from "react";
 import { NativeSelect } from "@/components/attendance/attendance-forms";
 import { TextArea } from "@/components/carryon/carryon-forms";
@@ -90,13 +91,10 @@ function NoteBox({
   const error = fieldError(state, "note");
   return (
     <div className="flex flex-col gap-1">
-      <label
-        htmlFor="lesson-note"
-        className="text-sm font-medium text-slate-900"
-      >
+      <label htmlFor="lesson-note" className="text-sm font-medium text-ink">
         {m.note}
       </label>
-      <p className="text-sm text-slate-700">{m.noteHint}</p>
+      <p className="text-sm text-ink-muted">{m.noteHint}</p>
       <textarea
         id="lesson-note"
         ref={ref}
@@ -106,20 +104,20 @@ function NoteBox({
         required
         defaultValue={fieldValue(state, "note", saved)}
         aria-invalid={error ? true : undefined}
-        className="rounded-md border border-slate-500 bg-white p-3 text-base"
+        className="rounded-control border border-line-strong bg-surface p-3 text-base"
       />
-      {error ? <span className="text-sm text-red-800">{error}</span> : null}
+      {error ? <span className="text-sm text-danger">{error}</span> : null}
       {supported ? (
         <div className="flex flex-col gap-1">
           <button
             type="button"
             onClick={toggle}
             aria-pressed={listening}
-            className="min-h-11 self-start rounded-md border border-slate-500 px-3 text-sm"
+            className={buttonClass("secondary", "self-start")}
           >
             {listening ? m.listening : m.speak}
           </button>
-          <span className="text-xs text-slate-700">{m.speakHint}</span>
+          <span className="text-xs text-ink-muted">{m.speakHint}</span>
         </div>
       ) : null}
     </div>
@@ -204,7 +202,7 @@ export function RecordLessonForm({
               name="language"
               value={language}
               onChange={(e) => setLanguage(e.target.value)}
-              className="min-h-11 rounded-md border border-slate-500 bg-white px-3"
+              className="min-h-11 rounded-control border border-line-strong bg-surface px-3"
             >
               {languageOptions.map((o) => (
                 <option key={o.value} value={o.value}>

@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { deliveryReason } from "@/components/finance/receipt-deliveries";
 import { Table } from "@/components/ui/table";
@@ -41,23 +42,18 @@ export default async function DeliveryHistoryPage({
     <Link
       href={`/admin/messages/history${value === "problems" ? "?show=problems" : ""}`}
       aria-current={filter === value ? "page" : undefined}
-      className={`inline-flex min-h-11 items-center rounded-md border px-4 ${filter === value ? "border-slate-900 font-semibold" : "border-slate-300 underline"}`}
+      className={`inline-flex min-h-11 items-center rounded-control border px-4 ${filter === value ? "border-line-strong font-semibold" : "border-line underline"}`}
     >
       {label}
     </Link>
   );
   return (
     <div className="flex max-w-5xl flex-col gap-6">
-      <Link
-        href="/admin/messages"
-        className="inline-flex min-h-11 items-center underline"
-      >
-        {m.backToMessages}
-      </Link>
-      <div>
-        <h1 className="text-2xl font-semibold">{m.historyTitle}</h1>
-        <p className="mt-1 text-slate-700">{m.historyIntro}</p>
-      </div>
+      <PageHeader
+        back={{ href: "/admin/messages", label: m.backToMessages }}
+        title={m.historyTitle}
+        description={m.historyIntro}
+      />
       <nav className="flex flex-wrap gap-3" aria-label={m.historyTitle}>
         {tab("all", m.historyAll)}
         {tab("problems", m.historyProblems)}
@@ -81,7 +77,10 @@ export default async function DeliveryHistoryPage({
                 {m.events[r.event]} · {m.channels[r.channel]}
               </span>
               {href ? (
-                <Link href={href} className="text-sm underline">
+                <Link
+                  href={href}
+                  className="inline-flex min-h-11 items-center self-start text-sm font-medium text-brand underline underline-offset-4"
+                >
                   {m.open}
                 </Link>
               ) : null}
@@ -90,13 +89,13 @@ export default async function DeliveryHistoryPage({
             <span key="s" className="flex flex-col gap-1">
               <span>{w.status[r.status]}</span>
               {r.errorCode ? (
-                <span className="text-xs text-slate-700">
+                <span className="text-xs text-ink-muted">
                   {deliveryReason(r.errorCode)}
                 </span>
               ) : null}
               {r.status === "retry_scheduled" &&
               (r.jobStatus === "queued" || r.jobStatus === "running") ? (
-                <span className="text-xs text-slate-700">
+                <span className="text-xs text-ink-muted">
                   {m.retryAt.replace(
                     "{date}",
                     formatDate(r.jobNextRunAt, timeZone),
@@ -109,10 +108,10 @@ export default async function DeliveryHistoryPage({
         })}
       />
       <section aria-labelledby="unsent-heading" className="flex flex-col gap-3">
-        <h2 id="unsent-heading" className="text-xl font-semibold">
+        <h2 id="unsent-heading" className="text-lg font-semibold">
           {m.unsentHeading}
         </h2>
-        <p className="text-sm text-slate-700">{m.unsentIntro}</p>
+        <p className="text-sm text-ink-muted">{m.unsentIntro}</p>
         <Table
           caption={m.unsentHeading}
           headers={[m.colWhen, m.colMessage, m.colStatus]}
@@ -126,7 +125,10 @@ export default async function DeliveryHistoryPage({
                   {m.events[j.event]} · {m.channels[j.channel]}
                 </span>
                 {href ? (
-                  <Link href={href} className="text-sm underline">
+                  <Link
+                    href={href}
+                    className="inline-flex min-h-11 items-center self-start text-sm font-medium text-brand underline underline-offset-4"
+                  >
                     {m.open}
                   </Link>
                 ) : null}

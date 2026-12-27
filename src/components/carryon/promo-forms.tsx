@@ -164,9 +164,9 @@ export function EditPromoForm({
         <>
           <input type="hidden" name="id" value={id} />
           <input type="hidden" name="version" value={version} />
-          <p className="text-sm text-slate-700">{m.editHint}</p>
+          <p className="text-sm text-ink-muted">{m.editHint}</p>
           {fieldError(state, "scenes") ? (
-            <p className="text-sm font-medium text-red-800">
+            <p className="text-sm font-medium text-danger">
               {fieldError(state, "scenes")}
             </p>
           ) : null}

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/ui/page-header";
 import { NoticeForm } from "@/components/notices/notice-forms";
 import { getDb } from "@/lib/db";
 import { prefillText, type SearchParams } from "@/lib/prefill";
@@ -19,13 +19,10 @@ export default async function NewNoticePage({
   const options = await listNoticeAudienceOptions(getDb(), access);
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href="/admin/notices"
-        className="inline-flex min-h-11 items-center underline"
-      >
-        {m.back}
-      </Link>
-      <h1 className="text-2xl font-semibold">{m.newTitle}</h1>
+      <PageHeader
+        back={{ href: "/admin/notices", label: m.back }}
+        title={m.newTitle}
+      />
       <NoticeForm
         action={createNoticeAction}
         options={options}

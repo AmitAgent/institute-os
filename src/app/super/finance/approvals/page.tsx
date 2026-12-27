@@ -135,20 +135,20 @@ export default async function ApprovalsPage() {
   return (
     <FinancePage partner={partner} title={f.nav.approvals} intro={a.intro}>
       <section className="flex flex-col gap-3">
-        <h2 className="text-xl font-semibold">{a.waiting}</h2>
+        <h2 className="text-lg font-semibold">{a.waiting}</h2>
         {waiting.length ? (
           <ul className="flex flex-col gap-3">
             {waiting.map((r) => (
               <li
                 key={r.id}
-                className="flex max-w-3xl flex-col gap-2 rounded-lg border border-slate-300 p-4"
+                className="flex max-w-3xl flex-col gap-2 rounded-control border border-line p-4 bg-surface"
               >
                 <p className="font-semibold">{a.actions[r.action]}</p>
                 <p className="break-words whitespace-pre-line">{what(r)}</p>
                 {r.action === "decision" ? null : (
                   <p className="break-words">{r.note}</p>
                 )}
-                <p className="text-sm text-slate-700">
+                <p className="text-sm text-ink-muted">
                   {fill(a.asked, {
                     name: r.requestedByName,
                     day: indiaTime(r.createdAt),
@@ -175,17 +175,17 @@ export default async function ApprovalsPage() {
         )}
       </section>
       <section className="flex flex-col gap-3">
-        <h2 className="text-xl font-semibold">{a.ask}</h2>
+        <h2 className="text-lg font-semibold">{a.ask}</h2>
         <div className="grid items-start gap-4 lg:grid-cols-2">
           {forms.map(([action, fields, hint]) => (
             <details
               key={action}
-              className="rounded-lg border border-slate-300 p-4"
+              className="rounded-card border border-line bg-surface p-card shadow-card"
             >
               <summary className="min-h-11 cursor-pointer py-2 font-semibold">
                 {a.actions[action]}
               </summary>
-              {hint ? <p className="pb-3 text-slate-700">{hint}</p> : null}
+              {hint ? <p className="pb-3 text-ink-muted">{hint}</p> : null}
               <FieldsForm
                 action={proposeAction}
                 hidden={{ ask: action }}
@@ -198,7 +198,7 @@ export default async function ApprovalsPage() {
         </div>
       </section>
       <section className="flex flex-col gap-3">
-        <h2 className="text-xl font-semibold">{a.decided}</h2>
+        <h2 className="text-lg font-semibold">{a.decided}</h2>
         <Table
           caption={a.decided}
           headers={[f.typeShort, a.what, a.note, a.result]}

@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -69,19 +70,16 @@ export default async function ReferencePage({
             : null;
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href="/admin/concepts/references"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {m.back}
-      </Link>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-wrap-name text-2xl font-semibold">{view.title}</h1>
-        <p className="text-slate-700">
-          {m.kinds[view.kind]} · {m.status[view.status]}
-          {view.subjectName ? ` · ${view.subjectName}` : ""}
-        </p>
-      </div>
+      <PageHeader
+        back={{ href: "/admin/concepts/references", label: m.back }}
+        title={view.title}
+        description={
+          <>
+            {m.kinds[view.kind]} · {m.status[view.status]}
+            {view.subjectName ? ` · ${view.subjectName}` : ""}
+          </>
+        }
+      />
       {!on ? <Alert variant="info">{messages.concepts.off}</Alert> : null}
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
         {view.board ? (
@@ -133,9 +131,9 @@ export default async function ReferencePage({
             : m.useNone}
         </dd>
       </dl>
-      {view.note ? <p className="text-sm text-slate-700">{view.note}</p> : null}
+      {view.note ? <p className="text-sm text-ink-muted">{view.note}</p> : null}
       {view.excerpt ? (
-        <p className="whitespace-pre-wrap rounded-md bg-slate-50 p-3">
+        <p className="whitespace-pre-wrap rounded-control bg-sunken p-3">
           {view.excerpt}
         </p>
       ) : null}
@@ -168,7 +166,7 @@ export default async function ReferencePage({
       ) : null}
       {choices ? (
         <details>
-          <summary className="min-h-11 cursor-pointer py-2 underline">
+          <summary className="min-h-11 cursor-pointer py-2 font-medium text-brand underline underline-offset-4">
             {m.save}
           </summary>
           <ReferenceForm
@@ -193,7 +191,7 @@ export default async function ReferencePage({
         </details>
       ) : null}
       {view.status === "published" ? (
-        <p className="text-sm text-slate-700">{m.frozen}</p>
+        <p className="text-sm text-ink-muted">{m.frozen}</p>
       ) : null}
       {manage && view.canEdit ? (
         <ButtonForm
@@ -210,9 +208,9 @@ export default async function ReferencePage({
         </Alert>
       ) : null}
       {sharing ? (
-        <section className="flex flex-col gap-2 rounded-md border border-slate-300 p-3">
+        <section className="flex flex-col gap-2 rounded-card border border-line bg-surface p-card shadow-card">
           <h2 className="text-lg font-semibold">{lib.shareTitle}</h2>
-          <p className="text-sm text-slate-700">{lib.shareHint}</p>
+          <p className="text-sm text-ink-muted">{lib.shareHint}</p>
           {sharing.sharedId ? (
             <form action={withdrawAction}>
               <input type="hidden" name="referenceId" value={view.id} />

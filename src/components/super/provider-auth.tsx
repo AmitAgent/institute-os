@@ -94,7 +94,7 @@ export function ProviderSignIn() {
         </Button>
         <button
           type="button"
-          className="min-h-11 self-start py-2 underline"
+          className="min-h-11 self-start py-2 font-medium text-brand underline underline-offset-4"
           onClick={() => setStep(step === "totp" ? "backup" : "totp")}
         >
           {step === "totp" ? m.useBackup : m.useApp}
@@ -180,19 +180,19 @@ export function ProviderTwoStepSetup() {
       <div
         role="img"
         aria-label={s.scan}
-        className="w-56 bg-white p-2"
+        className="w-56 bg-surface p-2"
         // uqr returns a plain SVG made from the URI; no user-written markup goes in.
         dangerouslySetInnerHTML={{ __html: renderSVG(setup.uri) }}
       />
       <p>
         {s.key}:{" "}
-        <span className="font-mono break-all">
+        <span className="num break-all">
           {new URL(setup.uri).searchParams.get("secret")}
         </span>
       </p>
       <h2 className="text-lg font-semibold">{s.backupTitle}</h2>
       <p>{s.backupIntro}</p>
-      <ol className="grid grid-cols-2 gap-2 font-mono text-lg">
+      <ol className="grid grid-cols-2 gap-2 num text-lg">
         {setup.codes.map((c) => (
           <li key={c}>{c}</li>
         ))}

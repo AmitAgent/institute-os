@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/ui/page-header";
 import { notFound } from "next/navigation";
 import { PromotionForm } from "@/components/academics/promotion-form";
 import { Alert } from "@/components/ui/alert";
@@ -37,25 +37,32 @@ export default async function PromoteSectionPage({
   const early = sourceYear.endsOn >= today;
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href={`/admin/academics/sections/${source.id}`}
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {m.backToSection}
-      </Link>
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold">
-          {m.title}: {source.className} · {source.name}
-        </h1>
-        <p className="text-slate-700">
-          {source.academicYearName} · {source.programName} · {source.branchName}
-        </p>
-        {nextClassNames.length ? (
-          <p>
-            {m.nextClass}: {nextClassNames.join(", ")}
-          </p>
-        ) : null}
-      </div>
+      <PageHeader
+        back={{
+          href: `/admin/academics/sections/${source.id}`,
+          label: m.backToSection,
+        }}
+        title={
+          <>
+            {m.title}: {source.className} · {source.name}
+          </>
+        }
+        description={
+          <div className="flex flex-col gap-1">
+            <p>
+              <>
+                {source.academicYearName} · {source.programName} ·{" "}
+                {source.branchName}
+              </>
+            </p>
+            {nextClassNames.length ? (
+              <p>
+                {m.nextClass}: {nextClassNames.join(", ")}
+              </p>
+            ) : null}
+          </div>
+        }
+      />
       {nextClassNames.length === 0 ? (
         <Alert variant="info" title={m.noNextClass}>
           {m.noNextClassText}
@@ -65,7 +72,7 @@ export default async function PromoteSectionPage({
       ) : (
         <>
           {roster.length === 0 ? (
-            <p className="text-slate-700">{m.nobody}</p>
+            <p className="text-ink-muted">{m.nobody}</p>
           ) : null}
           <PromotionForm
             action={promoteSectionAction}

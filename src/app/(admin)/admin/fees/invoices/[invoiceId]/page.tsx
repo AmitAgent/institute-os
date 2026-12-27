@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CancelInvoiceForm } from "@/components/finance/invoice-forms";
@@ -50,18 +51,16 @@ export default async function InvoicePage({
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href="/admin/fees/invoices"
-        className="inline-flex min-h-11 items-center underline"
-      >
-        {m.backToInvoices}
-      </Link>
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold">
-          {m.invoiceTitle.replace("{number}", invoice.invoiceNumber)}
-        </h1>
-        <InvoiceStatusBadge status={invoice.status} overdue={invoice.overdue} />
-      </div>
+      <PageHeader
+        back={{ href: "/admin/fees/invoices", label: m.backToInvoices }}
+        title={m.invoiceTitle.replace("{number}", invoice.invoiceNumber)}
+        badge={
+          <InvoiceStatusBadge
+            status={invoice.status}
+            overdue={invoice.overdue}
+          />
+        }
+      />
       {invoice.cancellation ? (
         <Alert variant="info">
           {m.cancelledNote
@@ -74,7 +73,7 @@ export default async function InvoicePage({
         </Alert>
       ) : null}
       {invoice.revision > 0 ? (
-        <p className="text-sm text-slate-700">
+        <p className="text-sm text-ink-muted">
           {m.revisionNote.replace("{n}", String(invoice.revision))}
         </p>
       ) : null}
@@ -107,17 +106,17 @@ export default async function InvoicePage({
         <dt className="font-medium">{m.issuedLabel}</dt>
         <dd>{formatDate(invoice.createdAt, timeZone)}</dd>
         <dt className="font-medium">{m.totalLabel}</dt>
-        <dd className="font-mono">{formatPaise(invoice.totalPaise)}</dd>
+        <dd className="num">{formatPaise(invoice.totalPaise)}</dd>
         <dt className="font-medium">{m.allocatedLabel}</dt>
-        <dd className="font-mono">{formatPaise(invoice.allocatedPaise)}</dd>
+        <dd className="num">{formatPaise(invoice.allocatedPaise)}</dd>
         {invoice.adjustedPaise > 0 ? (
           <>
             <dt className="font-medium">{messages.moneyOut.adjustments}</dt>
-            <dd className="font-mono">{formatPaise(invoice.adjustedPaise)}</dd>
+            <dd className="num">{formatPaise(invoice.adjustedPaise)}</dd>
           </>
         ) : null}
         <dt className="font-medium">{m.outstandingLabel}</dt>
-        <dd className="font-mono">{formatPaise(invoice.outstandingPaise)}</dd>
+        <dd className="num">{formatPaise(invoice.outstandingPaise)}</dd>
       </dl>
 
       {adjustments.length > 0 ||
@@ -126,10 +125,10 @@ export default async function InvoicePage({
           aria-labelledby="adjustments-heading"
           className="flex flex-col gap-3"
         >
-          <h2 id="adjustments-heading" className="text-xl font-semibold">
+          <h2 id="adjustments-heading" className="text-lg font-semibold">
             {messages.moneyOut.adjustmentsHeading}
           </h2>
-          <p className="text-slate-700">{messages.moneyOut.adjustmentsIntro}</p>
+          <p className="text-ink-muted">{messages.moneyOut.adjustmentsIntro}</p>
           <AdjustmentList
             adjustments={adjustments}
             timeZone={timeZone}
@@ -156,7 +155,7 @@ export default async function InvoicePage({
           headers={[m.colItem, m.colDue, m.colAmount]}
           rows={invoice.items.map((line) => [
             line.kind === "concession" ? (
-              <span key="c" className="text-emerald-800">
+              <span key="c" className="text-success">
                 {line.description}
               </span>
             ) : (
@@ -165,7 +164,7 @@ export default async function InvoicePage({
             <span key="d" className="whitespace-nowrap">
               {formatDay(line.dueOn)}
             </span>,
-            <span key="a" className="font-mono whitespace-nowrap">
+            <span key="a" className="num whitespace-nowrap">
               {formatPaise(line.amountPaise)}
             </span>,
           ])}
@@ -174,7 +173,7 @@ export default async function InvoicePage({
 
       <section
         aria-labelledby="applied-heading"
-        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+        className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
       >
         <h2 id="applied-heading" className="text-lg font-semibold">
           {m.paymentsAppliedHeading}
@@ -187,11 +186,11 @@ export default async function InvoicePage({
             <Link
               key="p"
               href={`/admin/fees/payments/${row.paymentId}`}
-              className="inline-flex min-h-11 items-center underline"
+              className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
             >
               {formatDate(row.createdAt, timeZone)}
             </Link>,
-            <span key="a" className="font-mono whitespace-nowrap">
+            <span key="a" className="num whitespace-nowrap">
               {formatPaise(row.amountPaise)}
             </span>,
             row.reversal ? m.allocationReversed : m.allocationLive,
@@ -202,12 +201,12 @@ export default async function InvoicePage({
       {canManage && invoice.status !== "cancelled" ? (
         <section
           aria-labelledby="cancel-heading"
-          className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+          className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
         >
           <h2 id="cancel-heading" className="text-lg font-semibold">
             {m.cancelHeading}
           </h2>
-          <p className="text-sm text-slate-700">{m.cancelIntro}</p>
+          <p className="text-sm text-ink-muted">{m.cancelIntro}</p>
           <CancelInvoiceForm
             action={cancelInvoiceAction}
             invoiceId={invoice.id}

@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { Table } from "@/components/ui/table";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
@@ -18,27 +19,24 @@ export default async function CarryonArchivePage() {
   const { tables, files } = await getArchive(getDb(), access);
   return (
     <div className="flex max-w-4xl flex-col gap-8">
-      <div>
-        <Link
-          href="/admin/carryon"
-          className="inline-flex min-h-11 items-center underline"
-        >
-          {m.back}
-        </Link>
-        <h1 className="text-2xl font-semibold">{m.title}</h1>
-        <p className="mt-1 text-slate-700">{m.intro}</p>
-        {can(access, "carryon.manage") && hasAllBranches(access) ? (
-          // eslint-disable-next-line @next/next/no-html-link-for-pages -- a file to save, not a page
-          <a
-            href="/api/carryon/archive/export"
-            className="inline-flex min-h-11 items-center underline"
-          >
-            {m.exportLink}
-          </a>
-        ) : null}
-      </div>
+      <PageHeader
+        back={{ href: "/admin/carryon", label: m.back }}
+        title={m.title}
+        description={m.intro}
+        actions={
+          can(access, "carryon.manage") && hasAllBranches(access) ? (
+            // eslint-disable-next-line @next/next/no-html-link-for-pages -- a file to save, not a page
+            <a
+              href="/api/carryon/archive/export"
+              className={buttonClass("secondary")}
+            >
+              {m.exportLink}
+            </a>
+          ) : null
+        }
+      />
       <section aria-labelledby="kept" className="flex flex-col gap-3">
-        <h2 id="kept" className="text-xl font-semibold">
+        <h2 id="kept" className="text-lg font-semibold">
           {m.tablesHeading}
         </h2>
         <Table
@@ -49,7 +47,7 @@ export default async function CarryonArchivePage() {
         />
       </section>
       <section aria-labelledby="files" className="flex flex-col gap-3">
-        <h2 id="files" className="text-xl font-semibold">
+        <h2 id="files" className="text-lg font-semibold">
           {m.filesHeading}
         </h2>
         <Table
@@ -62,7 +60,7 @@ export default async function CarryonArchivePage() {
             <a
               key={f.id}
               href={`/api/carryon/archive/files/${f.kind}/${f.id}`}
-              className="inline-flex min-h-11 items-center underline"
+              className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
             >
               {m.open}
             </a>,

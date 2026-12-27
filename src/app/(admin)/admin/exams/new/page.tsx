@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/ui/page-header";
 import { ExamForm } from "@/components/exams/exam-forms";
 import { getDb } from "@/lib/db";
 import { prefillDate, prefillText, type SearchParams } from "@/lib/prefill";
@@ -29,16 +29,11 @@ export default async function NewExamPage({
   ]);
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href="/admin/exams"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {m.title}
-      </Link>
-      <div>
-        <h1 className="text-2xl font-semibold">{m.newExam}</h1>
-        <p className="mt-1 text-slate-700">{m.newExamIntro}</p>
-      </div>
+      <PageHeader
+        back={{ href: "/admin/exams", label: m.title }}
+        title={m.newExam}
+        description={m.newExamIntro}
+      />
       <ExamForm
         action={createExamAction}
         categories={examCategoryChoices(m.categories, m.kinds)}

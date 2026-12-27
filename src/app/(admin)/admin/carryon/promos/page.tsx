@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { AutoRefresh } from "@/components/carryon/auto-refresh";
 import {
@@ -65,7 +66,7 @@ function Short({
       : null;
   const usable = canManage && enabled && !short.blocked;
   return (
-    <li className="flex flex-col gap-4 rounded-md border border-slate-300 p-4">
+    <li className="flex flex-col gap-4 rounded-control border border-line p-4 bg-surface">
       <div>
         <h3 className="text-lg font-semibold">
           {version?.title ??
@@ -73,7 +74,7 @@ function Short({
               ? m.scheduledFor.replace("{date}", day(short.slotDate))
               : m.states[short.state])}
         </h3>
-        <p className="text-sm text-slate-700">
+        <p className="text-sm text-ink-muted">
           {m.states[short.state]} ·{" "}
           {m.madeOn.replace("{date}", formatWhen(short.createdAt, timeZone))}
         </p>
@@ -101,7 +102,7 @@ function Short({
                 preload="metadata"
                 src={version.previewUrl}
                 aria-label={m.preview.replace("{title}", version.title)}
-                className="aspect-[9/16] w-full max-w-56 rounded-md bg-black"
+                className="aspect-[9/16] w-full max-w-56 rounded-control bg-ink"
               />
             ) : (
               <p>
@@ -132,7 +133,7 @@ function Short({
             </ol>
             {usable && !sent ? (
               <details>
-                <summary className="min-h-11 cursor-pointer py-2 font-medium underline">
+                <summary className="min-h-11 cursor-pointer py-2 font-medium text-brand underline underline-offset-4">
                   {m.editHeading}
                 </summary>
                 <EditPromoForm
@@ -154,7 +155,7 @@ function Short({
             {usable && short.state === "approved" ? (
               <a
                 href={`/api/carryon/promos/${short.id}/download`}
-                className="inline-flex min-h-11 items-center underline"
+                className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
               >
                 {m.download}
               </a>
@@ -216,16 +217,11 @@ export default async function PromoShortsPage() {
   const everywhere = hasAllBranches(access);
   const canManage = can(access, "carryon.manage") && everywhere;
   const header = (
-    <div>
-      <Link
-        href="/admin/carryon"
-        className="inline-flex min-h-11 items-center underline"
-      >
-        {m.back}
-      </Link>
-      <h1 className="text-2xl font-semibold">{m.title}</h1>
-      <p className="mt-1 text-slate-700">{m.intro}</p>
-    </div>
+    <PageHeader
+      back={{ href: "/admin/carryon", label: m.back }}
+      title={m.title}
+      description={m.intro}
+    />
   );
   if (!(await getWorkspace(db, access)))
     return (
@@ -248,17 +244,17 @@ export default async function PromoShortsPage() {
     <div className="flex max-w-4xl flex-col gap-8">
       {header}
       <section aria-labelledby="switch" className="flex flex-col gap-3">
-        <h2 id="switch" className="text-xl font-semibold">
+        <h2 id="switch" className="text-lg font-semibold">
           {m.switchHeading.replace("{state}", enabled ? m.on : m.off)}
         </h2>
-        {enabled ? null : <p className="text-slate-700">{m.offNote}</p>}
+        {enabled ? null : <p className="text-ink-muted">{m.offNote}</p>}
         {can(access, "features.manage") && everywhere ? (
           <PromoSwitchForm action={switchPromosAction} enabled={enabled} />
         ) : null}
         {canManage ? (
           <Link
             href="/admin/carryon/promos/sources"
-            className="inline-flex min-h-11 items-center self-start underline"
+            className="inline-flex min-h-11 items-center self-start font-medium text-brand underline underline-offset-4"
           >
             {m.sourcesLink}
           </Link>
@@ -269,12 +265,12 @@ export default async function PromoShortsPage() {
         <>
           <section
             aria-labelledby="schedule"
-            className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+            className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
           >
-            <h2 id="schedule" className="text-xl font-semibold">
+            <h2 id="schedule" className="text-lg font-semibold">
               {m.scheduleHeading}
             </h2>
-            <p className="text-sm text-slate-700">
+            <p className="text-sm text-ink-muted">
               {m.scheduleIntro.replace("{timeZone}", timeZone)}
             </p>
             {settings ? null : <Alert variant="info">{m.noSchedule}</Alert>}
@@ -292,12 +288,12 @@ export default async function PromoShortsPage() {
           </section>
           <section
             aria-labelledby="make"
-            className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+            className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
           >
-            <h2 id="make" className="text-xl font-semibold">
+            <h2 id="make" className="text-lg font-semibold">
               {m.makeHeading}
             </h2>
-            <p className="text-sm text-slate-700">{m.makeIntro}</p>
+            <p className="text-sm text-ink-muted">{m.makeIntro}</p>
             <MakePromoForm action={makePromoAction} />
           </section>
         </>
@@ -305,9 +301,9 @@ export default async function PromoShortsPage() {
 
       <section
         aria-labelledby="shorts"
-        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+        className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
       >
-        <h2 id="shorts" className="text-xl font-semibold">
+        <h2 id="shorts" className="text-lg font-semibold">
           {m.listHeading}
         </h2>
         {busy ? <AutoRefresh seconds={20} label={m.refresh} /> : null}

@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { GetFilterForm } from "@/components/reporting/filter-form";
 import { RequeueGatewayRefundForm } from "@/components/finance/gateway-refund-form";
@@ -51,18 +52,22 @@ export default async function OnlinePaymentsPage({
   const canRequeue = can(access, "fees.refund_approve");
   return (
     <div className="flex max-w-5xl flex-col gap-8">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.title}</h1>
-        <p className="text-slate-700">{m.intro}</p>
-        {gateway.kind === "off" ? (
-          <Alert variant="info">{m.off}</Alert>
-        ) : gateway.mode === "test" ? (
-          <Alert variant="info">{m.testMode}</Alert>
-        ) : null}
-      </div>
+      <PageHeader
+        title={m.title}
+        description={
+          <div className="flex flex-col gap-1">
+            <p>{m.intro}</p>
+            {gateway.kind === "off" ? (
+              <Alert variant="info">{m.off}</Alert>
+            ) : gateway.mode === "test" ? (
+              <Alert variant="info">{m.testMode}</Alert>
+            ) : null}
+          </div>
+        }
+      />
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-xl font-semibold">{m.intentsHeading}</h2>
+        <h2 className="text-lg font-semibold">{m.intentsHeading}</h2>
         <Table
           caption={m.intentsHeading}
           headers={[
@@ -90,7 +95,7 @@ export default async function OnlinePaymentsPage({
               `${m.statuses[i.status]}${i.lastFailureCode ? ` (${i.lastFailureCode})` : ""}`
             ),
             when(i.createdAt),
-            <span key="g" className="font-mono text-sm">
+            <span key="g" className="num text-sm">
               {i.providerPaymentId ?? "—"}
               {i.mode === "test" ? " · test" : ""}
             </span>,
@@ -99,8 +104,8 @@ export default async function OnlinePaymentsPage({
       </section>
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-xl font-semibold">{m.refundsHeading}</h2>
-        <p className="text-sm text-slate-700">{m.stuckHint}</p>
+        <h2 className="text-lg font-semibold">{m.refundsHeading}</h2>
+        <p className="text-sm text-ink-muted">{m.stuckHint}</p>
         <Table
           caption={m.refundsHeading}
           headers={[m.colStudent, m.colAmount, m.colStatus, m.colGateway, ""]}
@@ -115,7 +120,7 @@ export default async function OnlinePaymentsPage({
             </Link>,
             formatPaise(r.amountPaise),
             `${m.refundStatuses[r.status as keyof typeof m.refundStatuses] ?? r.status}${r.lastErrorCode ? ` (${r.lastErrorCode})` : ""}`,
-            <span key="g" className="font-mono text-sm">
+            <span key="g" className="num text-sm">
               {r.providerRefundId ?? "—"}
             </span>,
             canRequeue && (r.status === "failed" || r.status === "sending") ? (
@@ -133,7 +138,7 @@ export default async function OnlinePaymentsPage({
 
       {recon ? (
         <section className="flex flex-col gap-3">
-          <h2 className="text-xl font-semibold">{m.reconHeading}</h2>
+          <h2 className="text-lg font-semibold">{m.reconHeading}</h2>
           <GetFilterForm
             selects={[]}
             inputs={[
@@ -186,7 +191,7 @@ export default async function OnlinePaymentsPage({
               </Link>,
               formatDay(r.receivedOn),
               `${formatPaise(r.amountPaise)}${r.reversed ? ` · ${m.reversed}` : ""}`,
-              <span key="g" className="font-mono text-sm">
+              <span key="g" className="num text-sm">
                 {r.providerPaymentId}
               </span>,
               r.settlement?.settledOn

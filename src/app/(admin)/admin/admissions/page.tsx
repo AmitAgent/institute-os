@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { EnquiryStatusBadge } from "@/components/admissions/status-badge";
 import { Alert } from "@/components/ui/alert";
@@ -57,15 +58,12 @@ export default async function AdmissionsPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.title}</h1>
-        <p className="text-slate-700">{m.intro}</p>
-      </div>
+      <PageHeader title={m.title} description={m.intro} />
 
       <nav className="flex flex-wrap gap-4">
         <Link
           href="/admin/admissions/applications"
-          className="inline-flex min-h-11 items-center underline"
+          className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
         >
           {messages.applications.navApplications}
         </Link>
@@ -86,7 +84,7 @@ export default async function AdmissionsPage({
               >
                 <Link
                   href={`/admin/admissions/${f.enquiryId}`}
-                  className="inline-flex min-h-11 items-center underline"
+                  className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
                 >
                   {d.dueLine
                     .replace("{child}", f.childName)
@@ -95,7 +93,7 @@ export default async function AdmissionsPage({
                 </Link>
                 {f.assignedName ? <span>· {f.assignedName}</span> : null}
                 {f.overdue ? (
-                  <span className="rounded bg-red-100 px-2 text-sm font-medium text-red-900">
+                  <span className="rounded-badge bg-danger-soft px-2 text-sm font-medium text-danger">
                     {d.overdue}
                   </span>
                 ) : null}
@@ -119,8 +117,8 @@ export default async function AdmissionsPage({
               aria-current={current ? "page" : undefined}
               className={
                 current
-                  ? "inline-flex min-h-11 items-center rounded-md border border-indigo-700 bg-indigo-50 px-4 font-medium text-indigo-950"
-                  : "inline-flex min-h-11 items-center rounded-md border border-slate-400 px-4 text-slate-900 hover:bg-slate-50"
+                  ? "inline-flex min-h-11 items-center rounded-control border border-brand bg-brand-soft px-4 font-medium text-brand"
+                  : "inline-flex min-h-11 items-center rounded-control border border-line-strong px-4 text-ink hover:bg-sunken"
               }
             >
               {filter.label}
@@ -153,7 +151,7 @@ export default async function AdmissionsPage({
           <Link
             key="o"
             href={`/admin/admissions/${enquiry.id}`}
-            className="inline-flex min-h-11 items-center underline"
+            className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
           >
             {m.open}
             <span className="sr-only"> {enquiry.childName}</span>
@@ -166,7 +164,7 @@ export default async function AdmissionsPage({
           {list.page > 1 ? (
             <Link
               href={href(status, list.page - 1)}
-              className="inline-flex min-h-11 items-center underline"
+              className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
             >
               {m.previousPage}
             </Link>
@@ -174,7 +172,7 @@ export default async function AdmissionsPage({
           {list.hasNext ? (
             <Link
               href={href(status, list.page + 1)}
-              className="inline-flex min-h-11 items-center underline"
+              className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
             >
               {m.nextPage}
             </Link>

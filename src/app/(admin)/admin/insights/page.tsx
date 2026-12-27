@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { Alert } from "@/components/ui/alert";
 import { EmptyState } from "@/components/ui/states";
@@ -37,10 +38,7 @@ export default async function InsightsPage() {
   ]);
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.title}</h1>
-        <p className="text-slate-700">{m.intro}</p>
-      </div>
+      <PageHeader title={m.title} description={m.intro} />
       {forms.length ? (
         <section className="flex flex-col gap-2">
           <h2 className="text-lg font-semibold">{messages.impact.waiting}</h2>
@@ -48,7 +46,7 @@ export default async function InsightsPage() {
             <Link
               key={f.id}
               href={`/admin/impact/feedback/${f.id}`}
-              className="inline-flex min-h-11 items-center self-start underline"
+              className="inline-flex min-h-11 items-center self-start font-medium text-brand underline underline-offset-4"
             >
               {messages.impact.feedbackTitle.replace(
                 "{title}",
@@ -61,7 +59,7 @@ export default async function InsightsPage() {
       {can(access, "insights.configure") ? (
         <Link
           href="/admin/insights/settings"
-          className="inline-flex min-h-11 items-center self-start underline"
+          className="inline-flex min-h-11 items-center self-start font-medium text-brand underline underline-offset-4"
         >
           {m.settings}
         </Link>
@@ -72,13 +70,13 @@ export default async function InsightsPage() {
         <>
           {due.length ? (
             <section className="flex flex-col gap-2">
-              <h2 className="text-xl font-semibold">{m.dueTitle}</h2>
+              <h2 className="text-lg font-semibold">{m.dueTitle}</h2>
               <ul className="flex flex-col gap-1">
                 {due.map((d) => (
                   <li key={d.id}>
                     <Link
                       href={`${conceptHref(d.conceptId, d.groupKey)}#checks`}
-                      className="inline-flex min-h-11 items-center underline"
+                      className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
                     >
                       {fill(m.dueLine, {
                         concept: d.conceptTitle,
@@ -97,7 +95,7 @@ export default async function InsightsPage() {
             <ul className="flex flex-col gap-3">
               {choices.map((c) => (
                 <li key={`${c.groupKey}|${c.conceptId}`}>
-                  <article className="flex flex-col gap-1 rounded-md border border-slate-300 p-4">
+                  <article className="flex flex-col gap-1 rounded-card border border-line bg-surface p-card shadow-card">
                     <h2 className="text-wrap-name text-lg font-semibold">
                       <Link
                         href={conceptHref(c.conceptId, c.groupKey)}
@@ -109,7 +107,7 @@ export default async function InsightsPage() {
                         })}
                       </Link>
                     </h2>
-                    <p className="text-sm text-slate-700">
+                    <p className="text-sm text-ink-muted">
                       {fill(m.choiceMeta, {
                         subject: c.subjectName,
                         evidence: c.evidence,

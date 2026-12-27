@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BrandingForm } from "@/components/super/branding-form";
@@ -36,7 +37,7 @@ export default async function BrandingPage({
         >
           {m.branding.back.replace("{name}", b.name)}
         </Link>
-        <h1 className="text-2xl font-semibold">{m.branding.title}</h1>
+        <PageHeader title={m.branding.title} />
         <p className="text-ink-muted">{m.branding.intro}</p>
         <BrandingForm
           action={saveBrandingAction}

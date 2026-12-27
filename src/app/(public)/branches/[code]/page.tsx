@@ -28,7 +28,7 @@ export default async function BranchPage({ params }: Params) {
     <div className="flex flex-col gap-8">
       <Link
         href="/branches"
-        className="inline-flex min-h-11 items-center underline"
+        className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
       >
         {m.backToBranches}
       </Link>
@@ -44,7 +44,7 @@ export default async function BranchPage({ params }: Params) {
       >
         <h2
           id="branch-programs-heading"
-          className="text-xl font-semibold text-slate-950"
+          className="text-lg font-semibold text-ink"
         >
           {m.offersPrograms}
         </h2>
@@ -54,7 +54,7 @@ export default async function BranchPage({ params }: Params) {
               <li key={program.code}>
                 <Link
                   href={`/programs/${program.code}`}
-                  className="inline-flex min-h-11 items-center underline"
+                  className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
                 >
                   {program.name}
                 </Link>
@@ -62,7 +62,7 @@ export default async function BranchPage({ params }: Params) {
             ))}
           </ul>
         ) : (
-          <p className="text-slate-800">{m.noProgramsYet}</p>
+          <p className="text-ink">{m.noProgramsYet}</p>
         )}
       </section>
       <AdmissionsPrompt />

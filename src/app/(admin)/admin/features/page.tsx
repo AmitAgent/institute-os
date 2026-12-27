@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import {
   EducationBudgetForm,
   FeatureToggleForm,
@@ -38,10 +39,7 @@ export default async function FeaturesPage() {
   const enabled = new Map(flags.map((f) => [f.key, f.enabled]));
   return (
     <div className="flex max-w-3xl flex-col gap-8">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.title}</h1>
-        <p className="text-slate-700">{m.intro}</p>
-      </div>
+      <PageHeader title={m.title} description={m.intro} />
 
       <section aria-labelledby="health" className="flex flex-col gap-2">
         <h2 id="health" className="text-lg font-semibold">
@@ -56,7 +54,7 @@ export default async function FeaturesPage() {
             </Alert>
           ))
         )}
-        <p className="text-sm text-slate-700">
+        <p className="text-sm text-ink-muted">
           {health.backgroundLastRunMinutesAgo === null
             ? m.neverRun
             : fill(m.lastRun, {
@@ -82,22 +80,22 @@ export default async function FeaturesPage() {
             return (
               <li
                 key={flag.key}
-                className="flex flex-col gap-2 rounded-md border border-slate-300 p-4"
+                className="flex flex-col gap-2 rounded-control border border-line p-4 bg-surface"
               >
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium">{text.name}</span>
                   <span
-                    className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                    className={`rounded-badge px-2 py-0.5 text-xs font-medium ${
                       flag.enabled
-                        ? "bg-green-100 text-green-900"
-                        : "bg-slate-100 text-slate-900"
+                        ? "bg-success-soft text-success"
+                        : "bg-sunken text-ink"
                     }`}
                   >
                     {flag.enabled ? m.on : m.off}
                   </span>
                 </div>
-                <p className="text-sm text-slate-700">{text.about}</p>
-                <p className="text-xs text-slate-700">
+                <p className="text-sm text-ink-muted">{text.about}</p>
+                <p className="text-xs text-ink-muted">
                   {flag.changedAt && flag.changedByName
                     ? fill(m.changedBy, {
                         name: flag.changedByName,
@@ -106,7 +104,7 @@ export default async function FeaturesPage() {
                     : m.neverChanged}
                 </p>
                 {blocked ? (
-                  <p className="text-sm text-slate-700">
+                  <p className="text-sm text-ink-muted">
                     {fill(m.needs, { base: m.flags[flag.requires!].name })}
                   </p>
                 ) : (
@@ -126,7 +124,7 @@ export default async function FeaturesPage() {
         <h2 id="budget" className="text-lg font-semibold">
           {m.budgetHeading}
         </h2>
-        <p className="text-sm text-slate-700">{m.budgetIntro}</p>
+        <p className="text-sm text-ink-muted">{m.budgetIntro}</p>
         <p>
           {budget.limitMicroUsd === null
             ? m.budgetNone

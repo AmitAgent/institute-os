@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/ui/page-header";
 import { notFound } from "next/navigation";
 import {
   DemoBadge,
@@ -90,32 +90,38 @@ export default async function MarkSheetPage({
     absent ? m.absent : plainNumber(marks);
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href={
-          view.oversees ? `/admin/exams/${view.examinationId}` : "/admin/exams"
+      <PageHeader
+        back={{
+          href: view.oversees
+            ? `/admin/exams/${view.examinationId}`
+            : "/admin/exams",
+          label: view.examName,
+        }}
+        title={
+          <>
+            {view.subjectName} · {view.groupLabel}
+          </>
         }
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {view.examName}
-      </Link>
-      <div className="flex flex-col gap-2">
-        <h1 className="text-wrap-name text-2xl font-semibold">
-          {view.subjectName} · {view.groupLabel}
-        </h1>
-        <p className="flex flex-wrap items-center gap-2 text-slate-700">
-          <SheetStatusBadge status={view.status} />
-          <span>{m.outOf.replace("{max}", plainNumber(view.maxMarks))}</span>
-          <span>
-            {m.summary
-              .replace("{entered}", String(view.entered))
-              .replace("{total}", String(view.lines.length))}
-          </span>
-          {view.gradeScaleIsDemo ? <DemoBadge /> : null}
-        </p>
-        {view.gradeScaleIsDemo ? (
-          <Alert variant="warning">{m.demoHint}</Alert>
-        ) : null}
-      </div>
+        description={
+          <div className="flex flex-col gap-1">
+            <p className="flex flex-wrap items-center gap-2 text-ink-muted">
+              <SheetStatusBadge status={view.status} />
+              <span>
+                {m.outOf.replace("{max}", plainNumber(view.maxMarks))}
+              </span>
+              <span>
+                {m.summary
+                  .replace("{entered}", String(view.entered))
+                  .replace("{total}", String(view.lines.length))}
+              </span>
+              {view.gradeScaleIsDemo ? <DemoBadge /> : null}
+            </p>
+            {view.gradeScaleIsDemo ? (
+              <Alert variant="warning">{m.demoHint}</Alert>
+            ) : null}
+          </div>
+        }
+      />
       {view.lines.length === 0 ? (
         <EmptyState title={m.emptyRoster} body="" />
       ) : view.canEnter ? (
@@ -167,7 +173,7 @@ export default async function MarkSheetPage({
           <h2 id="correct" className="text-lg font-semibold">
             {m.correctionHeading}
           </h2>
-          <p className="text-slate-700">{m.correctionIntro}</p>
+          <p className="text-ink-muted">{m.correctionIntro}</p>
           <MarkCorrectionForm
             action={correctMarkAction}
             students={view.lines
@@ -188,13 +194,13 @@ export default async function MarkSheetPage({
             {m.historyHeading}
           </h2>
           {corrections.length === 0 ? (
-            <p className="text-slate-700">{m.noHistory}</p>
+            <p className="text-ink-muted">{m.noHistory}</p>
           ) : (
             <ol className="flex flex-col gap-2">
               {corrections.map((c) => (
                 <li
                   key={c.id}
-                  className="text-wrap-name rounded-md border border-slate-300 p-3"
+                  className="text-wrap-name rounded-control border border-line p-3 bg-surface"
                 >
                   {m.historyEntry
                     .replace("{student}", c.studentName)

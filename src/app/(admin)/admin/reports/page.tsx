@@ -1,3 +1,5 @@
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { GetFilterForm } from "@/components/reporting/filter-form";
@@ -24,7 +26,7 @@ const c = messages.commandCentre;
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-2 rounded-md border border-slate-300 p-4">
+    <section className="flex flex-col gap-2 rounded-card border border-line bg-surface p-card shadow-card">
       <h2 className="text-lg font-semibold">{title}</h2>
       <dl className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-1">{children}</dl>
     </section>
@@ -88,20 +90,17 @@ export default async function OwnerReportsPage({
 
   return (
     <div className="flex max-w-5xl flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.title}</h1>
-        <p className="text-slate-700">{m.intro}</p>
-      </div>
+      <PageHeader title={m.title} description={m.intro} />
       <nav className="flex flex-wrap gap-3" aria-label={m.period}>
         {(["day", "month"] as const).map((p) => (
           <Link
             key={p}
             href={`/admin/reports?period=${p}`}
             aria-current={filter.period === p ? "page" : undefined}
-            className={`inline-flex min-h-11 items-center rounded-md border px-3 ${
+            className={`inline-flex min-h-11 items-center rounded-control border px-3 ${
               filter.period === p
-                ? "border-indigo-700 bg-indigo-50 font-medium"
-                : "border-slate-300"
+                ? "border-brand bg-brand-soft font-medium"
+                : "border-line"
             }`}
           >
             {p === "day" ? m.daily : m.monthly}
@@ -160,18 +159,18 @@ export default async function OwnerReportsPage({
         ]}
       />
       {problem ? <Alert variant="error">{problem}</Alert> : null}
-      <p className="text-slate-700">
+      <p className="text-ink-muted">
         {m.range.replace("{from}", filter.from).replace("{to}", filter.to)}
       </p>
       {can(access, "reports.export") ? (
         <p className="flex flex-wrap items-center gap-3">
           <a
             href={`/admin/reports/export?${query}`}
-            className="inline-flex min-h-11 items-center rounded-md border border-slate-400 px-4 font-medium"
+            className={buttonClass("secondary")}
           >
             {m.download}
           </a>
-          <span className="text-sm text-slate-700">{m.downloadNote}</span>
+          <span className="text-sm text-ink-muted">{m.downloadNote}</span>
         </p>
       ) : null}
 

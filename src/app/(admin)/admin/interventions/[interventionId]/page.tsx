@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/ui/page-header";
 import { notFound } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -23,8 +23,10 @@ export const dynamic = "force-dynamic";
 
 const m = messages.interventions;
 const mi = messages.insights;
-const field = "min-h-11 rounded-md border border-slate-500 px-2";
-const card = "flex flex-col gap-3 rounded-md border border-slate-300 p-3";
+const field =
+  "min-h-11 rounded-control border border-line-strong px-2 bg-surface";
+const card =
+  "flex flex-col gap-3 rounded-control border border-line p-3 bg-surface";
 const fill = (text: string, values: Record<string, string | number>) =>
   text.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? ""));
 
@@ -56,41 +58,40 @@ export default async function InterventionPage({
   );
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href="/admin/interventions"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {m.back}
-      </Link>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-wrap-name text-2xl font-semibold">
-          {fill(m.detailTitle, {
-            action: m.actions[row.action],
-            concept: row.scope.concept.title,
-            group: row.scope.groupLabel,
-          })}
-        </h1>
-        <p className="text-slate-700">
-          {m.statuses[row.status]} ·{" "}
-          {fill(m.meta, {
-            planned: formatDay(row.plannedOn),
-            by: row.createdByName,
-            version: row.version,
-          })}
-        </p>
-        <p className="text-slate-700">
-          {row.wholeGroup
-            ? m.wholeGroup
-            : row.children.map((c) => c.fullName).join(", ")}
-        </p>
-        <p>{row.plan}</p>
-        {row.recommendation ? (
-          <p className="text-slate-700">
-            {m.linkedStep.replace("{text}", row.recommendation.text)}
-          </p>
-        ) : null}
-        {row.outcomeNote ? <p>{row.outcomeNote}</p> : null}
-      </div>
+      <PageHeader
+        back={{ href: "/admin/interventions", label: m.back }}
+        title={fill(m.detailTitle, {
+          action: m.actions[row.action],
+          concept: row.scope.concept.title,
+          group: row.scope.groupLabel,
+        })}
+        description={
+          <div className="flex flex-col gap-1">
+            <p>
+              <>
+                {m.statuses[row.status]} ·{" "}
+                {fill(m.meta, {
+                  planned: formatDay(row.plannedOn),
+                  by: row.createdByName,
+                  version: row.version,
+                })}
+              </>
+            </p>
+            <p className="text-ink-muted">
+              {row.wholeGroup
+                ? m.wholeGroup
+                : row.children.map((c) => c.fullName).join(", ")}
+            </p>
+            <p>{row.plan}</p>
+            {row.recommendation ? (
+              <p className="text-ink-muted">
+                {m.linkedStep.replace("{text}", row.recommendation.text)}
+              </p>
+            ) : null}
+            {row.outcomeNote ? <p>{row.outcomeNote}</p> : null}
+          </div>
+        }
+      />
       {query.saved ? <Alert variant="success">{m.saved}</Alert> : null}
       {notice ? <Alert variant="warning">{m.notices[notice]}</Alert> : null}
 
@@ -114,7 +115,7 @@ export default async function InterventionPage({
                 name="outcomeNote"
                 maxLength={600}
                 rows={2}
-                className="rounded-md border border-slate-500 p-2"
+                className="rounded-control border border-line-strong p-2 bg-surface"
               />
             </label>
             <label className="flex flex-col gap-1">
@@ -145,7 +146,7 @@ export default async function InterventionPage({
 
       {row.status === "done" ? (
         <section className="flex flex-col gap-3">
-          <h2 className="text-xl font-semibold">{m.followUpTitle}</h2>
+          <h2 className="text-lg font-semibold">{m.followUpTitle}</h2>
           {row.followUpDoneAt ? (
             <p>
               {fill(m.followUpRecorded, {
@@ -154,20 +155,20 @@ export default async function InterventionPage({
               })}
             </p>
           ) : (
-            <p className={row.overdue ? "font-semibold text-red-800" : ""}>
+            <p className={row.overdue ? "font-semibold text-danger" : ""}>
               {row.followUpOn
                 ? m.followUpDue.replace("{date}", formatDay(row.followUpOn))
                 : m.followUpNone}
             </p>
           )}
           {row.taskId && !row.followUpDoneAt ? (
-            <p className="text-slate-700">{m.taskRaised}</p>
+            <p className="text-ink-muted">{m.taskRaised}</p>
           ) : null}
           <h3 className="font-semibold">
             {row.followUpDoneAt ? m.evidenceLinked : m.evidenceSince}
           </h3>
           {row.evidence.length === 0 ? (
-            <p className="text-slate-700">{m.evidenceNone}</p>
+            <p className="text-ink-muted">{m.evidenceNone}</p>
           ) : (
             <ul className="flex list-disc flex-col gap-1 pl-5">
               {row.evidence.map((e) => (
@@ -192,7 +193,7 @@ export default async function InterventionPage({
                   required
                   maxLength={600}
                   rows={2}
-                  className="rounded-md border border-slate-500 p-2"
+                  className="rounded-control border border-line-strong p-2 bg-surface"
                 />
               </label>
               <Button type="submit" className="self-start">
@@ -208,7 +209,7 @@ export default async function InterventionPage({
           <summary className="min-h-11 cursor-pointer font-semibold">
             {m.correctTitle}
           </summary>
-          <p className="text-slate-700">{m.correctIntro}</p>
+          <p className="text-ink-muted">{m.correctIntro}</p>
           <form action={correctAction} className="flex flex-col gap-3">
             {hidden}
             <label className="flex flex-col gap-1">
@@ -229,7 +230,7 @@ export default async function InterventionPage({
                 maxLength={500}
                 rows={3}
                 defaultValue={row.plan}
-                className="rounded-md border border-slate-500 p-2"
+                className="rounded-control border border-line-strong p-2 bg-surface"
               />
             </label>
             <label className="flex flex-col gap-1">
@@ -259,7 +260,7 @@ export default async function InterventionPage({
                   maxLength={600}
                   rows={2}
                   defaultValue={row.outcomeNote ?? ""}
-                  className="rounded-md border border-slate-500 p-2"
+                  className="rounded-control border border-line-strong p-2 bg-surface"
                 />
               </label>
             ) : null}
@@ -276,7 +277,7 @@ export default async function InterventionPage({
 
       {row.versions.length ? (
         <section className="flex flex-col gap-2">
-          <h2 className="text-xl font-semibold">{m.historyTitle}</h2>
+          <h2 className="text-lg font-semibold">{m.historyTitle}</h2>
           <ul className="flex flex-col gap-2">
             {row.versions.map((v) => (
               <li key={v.version} className="text-sm">
@@ -290,7 +291,7 @@ export default async function InterventionPage({
                   plan: v.plan,
                 })}
                 {v.reason ? (
-                  <span className="block text-slate-700">
+                  <span className="block text-ink-muted">
                     {m.historyReason.replace("{reason}", v.reason)}
                   </span>
                 ) : null}

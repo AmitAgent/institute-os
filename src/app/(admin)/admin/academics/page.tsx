@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { StatusBadge } from "@/components/organisation/badges";
 import { YearForm } from "@/components/academics/forms";
@@ -44,38 +45,35 @@ export default async function AcademicsPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.title}</h1>
-        <p className="max-w-3xl text-slate-700">{m.intro}</p>
-      </div>
+      <PageHeader title={m.title} description={m.intro} />
 
       <nav aria-label={m.title} className="grid gap-4 sm:grid-cols-2">
         <Link
           href="/admin/academics/classes"
-          className="flex min-h-11 flex-col gap-1 rounded-md border border-slate-400 p-4 hover:bg-slate-50"
+          className="flex min-h-11 flex-col gap-1 rounded-control border border-line p-4 transition-colors hover:border-brand hover:bg-brand-soft bg-surface"
         >
           <span className="text-lg font-semibold underline">
             {m.overviewClasses}
           </span>
-          <span className="text-slate-700">{m.overviewClassesText}</span>
+          <span className="text-ink-muted">{m.overviewClassesText}</span>
         </Link>
         <Link
           href="/admin/academics/subjects"
-          className="flex min-h-11 flex-col gap-1 rounded-md border border-slate-400 p-4 hover:bg-slate-50"
+          className="flex min-h-11 flex-col gap-1 rounded-control border border-line p-4 transition-colors hover:border-brand hover:bg-brand-soft bg-surface"
         >
           <span className="text-lg font-semibold underline">
             {m.overviewSubjects}
           </span>
-          <span className="text-slate-700">{m.overviewSubjectsText}</span>
+          <span className="text-ink-muted">{m.overviewSubjectsText}</span>
         </Link>
         <Link
           href="/admin/academics/coaching"
-          className="flex min-h-11 flex-col gap-1 rounded-md border border-slate-400 p-4 hover:bg-slate-50"
+          className="flex min-h-11 flex-col gap-1 rounded-control border border-line p-4 transition-colors hover:border-brand hover:bg-brand-soft bg-surface"
         >
           <span className="text-lg font-semibold underline">
             {messages.coaching.overviewTitle}
           </span>
-          <span className="text-slate-700">
+          <span className="text-ink-muted">
             {messages.coaching.overviewText}
           </span>
         </Link>
@@ -85,7 +83,7 @@ export default async function AcademicsPage() {
         <h2 id="years" className="text-lg font-semibold">
           {m.yearsHeading}
         </h2>
-        <p className="text-slate-700">{m.yearsIntro}</p>
+        <p className="text-ink-muted">{m.yearsIntro}</p>
         {!canManage ? <Alert variant="info">{m.yearsAllBranches}</Alert> : null}
         <Table
           caption={m.yearsHeading}
@@ -95,22 +93,22 @@ export default async function AcademicsPage() {
             <span key="n" className="font-medium">
               {year.name}
               {current?.id === year.id ? (
-                <span className="ml-2 rounded-full border border-teal-700 bg-teal-50 px-2 py-0.5 text-xs font-medium text-teal-950">
+                <span className="ml-2 rounded-badge border border-success-line bg-success-soft px-2 py-0.5 text-xs font-medium text-success">
                   {m.currentYear}
                 </span>
               ) : null}
             </span>,
-            <span key="s" className="font-mono">
+            <span key="s" className="num">
               {year.startsOn}
             </span>,
-            <span key="e" className="font-mono">
+            <span key="e" className="num">
               {year.endsOn}
             </span>,
             <StatusBadge key="st" archived={year.archivedAt !== null} />,
             <Link
               key="o"
               href={`/admin/academics/years/${year.id}`}
-              className="inline-flex min-h-11 items-center underline"
+              className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
             >
               {m.open}
               <span className="sr-only"> {year.name}</span>
@@ -118,7 +116,7 @@ export default async function AcademicsPage() {
           ])}
         />
         {canManage ? (
-          <details className="rounded-md border border-slate-400 p-4">
+          <details className="rounded-card border border-line bg-surface p-card shadow-card">
             <summary className="min-h-11 cursor-pointer py-2 font-medium">
               {m.addYear}
             </summary>

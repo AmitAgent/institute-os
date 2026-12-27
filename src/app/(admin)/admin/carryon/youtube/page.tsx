@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/ui/page-header";
 import {
   CheckYouTubeForm,
   DisconnectYouTubeForm,
@@ -37,16 +37,11 @@ export default async function YouTubePage({
   const canManage = can(access, "carryon.manage") && hasAllBranches(access);
   const workspace = await getWorkspace(db, access);
   const header = (
-    <div>
-      <Link
-        href="/admin/carryon"
-        className="inline-flex min-h-11 items-center underline"
-      >
-        {m.back}
-      </Link>
-      <h1 className="text-2xl font-semibold">{m.title}</h1>
-      <p className="mt-1 text-slate-700">{m.intro}</p>
-    </div>
+    <PageHeader
+      back={{ href: "/admin/carryon", label: m.back }}
+      title={m.title}
+      description={m.intro}
+    />
   );
   if (!workspace)
     return (
@@ -81,7 +76,7 @@ export default async function YouTubePage({
         aria-labelledby="channel-heading"
         className="flex flex-col gap-3"
       >
-        <h2 id="channel-heading" className="text-xl font-semibold">
+        <h2 id="channel-heading" className="text-lg font-semibold">
           {channel ? channel.title : m.none}
         </h2>
         {channel ? (
@@ -116,7 +111,7 @@ export default async function YouTubePage({
                 </>
               ) : null}
             </dl>
-            <p className="text-sm text-slate-700">{m.tokensNote}</p>
+            <p className="text-sm text-ink-muted">{m.tokensNote}</p>
           </>
         ) : null}
         {canManage && status.ready && channel?.status !== "connected" ? (
@@ -125,7 +120,7 @@ export default async function YouTubePage({
             action="/api/carryon/youtube/connect"
             className="flex flex-col gap-2"
           >
-            <p className="text-sm text-slate-700">{m.connectHint}</p>
+            <p className="text-sm text-ink-muted">{m.connectHint}</p>
             {channel && hasPublishScopes(channel.scopes) ? (
               <input type="hidden" name="access" value="publish" />
             ) : null}
@@ -142,16 +137,16 @@ export default async function YouTubePage({
       {channel?.status === "connected" ? (
         <section
           aria-labelledby="publish-heading"
-          className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+          className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
         >
-          <h2 id="publish-heading" className="text-xl font-semibold">
+          <h2 id="publish-heading" className="text-lg font-semibold">
             {m.publishHeading}
           </h2>
           {hasPublishScopes(channel.scopes) ? (
             <p>{m.hasPublish}</p>
           ) : (
             <>
-              <p className="text-sm text-slate-700">{m.publishIntro}</p>
+              <p className="text-sm text-ink-muted">{m.publishIntro}</p>
               {canManage && status.ready ? (
                 <form method="post" action="/api/carryon/youtube/connect">
                   <input type="hidden" name="access" value="publish" />
@@ -166,12 +161,12 @@ export default async function YouTubePage({
       {canManage && channel ? (
         <section
           aria-labelledby="disconnect-heading"
-          className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+          className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
         >
-          <h2 id="disconnect-heading" className="text-xl font-semibold">
+          <h2 id="disconnect-heading" className="text-lg font-semibold">
             {m.disconnectHeading}
           </h2>
-          <p className="text-sm text-slate-700">{m.disconnectIntro}</p>
+          <p className="text-sm text-ink-muted">{m.disconnectIntro}</p>
           <DisconnectYouTubeForm action={disconnectYouTubeAction} />
         </section>
       ) : null}
@@ -179,9 +174,9 @@ export default async function YouTubePage({
       {status.history.length > 0 ? (
         <section
           aria-labelledby="history-heading"
-          className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+          className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
         >
-          <h2 id="history-heading" className="text-xl font-semibold">
+          <h2 id="history-heading" className="text-lg font-semibold">
             {m.historyHeading}
           </h2>
           <Table
