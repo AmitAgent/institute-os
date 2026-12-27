@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { Alert } from "@/components/ui/alert";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import { openSecurityAlertCount } from "@/modules/identity-access/security-alerts";
 import { AssistantPanel } from "@/components/assistant/assistant-panel";
 import { RoleAssistant } from "@/components/assistant/role-assistant";
@@ -114,10 +115,7 @@ export default async function AdminLayout({
       ) : null}
       {securityCount > 0 ? (
         <Alert variant="warning">
-          {messages.securityAlerts.banner.replace(
-            "{count}",
-            String(securityCount),
-          )}{" "}
+          {fill(messages.securityAlerts.banner, { count: securityCount })}{" "}
           <Link href="/admin/security-alerts" className="underline">
             {messages.securityAlerts.bannerLink}
           </Link>

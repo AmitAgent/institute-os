@@ -1,3 +1,4 @@
+import { compareClassNames } from "@/lib/text";
 import {
   and,
   asc,
@@ -186,7 +187,7 @@ export async function listMyAttendanceGroups(
     if (!(await canTeachGroup(db, context, group, today))) continue;
     seen.set(key, { key, label: a.groupLabel });
   }
-  return [...seen.values()].sort((x, y) => x.label.localeCompare(y.label));
+  return [...seen.values()].sort((x, y) => compareClassNames(x.label, y.label));
 }
 
 /**

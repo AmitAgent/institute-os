@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { buttonClass } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { notFound } from "next/navigation";
@@ -11,8 +12,10 @@ import { ButtonForm } from "@/components/education/lesson-forms";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import { getActivity, listAgeBands } from "@/modules/education/activities";
 import { requirePermission } from "@/modules/identity-access/context";
+import { can } from "@/modules/identity-access/policy";
 import { isFeatureEnabled } from "@/modules/operations/feature-flags";
 import {
   approveActivityAction,
@@ -172,7 +175,12 @@ export default async function ActivityPage({
               }))}
             />
           ) : (
-            <p className="text-sm text-ink-muted">{m.noAssignable}</p>
+            <NothingToAssign
+              band={view.bandName}
+              allAssigned={view.groups.length > 0}
+              chooses={can(access, "syllabus.manage")}
+              configures={can(access, "activities.configure")}
+            />
           )
         ) : null}
       </section>
@@ -237,5 +245,38 @@ export default async function ActivityPage({
         />
       ) : null}
     </div>
+  );
+}
+
+/** Why there is no class to choose, and who can change that. */
+function NothingToAssign({
+  band,
+  allAssigned,
+  chooses,
+  configures,
+}: {
+  band: string;
+  allAssigned: boolean;
+  chooses: boolean;
+  configures: boolean;
+}) {
+  if (allAssigned)
+    return (
+      <p className="text-sm text-ink-muted">{fill(m.allAssigned, { band })}</p>
+    );
+  return (
+    <Alert variant="info">
+      <p>{fill(chooses ? m.noAssignableOwner : m.noAssignable, { band })}</p>
+      {configures ? (
+        <Link
+          href="/admin/activities/bands"
+          className="inline-flex min-h-11 items-center font-medium underline underline-offset-4"
+        >
+          {m.noAssignableSet}
+        </Link>
+      ) : (
+        <p>{m.noAssignableAsk}</p>
+      )}
+    </Alert>
   );
 }

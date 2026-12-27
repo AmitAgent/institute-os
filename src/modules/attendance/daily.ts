@@ -99,8 +99,8 @@ export async function attendanceOnDay(
     left join attendance_records r on r.tenant_id = s.tenant_id and r.session_id = s.id
     where s.tenant_id = ${context.tenantId} and s.status = 'submitted' and s.session_date = ${day}::date
       ${groupFilter} ${branchFilter}
-    group by s.id, ${label}
-    order by ${label}, s.id`);
+    group by s.id, ${label}, c.sort_order
+    order by c.sort_order, ${label}, s.id`);
   const absent = await db.execute<{
     session_id: string;
     enrollment_id: string;

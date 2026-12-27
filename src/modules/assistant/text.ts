@@ -1,3 +1,4 @@
+import { pluralise } from "@/lib/text";
 import type { AnswerLanguage } from "./prompt";
 
 /**
@@ -225,13 +226,14 @@ const en = {
     "{present} present, {absent} absent, {late} late, {leave} on leave, from {registers} submitted registers.",
   attendanceNone: "No register has been submitted for {day} yet.",
   absentTitle: "Absent on {day}",
-  absentLine: "{count} students absent.",
+  absentLine: "{count} {count|student|students} absent.",
   absentNone: "Nobody is marked absent on {day} in submitted registers.",
   feesTitle: "Overdue fees",
-  feesLine: "{count} accounts owe {total} past the due date.",
+  feesLine:
+    "{count} {count|account owes|accounts owe} {total} past the due date.",
   feesNone: "No fees are overdue.",
   collectionsTitle: "Fees collected, {from} to {to}",
-  collectionsLine: "{total} from {count} payments.",
+  collectionsLine: "{total} from {count} {count|payment|payments}.",
   examTitle: "Results: {exam}",
   examNone: "No published results found.",
   approvalsTitle: "Waiting for a decision",
@@ -240,11 +242,11 @@ const en = {
   approvalsNone: "Nothing is waiting for a decision.",
   leaveRow: "Leave {from} to {to}",
   tasksTitle: "Overdue tasks",
-  tasksLine: "{count} tasks are past their due date.",
+  tasksLine: "{count} {count|task is past its|tasks are past their} due date.",
   tasksNone: "No tasks are overdue.",
   alertTitle: "Absence alert for {group}, {day}",
   alertLine:
-    "{count} students are absent. Check and confirm to message their parents.",
+    "{count} {count|student is|students are} absent. Check and confirm to message their parents.",
   alertNoRegister:
     "No submitted register for {group} on {day}, so there is nothing to send.",
   alertNoAbsent: "Nobody is absent in {group} on {day}.",
@@ -255,12 +257,12 @@ const en = {
   guardiansOf: "Parents of {name}",
   noGuardians: "No active parent link for this student.",
   strengthTitle: "Student strength",
-  strengthLine: "{count} active enrollments.",
-  strengthGroups: "{count} classes and batches.",
+  strengthLine: "{count} active {count|enrollment|enrollments}.",
+  strengthGroups: "{count} {count|class or batch|classes and batches}.",
   newAdmissionsTitle: "New admissions, {period}",
-  newAdmissionsLine: "{count} enrollments activated.",
+  newAdmissionsLine: "{count} {count|enrollment|enrollments} activated.",
   rosterTitle: "Students in {group}",
-  rosterLine: "{count} students.",
+  rosterLine: "{count} {count|student|students}.",
   seatsTitle: "Seats in {group}",
   seatsLine: "{used} of {capacity} seats used, {free} free.",
   seatsNoLimit: "{used} students; no seat limit set.",
@@ -269,11 +271,11 @@ const en = {
 
   // Admissions
   enquiriesTitle: "Admission enquiries",
-  enquiriesLine: "{count} enquiries.",
+  enquiriesLine: "{count} {count|enquiry|enquiries}.",
   followupsTitle: "Enquiry follow-ups due",
   followupsLine: "{count} due, {overdue} overdue.",
   applicationsTitle: "Applications not decided",
-  applicationsLine: "{count} applications are open.",
+  applicationsLine: "{count} {count|application is|applications are} open.",
   funnelTitle: "Admissions, {period}",
   funnelLine:
     "{enquiries} enquiries → {applications} applications → {approved} approved → {enrolled} admitted.",
@@ -296,10 +298,10 @@ const en = {
   concessionsTitle: "Active concessions",
   concessionsLine: "{count} active; {proposed} waiting for approval.",
   refundsTitle: "Refunds waiting",
-  refundsLine: "{count} refunds asked for, {total} in all.",
+  refundsLine: "{count} {count|refund|refunds} asked for, {total} in all.",
   refundsNone: "No refund is waiting.",
   expensesTitle: "Expenses, {period}",
-  expensesLine: "{count} expenses, {total} in all.",
+  expensesLine: "{count} {count|expense|expenses}, {total} in all.",
   cashbookTitle: "Cashbook, {day}",
   cashbookLine: "In {in}, out {out}, net {net}.",
   inOutTitle: "Money in and out, {period}",
@@ -324,10 +326,10 @@ const en = {
   studentAttendanceNone:
     "No submitted register has this student in that period.",
   lowAttendanceTitle: "Below {below}% in the last {days} days",
-  lowAttendanceLine: "{count} students.",
+  lowAttendanceLine: "{count} {count|student|students}.",
   missingRegistersTitle: "Registers not taken, {day}",
   missingRegistersLine:
-    "{count} classes and batches have no submitted register.",
+    "{count} {count|class or batch has|classes and batches have} no submitted register.",
   missingRegistersNone: "Every timetabled register is submitted.",
   registerDraft: "Started, not submitted",
   registerNone: "Not started",
@@ -353,7 +355,8 @@ const en = {
   resultsWaitingLine:
     "{review} sheets waiting for review, {publish} ready to publish; {failed} result messages failed.",
   reportCardsTitle: "Report cards not made",
-  reportCardsLine: "{count} published results have no report cards yet.",
+  reportCardsLine:
+    "{count} published {count|result has|results have} no report cards yet.",
   reportCardsNone: "Every published result has report cards.",
 
   // Staff and teaching
@@ -374,7 +377,7 @@ const en = {
   teachersAllTitle: "All teachers and staff ({count})",
   teachersAllNone: "No staff added yet.",
   timetableTitle: "Timetable: {who}, {day}",
-  timetableLine: "{count} periods.",
+  timetableLine: "{count} {count|period|periods}.",
   timetableNone: "No published periods that day.",
   syllabusTitle: "Syllabus progress, {group}",
   syllabusNone: "No syllabus units for this group.",
@@ -449,7 +452,7 @@ const en = {
   explainWhich: "Which feature? Say its name or ask on its page.",
   explainMissing: "There is no help article for that yet.",
   suggestTitle: "What to set up or do now",
-  suggestLine: "{count} things need attention.",
+  suggestLine: "{count} {count|thing needs|things need} attention.",
   suggestNone: "Everything I can check looks fine.",
   checkOk: "Done",
   checkTodo: "To do",
@@ -1191,7 +1194,7 @@ export function fill(
   template: string,
   values: Record<string, string | number>,
 ) {
-  return template.replace(/\{(\w+)\}/g, (_, key: string) =>
+  return pluralise(template, values).replace(/\{(\w+)\}/g, (_, key: string) =>
     key in values ? String(values[key]) : `{${key}}`,
   );
 }

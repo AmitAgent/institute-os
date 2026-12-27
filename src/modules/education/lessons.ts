@@ -52,6 +52,7 @@ const slot = schema.timetableSlots;
 
 export const LESSON_BACKDATE_DAYS = 7;
 export const MAX_CONCEPTS = 10;
+const MAX_CHOICES = 2000;
 
 export class LessonInputError extends Error {
   constructor(message: string) {
@@ -1465,19 +1466,22 @@ export type CoverageChoice = {
   subjectName: string;
 };
 
-/**
- * The class or batch and subject pairs whose coverage the person may open: in a reader's branches, pairs with a
- * published period or a lesson record; for a teacher, the pairs they teach today as subject teacher.
- */
-export async function listCoverageChoices(
+/** The class or batch and subject pairs of `pairs` that are still open, in the person's branches, in class order. */
+async function openChoices(
   db: Database,
   context: AccessContext,
+  pairs: SQL,
 ): Promise<CoverageChoice[]> {
-  const reader = can(context, "lessons.read");
-  if (!reader && !can(context, "lessons.record")) return [];
-  const today = await institutionToday(db, context.tenantId);
-  const staffId = reader ? null : await myStaffId(db, context);
-  if (!reader && !staffId) return [];
+  const scope = context.branchScope;
+  const branches =
+    scope.kind === "all"
+      ? sql`true`
+      : scope.branchIds.size
+        ? sql`p.branch_id in (${sql.join(
+            [...scope.branchIds].map((id) => sql`${id}::uuid`),
+            sql`, `,
+          )})`
+        : sql`false`;
   const result = await db.execute<{
     section_id: string | null;
     batch_id: string | null;
@@ -1486,18 +1490,8 @@ export async function listCoverageChoices(
     subject_name: string;
     group_label: string;
   }>(sql`
-    with pairs as (
-      ${
-        reader
-          ? sql`select section_id, batch_id, branch_id, subject_id from timetable_slots
-              where tenant_id = ${context.tenantId} and status = 'published' and subject_id is not null
-              union select section_id, batch_id, branch_id, subject_id from lesson_records where tenant_id = ${context.tenantId}`
-          : sql`select section_id, batch_id, branch_id, subject_id from teacher_assignments
-              where tenant_id = ${context.tenantId} and staff_id = ${staffId}::uuid and kind = 'subject_teacher'
-                and starts_on <= ${today}::date and (ends_on is null or ends_on >= ${today}::date)`
-      }
-    )
-    select distinct p.section_id, p.batch_id, p.branch_id, p.subject_id, sub.name as subject_name,
+    with pairs as (${pairs})
+    select p.section_id, p.batch_id, p.branch_id, p.subject_id, sub.name as subject_name,
       coalesce(c.name || ' ' || sec.name, b.name) as group_label
     from pairs p
     join subjects sub on sub.tenant_id = ${context.tenantId} and sub.id = p.subject_id and sub.archived_at is null
@@ -1505,33 +1499,95 @@ export async function listCoverageChoices(
     left join school_classes c on c.tenant_id = ${context.tenantId} and c.id = sec.class_id
     left join coaching_batches b on b.tenant_id = ${context.tenantId} and b.id = p.batch_id
     where (sec.id is null or sec.archived_at is null) and (b.id is null or b.archived_at is null)
-    order by group_label, subject_name
-    limit 300`);
-  return result.rows
-    .filter((r) => canAccessBranch(context, r.branch_id))
-    .map((r) => ({
-      groupKey: r.section_id
-        ? `section:${r.section_id}`
-        : `batch:${r.batch_id}`,
-      groupLabel: r.group_label,
-      subjectId: r.subject_id,
-      subjectName: r.subject_name,
-    }));
+      and ${branches}
+    group by p.section_id, p.batch_id, p.branch_id, p.subject_id, sub.name, c.sort_order, c.name, sec.name, b.name
+    order by c.sort_order, group_label, subject_name
+    limit ${MAX_CHOICES}`);
+  return result.rows.map((r) => ({
+    groupKey: r.section_id ? `section:${r.section_id}` : `batch:${r.batch_id}`,
+    groupLabel: r.group_label,
+    subjectId: r.subject_id,
+    subjectName: r.subject_name,
+  }));
 }
 
-/** Teachers' groups for the record form when no period is chosen: subject-teacher pairs today. */
+/** Everything a class or batch studies this year (ADR-0087: a class without chosen subjects studies them all). */
+const studiedPairs = (tenantId: string, today: string) => sql`
+  select s.id as section_id, null::uuid as batch_id, s.branch_id, x.id as subject_id
+  from school_sections s
+  join school_classes c on c.tenant_id = s.tenant_id and c.id = s.class_id and c.archived_at is null
+  join academic_years y on y.tenant_id = s.tenant_id and y.id = s.academic_year_id and y.ends_on >= ${today}::date
+  join subjects x on x.tenant_id = s.tenant_id and x.branch_program_id = s.branch_program_id
+  where s.tenant_id = ${tenantId} and (
+    exists (select 1 from class_subjects cs
+      where cs.tenant_id = s.tenant_id and cs.class_id = c.id and cs.subject_id = x.id)
+    or not exists (select 1 from class_subjects cs where cs.tenant_id = s.tenant_id and cs.class_id = c.id))
+  union
+  select null::uuid, b.id, co.branch_id, cs.subject_id
+  from coaching_batches b
+  join coaching_courses co on co.tenant_id = b.tenant_id and co.id = b.course_id and co.archived_at is null
+  join coaching_course_subjects cs on cs.tenant_id = co.tenant_id and cs.course_id = co.id
+  where b.tenant_id = ${tenantId}`;
+
+/** What the person teaches today as subject teacher. */
+const taughtPairs = (tenantId: string, staffId: string, today: string) => sql`
+  select section_id, batch_id, branch_id, subject_id from teacher_assignments
+  where tenant_id = ${tenantId} and staff_id = ${staffId}::uuid and kind = 'subject_teacher'
+    and starts_on <= ${today}::date and (ends_on is null or ends_on >= ${today}::date)`;
+
+/**
+ * The class or batch and subject pairs whose coverage the person may open: for a reader, everything the classes and
+ * batches of their branches study this year, with or without a timetable, and whatever has a published period or a
+ * lesson record; for a teacher, the pairs they teach today as subject teacher.
+ */
+export async function listCoverageChoices(
+  db: Database,
+  context: AccessContext,
+): Promise<CoverageChoice[]> {
+  const reader = can(context, "lessons.read");
+  if (!reader && !can(context, "lessons.record")) return [];
+  const t = context.tenantId;
+  const today = await institutionToday(db, t);
+  if (reader)
+    return openChoices(
+      db,
+      context,
+      sql`${studiedPairs(t, today)}
+        union select section_id, batch_id, branch_id, subject_id from timetable_slots
+          where tenant_id = ${t} and status = 'published' and subject_id is not null
+        union select section_id, batch_id, branch_id, subject_id from lesson_records where tenant_id = ${t}`,
+    );
+  const staffId = await myStaffId(db, context);
+  return staffId
+    ? openChoices(db, context, taughtPairs(t, staffId, today))
+    : [];
+}
+
+/**
+ * The groups for the record form when no period is chosen: what the person teaches today, with or without a timetable.
+ * An owner or coordinator who also teaches gets the same list as any teacher, and the periods they cover.
+ */
 export async function listMyLessonChoices(
   db: Database,
   context: AccessContext,
 ): Promise<CoverageChoice[]> {
   if (!can(context, "lessons.record")) return [];
-  const reader = can(context, "lessons.read");
-  if (!reader) return listCoverageChoices(db, context);
-  // A reader who also teaches records only what they teach.
   const staffId = await myStaffId(db, context);
   if (!staffId) return [];
-  const all = await listCoverageChoices(db, context);
-  const today = await institutionToday(db, context.tenantId);
+  const t = context.tenantId;
+  const today = await institutionToday(db, t);
+  const all = await openChoices(
+    db,
+    context,
+    sql`${taughtPairs(t, staffId, today)}
+      union select s.section_id, s.batch_id, s.branch_id, s.subject_id
+      from teacher_assignments ta
+      join timetable_slots s on s.tenant_id = ta.tenant_id and s.status = 'published' and s.subject_id is not null
+        and (s.section_id = ta.section_id or s.batch_id = ta.batch_id)
+        and (ta.subject_id is null or ta.subject_id = s.subject_id)
+      where ta.tenant_id = ${t} and ta.staff_id = ${staffId}::uuid and ta.kind = 'substitute'
+        and ta.starts_on <= ${today}::date and ta.ends_on >= ${today}::date`,
+  );
   const out: CoverageChoice[] = [];
   for (const c of all) {
     const g = parseTimetableGroupKey(c.groupKey)!;

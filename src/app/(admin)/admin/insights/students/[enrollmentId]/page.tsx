@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import { getStudentConcepts } from "@/modules/education/insights";
 import { requirePermission } from "@/modules/identity-access/context";
 import { formatDay } from "@/modules/finance/format";
@@ -12,8 +13,6 @@ import { requireTenant } from "@/modules/tenancy/current";
 export const dynamic = "force-dynamic";
 
 const m = messages.insights;
-const fill = (text: string, values: Record<string, string | number>) =>
-  text.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? ""));
 const card =
   "flex flex-col gap-2 rounded-control border border-line p-3 bg-surface";
 

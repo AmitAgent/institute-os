@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { getDb } from "@/lib/db";
 import { INTERVENTION_ACTIONS } from "@/lib/db/schema/interventions";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import { getIntervention } from "@/modules/education/interventions";
 import { asInterventionNotice } from "@/modules/education/interventions-notices";
 import { formatDay } from "@/modules/finance/format";
@@ -27,8 +28,6 @@ const field =
   "min-h-11 rounded-control border border-line-strong px-2 bg-surface";
 const card =
   "flex flex-col gap-3 rounded-control border border-line p-3 bg-surface";
-const fill = (text: string, values: Record<string, string | number>) =>
-  text.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? ""));
 
 /** One intervention (Phase 64): mark it done, follow it up against new evidence, correct it; history kept. */
 export default async function InterventionPage({

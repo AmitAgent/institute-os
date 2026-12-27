@@ -5,6 +5,7 @@ import { ActivityContentView } from "@/components/education/activity-view";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import {
   ActivityNotFoundError,
   ActivityStateError,
@@ -15,8 +16,6 @@ import { requirePermission } from "@/modules/identity-access/context";
 export const dynamic = "force-dynamic";
 
 const m = messages.activities;
-const fill = (text: string, values: Record<string, string | number>) =>
-  text.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? ""));
 
 /** The teacher sees an activity as a student of the chosen age band would (Phase 61); another band is refused. */
 export default async function PreviewPage({

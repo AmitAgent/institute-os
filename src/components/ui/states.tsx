@@ -11,10 +11,7 @@ export function LoadingState({ label = messages.states.loading }) {
 
 export function EmptyState({
   title = messages.states.emptyTitle,
-  // Its own title means the section exists and is only empty: no "in a later phase" then.
-  body = title === messages.states.emptyTitle
-    ? messages.states.emptyBody
-    : undefined,
+  body,
 }: {
   title?: string;
   body?: string;

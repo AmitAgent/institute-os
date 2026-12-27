@@ -12,6 +12,7 @@ import { Card } from "@/components/ui/card";
 import { ButtonLink } from "@/components/ui/button";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import { shiftDay } from "@/modules/attendance";
 import { formatPaise } from "@/modules/finance";
 import { formatDay } from "@/modules/finance/format";
@@ -250,9 +251,7 @@ export default async function CommandCentrePage({
             {staff.uncovered?.map((u) => (
               <dt key={u.leaveId} className="col-span-2 text-sm">
                 <Link href={`/admin/leave/${u.leaveId}`} className="underline">
-                  {m.uncoveredLine
-                    .replace("{name}", u.staffName)
-                    .replace("{n}", String(u.groups))}
+                  {fill(m.uncoveredLine, { name: u.staffName, n: u.groups })}
                 </Link>
               </dt>
             ))}
@@ -398,9 +397,10 @@ export default async function CommandCentrePage({
                   key={t.teacherName}
                   label={t.teacherName}
                   value={t.expected - t.recorded}
-                  note={m.lessonsOf
-                    .replace("{recorded}", String(t.recorded))
-                    .replace("{expected}", String(t.expected))}
+                  note={fill(m.lessonsOf, {
+                    recorded: t.recorded,
+                    expected: t.expected,
+                  })}
                 />
               ))
             )}

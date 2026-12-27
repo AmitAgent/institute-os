@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { ZodError } from "zod";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import { requirePermission } from "@/modules/identity-access/context";
 import { AccessDeniedError } from "@/modules/identity-access/policy";
 import { failureState } from "@/modules/organisation/action-errors";
@@ -186,9 +187,10 @@ export async function tellParentsAction(
     return failure(error, form);
   }
   return done(
-    m.toldParents
-      .replace("{queued}", String(result.queued))
-      .replace("{skipped}", String(result.skipped))
-      .replace("{already}", String(result.already)),
+    fill(m.toldParents, {
+      queued: result.queued,
+      skipped: result.skipped,
+      already: result.already,
+    }),
   );
 }

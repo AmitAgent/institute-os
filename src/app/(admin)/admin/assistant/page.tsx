@@ -10,6 +10,7 @@ import { ConnectAi } from "@/components/assistant/connect-ai";
 import { Button } from "@/components/ui/button";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import {
   assistantReadiness,
   getAssistantUsage,
@@ -113,10 +114,11 @@ export default async function AssistantPage() {
           <p>
             {usage.limitMicroUsd === null
               ? m.usageNoBudget
-              : m.usageLine
-                  .replace("{calls}", String(usage.calls))
-                  .replace("{spent}", usd(usage.spentMicroUsd))
-                  .replace("{limit}", usd(usage.limitMicroUsd))}
+              : fill(m.usageLine, {
+                  calls: usage.calls,
+                  spent: usd(usage.spentMicroUsd),
+                  limit: usd(usage.limitMicroUsd),
+                })}
           </p>
           {usage.byTool.length > 0 ? (
             <div>

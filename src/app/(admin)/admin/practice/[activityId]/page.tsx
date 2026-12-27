@@ -4,6 +4,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import { getEntrySheet } from "@/modules/education/practice";
 import { asNotice } from "@/modules/education/practice-notices";
 import { requirePermission } from "@/modules/identity-access/context";
@@ -14,8 +15,6 @@ import { commentAction, enterAnswersAction } from "../actions";
 export const dynamic = "force-dynamic";
 
 const m = messages.practice;
-const fill = (text: string, values: Record<string, string | number>) =>
-  text.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? ""));
 
 /**
  * Type in the answers from printed worksheets for one class or batch, and see who has handed in (Phase 62). The list

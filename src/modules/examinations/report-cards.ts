@@ -10,6 +10,7 @@ import type {
 import type { StorageAdapter } from "@/integrations/storage/types";
 import { zipFiles } from "@/lib/zip";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import { writeAuditLog, type DbExecutor } from "@/modules/audit";
 import { signedFileLink, storeFile } from "@/modules/files/files";
 import { receiptInstitute } from "@/modules/finance/receipt-pdf";
@@ -194,18 +195,16 @@ export function reportCardDocument(input: CardInput): ReportCardDocument {
   const attendance = input.attendance
     ? input.attendance.counted === 0
       ? m.attendanceNone
-      : m.attendance
-          .replace("{attended}", String(input.attendance.attended))
-          .replace("{counted}", String(input.attendance.counted))
-          .replace(
-            "{percent}",
-            fromHundredths(
-              percentHundredths(
-                input.attendance.attended,
-                input.attendance.counted,
-              ),
+      : fill(m.attendance, {
+          attended: input.attendance.attended,
+          counted: input.attendance.counted,
+          percent: fromHundredths(
+            percentHundredths(
+              input.attendance.attended,
+              input.attendance.counted,
             ),
-          )
+          ),
+        })
     : null;
   return {
     institute: {

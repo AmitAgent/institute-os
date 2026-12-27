@@ -5,6 +5,7 @@ import { Alert } from "@/components/ui/alert";
 import { EmptyState } from "@/components/ui/states";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import { formatDay } from "@/modules/finance/format";
 import { listInterventions } from "@/modules/education/interventions";
 import { requirePermission } from "@/modules/identity-access/context";
@@ -81,7 +82,7 @@ export default async function InterventionsPage({
                   {r.groupLabel}
                   <span className="block text-ink-muted">
                     {r.children
-                      ? m.childrenCount.replace("{count}", String(r.children))
+                      ? fill(m.childrenCount, { count: r.children })
                       : m.wholeGroup}
                   </span>
                 </span>,

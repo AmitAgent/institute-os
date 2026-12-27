@@ -5,6 +5,7 @@ import { ProgressForm } from "@/components/timetable/timetable-forms";
 import { EmptyState } from "@/components/ui/states";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import { requirePermission } from "@/modules/identity-access/context";
 import { getGroupProgress, parseTimetableGroupKey } from "@/modules/timetable";
 import { recordProgressAction } from "../../actions";
@@ -52,10 +53,7 @@ export default async function GroupProgressPage({
             <h2 className="text-lg font-semibold">
               {s.subjectName}{" "}
               <span className="text-base font-normal text-ink-muted">
-                ·{" "}
-                {m.progressCount
-                  .replace("{done}", String(s.completed))
-                  .replace("{total}", String(s.total))}
+                · {fill(m.progressCount, { done: s.completed, total: s.total })}
               </span>
             </h2>
             <ol className="flex flex-col gap-2">
