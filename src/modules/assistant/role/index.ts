@@ -5,3 +5,4 @@ export {
   RoleQuestionError,
   type RoleAnswer,
 } from "./ask";
+export { assistantReadiness, type AssistantReadiness } from "../ready";

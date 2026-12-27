@@ -6,7 +6,7 @@ import {
 } from "@/modules/identity-access/context";
 import { RoleAssistant } from "@/components/assistant/role-assistant";
 import { getDb } from "@/lib/db";
-import { hasRoleAssistant } from "@/modules/assistant/role";
+import { assistantReadiness, hasRoleAssistant } from "@/modules/assistant/role";
 import {
   otherPortals,
   visibleNav,
@@ -21,10 +21,12 @@ export default async function StudentLayout({
 }) {
   const access = await requirePermission("portal.student.access");
   const tenant = await requireTenant();
-  // Phase 91: off until the owner switches it on.
-  const assistant = (await hasRoleAssistant(getDb(), access, "student")) ? (
-    <RoleAssistant audience="student" askAction={askStudentAssistantAction} />
-  ) : null;
+  // Phase 91: off until the owner switches it on. Phase 99: and only while AI can answer.
+  const assistant =
+    (await hasRoleAssistant(getDb(), access, "student")) &&
+    (await assistantReadiness(getDb(), access.tenantId)) === "ready" ? (
+      <RoleAssistant audience="student" askAction={askStudentAssistantAction} />
+    ) : null;
   return (
     <AppShell
       role="student"

@@ -6,10 +6,12 @@ import {
   RoleSettingsForm,
 } from "@/components/assistant/budget-form";
 import { Alert } from "@/components/ui/alert";
+import { ConnectAi } from "@/components/assistant/connect-ai";
 import { Button } from "@/components/ui/button";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import {
+  assistantReadiness,
   getAssistantUsage,
   listMyRecentQuestions,
   listQuestionRequests,
@@ -54,13 +56,15 @@ export default async function AssistantPage() {
       ])
     : [[], []];
   const owner = can(access, "assistant.manage") && hasAllBranches(access);
-  const [usage, settings, requests, recent, roles] = await Promise.all([
-    owner ? getAssistantUsage(db, access) : null,
-    loadAssistantSettings(db, access.tenantId),
-    owner ? listQuestionRequests(db, access) : [],
-    listMyRecentQuestions(db, access),
-    owner ? loadRoleSettings(db, access.tenantId) : null,
-  ]);
+  const [usage, settings, requests, recent, roles, readiness] =
+    await Promise.all([
+      owner ? getAssistantUsage(db, access) : null,
+      loadAssistantSettings(db, access.tenantId),
+      owner ? listQuestionRequests(db, access) : [],
+      listMyRecentQuestions(db, access),
+      owner ? loadRoleSettings(db, access.tenantId) : null,
+      assistantReadiness(db, access.tenantId),
+    ]);
   return (
     <div className="flex max-w-3xl flex-col gap-8">
       <PageHeader
@@ -72,18 +76,24 @@ export default async function AssistantPage() {
           </div>
         }
       />
-      <AssistantChat
-        askAction={askAssistantAction}
-        pickAction={pickAssistantAction}
-        requestAction={requestQuestionAction}
-        alertAction={
-          can(access, "attendance.notify") ? sendAbsenceAlertsAction : null
-        }
-        taskAction={canTask ? createTaskAction : null}
-        staff={staff.map((s) => ({ value: s.membershipId, label: s.name }))}
-        branches={branches.map((b) => ({ value: b.id, label: b.name }))}
-        recent={recent}
-      />
+      {readiness === "ready" ? (
+        <AssistantChat
+          askAction={askAssistantAction}
+          pickAction={pickAssistantAction}
+          requestAction={requestQuestionAction}
+          alertAction={
+            can(access, "attendance.notify") ? sendAbsenceAlertsAction : null
+          }
+          taskAction={canTask ? createTaskAction : null}
+          staff={staff.map((s) => ({ value: s.membershipId, label: s.name }))}
+          branches={branches.map((b) => ({ value: b.id, label: b.name }))}
+          recent={recent}
+        />
+      ) : owner ? (
+        <ConnectAi why={readiness} />
+      ) : (
+        <Alert variant="info">{m.connect.others}</Alert>
+      )}
       {recent.length ? (
         <form action={clearMyRecentAction}>
           <Button type="submit" variant="secondary">

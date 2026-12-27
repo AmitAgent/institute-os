@@ -3,10 +3,14 @@ import {
   EducationBudgetForm,
   FeatureToggleForm,
 } from "@/components/operations/feature-forms";
+import { Badge } from "@/components/ui/badge";
+import { ButtonLink } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { requirePermission } from "@/modules/identity-access/context";
+import { assistantReadiness } from "@/modules/assistant";
 import { getInstituteHealth, listFeatureFlags } from "@/modules/operations";
 import { getEducationAiUsage } from "@/modules/education/ai";
 import { setEducationBudgetAction, setFeatureAction } from "./actions";
@@ -30,10 +34,11 @@ const dateTime = (d: Date) =>
 export default async function FeaturesPage() {
   const access = await requirePermission("features.manage");
   const db = getDb();
-  const [flags, health, budget] = await Promise.all([
+  const [flags, health, budget, assistant] = await Promise.all([
     listFeatureFlags(db, access),
     getInstituteHealth(db, access),
     getEducationAiUsage(db, access),
+    assistantReadiness(db, access.tenantId),
   ]);
   const usd = (micro: number) => `$${(micro / 1_000_000).toFixed(2)}`;
   const enabled = new Map(flags.map((f) => [f.key, f.enabled]));
@@ -66,6 +71,24 @@ export default async function FeaturesPage() {
           })}
         </p>
       </section>
+
+      {/* Phase 99: the way to the assistant's settings while its menu item is hidden. */}
+      <Card
+        title={
+          <span className="flex flex-wrap items-center gap-2">
+            {m.assistantHeading}
+            <Badge tone={assistant === "ready" ? "success" : "neutral"}>
+              {assistant === "ready" ? m.on : m.off}
+            </Badge>
+          </span>
+        }
+        description={m.assistant[assistant]}
+        aside={
+          <ButtonLink href="/admin/assistant" variant="secondary">
+            {m.assistantOpen}
+          </ButtonLink>
+        }
+      />
 
       <section aria-labelledby="flags" className="flex flex-col gap-3">
         <h2 id="flags" className="text-lg font-semibold">

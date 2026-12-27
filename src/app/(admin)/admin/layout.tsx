@@ -23,7 +23,11 @@ import {
 } from "@/modules/identity-access/navigation-access";
 import { requireTenant } from "@/modules/tenancy/current";
 import { getDb } from "@/lib/db";
-import { hasRoleAssistant, listMyRecentQuestions } from "@/modules/assistant";
+import {
+  assistantReadiness,
+  hasRoleAssistant,
+  listMyRecentQuestions,
+} from "@/modules/assistant";
 import {
   askAssistantAction,
   askTeacherAssistantAction,
@@ -66,8 +70,11 @@ export default async function AdminLayout({
     );
   }
   const access = await requirePermission("portal.admin.access");
+  // Phase 99: without working AI there is no assistant to offer, so neither its button nor its menu item is shown.
+  const ready =
+    (await assistantReadiness(getDb(), access.tenantId)) === "ready";
   // Phase 52: “Ask Assistant” on every admin screen, for those who may use it.
-  const assistant = can(access, "assistant.use") ? (
+  const assistant = !ready ? null : can(access, "assistant.use") ? (
     <AssistantPanel
       askAction={askAssistantAction}
       pickAction={pickAssistantAction}
@@ -90,7 +97,9 @@ export default async function AdminLayout({
     <AppShell
       role="admin"
       tenant={tenant}
-      nav={visibleNav("admin", access)}
+      nav={visibleNav("admin", access).filter(
+        (item) => ready || item.slug !== "assistant",
+      )}
       portals={otherPortals("admin", access)}
       person={await getRequestPerson()}
       search={can(access, "students.read")}
