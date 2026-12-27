@@ -66,6 +66,11 @@ names said the way people say them, and a way to “do” things — without giv
     `assistant.use` holders, opening a side panel (full screen on phones) that stays mounted across pages. Quick
     chips change with the screen; tables scroll sideways; voice uses the browser's own speech recognition, so audio
     never reaches the institute or the model.
+16. **Hidden without working AI (Phase 99, 2026-12-27).** While the server's AI driver is off or the mock, the institute
+    has no AI account that is switched on, or no monthly budget above 0 is set, the "Ask Assistant" button and menu item
+    are hidden for everyone, the teacher and student assistants (ADR-0100) too. They appear by themselves once AI is
+    connected and on. The owner reaches the settings from Features and sees a "Connect AI" note there. This only hides
+    the assistant: permissions are unchanged. A used-up budget does not hide it; the assistant says so itself.
 
 ## Consequences
 

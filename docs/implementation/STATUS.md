@@ -1,5 +1,9 @@
 # Implementation status
 
+2026-12-27: Phase 99 (no assistant without AI) done in code, no migration: "Ask Assistant" and its menu item are hidden until
+the institute has a working AI account and a monthly budget; the owner sees a "Connect AI" note on the Assistant page,
+linked from Features (ADR-0060, point 16). Tests: `phase99.test.ts`, `connect-ai.test.tsx`.
+
 2026-12-27: Phase 97 (website hero without a campus photo) done in code, no migration: the Coaching and Modern templates show
 the logo on a plain panel in the institute's main colour, or no picture when there is no logo (ADR-0094, point 9).
 Tests: `website-templates.test.tsx`.
