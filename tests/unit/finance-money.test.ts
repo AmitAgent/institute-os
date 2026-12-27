@@ -3,6 +3,7 @@ import {
   MoneyError,
   addPaise,
   formatPaise,
+  formatPaiseOnPaper,
   formatPaiseShort,
   isValidAmount,
   paiseToInput,
@@ -69,6 +70,14 @@ describe("formatPaise", () => {
     [0, "₹0"],
   ])("%i → %s", (paise, text) => {
     expect(formatPaise(paise)).toBe(text);
+  });
+  it.each([
+    [0, "₹0.00"],
+    [125000, "₹1,250.00"],
+    [125050, "₹1,250.50"],
+    [-12500000, "-₹1,25,000.00"],
+  ])("on paper: %i → %s", (paise, text) => {
+    expect(formatPaiseOnPaper(paise)).toBe(text);
   });
   it("keeps two decimals in fields and files", () => {
     expect(formatPaise(125000, { symbol: false })).toBe("1,250.00");

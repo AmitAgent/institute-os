@@ -137,6 +137,19 @@ const MIGRATED = [
   `${A}/fees/payments/[paymentId]/page.tsx`,
   `${A}/attendance/page.tsx`,
   `${A}/attendance/sessions/[sessionId]/page.tsx`,
+  "src/app/(parent)",
+  "src/app/(student)",
+  "src/components/continuity",
+  "src/components/education/activity-view.tsx",
+  "src/components/education/experience-parts.tsx",
+  "src/components/education/feedback-form.tsx",
+  "src/components/education/practice-view.tsx",
+  "src/components/education/read-aloud-button.tsx",
+  "src/components/family-desk",
+  "src/components/growth/family-growth.tsx",
+  "src/components/meetings",
+  "src/components/parent",
+  "src/components/portal",
 ];
 const files = (at: string): string[] =>
   statSync(at).isDirectory()

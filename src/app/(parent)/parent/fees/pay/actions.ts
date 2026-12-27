@@ -8,6 +8,7 @@ import {
   confirmOnlinePayment,
   OnlinePaymentError,
   startOnlinePayment,
+  startOverduePayment,
   type ConfirmResult,
   type StartedPayment,
 } from "@/modules/parent-portal";
@@ -42,6 +43,30 @@ export async function startOnlinePaymentAction(input: {
         {
           studentId: String(input.studentId),
           invoiceId: String(input.invoiceId),
+        },
+      ),
+    };
+  } catch (error) {
+    return { status: "error", message: message(error) };
+  }
+}
+
+/** Everything overdue in one program of a child, in one payment (Phase 94). */
+export async function startOverduePaymentAction(input: {
+  studentId: string;
+  enrollmentId: string;
+}): Promise<StartState> {
+  const access = await requirePermission("portal.parent.access");
+  try {
+    return {
+      status: "ok",
+      payment: await startOverduePayment(
+        getDb(),
+        access,
+        await paymentGatewayFor(getDb(), access.tenantId),
+        {
+          studentId: String(input.studentId),
+          enrollmentId: String(input.enrollmentId),
         },
       ),
     };

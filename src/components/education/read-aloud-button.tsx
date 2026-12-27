@@ -116,7 +116,7 @@ export function ReadAloudButton({
         <span aria-hidden="true">{speaking ? "⏹" : "🔊"}</span>
         {speaking ? m.stop : m.start}
       </Button>
-      <p role="status" className="text-sm text-slate-700">
+      <p role="status" className="text-sm text-ink-muted">
         {noVoice ? m.noVoice[language] : null}
       </p>
     </div>

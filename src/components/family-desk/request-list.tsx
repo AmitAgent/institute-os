@@ -1,3 +1,6 @@
+import { cn } from "@/lib/cn";
+import { cardClass } from "@/components/ui/card";
+import { Badge, type Tone } from "@/components/ui/badge";
 import Link from "next/link";
 import { EmptyState } from "@/components/ui/states";
 import { messages } from "@/lib/messages";
@@ -5,6 +8,14 @@ import type { FamilyRequestSummary } from "@/modules/family-desk/requests";
 import { formatDate } from "@/modules/students/format";
 
 const m = messages.familyDesk;
+
+/** Every state is also written out, so the colour only helps to find it. */
+export const REQUEST_TONES: Record<FamilyRequestSummary["status"], Tone> = {
+  open: "info",
+  in_progress: "warning",
+  resolved: "success",
+  closed: "neutral",
+};
 
 /** A list of family requests, for staff (`/admin/requests/...`) or a parent (`/parent/requests/...`). */
 export function RequestList({
@@ -22,35 +33,22 @@ export function RequestList({
   return (
     <ul className="flex flex-col gap-3">
       {items.map((r) => (
-        <li
-          key={r.id}
-          className="flex flex-col gap-1 rounded-md border border-slate-300 p-3"
-        >
+        <li key={r.id} className={cn(cardClass, "flex flex-col gap-1")}>
           <p className="flex flex-wrap items-center gap-2">
             <Link
               href={`${base}/${r.id}`}
-              className="inline-flex min-h-11 items-center font-medium underline"
+              className="inline-flex min-h-11 items-center font-medium font-medium text-brand underline underline-offset-4"
             >
               {r.subject}
             </Link>
-            <span className="rounded bg-slate-100 px-2 text-sm">
-              {m.kinds[r.kind]}
-            </span>
-            <span className="rounded bg-slate-100 px-2 text-sm">
-              {m.statuses[r.status]}
-            </span>
+            <Badge>{m.kinds[r.kind]}</Badge>
+            <Badge tone={REQUEST_TONES[r.status]}>{m.statuses[r.status]}</Badge>
             {r.priority === "high" || r.priority === "urgent" ? (
-              <span className="rounded bg-amber-100 px-2 text-sm">
-                {m.priorities[r.priority]}
-              </span>
+              <Badge tone="warning">{m.priorities[r.priority]}</Badge>
             ) : null}
-            {r.overdue ? (
-              <span className="rounded bg-red-100 px-2 text-sm font-medium text-red-900">
-                {m.overdue}
-              </span>
-            ) : null}
+            {r.overdue ? <Badge tone="danger">{m.overdue}</Badge> : null}
           </p>
-          <p className="text-sm text-slate-700">
+          <p className="text-sm text-ink-muted">
             {[
               forFamily ? null : r.guardianName,
               r.studentName,

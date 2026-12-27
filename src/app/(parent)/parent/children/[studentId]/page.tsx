@@ -1,10 +1,29 @@
+import { cn } from "@/lib/cn";
 import Link from "next/link";
+import {
+  CalendarCheck,
+  CalendarDays,
+  DoorOpen,
+  GraduationCap,
+  Heart,
+  History,
+  IdCard,
+  Sprout,
+  Target,
+} from "lucide-react";
+import { Tabs } from "@/components/ui/tabs";
+import { Card } from "@/components/ui/card";
+import { ButtonLink, buttonClass } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { RowLinks } from "@/components/portal/row-links";
+import { MoneyTile } from "@/components/finance/money-tile";
 import { notFound } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
+import { PageHeader } from "@/components/ui/page-header";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { formatDay, formatPeriod } from "@/modules/finance/format";
-import { formatPaise } from "@/modules/finance/money";
+import { addPaise, formatPaise } from "@/modules/finance/money";
 import { paymentGatewayFor } from "@/modules/service-accounts/providers";
 import { requirePermission } from "@/modules/identity-access/context";
 import {
@@ -51,174 +70,144 @@ export default async function ChildPage({
   const payOnline =
     (await paymentGatewayFor(db, access.tenantId)).kind !== "off";
 
+  const base = `/parent/children/${child.studentId}`;
+
   return (
-    <div className="flex max-w-3xl flex-col gap-6">
-      <nav aria-label={m.childrenNav} className="flex flex-wrap gap-x-4">
-        <Link
-          href="/parent"
-          className="inline-flex min-h-11 items-center underline"
-        >
-          {m.backToChildren}
-        </Link>
-        {others.map((other) => (
-          <Link
-            key={other.studentId}
-            href={`/parent/children/${other.studentId}`}
-            className="inline-flex min-h-11 items-center underline"
-          >
-            {other.fullName}
-          </Link>
-        ))}
-      </nav>
-      <h1 className="text-wrap-name text-2xl font-semibold">
-        {child.fullName}
-      </h1>
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        back={{ href: "/parent", label: m.backToChildren }}
+        title={child.fullName}
+      />
+      {others.length > 0 ? (
+        <Tabs
+          label={m.childrenNav}
+          items={children.map((c) => ({
+            href: `/parent/children/${c.studentId}`,
+            label: c.fullName,
+            current: c.studentId === child.studentId,
+          }))}
+        />
+      ) : null}
 
-      <section
-        aria-labelledby="details-heading"
-        className="flex flex-col gap-3"
-      >
-        <h2 id="details-heading" className="text-xl font-semibold">
-          {m.detailsHeading}
-        </h2>
-        <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[12rem_1fr]">
-          <dt className="font-medium">{m.admissionNumber}</dt>
-          <dd>{child.admissionNumber ?? m.notGiven}</dd>
-          <dt className="font-medium">{m.dateOfBirth}</dt>
-          <dd>{formatDateOfBirth(child.dateOfBirth)}</dd>
-          <dt className="font-medium">{m.relationship}</dt>
-          <dd>{RELATIONSHIP_LABELS[child.relationshipType]}</dd>
-        </dl>
-      </section>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card id="details-heading" title={m.detailsHeading}>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
+            <dt className="text-ink-muted">{m.admissionNumber}</dt>
+            <dd className="num">{child.admissionNumber ?? m.notGiven}</dd>
+            <dt className="text-ink-muted">{m.dateOfBirth}</dt>
+            <dd className="num">{formatDateOfBirth(child.dateOfBirth)}</dd>
+            <dt className="text-ink-muted">{m.relationship}</dt>
+            <dd>{RELATIONSHIP_LABELS[child.relationshipType]}</dd>
+          </dl>
+        </Card>
 
-      <section
-        aria-labelledby="programs-heading"
-        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
-      >
-        <h2 id="programs-heading" className="text-xl font-semibold">
-          {m.enrollmentsHeading}
-        </h2>
-        {child.enrollments.length === 0 ? (
-          <p>{m.noEnrollments}</p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {child.enrollments.map((e) => (
-              <li
-                key={e.enrollmentId}
-                className="rounded-md border border-slate-300 px-4 py-3"
-              >
-                <p className="font-medium">
-                  {e.branchName} · {e.programName}
-                </p>
-                <p className="text-sm text-slate-700">
-                  {m.status[e.status]} ·{" "}
-                  {m.since.replace(
-                    "{date}",
-                    formatDate(e.since, tenant.settings.timezone),
-                  )}
-                </p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+        <Card id="programs-heading" title={m.enrollmentsHeading}>
+          {child.enrollments.length === 0 ? (
+            <p>{m.noEnrollments}</p>
+          ) : (
+            <ul className="flex flex-col divide-y divide-line *:first:pt-0 *:last:pb-0">
+              {child.enrollments.map((e) => (
+                <li key={e.enrollmentId} className="py-row">
+                  <p className="font-medium">
+                    {e.branchName} · {e.programName}
+                  </p>
+                  <p className="text-sm text-ink-muted">
+                    {m.status[e.status]} ·{" "}
+                    {m.since.replace(
+                      "{date}",
+                      formatDate(e.since, tenant.settings.timezone),
+                    )}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </div>
 
-      <section
-        aria-labelledby="attendance-heading"
-        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
-      >
-        <h2 id="attendance-heading" className="text-xl font-semibold">
-          {m.attendanceHeading}
-        </h2>
-        {child.permittedAccess.includes("attendance") ? (
-          <Link
-            href={`/parent/children/${child.studentId}/attendance`}
-            className="inline-flex min-h-11 items-center underline"
-          >
-            {m.attendanceLink}
-          </Link>
-        ) : (
+      <nav aria-label={m.childLinks} className="flex flex-col gap-3">
+        <RowLinks
+          columns
+          items={[
+            ...(child.permittedAccess.includes("attendance")
+              ? [
+                  {
+                    href: `${base}/attendance`,
+                    icon: CalendarCheck,
+                    title: m.attendanceLink,
+                  },
+                ]
+              : []),
+            ...(child.permittedAccess.includes("results")
+              ? [
+                  {
+                    href: `/parent/results?child=${child.studentId}`,
+                    icon: GraduationCap,
+                    title: m.resultsLink,
+                  },
+                ]
+              : []),
+            {
+              href: `${base}/timetable`,
+              icon: CalendarDays,
+              title: messages.studentPortal.childTimetable,
+            },
+            {
+              href: `${base}/practice`,
+              icon: Target,
+              title: messages.practice.title,
+            },
+            ...(child.permittedAccess.includes("homework")
+              ? [
+                  {
+                    href: `${base}/history`,
+                    icon: History,
+                    title: messages.continuity.familyTitle,
+                  },
+                ]
+              : []),
+            ...(child.permittedAccess.includes("results")
+              ? [
+                  {
+                    href: `${base}/growth`,
+                    icon: Sprout,
+                    title: messages.growthProfile.familyTitle,
+                  },
+                ]
+              : []),
+            {
+              href: `${base}/interests`,
+              icon: Heart,
+              title: messages.experience.interests.title,
+            },
+            {
+              href: `${base}/documents`,
+              icon: IdCard,
+              title: messages.documents.familyTitle,
+            },
+            {
+              href: `${base}/pickups`,
+              icon: DoorOpen,
+              title: messages.pickups.familyTitle,
+            },
+          ]}
+        />
+        {child.permittedAccess.includes("attendance") ? null : (
           <Alert variant="info">{m.attendanceNotShared}</Alert>
         )}
-      </section>
-
-      <section
-        aria-labelledby="timetable-heading"
-        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
-      >
-        <h2 id="timetable-heading" className="text-xl font-semibold">
-          {messages.studentPortal.childTimetable}
-        </h2>
-        <Link
-          href={`/parent/children/${child.studentId}/timetable`}
-          className="inline-flex min-h-11 items-center underline"
-        >
-          {messages.studentPortal.childTimetableTitle.replace(
-            "{name}",
-            child.fullName,
-          )}
-        </Link>
-        <Link
-          href={`/parent/children/${child.studentId}/practice`}
-          className="inline-flex min-h-11 items-center underline"
-        >
-          {messages.practice.childTitle.replace("{name}", child.fullName)}
-        </Link>
-        {child.permittedAccess.includes("homework") ? (
-          <Link
-            href={`/parent/children/${child.studentId}/history`}
-            className="inline-flex min-h-11 items-center underline"
-          >
-            {messages.continuity.childTitle.replace("{name}", child.fullName)}
-          </Link>
-        ) : null}
-        {child.permittedAccess.includes("results") ? (
-          <Link
-            href={`/parent/children/${child.studentId}/growth`}
-            className="inline-flex min-h-11 items-center underline"
-          >
-            {messages.growthProfile.childTitle.replace(
-              "{name}",
-              child.fullName,
-            )}
-          </Link>
-        ) : null}
-        <Link
-          href={`/parent/children/${child.studentId}/interests`}
-          className="inline-flex min-h-11 items-center underline"
-        >
-          {messages.experience.interests.title}
-        </Link>
-        <Link
-          href={`/parent/children/${child.studentId}/documents`}
-          className="inline-flex min-h-11 items-center underline"
-        >
-          {messages.documents.familyTitle}
-        </Link>
-        <Link
-          href={`/parent/children/${child.studentId}/pickups`}
-          className="inline-flex min-h-11 items-center underline"
-        >
-          {messages.pickups.familyTitle}
-        </Link>
-      </section>
+      </nav>
 
       {week ? (
-        <section
-          aria-labelledby="week-heading"
-          className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+        <Card
+          id="week-heading"
+          title={messages.weekLearning.title}
+          description={messages.weekLearning.since.replace(
+            "{date}",
+            formatDay(week.weekStart),
+          )}
         >
-          <h2 id="week-heading" className="text-xl font-semibold">
-            {messages.weekLearning.title}
-          </h2>
-          <p className="text-slate-700">
-            {messages.weekLearning.since.replace(
-              "{date}",
-              formatDay(week.weekStart),
-            )}
-          </p>
           {week.items.length === 0 ? (
-            <p className="text-slate-700">{messages.weekLearning.none}</p>
+            <p>{messages.weekLearning.none}</p>
           ) : (
             <ul className="flex flex-col gap-3">
               {week.items.map((item) => (
@@ -239,163 +228,163 @@ export default async function ChildPage({
               ))}
             </ul>
           )}
-        </section>
+        </Card>
       ) : null}
 
-      {child.permittedAccess.includes("results") ? (
-        <section
-          aria-labelledby="results-heading"
-          className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <Card
+          id="fees-heading"
+          title={m.feesHeading}
+          description={
+            fees ? m.feesAsOf.replace("{date}", formatDay(fees.asOf)) : null
+          }
         >
-          <h2 id="results-heading" className="text-xl font-semibold">
-            {m.resultsTitle}
-          </h2>
-          <Link
-            href={`/parent/results?child=${child.studentId}`}
-            className="inline-flex min-h-11 items-center underline"
-          >
-            {m.resultsLink}
-          </Link>
-        </section>
-      ) : null}
-
-      <section
-        aria-labelledby="fees-heading"
-        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
-      >
-        <h2 id="fees-heading" className="text-xl font-semibold">
-          {m.feesHeading}
-        </h2>
-        {!fees ? (
-          <Alert variant="info">{m.feesNotShared}</Alert>
-        ) : (
-          <>
-            <p className="text-sm text-slate-700">
-              {m.feesAsOf.replace("{date}", formatDay(fees.asOf))}
-            </p>
-            {fees.enrollments.map((e) => (
-              <div key={e.enrollmentId} className="flex flex-col gap-2">
-                <h3 className="text-lg font-semibold">
+          {!fees ? (
+            <Alert variant="info">{m.feesNotShared}</Alert>
+          ) : (
+            fees.enrollments.map((e) => (
+              <div key={e.enrollmentId} className="flex flex-col gap-3">
+                <h3 className="font-semibold">
                   {e.branchName} · {e.programName}
                 </h3>
-                <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-                  <dt>{m.outstanding}</dt>
-                  <dd className="font-mono font-semibold">
-                    {formatPaise(e.outstandingPaise)}
-                  </dd>
-                  {e.overduePaise > 0 ? (
-                    <>
-                      <dt className="text-red-800">{m.overdue}</dt>
-                      <dd className="font-mono font-semibold text-red-800">
-                        {formatPaise(e.overduePaise)}
-                      </dd>
-                    </>
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="min-w-48 flex-1">
+                    <dl
+                      className={cn(
+                        "grid gap-3",
+                        e.overduePaise > 0 &&
+                          e.outstandingPaise !== e.overduePaise &&
+                          "grid-cols-2",
+                      )}
+                    >
+                      {e.outstandingPaise !== e.overduePaise ||
+                      e.overduePaise === 0 ? (
+                        <MoneyTile
+                          label={m.outstanding}
+                          paise={e.outstandingPaise}
+                        />
+                      ) : null}
+                      {e.overduePaise > 0 ? (
+                        <MoneyTile
+                          label={m.overdue}
+                          paise={e.overduePaise}
+                          tone="danger"
+                        />
+                      ) : null}
+                    </dl>
+                  </div>
+                  {payOnline && e.overdueInvoices.length > 0 ? (
+                    <ButtonLink
+                      href={`/parent/fees/pay/overdue?student=${child.studentId}&enrollment=${e.enrollmentId}`}
+                      className="max-sm:w-full"
+                    >
+                      {messages.onlinePay.payOnline.replace(
+                        "{amount}",
+                        formatPaise(
+                          addPaise(
+                            ...e.overdueInvoices.map((i) => i.outstandingPaise),
+                          ),
+                        ),
+                      )}
+                    </ButtonLink>
                   ) : null}
-                </dl>
+                </div>
                 {e.invoices.length === 0 ? (
                   <p>{m.noInvoices}</p>
                 ) : (
-                  <ul className="flex flex-col gap-2">
+                  <ul className="flex flex-col divide-y divide-line *:first:pt-0 *:last:pb-0">
                     {e.invoices.map((i) => (
                       <li
                         key={i.invoiceNumber}
-                        className="flex flex-wrap items-start justify-between gap-2 rounded-md border border-slate-300 px-4 py-3"
+                        className="flex flex-col gap-2 py-3"
                       >
-                        <div className="flex min-w-0 flex-col">
-                          <span className="font-medium">
-                            {formatPeriod(i.period)}
-                          </span>
-                          <span className="text-sm text-slate-700">
-                            {m.invoiceLine
-                              .replace("{invoice}", i.invoiceNumber)
-                              .replace("{date}", formatDay(i.dueOn))}
-                          </span>
-                          <span className="text-sm text-slate-700">
-                            {m.amountLine
-                              .replace("{total}", formatPaise(i.totalPaise))
-                              .replace("{paid}", formatPaise(i.paidPaise))}
-                          </span>
-                        </div>
-                        <div className="flex flex-col items-end gap-1">
-                          <span className="font-mono font-semibold">
-                            {formatPaise(i.outstandingPaise)}
-                          </span>
-                          {payOnline && i.outstandingPaise > 0 ? (
-                            <Link
-                              href={`/parent/fees/pay/${i.invoiceId}?student=${child.studentId}`}
-                              className="inline-flex min-h-11 items-center text-sm underline"
-                            >
-                              {messages.onlinePay.payOnline.replace(
-                                "{amount}",
-                                formatPaise(i.outstandingPaise),
-                              )}
-                            </Link>
-                          ) : null}
-                          {i.overdue ? (
-                            <span className="rounded-full border border-red-700 bg-red-50 px-2 text-xs text-red-900">
-                              {m.overdueBadge}
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex min-w-0 flex-col">
+                            <span className="font-medium">
+                              {formatPeriod(i.period)}
                             </span>
-                          ) : i.outstandingPaise === 0 ? (
-                            <span className="rounded-full border border-green-700 bg-green-50 px-2 text-xs text-green-900">
-                              {m.paidBadge}
+                            <span className="text-sm text-ink-muted">
+                              {m.invoiceLine
+                                .replace("{invoice}", i.invoiceNumber)
+                                .replace("{date}", formatDay(i.dueOn))}
                             </span>
-                          ) : null}
+                            <span className="num text-sm text-ink-muted">
+                              {m.amountLine
+                                .replace("{total}", formatPaise(i.totalPaise))
+                                .replace("{paid}", formatPaise(i.paidPaise))}
+                            </span>
+                          </div>
+                          <div className="flex shrink-0 flex-col items-end gap-1">
+                            <span className="num font-semibold">
+                              {formatPaise(i.outstandingPaise)}
+                            </span>
+                            {i.overdue ? (
+                              <Badge tone="danger">{m.overdueBadge}</Badge>
+                            ) : i.outstandingPaise === 0 ? (
+                              <Badge tone="success">{m.paidBadge}</Badge>
+                            ) : null}
+                          </div>
                         </div>
+                        {payOnline && i.outstandingPaise > 0 ? (
+                          <Link
+                            href={`/parent/fees/pay/${i.invoiceId}?student=${child.studentId}`}
+                            className="inline-flex min-h-11 items-center self-start text-sm font-medium text-brand underline underline-offset-4"
+                          >
+                            {messages.onlinePay.payOnline.replace(
+                              "{amount}",
+                              formatPaise(i.outstandingPaise),
+                            )}
+                          </Link>
+                        ) : null}
                       </li>
                     ))}
                   </ul>
                 )}
               </div>
-            ))}
-          </>
-        )}
-      </section>
-
-      {receipts ? (
-        <section
-          aria-labelledby="receipts-heading"
-          className="flex flex-col gap-3 border-t border-slate-300 pt-4"
-        >
-          <h2 id="receipts-heading" className="text-xl font-semibold">
-            {m.receiptsHeading}
-          </h2>
-          {receipts.length === 0 ? (
-            <p>{m.noReceipts}</p>
-          ) : (
-            <ul className="flex flex-col gap-2">
-              {receipts.map((r) => (
-                <li
-                  key={r.paymentId}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-300 px-4 py-3"
-                >
-                  <div className="flex min-w-0 flex-col">
-                    <span className="font-mono font-semibold">
-                      {formatPaise(r.amountPaise)}
-                    </span>
-                    <span className="text-sm text-slate-700">
-                      {m.receiptLine
-                        .replace("{date}", formatDay(r.receivedOn))
-                        .replace("{program}", r.programName)}
-                    </span>
-                    {r.void ? (
-                      <span className="text-sm font-medium text-red-800">
-                        {m.voidReceipt}
-                      </span>
-                    ) : null}
-                  </div>
-                  {/* A plain link: the route answers with the PDF as a download, so no client code is needed. */}
-                  <a
-                    href={`/parent/children/${child.studentId}/receipts/${r.paymentId}`}
-                    className="inline-flex min-h-11 items-center rounded-md border border-slate-400 px-4 font-medium"
-                  >
-                    {m.downloadReceipt.replace("{number}", r.receiptNumber)}
-                  </a>
-                </li>
-              ))}
-            </ul>
+            ))
           )}
-        </section>
-      ) : null}
+        </Card>
+
+        {receipts ? (
+          <Card id="receipts-heading" title={m.receiptsHeading}>
+            {receipts.length === 0 ? (
+              <p>{m.noReceipts}</p>
+            ) : (
+              <ul className="flex flex-col divide-y divide-line *:first:pt-0 *:last:pb-0">
+                {receipts.map((r) => (
+                  <li
+                    key={r.paymentId}
+                    className="flex flex-wrap items-center justify-between gap-2 py-3"
+                  >
+                    <div className="flex min-w-0 flex-col">
+                      <span className="num font-semibold">
+                        {formatPaise(r.amountPaise)}
+                      </span>
+                      <span className="text-sm text-ink-muted">
+                        {m.receiptLine
+                          .replace("{date}", formatDay(r.receivedOn))
+                          .replace("{program}", r.programName)}
+                      </span>
+                      {r.void ? (
+                        <span className="text-sm font-medium text-danger">
+                          {m.voidReceipt}
+                        </span>
+                      ) : null}
+                    </div>
+                    {/* A plain link: the route answers with the PDF as a download, so no client code is needed. */}
+                    <a
+                      href={`/parent/children/${child.studentId}/receipts/${r.paymentId}`}
+                      className={buttonClass("secondary")}
+                    >
+                      {m.downloadReceipt.replace("{number}", r.receiptNumber)}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        ) : null}
+      </div>
     </div>
   );
 }

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   PracticeList,
@@ -6,6 +5,7 @@ import {
 } from "@/components/education/practice-view";
 import { Alert } from "@/components/ui/alert";
 import { EmptyState } from "@/components/ui/states";
+import { PageHeader } from "@/components/ui/page-header";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { asNotice } from "@/modules/education/practice-notices";
@@ -37,20 +37,11 @@ export default async function ChildPracticePage({
   if (!list) notFound();
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href={`/parent/children/${studentId}`}
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {list.fullName}
-      </Link>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-wrap-name text-2xl font-semibold">
-          {m.childTitle.replace("{name}", list.fullName)}
-        </h1>
-        <p className="text-slate-700">
-          {m.childIntro.replace("{name}", list.fullName)}
-        </p>
-      </div>
+      <PageHeader
+        back={{ href: `/parent/children/${studentId}`, label: list.fullName }}
+        title={m.childTitle.replace("{name}", list.fullName)}
+        description={m.childIntro.replace("{name}", list.fullName)}
+      />
       <PracticeNotice code={asNotice(query.notice)} />
       {!list.enabled ? (
         <Alert variant="info">{m.off}</Alert>

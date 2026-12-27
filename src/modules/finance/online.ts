@@ -41,7 +41,7 @@ export class OnlinePaymentError extends Error {
     super(
       {
         off: "Online payment is not available.",
-        not_payable: "This invoice has nothing left to pay.",
+        not_payable: "There is nothing left to pay here.",
         gateway:
           "The payment service did not answer. Nothing was charged; try again in a few minutes.",
         signature:
@@ -175,14 +175,20 @@ async function settleLocked(
     });
     return { outcome, paymentId };
   }
-  const owed = await invoiceOutstanding(tx, intent.tenantId, intent.invoiceId);
-  const allocate = Math.min(owed?.outstandingPaise ?? 0, amountPaise);
-  if (allocate > 0) {
+  const lines: { invoiceId: string; amount: number }[] = [];
+  let left = amountPaise;
+  for (const invoiceId of [intent.invoiceId, ...intent.alsoInvoiceIds]) {
+    const owed = await invoiceOutstanding(tx, intent.tenantId, invoiceId);
+    const amount = Math.min(owed?.outstandingPaise ?? 0, left);
+    if (amount > 0) lines.push({ invoiceId, amount });
+    left -= amount;
+  }
+  if (lines.length > 0) {
     try {
       await allocatePayment(asDb, actor, {
         paymentId,
         idempotencyKey: `gateway-alloc:${providerPaymentId}`,
-        lines: [{ invoiceId: intent.invoiceId, amount: allocate }],
+        lines,
       });
     } catch {
       // The invoice changed meanwhile (cancelled or paid at the counter): the money stays as an advance.
@@ -597,7 +603,9 @@ export async function listOnlineActivity(
             sql`, `,
           )})`;
   const intents = await db.execute<Record<string, unknown>>(sql`
-    select i.id, s.full_name, f.invoice_number, i.amount_paise, i.status, i.mode, i.provider_payment_id, i.payment_id,
+    select i.id, s.full_name,
+      f.invoice_number || case when cardinality(i.also_invoice_ids) > 0
+        then ' +' || cardinality(i.also_invoice_ids) else '' end as invoice_number, i.amount_paise, i.status, i.mode, i.provider_payment_id, i.payment_id,
       i.last_failure_code, i.created_at, i.paid_at, (i.status = 'created' and i.expires_at < now()) as expired
     from payment_intents i
     join students s on s.tenant_id = i.tenant_id and s.id = i.student_id

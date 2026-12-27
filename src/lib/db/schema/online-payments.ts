@@ -46,7 +46,13 @@ export const paymentIntents = pgTable(
   {
     id: idColumn(),
     tenantId: tenantIdColumn(),
+    /** The invoice this pays, or the oldest one when it pays several. */
     invoiceId: uuid("invoice_id").notNull(),
+    /** The other invoices of the same account it pays, oldest first (Phase 94: everything overdue at once). */
+    alsoInvoiceIds: uuid("also_invoice_ids")
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
     feeAccountId: uuid("fee_account_id").notNull(),
     branchId: uuid("branch_id").notNull(),
     studentId: uuid("student_id").notNull(),
@@ -95,6 +101,10 @@ export const paymentIntents = pgTable(
         AND (${t.providerPaymentId} IS NULL OR char_length(${t.providerPaymentId}) BETWEEN 1 AND 100)
         AND (${t.lastFailureCode} IS NULL OR ${t.lastFailureCode} ~ '^[a-z0-9_]{1,60}$')
         AND ${t.expiresAt} > ${t.createdAt}`,
+    ),
+    check(
+      "payment_intents_also_valid",
+      sql`cardinality(${t.alsoInvoiceIds}) <= 49 AND NOT (${t.invoiceId} = ANY (${t.alsoInvoiceIds}))`,
     ),
     check(
       "payment_intents_status_valid",

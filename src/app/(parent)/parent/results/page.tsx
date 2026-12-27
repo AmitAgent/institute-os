@@ -1,8 +1,9 @@
-import Link from "next/link";
+import { Tabs } from "@/components/ui/tabs";
 import { Alert } from "@/components/ui/alert";
 import { ClassTestCard } from "@/components/portal/class-test-card";
 import { ExamResultCard } from "@/components/portal/exam-result";
 import { EmptyState } from "@/components/ui/states";
+import { PageHeader } from "@/components/ui/page-header";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { requirePermission } from "@/modules/identity-access/context";
@@ -46,29 +47,17 @@ export default async function ParentResultsPage({
     : [];
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.resultsTitle}</h1>
-        <p className="text-slate-700">{m.resultsIntro}</p>
-      </div>
+      <PageHeader title={m.resultsTitle} description={m.resultsIntro} />
       {children.length === 0 ? <EmptyState title={m.none} /> : null}
       {children.length > 1 ? (
-        <nav aria-label={m.resultsChildPicker}>
-          <ul className="flex flex-wrap gap-2">
-            {children.map((c) => (
-              <li key={c.studentId}>
-                <Link
-                  href={`/parent/results?child=${c.studentId}`}
-                  aria-current={
-                    c.studentId === chosen?.studentId ? "page" : undefined
-                  }
-                  className="inline-flex min-h-11 items-center rounded-md border border-slate-400 px-4 aria-[current=page]:bg-slate-900 aria-[current=page]:text-white"
-                >
-                  {c.fullName}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <Tabs
+          label={m.resultsChildPicker}
+          items={children.map((c) => ({
+            href: `/parent/results?child=${c.studentId}`,
+            label: c.fullName,
+            current: c.studentId === chosen?.studentId,
+          }))}
+        />
       ) : null}
       {chosen ? (
         <h2 className="text-wrap-name text-xl font-semibold">
@@ -82,7 +71,7 @@ export default async function ParentResultsPage({
         <section
           key={e.enrollmentId}
           aria-label={`${e.branchName} · ${e.programName}`}
-          className="flex flex-col gap-4 border-t border-slate-300 pt-4"
+          className="flex flex-col gap-4"
         >
           <h3 className="text-lg font-semibold">
             {e.branchName} · {e.programName}
@@ -92,14 +81,17 @@ export default async function ParentResultsPage({
               <h4 className="font-medium">{m.reportCards}</h4>
               <ul className="flex flex-col gap-2">
                 {e.reportCards.map((c) => (
-                  <li key={c.id}>
+                  <li
+                    key={c.id}
+                    className="flex flex-wrap items-center gap-x-2"
+                  >
                     <a
                       href={`/parent/children/${results.studentId}/report-cards/${c.id}`}
-                      className="inline-flex min-h-11 items-center underline"
+                      className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
                     >
                       {m.downloadReportCard.replace("{title}", c.title)}
                     </a>
-                    <span className="ml-2 text-sm text-slate-700">
+                    <span className="text-sm text-ink-muted">
                       {day(c.generatedAt)}
                     </span>
                   </li>

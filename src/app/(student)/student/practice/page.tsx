@@ -1,9 +1,11 @@
+import { Card } from "@/components/ui/card";
 import {
   PracticeList,
   PracticeNotice,
 } from "@/components/education/practice-view";
 import { Alert } from "@/components/ui/alert";
 import { EmptyState } from "@/components/ui/states";
+import { PageHeader } from "@/components/ui/page-header";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { asNotice } from "@/modules/education/practice-notices";
@@ -38,17 +40,11 @@ export default async function StudentPracticePage({
   const interests = await myInterests(getDb(), access);
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.title}</h1>
-        <p className="text-slate-700">{m.intro}</p>
-      </div>
+      <PageHeader title={m.title} description={m.intro} />
       <PracticeNotice code={asNotice(query.notice)} />
       {support.length ? (
-        <section aria-labelledby="next" className="flex flex-col gap-2">
-          <h2 id="next" className="text-xl font-semibold">
-            {messages.supportPaths.studentTitle}
-          </h2>
-          <ul className="flex flex-col gap-2">
+        <Card id="next" title={messages.supportPaths.studentTitle}>
+          <ul className="flex flex-col divide-y divide-line *:first:pt-0 *:last:pb-0">
             {support.map((s) => (
               <li key={`${s.activityId}-${s.conceptTitle}`}>
                 <p className="flex min-h-11 items-center">
@@ -60,7 +56,7 @@ export default async function StudentPracticePage({
               </li>
             ))}
           </ul>
-        </section>
+        </Card>
       ) : null}
       {list === null ? (
         <Alert variant="info">{m.notLinked}</Alert>
@@ -77,7 +73,7 @@ export default async function StudentPracticePage({
           formatDate={formatDate}
         />
       )}
-      <p className="text-sm text-slate-700">{m.paperNote}</p>
+      <p className="text-sm text-ink-muted">{m.paperNote}</p>
       {interests ? (
         <InterestsPanel
           interests={interests.interests}

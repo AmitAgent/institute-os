@@ -1,5 +1,6 @@
 import { ExamResultCard } from "@/components/portal/exam-result";
 import { Alert } from "@/components/ui/alert";
+import { PageHeader } from "@/components/ui/page-header";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { requirePermission } from "@/modules/identity-access/context";
@@ -16,16 +17,13 @@ export default async function StudentResultsPage() {
   const results = await myResults(getDb(), access);
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.resultsTitle}</h1>
-        <p className="text-slate-700">{m.resultsIntro}</p>
-      </div>
+      <PageHeader title={m.resultsTitle} description={m.resultsIntro} />
       {results === null ? <Alert variant="info">{m.notLinked}</Alert> : null}
       {results?.enrollments.map((e) => (
         <section
           key={e.enrollmentId}
           aria-label={`${e.branchName} · ${e.programName}`}
-          className="flex flex-col gap-4 border-t border-slate-300 pt-4"
+          className="flex flex-col gap-4"
         >
           <h2 className="text-lg font-semibold">
             {e.branchName} · {e.programName}
@@ -36,7 +34,7 @@ export default async function StudentResultsPage() {
                 <li key={c.id}>
                   <a
                     href={`/student/report-cards/${c.id}`}
-                    className="inline-flex min-h-11 items-center underline"
+                    className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
                   >
                     {p.downloadReportCard.replace("{title}", c.title)}
                   </a>

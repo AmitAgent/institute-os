@@ -49,7 +49,7 @@ export function ActivityContentView({
         </ul>
       ) : null}
       {content.materials?.length ? (
-        <p className="text-sm text-slate-700">
+        <p className="text-sm text-ink-muted">
           {m.youNeed.replace("{list}", content.materials.join(", "))}
         </p>
       ) : null}
@@ -73,7 +73,7 @@ export function ActivityContentView({
                 </ul>
               ) : null}
               {q.hint ? (
-                <span className="text-sm text-slate-700">
+                <span className="text-sm text-ink-muted">
                   {m.hint}: {q.hint}
                 </span>
               ) : null}

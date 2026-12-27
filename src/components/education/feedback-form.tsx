@@ -26,7 +26,7 @@ export function FeedbackForm({
             {[1, 2, 3, 4, 5].map((n) => (
               <label
                 key={n}
-                className="flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-md border border-slate-400 px-3"
+                className="flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-control border border-line-strong bg-surface px-3 has-checked:border-brand has-checked:bg-brand-soft"
               >
                 <input type="radio" name={`q${i}`} value={n} required />
                 {n}
@@ -42,7 +42,7 @@ export function FeedbackForm({
             name="comment"
             maxLength={300}
             rows={3}
-            className="rounded-md border border-slate-500 p-2"
+            className="rounded-control border border-line-strong bg-surface p-2 text-base text-ink"
           />
         </label>
       ) : null}

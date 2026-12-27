@@ -1,10 +1,10 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   PracticeNotice,
   PracticeRunner,
   PracticeSummary,
 } from "@/components/education/practice-view";
+import { PageHeader } from "@/components/ui/page-header";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { asNotice } from "@/modules/education/practice-notices";
@@ -40,15 +40,13 @@ export default async function ChildAttemptPage({
   const lang = attempt.language === "hi" ? "hi" : "en";
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href={`/parent/children/${studentId}/practice`}
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {m.backToList}
-      </Link>
-      <h1 className="text-wrap-name text-2xl font-semibold">
-        {attempt.status === "submitted" ? m.summaryTitle : attempt.title}
-      </h1>
+      <PageHeader
+        back={{
+          href: `/parent/children/${studentId}/practice`,
+          label: m.backToList,
+        }}
+        title={attempt.status === "submitted" ? m.summaryTitle : attempt.title}
+      />
       <PracticeNotice code={asNotice(query.notice)} />
       {attempt.status === "submitted" ? (
         <PracticeSummary attempt={attempt} lang={lang} />

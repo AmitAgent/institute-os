@@ -1,12 +1,27 @@
+import { StatTile } from "@/components/ui/stat-tile";
+import {
+  GraduationCap,
+  History,
+  NotebookPen,
+  Sprout,
+  Target,
+} from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { RowLinks } from "@/components/portal/row-links";
 import Link from "next/link";
-import { ClassChanges, PeriodList } from "@/components/portal/timetable-week";
+import { ClassChanges, NowNextCard } from "@/components/portal/timetable-week";
 import { Alert } from "@/components/ui/alert";
+import { PageHeader } from "@/components/ui/page-header";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { requirePermission } from "@/modules/identity-access/context";
 import {
   myClassChanges,
   myTimetable,
+  clockIn,
+  homeworkDue,
+  myLearning,
+  nowAndNext,
   weekdayIn,
   whoAmI,
   myOpenFeedbackForms,
@@ -17,41 +32,60 @@ export const dynamic = "force-dynamic";
 
 const m = messages.studentPortal;
 
-/** The student's home (Phase 47): who they are, their classes and today's periods. */
+const dayMonth = (day: string) =>
+  new Intl.DateTimeFormat("en-IN", {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  }).format(new Date(`${day}T00:00:00Z`));
+
+/** The student's home (Phase 47): their classes, the period now and next, and homework due (Phase 94). */
 export default async function StudentHome() {
   const access = await requirePermission("portal.student.access");
   const db = getDb();
-  const [me, periods, changes, tenant, forms] = await Promise.all([
+  const [me, periods, changes, tenant, forms, learning] = await Promise.all([
     whoAmI(db, access),
     myTimetable(db, access),
     myClassChanges(db, access),
     requireTenant(),
     myOpenFeedbackForms(db, access),
+    myLearning(db, access),
   ]);
   if (!me) return <Alert variant="info">{m.notLinked}</Alert>;
-  const today = weekdayIn(tenant.settings.timezone);
-  const todays = (periods ?? []).filter((p) => p.weekday === today);
+  const zone = tenant.settings.timezone;
+  const at = new Date();
+  const clock = clockIn(zone, at);
+  const due = homeworkDue(learning ?? [], clock.day);
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-wrap-name text-2xl font-semibold">
-          {m.homeTitle.replace("{name}", me.fullName)}
-        </h1>
-        <p className="text-slate-700">{m.homeIntro}</p>
+      <PageHeader
+        title={m.homeTitle.replace("{name}", me.fullName)}
+        description={m.homeIntro}
+      />
+      <div className="grid items-start gap-4 lg:grid-cols-[1fr_14rem]">
+        <NowNextCard
+          title={`${m.today} · ${m.weekdays[weekdayIn(zone, at)]}`}
+          value={nowAndNext(periods ?? [], changes ?? [], clock)}
+        />
+        <dl>
+          <StatTile
+            label={m.homeworkDue}
+            value={due.count}
+            note={
+              due.nextOn
+                ? m.homeworkNext.replace("{date}", dayMonth(due.nextOn))
+                : null
+            }
+          />
+        </dl>
       </div>
       {forms.length ? (
-        <section
-          aria-labelledby="feedback-heading"
-          className="flex flex-col gap-2"
-        >
-          <h2 id="feedback-heading" className="text-lg font-semibold">
-            {messages.impact.waiting}
-          </h2>
+        <Card id="feedback-heading" title={messages.impact.waiting}>
           {forms.map((f) => (
             <Link
               key={f.id}
               href={`/student/feedback/${f.id}`}
-              className="inline-flex min-h-11 items-center self-start underline"
+              className="inline-flex min-h-11 items-center self-start font-medium text-brand underline underline-offset-4"
             >
               {messages.impact.feedbackTitle.replace(
                 "{title}",
@@ -59,15 +93,9 @@ export default async function StudentHome() {
               )}
             </Link>
           ))}
-        </section>
+        </Card>
       ) : null}
-      <section
-        aria-labelledby="classes-heading"
-        className="flex flex-col gap-2"
-      >
-        <h2 id="classes-heading" className="text-lg font-semibold">
-          {m.enrolled}
-        </h2>
+      <Card id="classes-heading" title={m.enrolled}>
         <ul className="flex flex-col gap-1">
           {me.enrollments
             .filter((e) => e.status === "active")
@@ -77,55 +105,39 @@ export default async function StudentHome() {
               </li>
             ))}
         </ul>
-      </section>
-      <section aria-labelledby="today-heading" className="flex flex-col gap-2">
-        <h2 id="today-heading" className="text-lg font-semibold">
-          {m.today} · {m.weekdays[today]}
-        </h2>
-        {todays.length === 0 ? (
-          <p>{m.noPeriodsToday}</p>
-        ) : (
-          <PeriodList periods={todays} />
-        )}
-      </section>
+      </Card>
       <ClassChanges changes={changes ?? []} />
-      <nav className="flex flex-wrap gap-4">
-        <Link
-          href="/student/timetable"
-          className="inline-flex min-h-11 items-center underline"
-        >
-          {m.openTimetable}
-        </Link>
-        <Link
-          href="/student/homework"
-          className="inline-flex min-h-11 items-center underline"
-        >
-          {m.openHomework}
-        </Link>
-        <Link
-          href="/student/history"
-          className="inline-flex min-h-11 items-center underline"
-        >
-          {messages.continuity.ownTitle}
-        </Link>
-        <Link
-          href="/student/growth"
-          className="inline-flex min-h-11 items-center underline"
-        >
-          {messages.growthProfile.familyTitle}
-        </Link>
-        <Link
-          href="/student/practice"
-          className="inline-flex min-h-11 items-center underline"
-        >
-          {messages.practice.title}
-        </Link>
-        <Link
-          href="/student/results"
-          className="inline-flex min-h-11 items-center underline"
-        >
-          {m.openResults}
-        </Link>
+      <nav aria-label={m.more}>
+        <RowLinks
+          columns
+          items={[
+            {
+              href: "/student/homework",
+              icon: NotebookPen,
+              title: m.openHomework,
+            },
+            {
+              href: "/student/history",
+              icon: History,
+              title: messages.continuity.ownTitle,
+            },
+            {
+              href: "/student/growth",
+              icon: Sprout,
+              title: messages.growthProfile.familyTitle,
+            },
+            {
+              href: "/student/practice",
+              icon: Target,
+              title: messages.practice.title,
+            },
+            {
+              href: "/student/results",
+              icon: GraduationCap,
+              title: m.openResults,
+            },
+          ]}
+        />
       </nav>
     </div>
   );

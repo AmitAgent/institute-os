@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { InterestsPanel } from "@/components/education/experience-parts";
+import { PageHeader } from "@/components/ui/page-header";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { requirePermission } from "@/modules/identity-access/context";
@@ -25,15 +25,10 @@ export default async function ChildInterestsPage({
   if (!child) notFound();
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href={`/parent/children/${studentId}`}
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {child.fullName}
-      </Link>
-      <h1 className="text-wrap-name text-2xl font-semibold">
-        {child.fullName}
-      </h1>
+      <PageHeader
+        back={{ href: `/parent/children/${studentId}`, label: child.fullName }}
+        title={child.fullName}
+      />
       {interests === null ? (
         <p>{messages.experience.off}</p>
       ) : (

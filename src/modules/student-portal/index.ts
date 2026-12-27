@@ -10,6 +10,7 @@ export {
   myTimetable,
 } from "./portal";
 export { weekdayIn, type TimetablePeriod } from "./timetable";
+export { clockIn, homeworkDue, nowAndNext, type NowNext } from "./now-next";
 export { classChangesForGroups, type ClassChange } from "./cover";
 export {
   askMyHint,

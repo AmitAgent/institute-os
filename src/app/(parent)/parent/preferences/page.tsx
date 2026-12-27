@@ -1,6 +1,8 @@
+import { Card } from "@/components/ui/card";
 import { notFound } from "next/navigation";
 import { PreferencesForm } from "@/components/parent/preferences-form";
 import { Alert } from "@/components/ui/alert";
+import { PageHeader } from "@/components/ui/page-header";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { requirePermission } from "@/modules/identity-access/context";
@@ -18,14 +20,13 @@ export default async function PreferencesPage() {
   if (!current) notFound();
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.preferencesTitle}</h1>
-        <p className="text-slate-700">{m.preferencesIntro}</p>
-      </div>
+      <PageHeader title={m.preferencesTitle} description={m.preferencesIntro} />
       {current.saved ? null : (
         <Alert variant="info">{m.preferencesDefault}</Alert>
       )}
-      <PreferencesForm action={savePreferencesAction} current={current} />
+      <Card>
+        <PreferencesForm action={savePreferencesAction} current={current} />
+      </Card>
     </div>
   );
 }

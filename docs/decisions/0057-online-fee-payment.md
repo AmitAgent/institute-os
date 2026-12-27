@@ -44,6 +44,12 @@ approval).
    same amount on the same account, and paid is final; gateway events are history; gateway refunds only for an approved
    online refund of the same amount, with fixed status moves.
 
+8. **Everything overdue at once (Phase 94, 2026-12-27).** A parent may also pay all overdue invoices of one program in one
+   payment. The server picks them (oldest first, at most 50) and adds them up; the intent keeps the list in
+   `also_invoice_ids`, which never changes. When the money arrives it goes to those invoices for what each still owes, on
+   one receipt. If one was paid or cancelled meanwhile, its share stays on the account as an advance. Paying a single
+   invoice works as before.
+
 ## Consequences
 
 - Before going live: the institute's Razorpay account (KYC), test-mode run on staging, the webhook URL and secret

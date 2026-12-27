@@ -1,7 +1,10 @@
-import Link from "next/link";
+import { Card } from "@/components/ui/card";
+import { REQUEST_TONES } from "@/components/family-desk/request-list";
+import { Badge } from "@/components/ui/badge";
 import { notFound } from "next/navigation";
 import { Conversation } from "@/components/family-desk/conversation";
 import { ReplyForm } from "@/components/family-desk/forms";
+import { PageHeader } from "@/components/ui/page-header";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { getMyRequest } from "@/modules/parent-portal";
@@ -28,24 +31,19 @@ export default async function ParentRequestPage({
   if (!request) notFound();
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href="/parent/requests"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {m.parentBack}
-      </Link>
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold">{request.subject}</h1>
-        <p className="flex flex-wrap items-center gap-2">
-          <span className="rounded bg-slate-100 px-2 text-sm">
-            {m.kinds[request.kind]}
+      <PageHeader
+        title={request.subject}
+        back={{ href: "/parent/requests", label: m.parentBack }}
+        description={
+          <span className="flex flex-wrap items-center gap-2">
+            <Badge>{m.kinds[request.kind]}</Badge>
+            <Badge tone={REQUEST_TONES[request.status]}>
+              {m.statuses[request.status]}
+            </Badge>
+            {request.studentName ? <span>{request.studentName}</span> : null}
           </span>
-          <span className="rounded bg-slate-100 px-2 text-sm">
-            {m.statuses[request.status]}
-          </span>
-          {request.studentName ? <span>{request.studentName}</span> : null}
-        </p>
-      </div>
+        }
+      />
       <Conversation
         body={request.body}
         raisedAt={request.createdAt}
@@ -53,17 +51,19 @@ export default async function ParentRequestPage({
         zone={tenant.settings.timezone}
       />
       {request.resolution ? (
-        <section className="flex flex-col gap-1 rounded-md border border-green-300 bg-green-50 p-3">
+        <section className="flex flex-col gap-1 rounded-card border border-success-line bg-success-soft p-card">
           <h2 className="font-semibold">{m.resolutionLabel}</h2>
           <p className="whitespace-pre-line">{request.resolution}</p>
         </section>
       ) : null}
       {request.status !== "closed" ? (
-        <ReplyForm
-          action={replyToMyRequestAction}
-          requestId={request.id}
-          hint={request.status === "resolved" ? m.parentReplyHint : undefined}
-        />
+        <Card>
+          <ReplyForm
+            action={replyToMyRequestAction}
+            requestId={request.id}
+            hint={request.status === "resolved" ? m.parentReplyHint : undefined}
+          />
+        </Card>
       ) : null}
     </div>
   );

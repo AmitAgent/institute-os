@@ -343,7 +343,7 @@ describe("clean database rebuild", () => {
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(105);
+      expect(applied.rows[0].n).toBe(106);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );
@@ -935,6 +935,7 @@ describe("conventions", () => {
       "0102_promo_shorts",
       "0103_role_assistants",
       "0104_ui_themes",
+      "0105_pay_overdue",
     ]
       .reverse()
       .map((name) => readFileSync(`drizzle/down/${name}.down.sql`, "utf8"));

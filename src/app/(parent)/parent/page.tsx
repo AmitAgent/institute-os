@@ -1,5 +1,7 @@
-import Link from "next/link";
+import { ButtonLink } from "@/components/ui/button";
+import { RowLinks } from "@/components/portal/row-links";
 import { EmptyState } from "@/components/ui/states";
+import { PageHeader } from "@/components/ui/page-header";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { requirePermission } from "@/modules/identity-access/context";
@@ -16,40 +18,25 @@ export default async function ParentHome() {
   const children = await listMyChildren(getDb(), access);
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.title}</h1>
-        <p className="text-slate-700">{m.intro}</p>
-      </div>
-      <Link
-        href="/parent/preferences"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {m.preferencesLink}
-      </Link>
+      <PageHeader
+        title={m.title}
+        description={m.intro}
+        actions={
+          <ButtonLink href="/parent/preferences" variant="secondary">
+            {m.preferencesLink}
+          </ButtonLink>
+        }
+      />
       {children.length === 0 ? (
         <EmptyState title={m.none} />
       ) : (
-        <ul className="flex flex-col gap-3">
-          {children.map((child) => (
-            <li key={child.studentId}>
-              <Link
-                href={`/parent/children/${child.studentId}`}
-                className="flex min-h-14 items-center justify-between gap-3 rounded-md border border-slate-300 px-4 py-3 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2"
-              >
-                <span className="flex min-w-0 flex-col">
-                  <span className="text-wrap-name text-lg font-medium">
-                    {child.fullName}
-                  </span>
-                  <span className="text-sm text-slate-700">
-                    {m.relationship}{" "}
-                    {RELATIONSHIP_LABELS[child.relationshipType].toLowerCase()}
-                  </span>
-                </span>
-                <span aria-hidden="true">→</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <RowLinks
+          items={children.map((child) => ({
+            href: `/parent/children/${child.studentId}`,
+            title: child.fullName,
+            note: `${m.relationship} ${RELATIONSHIP_LABELS[child.relationshipType].toLowerCase()}`,
+          }))}
+        />
       )}
     </div>
   );

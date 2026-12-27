@@ -1,9 +1,9 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   ClassChanges,
   TimetableWeek,
 } from "@/components/portal/timetable-week";
+import { PageHeader } from "@/components/ui/page-header";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { requirePermission } from "@/modules/identity-access/context";
@@ -28,15 +28,13 @@ export default async function ChildTimetablePage({
   if (!timetable) notFound();
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href={`/parent/children/${studentId}`}
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {timetable.fullName}
-      </Link>
-      <h1 className="text-wrap-name text-2xl font-semibold">
-        {m.childTimetableTitle.replace("{name}", timetable.fullName)}
-      </h1>
+      <PageHeader
+        back={{
+          href: `/parent/children/${studentId}`,
+          label: timetable.fullName,
+        }}
+        title={m.childTimetableTitle.replace("{name}", timetable.fullName)}
+      />
       <ClassChanges changes={timetable.changes} />
       <TimetableWeek periods={timetable.periods} />
     </div>

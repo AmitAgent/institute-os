@@ -70,8 +70,16 @@ move to tokens in batch 3).
 
 ## After the first review (2026-12-27)
 
-- Money is written without ".00" when it is whole rupees, everywhere people read it: screens, receipts, messages, the
-  assistant. Form fields and exported files keep two decimals. Tiles use the short Indian form (₹13.07 L, ₹1.2 Cr) with the
+- Money is written without ".00" when it is whole rupees on screens, in messages and by the assistant. Form fields and exported files keep two decimals. Tiles use the short Indian form (₹13.07 L, ₹1.2 Cr) with the
   exact amount below it, because the short form is rounded.
 - "Live" or "Historical" is said once, in the header of the Dashboard and the Command Centre.
 - Modern stays the default for every institute.
+
+## Batch 2 (2026-12-27)
+
+- Paper keeps ".00": receipts, and any invoice PDF or fee section of a report card added later, use `formatPaiseOnPaper`.
+  Today the receipt is the only document that prints money.
+- A results table keeps its five short columns on a phone instead of one card per subject: it fits 390 pixels, and marks
+  are easier to compare in columns.
+- Components shared by the portals and staff pages (requests, meetings, learning history, practice) moved now, so those
+  parts of the staff pages already have the new look before batch 3.

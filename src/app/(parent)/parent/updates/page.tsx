@@ -1,3 +1,7 @@
+import { cn } from "@/lib/cn";
+import { Card, cardClass } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { requirePermission } from "@/modules/identity-access/context";
@@ -15,19 +19,16 @@ export default async function ParentUpdatesPortalPage() {
   if (!mine) return <p>{m.parentOff}</p>;
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.parentTitle}</h1>
-        <p className="text-slate-700">{m.parentIntro}</p>
-      </div>
-      <section aria-labelledby="receive" className="flex flex-col gap-2">
-        <h2 id="receive" className="text-lg font-semibold">
-          {m.receive}
-        </h2>
-        <ul className="flex flex-col gap-2">
+      <PageHeader title={m.parentTitle} description={m.parentIntro} />
+      <Card id="receive" title={m.receive}>
+        <ul className="flex flex-col divide-y divide-line *:first:pt-0 *:last:pb-0">
           {PARENT_UPDATE_TYPES.map((type) => {
             const stopped = mine.optedOut.includes(type);
             return (
-              <li key={type} className="flex flex-wrap items-center gap-3">
+              <li
+                key={type}
+                className="flex flex-wrap items-center justify-between gap-3 py-2"
+              >
                 <span>
                   {m.types[type]}
                   {stopped ? ` · ${m.stopped}` : ""}
@@ -39,27 +40,21 @@ export default async function ParentUpdatesPortalPage() {
                     name="optOut"
                     value={stopped ? "no" : "yes"}
                   />
-                  <button
-                    type="submit"
-                    className="min-h-11 rounded-md border border-slate-500 px-4 font-medium"
-                  >
+                  <Button type="submit" variant="secondary">
                     {stopped ? m.resume : m.stop}
-                  </button>
+                  </Button>
                 </form>
               </li>
             );
           })}
         </ul>
-      </section>
+      </Card>
       {mine.updates.length === 0 ? (
         <p>{m.parentNone}</p>
       ) : (
         <ul className="flex flex-col gap-4">
           {mine.updates.map((u) => (
-            <li
-              key={u.id}
-              className="flex flex-col gap-1 rounded-md border border-slate-300 p-4"
-            >
+            <li key={u.id} className={cn(cardClass, "flex flex-col gap-1")}>
               <p className="font-medium">
                 <span className="text-wrap-name">{u.child}</span> ·{" "}
                 {m.types[u.type]} · {u.confirmedAt.toISOString().slice(0, 10)}

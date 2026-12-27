@@ -1,6 +1,10 @@
 import { useId, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
+/** The look of a box, for list items and articles that must match one. */
+export const cardClass =
+  "rounded-card border border-line bg-surface p-card shadow-card";
+
 /** A box on the page. With a `title` it is a section named by its heading. */
 export function Card({
   id,
@@ -23,10 +27,7 @@ export function Card({
 }) {
   const autoId = useId();
   const headingId = id ?? autoId;
-  const box = cn(
-    "flex min-w-0 flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card",
-    className,
-  );
+  const box = cn("flex min-w-0 flex-col gap-3", cardClass, className);
   if (!title) return <div className={box}>{children}</div>;
   return (
     <section aria-labelledby={headingId} className={box}>

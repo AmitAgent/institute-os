@@ -1,6 +1,9 @@
-import Link from "next/link";
+import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { notFound } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
+import { PageHeader } from "@/components/ui/page-header";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { requirePermission } from "@/modules/identity-access/context";
@@ -10,9 +13,6 @@ import { addMyPersonAction, revokeMyPersonAction } from "./actions";
 export const dynamic = "force-dynamic";
 
 const m = messages.pickups;
-const field = "min-h-11 rounded-md border border-slate-400 px-2";
-const button =
-  "min-h-11 self-start rounded-md border border-slate-500 px-4 font-medium";
 const time = (d: Date) =>
   d.toLocaleString("en-IN", {
     dateStyle: "medium",
@@ -35,29 +35,21 @@ export default async function ChildPickupsPage({
   if (!data) notFound();
   const hidden = <input type="hidden" name="studentId" value={studentId} />;
   return (
-    <div className="flex max-w-xl flex-col gap-6">
-      <Link
-        href={`/parent/children/${studentId}`}
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {data.child}
-      </Link>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.familyTitle}</h1>
-        <p className="text-slate-700">{m.familyIntro}</p>
-      </div>
+    <div className="flex max-w-3xl flex-col gap-6">
+      <PageHeader
+        back={{ href: `/parent/children/${studentId}`, label: data.child }}
+        title={m.familyTitle}
+        description={m.familyIntro}
+      />
       {outcome ? <Alert variant="info">{outcome}</Alert> : null}
-      <section aria-labelledby="people" className="flex flex-col gap-2">
-        <h2 id="people" className="text-xl font-semibold">
-          {m.people}
-        </h2>
+      <Card id="people" title={m.people}>
         {data.people.length === 0 ? <p>{m.noPeople}</p> : null}
-        <ul className="flex flex-col gap-3">
+        <ul className="flex flex-col divide-y divide-line *:first:pt-0 *:last:pb-0">
           {data.people.map((p) => (
-            <li key={p.id} className="flex flex-col gap-1">
+            <li key={p.id} className="flex flex-col gap-1 py-3">
               <span
                 className={
-                  p.revoked || p.expired ? "text-slate-600 line-through" : ""
+                  p.revoked || p.expired ? "text-ink-muted line-through" : ""
                 }
               >
                 {p.fullName} · {p.relationship} · {p.phone}
@@ -75,57 +67,53 @@ export default async function ChildPickupsPage({
                 <form action={revokeMyPersonAction}>
                   {hidden}
                   <input type="hidden" name="personId" value={p.id} />
-                  <button type="submit" className={button}>
+                  <Button
+                    type="submit"
+                    variant="secondary"
+                    className="self-start"
+                  >
                     {m.revoke}
-                  </button>
+                  </Button>
                 </form>
               ) : null}
             </li>
           ))}
         </ul>
-      </section>
-      <form
-        action={addMyPersonAction}
-        className="flex flex-col gap-3 rounded-md border border-slate-300 p-4"
-      >
-        {hidden}
-        <h2 className="text-lg font-semibold">{m.addTitle}</h2>
-        <label className="flex flex-col gap-1">
-          {m.fullName}
-          <input name="fullName" required maxLength={120} className={field} />
-        </label>
-        <label className="flex flex-col gap-1">
-          {m.relationship}
-          <input
-            name="relationship"
-            required
-            maxLength={60}
-            className={field}
-          />
-        </label>
-        <label className="flex flex-col gap-1">
-          {m.mobile}
-          <input
-            name="phone"
-            type="tel"
-            inputMode="tel"
-            required
-            maxLength={20}
-            className={field}
-          />
-        </label>
-        <label className="flex flex-col gap-1">
-          {m.validUntilLabel}
-          <input name="validUntil" type="date" className={field} />
-        </label>
-        <button type="submit" className={button}>
-          {m.add}
-        </button>
-      </form>
-      <section aria-labelledby="history" className="flex flex-col gap-2">
-        <h2 id="history" className="text-xl font-semibold">
-          {m.historyTitle}
-        </h2>
+      </Card>
+      <Card title={m.addTitle}>
+        <form
+          action={addMyPersonAction}
+          className="flex max-w-xl flex-col gap-3"
+        >
+          {hidden}
+          <label className="flex flex-col gap-1">
+            {m.fullName}
+            <Input name="fullName" required maxLength={120} />
+          </label>
+          <label className="flex flex-col gap-1">
+            {m.relationship}
+            <Input name="relationship" required maxLength={60} />
+          </label>
+          <label className="flex flex-col gap-1">
+            {m.mobile}
+            <Input
+              name="phone"
+              type="tel"
+              inputMode="tel"
+              required
+              maxLength={20}
+            />
+          </label>
+          <label className="flex flex-col gap-1">
+            {m.validUntilLabel}
+            <Input name="validUntil" type="date" />
+          </label>
+          <Button type="submit" variant="secondary" className="self-start">
+            {m.add}
+          </Button>
+        </form>
+      </Card>
+      <Card id="history" title={m.historyTitle}>
         {data.history.length === 0 ? <p>{m.historyNone}</p> : null}
         <ul className="flex flex-col gap-1">
           {data.history.map((h, i) => (
@@ -135,7 +123,7 @@ export default async function ChildPickupsPage({
             </li>
           ))}
         </ul>
-      </section>
+      </Card>
     </div>
   );
 }

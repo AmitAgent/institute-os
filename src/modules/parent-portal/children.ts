@@ -218,6 +218,8 @@ export type ChildFees = {
     overduePaise: number;
     /** The most recent invoices, newest first, cancelled ones left out. */
     invoices: ChildInvoice[];
+    /** What "pay everything overdue" pays: oldest first, however old, at most 50 (one payment's limit). */
+    overdueInvoices: ChildInvoice[];
   }[];
 };
 
@@ -292,6 +294,10 @@ export async function getMyChildFees(
         .filter((i) => i.overdue)
         .reduce((s, i) => s + i.outstandingPaise, 0),
       invoices: invoices.slice(0, PARENT_INVOICE_LIMIT),
+      overdueInvoices: invoices
+        .filter((i) => i.overdue)
+        .reverse()
+        .slice(0, 50),
     });
   }
   return { asOf, enrollments };

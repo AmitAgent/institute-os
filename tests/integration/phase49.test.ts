@@ -51,7 +51,9 @@ import {
 } from "@/modules/organisation";
 import {
   confirmOnlinePayment,
+  getMyChildFees,
   startOnlinePayment,
+  startOverduePayment,
 } from "@/modules/parent-portal";
 import { institutionToday } from "@/modules/staff";
 import { createGuardian } from "@/modules/students/guardians";
@@ -630,5 +632,162 @@ describe("Phase 49: online fee payment", () => {
         },
       ),
     ).rejects.toBeInstanceOf(OnlinePaymentError);
+  });
+});
+
+describe("Phase 94: everything overdue in one payment", () => {
+  const monthsAgo = (n: number) => {
+    const [y, mo] = TODAY.split("-").map(Number);
+    return new Date(Date.UTC(y!, mo! - 1 - n, 1)).toISOString().slice(0, 7);
+  };
+  /** A child who joined four months ago and owes three past months (and this month, from its second day). */
+  async function late(name: string, email: string) {
+    const child = await enrol(name);
+    // Only to build the past in this throwaway database: a join date never changes otherwise.
+    await sql("alter table student_enrollments disable trigger user");
+    await sql(
+      `update student_enrollments set activated_at = activated_at - interval '4 months'
+        where id = (select enrollment_id from fee_accounts where id = $1)`,
+      [child.accountId],
+    );
+    await sql("alter table student_enrollments enable trigger user");
+    for (const n of [1, 3, 2])
+      await generateFeeInvoice(handle.db, owner, {
+        feeAccountId: child.accountId,
+        period: monthsAgo(n),
+      });
+    const guardian = await parentOf([child.studentId], email);
+    const overdue = async () =>
+      (await getMyChildFees(handle.db, guardian, child.studentId))!
+        .enrollments[0]!;
+    const before = await overdue();
+    return {
+      ...child,
+      guardian,
+      overdue,
+      enrollmentId: before.enrollmentId,
+      invoices: before.overdueInvoices,
+      total: before.overduePaise,
+      start: () =>
+        startOverduePayment(handle.db, guardian, gateway, {
+          studentId: child.studentId,
+          enrollmentId: before.enrollmentId,
+        }),
+    };
+  }
+  const allocations = (paymentId: string) =>
+    sql<{ invoice_id: string; amount: number }>(
+      "select invoice_id, amount_paise::int as amount from payment_allocations where payment_id = $1",
+      [paymentId],
+    );
+
+  it("one order for the server's total, oldest first; one receipt covers every invoice; then nothing is overdue", async () => {
+    const c = await late("Student Dev", "parent-d@example.in");
+    expect(c.invoices.length).toBeGreaterThanOrEqual(3);
+    expect(c.invoices.slice(0, 3).map((i) => i.period)).toEqual(
+      [3, 2, 1].map(monthsAgo),
+    );
+    const started = await c.start();
+    expect(started.amountPaise).toBe(c.total);
+    expect((await c.start()).orderId).toBe(started.orderId);
+    // Paying only the oldest invoice is still its own, separate order.
+    const single = await startOnlinePayment(handle.db, c.guardian, gateway, {
+      studentId: c.studentId,
+      invoiceId: c.invoices[0]!.invoiceId,
+    });
+    expect(single.orderId).not.toBe(started.orderId);
+    expect(single.amountPaise).toBe(100000);
+
+    const paid = gateway.pay(started.orderId);
+    const result = await confirmOnlinePayment(
+      handle.db,
+      c.guardian,
+      gateway,
+      paid,
+    );
+    expect(result.status).toBe("paid");
+    const { paymentId } = result as { paymentId: string };
+    // The webhook for the same payment changes nothing.
+    await webhook("payment.captured", {
+      id: paid.paymentId,
+      order_id: started.orderId,
+      amount: c.total,
+    });
+    const lines = await allocations(paymentId);
+    expect(new Set(lines.map((l) => l.invoice_id))).toEqual(
+      new Set(c.invoices.map((i) => i.invoiceId)),
+    );
+    expect(lines.every((l) => l.amount === 100000)).toBe(true);
+    expect(
+      await sql("select id from receipts where payment_id = $1", [paymentId]),
+    ).toHaveLength(1);
+    expect((await c.overdue()).overduePaise).toBe(0);
+    await expect(c.start()).rejects.toMatchObject({ reason: "not_payable" });
+  });
+
+  it("an invoice paid at the counter meanwhile is not paid twice: the rest stays as an advance", async () => {
+    const c = await late("Student Esha", "parent-e@example.in");
+    const started = await c.start();
+    const single = await startOnlinePayment(handle.db, c.guardian, gateway, {
+      studentId: c.studentId,
+      invoiceId: c.invoices[1]!.invoiceId,
+    });
+    await confirmOnlinePayment(
+      handle.db,
+      c.guardian,
+      gateway,
+      gateway.pay(single.orderId),
+    );
+    const result = await confirmOnlinePayment(
+      handle.db,
+      c.guardian,
+      gateway,
+      gateway.pay(started.orderId),
+    );
+    const { paymentId } = result as { paymentId: string };
+    const lines = await allocations(paymentId);
+    expect(lines.map((l) => l.invoice_id)).not.toContain(
+      c.invoices[1]!.invoiceId,
+    );
+    expect(lines.reduce((s, l) => s + l.amount, 0)).toBe(c.total - 100000);
+    const [row] = await sql<{ amount: number }>(
+      "select amount_paise::int as amount from payments where id = $1",
+      [paymentId],
+    );
+    expect(row!.amount).toBe(c.total);
+    expect((await c.overdue()).overduePaise).toBe(0);
+  });
+
+  it("another family, and a program that is not the child's, are refused; the list of an order never changes", async () => {
+    const c = await late("Student Farhan", "parent-f@example.in");
+    for (const [who, input] of [
+      [otherParent, { studentId: c.studentId, enrollmentId: c.enrollmentId }],
+      [otherParent, { studentId: ids.studentC!, enrollmentId: c.enrollmentId }],
+      [c.guardian, { studentId: c.studentId, enrollmentId: "nope" }],
+    ] as const)
+      await expect(
+        startOverduePayment(handle.db, who, gateway, input),
+      ).rejects.toMatchObject({ reason: "not_found" });
+    const { intentId } = await c.start();
+    await expect(
+      sql("update payment_intents set also_invoice_ids = '{}' where id = $1", [
+        intentId,
+      ]),
+    ).rejects.toThrow(/keeps what it asked for/);
+    await expect(
+      sql(
+        `insert into payment_intents (tenant_id, invoice_id, also_invoice_ids, fee_account_id, branch_id, student_id, guardian_id,
+          created_by_user_id, provider, mode, provider_order_id, amount_paise, expires_at)
+        select tenant_id, invoice_id, array[invoice_id], fee_account_id, branch_id, student_id, guardian_id,
+          created_by_user_id, provider, mode, 'order_twice', amount_paise, expires_at from payment_intents where id = $1`,
+        [intentId],
+      ),
+    ).rejects.toThrow(/payment_intents_also_valid/);
+    const { intents } = await listOnlineActivity(handle.db, owner);
+    expect(
+      intents.some((i) =>
+        i.invoiceNumber.endsWith(` +${c.invoices.length - 1}`),
+      ),
+    ).toBe(true);
   });
 });
