@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { StaffMarkForm } from "@/components/staff/leave-forms";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
@@ -27,14 +28,11 @@ export default async function StaffAttendancePage({
   const register = await staffAttendanceRegister(db, access, day);
   return (
     <div className="flex max-w-4xl flex-col gap-6">
-      <Link
-        href="/admin/leave"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {m.back}
-      </Link>
-      <h1 className="text-2xl font-semibold">{m.attendanceTitle}</h1>
-      <p className="text-slate-700">{m.attendanceIntro}</p>
+      <PageHeader
+        back={{ href: "/admin/leave", label: m.back }}
+        title={m.attendanceTitle}
+        description={m.attendanceIntro}
+      />
       <form method="get" className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1 text-sm font-medium">
           {m.day}
@@ -43,13 +41,10 @@ export default async function StaffAttendancePage({
             name="day"
             max={today}
             defaultValue={day}
-            className="min-h-11 rounded-md border border-slate-400 px-3"
+            className="min-h-11 rounded-control border border-line-strong px-3 bg-surface"
           />
         </label>
-        <button
-          type="submit"
-          className="min-h-11 rounded-md bg-indigo-700 px-4 font-medium text-white hover:bg-indigo-800"
-        >
+        <button type="submit" className={buttonClass("primary")}>
           {m.show}
         </button>
       </form>
@@ -57,11 +52,11 @@ export default async function StaffAttendancePage({
         {register.map((r) => (
           <li
             key={r.staffId}
-            className="flex flex-col gap-2 rounded-md border border-slate-300 p-3"
+            className="flex flex-col gap-2 rounded-control border border-line p-3 bg-surface"
           >
             <p className="flex flex-wrap items-center gap-2">
               <span className="font-medium">{r.name}</span>
-              <span className="rounded bg-slate-100 px-2 text-sm">
+              <span className="inline-block rounded-badge border border-line-strong bg-sunken px-2 py-0.5 text-xs font-medium text-ink">
                 {r.status
                   ? m.attendanceStatuses[r.status]
                   : r.onLeave
@@ -69,7 +64,7 @@ export default async function StaffAttendancePage({
                     : m.unmarked}
               </span>
               {r.selfMarked ? (
-                <span className="text-sm text-slate-600">({m.selfMarked})</span>
+                <span className="text-sm text-ink-muted">({m.selfMarked})</span>
               ) : null}
               {r.note ? <span className="text-sm">{r.note}</span> : null}
             </p>

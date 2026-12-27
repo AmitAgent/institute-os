@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/ui/page-header";
 import { notFound } from "next/navigation";
 import { ArchiveForm } from "@/components/academics/forms";
 import { FeeHeadForm } from "@/components/finance/fee-forms";
@@ -31,16 +31,11 @@ export default async function FeeHeadPage({
 
   return (
     <div className="flex max-w-xl flex-col gap-6">
-      <Link
-        href="/admin/fees"
-        className="inline-flex min-h-11 items-center underline"
-      >
-        {m.backToFees}
-      </Link>
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold">{head.name}</h1>
-        <StatusBadge archived={archived} />
-      </div>
+      <PageHeader
+        back={{ href: "/admin/fees", label: m.backToFees }}
+        title={head.name}
+        badge={<StatusBadge archived={archived} />}
+      />
       {!canConfigure ? <Alert variant="info">{m.readOnlyNote}</Alert> : null}
       {canConfigure && !archived ? (
         <FeeHeadForm

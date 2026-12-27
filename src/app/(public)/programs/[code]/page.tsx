@@ -29,7 +29,7 @@ export default async function ProgramPage({ params }: Params) {
     <div className="flex flex-col gap-8">
       <Link
         href="/programs"
-        className="inline-flex min-h-11 items-center underline"
+        className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
       >
         {m.backToPrograms}
       </Link>
@@ -39,17 +39,14 @@ export default async function ProgramPage({ params }: Params) {
           program.academicModel === "coaching" ? m.modelCoaching : m.modelSchool
         }
       />
-      <p className="max-w-3xl text-lg leading-relaxed text-slate-900">
+      <p className="max-w-3xl text-lg leading-relaxed text-ink">
         {program.summary ?? m.noSummary}
       </p>
       <section
         aria-labelledby="offered-heading"
         className="flex flex-col gap-2"
       >
-        <h2
-          id="offered-heading"
-          className="text-xl font-semibold text-slate-950"
-        >
+        <h2 id="offered-heading" className="text-lg font-semibold text-ink">
           {m.offeredAt}
         </h2>
         {program.branches.length > 0 ? (
@@ -58,7 +55,7 @@ export default async function ProgramPage({ params }: Params) {
               <li key={branch.code}>
                 <Link
                   href={`/branches/${branch.code}`}
-                  className="inline-flex min-h-11 items-center underline"
+                  className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
                 >
                   {branch.name}
                 </Link>
@@ -66,7 +63,7 @@ export default async function ProgramPage({ params }: Params) {
             ))}
           </ul>
         ) : (
-          <p className="text-slate-800">{m.noBranchesYet}</p>
+          <p className="text-ink">{m.noBranchesYet}</p>
         )}
       </section>
       <AdmissionsPrompt />

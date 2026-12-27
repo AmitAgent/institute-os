@@ -1,3 +1,5 @@
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { Fragment, type ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -62,7 +64,7 @@ export default async function InstitutePage({
       details.contactPhone ? (
         <a
           key="tel"
-          className="underline"
+          className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
           href={`tel:+${details.contactPhone}`}
         >
           +{details.contactPhone}
@@ -85,45 +87,44 @@ export default async function InstitutePage({
     [d.trainingDoneOn, day(details.trainingDoneOn)],
     [d.notes, details.notes ?? m.none],
   ];
-  const section = "flex flex-col gap-3 rounded-lg border border-slate-300 p-4";
+  const section =
+    "flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card";
   return (
     <>
       <SuperHeader email={provider.email} />
       <main className="flex flex-col gap-6">
-        <div>
-          <Link
-            href="/super"
-            className="inline-flex min-h-11 items-center underline"
-          >
-            {m.back}
-          </Link>
-          <h1 className="text-2xl font-semibold">{tenant.name}</h1>
-          <p className="text-slate-700">
-            {status.validUntil
+        <PageHeader
+          back={{ href: "/super", label: m.back }}
+          title={tenant.name}
+          description={
+            status.validUntil
               ? `${m.col.paidTill}: ${formatDay(status.validUntil)} · ${messages.maintenance.state[status.state]}`
-              : m.neverPaid}
-          </p>
-          <Link
-            href={`/super/institutes/${tenant.slug}/branding`}
-            className="inline-flex min-h-11 items-center underline"
-          >
-            {m.branding.open}
-          </Link>
-          <br />
-          <Link
-            href={`/super/institutes/${tenant.slug}/website`}
-            className="inline-flex min-h-11 items-center underline"
-          >
-            {m.website.open}
-          </Link>
-        </div>
+              : m.neverPaid
+          }
+          actions={
+            <>
+              <Link
+                href={`/super/institutes/${tenant.slug}/branding`}
+                className={buttonClass("secondary")}
+              >
+                {m.branding.open}
+              </Link>
+              <Link
+                href={`/super/institutes/${tenant.slug}/website`}
+                className={buttonClass("secondary")}
+              >
+                {m.website.open}
+              </Link>
+            </>
+          }
+        />
         <div className="grid gap-6 lg:grid-cols-2">
           <section className={section}>
-            <h2 className="text-xl font-semibold">{d.title}</h2>
+            <h2 className="text-lg font-semibold">{d.title}</h2>
             <dl className="grid grid-cols-1 gap-x-4 gap-y-1 sm:grid-cols-[auto_1fr]">
               {facts.map(([label, value]) => (
                 <Fragment key={label}>
-                  <dt className="text-sm text-slate-700">{label}</dt>
+                  <dt className="text-sm text-ink-muted">{label}</dt>
                   <dd className="mb-2 break-words whitespace-pre-line sm:mb-0">
                     {value}
                   </dd>
@@ -132,23 +133,23 @@ export default async function InstitutePage({
             </dl>
             <Link
               href={`/super/institutes/${tenant.slug}/details`}
-              className="inline-flex min-h-11 items-center underline"
+              className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
             >
               {d.open}
             </Link>
           </section>
           <section className={section}>
-            <h2 className="text-xl font-semibold">{m.support.title}</h2>
+            <h2 className="text-lg font-semibold">{m.support.title}</h2>
             <Link
               href="/super/support"
-              className="inline-flex min-h-11 items-center underline"
+              className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
             >
               {fill(m.support.openCount, { count: String(openSupport) })}
             </Link>
           </section>
         </div>
         <section className="flex flex-col gap-3">
-          <h2 className="text-xl font-semibold">{m.recharges}</h2>
+          <h2 className="text-lg font-semibold">{m.recharges}</h2>
           <Table
             caption={m.recharges}
             headers={[
@@ -174,8 +175,8 @@ export default async function InstitutePage({
         </section>
         <div className="grid gap-6 lg:grid-cols-2">
           <section className={section}>
-            <h2 className="text-xl font-semibold">{m.record.title}</h2>
-            <p className="text-slate-700">
+            <h2 className="text-lg font-semibold">{m.record.title}</h2>
+            <p className="text-ink-muted">
               {fill(m.record.price, { price: formatPaise(view.feePaise) })}
             </p>
             <ActionForm
@@ -194,8 +195,8 @@ export default async function InstitutePage({
           </section>
           {latest ? (
             <section className={section}>
-              <h2 className="text-xl font-semibold">{m.cancel.title}</h2>
-              <p className="text-slate-700">
+              <h2 className="text-lg font-semibold">{m.cancel.title}</h2>
+              <p className="text-ink-muted">
                 {fill(m.cancel.intro, {
                   from: formatDay(latest.startsOn),
                   to: formatDay(latest.endsOn),

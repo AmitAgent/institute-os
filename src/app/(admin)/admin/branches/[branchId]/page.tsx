@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/ui/page-header";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/organisation/action-form";
 import { BranchForm } from "@/components/organisation/branch-form";
@@ -52,16 +52,11 @@ export default async function BranchPage({
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href="/admin/branches"
-        className="inline-flex min-h-11 items-center underline"
-      >
-        {m.back}
-      </Link>
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold">{branch.name}</h1>
-        <StatusBadge archived={archived} />
-      </div>
+      <PageHeader
+        back={{ href: "/admin/branches", label: m.back }}
+        title={branch.name}
+        badge={<StatusBadge archived={archived} />}
+      />
 
       {archived ? <Alert variant="warning">{m.archivedBanner}</Alert> : null}
       {!canManage ? <Alert variant="info">{m.readOnlyNote}</Alert> : null}
@@ -76,7 +71,7 @@ export default async function BranchPage({
       ) : (
         <dl className="grid gap-2 text-sm sm:grid-cols-[10rem_1fr]">
           <dt className="font-medium">{m.code}</dt>
-          <dd className="font-mono">{branch.code}</dd>
+          <dd className="num">{branch.code}</dd>
           <dt className="font-medium">{m.addressLine}</dt>
           <dd>{branch.addressLine ?? "—"}</dd>
           <dt className="font-medium">{m.city}</dt>
@@ -107,17 +102,17 @@ export default async function BranchPage({
           {m.programsOffered}
         </h2>
         {branch.programs.length === 0 ? (
-          <p className="text-slate-700">{m.noPrograms}</p>
+          <p className="text-ink-muted">{m.noPrograms}</p>
         ) : (
           <ul className="flex flex-col gap-2">
             {branch.programs.map((program) => (
               <li
                 key={program.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-slate-300 p-3"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-line p-3 bg-surface"
               >
                 <span>
                   <span className="font-medium">{program.name}</span>{" "}
-                  <span className="text-sm text-slate-700">
+                  <span className="text-sm text-ink-muted">
                     ({modelLabel(program.academicModel)})
                   </span>
                 </span>
@@ -156,7 +151,7 @@ export default async function BranchPage({
                   name="programId"
                   required
                   defaultValue=""
-                  className="min-h-11 rounded-md border border-slate-500 bg-white px-3 text-base"
+                  className="min-h-11 rounded-control border border-line-strong bg-surface px-3 text-base"
                 >
                   <option value="" disabled>
                     {m.chooseProgram}
@@ -170,7 +165,7 @@ export default async function BranchPage({
               </div>
             </ActionForm>
           ) : (
-            <p className="text-sm text-slate-700">{m.allOffered}</p>
+            <p className="text-sm text-ink-muted">{m.allOffered}</p>
           )
         ) : null}
       </section>
@@ -178,13 +173,13 @@ export default async function BranchPage({
       {canManage ? (
         <section
           aria-labelledby="status"
-          className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+          className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
         >
           <h2 id="status" className="text-lg font-semibold">
             {m.status}
           </h2>
           {archived ? null : (
-            <p className="text-sm text-slate-700">{m.archiveBranchNote}</p>
+            <p className="text-sm text-ink-muted">{m.archiveBranchNote}</p>
           )}
           <ActionForm
             action={archived ? restoreBranchAction : archiveBranchAction}

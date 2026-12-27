@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { notFound } from "next/navigation";
 import {
   ActivityForm,
@@ -67,21 +68,18 @@ export default async function NewActivityPage({
     : [];
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href="/admin/activities"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {m.back}
-      </Link>
-      <h1 className="text-2xl font-semibold">{m.new}</h1>
+      <PageHeader
+        back={{ href: "/admin/activities", label: m.back }}
+        title={m.new}
+      />
       <form method="get" className="flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1">
+        <label className="flex max-w-full min-w-0 flex-col gap-1">
           <span className="text-sm font-medium">{m.concept}</span>
           <select
             name="concept"
             defaultValue={concept?.id ?? ""}
             required
-            className="min-h-11 max-w-full rounded-md border border-slate-500 px-3"
+            className="min-h-11 max-w-full rounded-control border border-line-strong px-3 bg-surface"
           >
             <option value="">{m.chooseConcept}</option>
             {concepts.map((c) => (
@@ -92,12 +90,12 @@ export default async function NewActivityPage({
           </select>
         </label>
         {templates.length ? (
-          <label className="flex flex-col gap-1">
+          <label className="flex max-w-full min-w-0 flex-col gap-1">
             <span className="text-sm font-medium">{m.template}</span>
             <select
               name="template"
               defaultValue={template?.id ?? ""}
-              className="min-h-11 max-w-full rounded-md border border-slate-500 px-3"
+              className="min-h-11 max-w-full rounded-control border border-line-strong px-3 bg-surface"
             >
               <option value="">—</option>
               {templates.map((t) => (
@@ -108,12 +106,12 @@ export default async function NewActivityPage({
             </select>
           </label>
         ) : null}
-        <label className="flex flex-col gap-1">
+        <label className="flex max-w-full min-w-0 flex-col gap-1">
           <span className="text-sm font-medium">{m.sample}</span>
           <select
             name="sample"
             defaultValue={sample?.id ?? ""}
-            className="min-h-11 max-w-full rounded-md border border-slate-500 px-3"
+            className="min-h-11 max-w-full rounded-control border border-line-strong px-3 bg-surface"
           >
             <option value="">—</option>
             {PICTURE_SAMPLES.map((s) => (
@@ -123,16 +121,13 @@ export default async function NewActivityPage({
             ))}
           </select>
         </label>
-        <button
-          type="submit"
-          className="min-h-11 rounded-md border border-slate-500 px-3"
-        >
+        <button type="submit" className={buttonClass("secondary")}>
           {m.next}
         </button>
       </form>
       {concept ? (
         <>
-          <p className="text-slate-700">
+          <p className="text-ink-muted">
             {concept.title} · {concept.subjectName}
           </p>
           {bandOptions.length === 0 ? (
@@ -151,7 +146,7 @@ export default async function NewActivityPage({
                 language={sample?.language}
               />
               {ai ? (
-                <section className="flex flex-col gap-2 border-t border-slate-300 pt-4">
+                <section className="flex flex-col gap-2 rounded-card border border-line bg-surface p-card shadow-card">
                   <h2 className="text-lg font-semibold">{m.draftAi}</h2>
                   <DraftActivityForm
                     action={draftActivityAction}

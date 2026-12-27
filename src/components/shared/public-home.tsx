@@ -135,8 +135,8 @@ function Logo({
 function HeroText({
   tenant,
   site,
-  soft = "text-slate-700",
-  strong = "text-slate-950",
+  soft = "text-ink-muted",
+  strong = "text-ink",
 }: HeroProps & { soft?: string; strong?: string }) {
   const { branding } = tenant;
   return (
@@ -159,14 +159,14 @@ function AdmissionsLink({ className }: { className: string }) {
   return (
     <Link
       href="/admissions"
-      className={`inline-flex min-h-12 items-center rounded-md px-6 font-semibold shadow-sm hover:opacity-90 ${className}`}
+      className={`inline-flex min-h-12 items-center rounded-control px-6 font-semibold shadow-sm hover:opacity-90 ${className}`}
     >
       {m.admissionsCta}
     </Link>
   );
 }
-const PRIMARY = "bg-[var(--brand-primary)] text-[var(--brand-on-primary)]";
-const ACCENT = "bg-[var(--brand-accent)] text-[var(--brand-on-accent)]";
+const PRIMARY = "bg-brand text-on-brand";
+const ACCENT = "bg-accent text-on-accent";
 
 /** School: the main photo as a wide banner, then the logo and name in the middle. */
 function SchoolHero(props: HeroProps) {
@@ -176,7 +176,7 @@ function SchoolHero(props: HeroProps) {
         <Photo
           photo={props.main}
           first
-          className="aspect-[2/1] rounded-lg sm:aspect-[3/1]"
+          className="aspect-[2/1] rounded-card sm:aspect-[3/1]"
         />
       ) : null}
       <Logo tenant={props.tenant} className="h-40 w-40 sm:h-48 sm:w-48" />
@@ -185,7 +185,7 @@ function SchoolHero(props: HeroProps) {
       </div>
       <div className="flex flex-wrap justify-center gap-3">
         <AdmissionsLink className={PRIMARY} />
-        <HeroLogin className="rounded-md text-brand" />
+        <HeroLogin className="rounded-control text-brand" />
       </div>
     </section>
   );
@@ -193,22 +193,22 @@ function SchoolHero(props: HeroProps) {
 
 /** Coaching: a block in the main colour, words on the left, photo (or logo) on the right; courses come next. */
 function CoachingHero(props: HeroProps) {
-  const text = "text-[var(--brand-on-primary)]";
+  const text = "text-on-brand";
   return (
     <section
-      className={`grid items-center gap-6 overflow-hidden rounded-xl p-6 sm:p-10 md:grid-cols-2 ${PRIMARY}`}
+      className={`grid items-center gap-6 overflow-hidden rounded-card p-6 sm:p-10 md:grid-cols-2 ${PRIMARY}`}
     >
       <div className="flex min-w-0 flex-col items-start gap-3">
         <HeroText {...props} soft={text} strong={text} />
         <div className="mt-2 flex flex-wrap gap-3">
           <AdmissionsLink className={ACCENT} />
-          <HeroLogin className="rounded-md text-on-brand" />
+          <HeroLogin className="rounded-control text-on-brand" />
         </div>
       </div>
       {props.main ? (
-        <Photo photo={props.main} first className="aspect-[4/3] rounded-lg" />
+        <Photo photo={props.main} first className="aspect-[4/3] rounded-card" />
       ) : (
-        <div className="flex justify-center rounded-lg bg-white p-4 empty:hidden">
+        <div className="flex justify-center rounded-control bg-surface p-4 empty:hidden">
           <Logo tenant={props.tenant} className="h-40 w-40" />
         </div>
       )}
@@ -224,12 +224,12 @@ function ModernHero(props: HeroProps) {
         <Photo
           photo={props.main}
           first
-          className="aspect-[4/3] rounded-2xl sm:aspect-[21/9]"
+          className="aspect-[4/3] rounded-card sm:aspect-[21/9]"
         />
       ) : null}
       <div
-        className={`relative flex max-w-2xl flex-col items-start gap-4 border-l-4 border-[var(--brand-accent)] bg-white p-6 ${
-          props.main ? "-mt-12 mr-4 rounded-r-2xl shadow-lg sm:ml-8" : ""
+        className={`relative flex max-w-2xl flex-col items-start gap-4 border-l-4 border-accent bg-surface p-6 ${
+          props.main ? "-mt-12 mr-4 rounded-r-card shadow-lg sm:ml-8" : ""
         }`}
       >
         {props.main ? null : (
@@ -237,8 +237,8 @@ function ModernHero(props: HeroProps) {
         )}
         <HeroText {...props} />
         <div className="flex flex-wrap gap-3">
-          <AdmissionsLink className={`rounded-full ${PRIMARY}`} />
-          <HeroLogin className="rounded-md text-brand" />
+          <AdmissionsLink className={PRIMARY} />
+          <HeroLogin className="rounded-control text-brand" />
         </div>
       </div>
     </section>
@@ -261,13 +261,13 @@ function Section({
   return (
     <section aria-labelledby={id} className="flex flex-col gap-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id={id} className="text-2xl font-semibold text-slate-950">
+        <h2 id={id} className="text-2xl font-semibold text-ink">
           {title}
         </h2>
         {href ? (
           <Link
             href={href}
-            className="inline-flex min-h-11 items-center underline"
+            className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
           >
             {linkText}
           </Link>
@@ -295,10 +295,10 @@ function Announcements({
         {announcements.slice(0, 3).map((a) => (
           <li
             key={`${a.publishedAt.toISOString()}-${a.title}`}
-            className="rounded-lg border border-slate-200 p-4"
+            className="rounded-control border border-line p-4 bg-surface"
           >
-            <h3 className="font-semibold text-slate-950">{a.title}</h3>
-            <p className="line-clamp-3 whitespace-pre-line text-slate-800">
+            <h3 className="font-semibold text-ink">{a.title}</h3>
+            <p className="line-clamp-3 whitespace-pre-line text-ink">
               {a.body}
             </p>
           </li>
@@ -349,9 +349,9 @@ function Contact({ site }: { site: PublicSite }) {
   return (
     <section
       aria-labelledby="contact-heading"
-      className="w-full max-w-md rounded-lg border border-slate-200 bg-slate-50 p-4"
+      className="w-full max-w-md rounded-card border border-line bg-surface p-card shadow-card"
     >
-      <h2 id="contact-heading" className="mb-2 font-semibold text-slate-950">
+      <h2 id="contact-heading" className="mb-2 font-semibold text-ink">
         {m.contactHeading}
       </h2>
       <InstituteContact contact={site.contact} />
@@ -367,8 +367,8 @@ function Gallery({ photos }: { photos: PublicPhoto[] }) {
         {photos.map((photo) => (
           <li key={photo.src}>
             <figure className="flex flex-col gap-1">
-              <Photo photo={photo} className="aspect-[4/3] rounded-lg" />
-              <figcaption aria-hidden="true" className="text-sm text-slate-700">
+              <Photo photo={photo} className="aspect-[4/3] rounded-card" />
+              <figcaption aria-hidden="true" className="text-sm text-ink-muted">
                 {photo.description}
               </figcaption>
             </figure>

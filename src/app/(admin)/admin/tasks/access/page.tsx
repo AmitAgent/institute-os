@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/ui/page-header";
 import { GrantForm, RevokeGrantForm } from "@/components/tasks/grant-forms";
 import { Table } from "@/components/ui/table";
 import { getDb } from "@/lib/db";
@@ -31,18 +31,13 @@ export default async function AccessGrantsPage() {
   ]);
   return (
     <div className="flex max-w-4xl flex-col gap-8">
-      <Link
-        href="/admin/tasks"
-        className="inline-flex min-h-11 items-center underline"
-      >
-        {t.backToTasks}
-      </Link>
-      <div>
-        <h1 className="text-2xl font-semibold">{m.title}</h1>
-        <p className="mt-1 text-slate-700">{m.intro}</p>
-      </div>
+      <PageHeader
+        back={{ href: "/admin/tasks", label: t.backToTasks }}
+        title={m.title}
+        description={m.intro}
+      />
       <section className="flex flex-col gap-3">
-        <h2 className="text-xl font-semibold">{m.listHeading}</h2>
+        <h2 className="text-lg font-semibold">{m.listHeading}</h2>
         <Table
           caption={m.listHeading}
           headers={[m.colWho, m.colWhat, m.colUntil, m.colState]}
@@ -50,12 +45,12 @@ export default async function AccessGrantsPage() {
           rows={grants.map((g) => [
             <span key="w" className="flex flex-col">
               <span>{g.granteeName}</span>
-              <span className="text-xs text-slate-700">{g.reason}</span>
+              <span className="text-xs text-ink-muted">{g.reason}</span>
             </span>,
             <span key="p" className="flex flex-col">
-              <span className="font-mono text-sm">{g.permission}</span>
+              <span className="num text-sm">{g.permission}</span>
               {g.resourceType ? (
-                <span className="text-xs text-slate-700">
+                <span className="text-xs text-ink-muted">
                   {m.onRecord.replace(
                     "{type}",
                     t.resourceTypes[
@@ -79,8 +74,8 @@ export default async function AccessGrantsPage() {
           ])}
         />
       </section>
-      <section className="flex flex-col gap-3 border-t border-slate-300 pt-4">
-        <h2 className="text-xl font-semibold">{m.newHeading}</h2>
+      <section className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card">
+        <h2 className="text-lg font-semibold">{m.newHeading}</h2>
         <GrantForm
           action={grantAction}
           staff={staff

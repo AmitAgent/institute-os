@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/ui/page-header";
 import { notFound } from "next/navigation";
 import { detailFields } from "@/components/super/detail-fields";
 import { FieldsForm } from "@/components/super/fields";
@@ -41,14 +41,14 @@ export default async function DetailsPage({
     <>
       <SuperHeader email={provider.email} />
       <main className="flex max-w-xl flex-col gap-4">
-        <Link
-          href={`/super/institutes/${slug}`}
-          className="inline-flex min-h-11 items-center self-start underline"
-        >
-          {m.branding.back.replace("{name}", name)}
-        </Link>
-        <h1 className="text-2xl font-semibold">{d.title}</h1>
-        <p className="text-slate-700">{d.intro}</p>
+        <PageHeader
+          back={{
+            href: `/super/institutes/${slug}`,
+            label: m.branding.back.replace("{name}", name),
+          }}
+          title={d.title}
+          description={d.intro}
+        />
         <FieldsForm
           action={saveDetailsAction}
           hidden={{ slug }}

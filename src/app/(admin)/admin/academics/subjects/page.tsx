@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { NameForm } from "@/components/academics/forms";
 import { StatusBadge } from "@/components/organisation/badges";
@@ -23,16 +24,11 @@ export default async function SubjectsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Link
-        href="/admin/academics"
-        className="inline-flex min-h-11 items-center underline"
-      >
-        {m.backToAcademics}
-      </Link>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.subjectsHeading}</h1>
-        <p className="max-w-3xl text-slate-700">{m.subjectsIntro}</p>
-      </div>
+      <PageHeader
+        back={{ href: "/admin/academics", label: m.backToAcademics }}
+        title={m.subjectsHeading}
+        description={m.subjectsIntro}
+      />
       {!hasAllBranches(access) ? (
         <Alert variant="info">{m.limitedNote}</Alert>
       ) : null}
@@ -50,7 +46,7 @@ export default async function SubjectsPage() {
           <Link
             key="o"
             href={`/admin/academics/subjects/${subject.id}`}
-            className="inline-flex min-h-11 items-center underline"
+            className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
           >
             {m.open}
             <span className="sr-only"> {subject.name}</span>
@@ -58,7 +54,7 @@ export default async function SubjectsPage() {
         ])}
       />
       {canManage && pairs.length > 0 ? (
-        <details className="rounded-md border border-slate-400 p-4">
+        <details className="rounded-card border border-line bg-surface p-card shadow-card">
           <summary className="min-h-11 cursor-pointer py-2 font-medium">
             {m.addSubject}
           </summary>

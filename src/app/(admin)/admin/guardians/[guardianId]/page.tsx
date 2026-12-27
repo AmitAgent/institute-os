@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { GuardianForm } from "@/components/students/guardian-form";
@@ -68,16 +69,13 @@ export default async function GuardianDetailPage({
 
   return (
     <div className="flex max-w-3xl flex-col gap-8">
-      <Link
-        href="/admin/guardians"
-        className="inline-flex min-h-11 items-center underline"
-      >
-        {m.backToGuardians}
-      </Link>
-      <h1 className="text-2xl font-semibold">{guardian.fullName}</h1>
+      <PageHeader
+        back={{ href: "/admin/guardians", label: m.backToGuardians }}
+        title={guardian.fullName}
+      />
       <Link
         href={`/admin/requests/family/${guardian.id}`}
-        className="inline-flex min-h-11 items-center self-start underline"
+        className="inline-flex min-h-11 items-center self-start font-medium text-brand underline underline-offset-4"
       >
         {messages.familyDesk.familyHistory}
       </Link>
@@ -105,7 +103,7 @@ export default async function GuardianDetailPage({
               <dd>
                 <a
                   href={telHref(guardian.phone)}
-                  className="inline-flex min-h-11 items-center underline"
+                  className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
                 >
                   {guardian.phone}
                 </a>
@@ -119,7 +117,7 @@ export default async function GuardianDetailPage({
       {portal ? (
         <section
           aria-labelledby="portal-heading"
-          className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+          className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
         >
           <h2 id="portal-heading" className="text-lg font-semibold">
             {m.portalHeading}
@@ -151,7 +149,7 @@ export default async function GuardianDetailPage({
 
       <section
         aria-labelledby="students-heading"
-        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+        className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
       >
         <h2 id="students-heading" className="text-lg font-semibold">
           {m.studentsOfGuardianHeading}
@@ -174,7 +172,7 @@ export default async function GuardianDetailPage({
               <Link
                 key="o"
                 href={`/admin/students/${link.studentId}`}
-                className="inline-flex min-h-11 items-center underline"
+                className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
               >
                 {m.open}
                 <span className="sr-only"> {link.studentName}</span>
@@ -187,9 +185,9 @@ export default async function GuardianDetailPage({
       {optOuts ? (
         <section
           aria-labelledby="guardian-messages-heading"
-          className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+          className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
         >
-          <h2 id="guardian-messages-heading" className="text-xl font-semibold">
+          <h2 id="guardian-messages-heading" className="text-lg font-semibold">
             {messages.messageCentre.guardianHeading}
           </h2>
           {optOuts.length > 0 ? (
@@ -208,7 +206,7 @@ export default async function GuardianDetailPage({
           ) : null}
           {canOptOut ? (
             <>
-              <p className="text-sm text-slate-700">
+              <p className="text-sm text-ink-muted">
                 {messages.messageCentre.guardianIntro}
               </p>
               <OptOutForm

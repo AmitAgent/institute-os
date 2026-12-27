@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { notFound } from "next/navigation";
 import { FeedbackForm } from "@/components/education/feedback-form";
 import { Alert } from "@/components/ui/alert";
@@ -30,10 +31,10 @@ export default async function TeacherFeedbackPage({
   const notice = asImpactNotice(query.notice);
   return (
     <div className="flex max-w-xl flex-col gap-6">
-      <h1 className="text-wrap-name text-2xl font-semibold">
-        {m.feedbackTitle.replace("{title}", form.evaluationTitle)}
-      </h1>
-      <p className="text-slate-700">{m.feedbackIntro}</p>
+      <PageHeader
+        title={m.feedbackTitle.replace("{title}", form.evaluationTitle)}
+        description={m.feedbackIntro}
+      />
       {notice ? <Alert variant="warning">{m.notices[notice]}</Alert> : null}
       {query.saved ? (
         <Alert variant="success">{m.feedbackDone}</Alert>

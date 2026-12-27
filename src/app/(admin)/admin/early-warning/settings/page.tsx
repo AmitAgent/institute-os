@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
@@ -9,7 +10,8 @@ import { saveThresholdsAction } from "../actions";
 export const dynamic = "force-dynamic";
 
 const m = messages.earlyWarning;
-const field = "min-h-11 rounded-md border border-slate-400 px-2";
+const field =
+  "min-h-11 rounded-control border border-line-strong px-2 bg-surface";
 
 const FIELDS = [
   ["attendanceDays", 7, 180],
@@ -31,16 +33,11 @@ export default async function EarlyWarningSettingsPage({
   if (!t) return <Alert variant="info">{m.off}</Alert>;
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href="/admin/early-warning"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {m.title}
-      </Link>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.settingsTitle}</h1>
-        <p className="text-slate-700">{m.settingsIntro}</p>
-      </div>
+      <PageHeader
+        back={{ href: "/admin/early-warning", label: m.title }}
+        title={m.settingsTitle}
+        description={m.settingsIntro}
+      />
       {outcome ? <Alert variant="info">{outcome}</Alert> : null}
       <form action={saveThresholdsAction} className="flex flex-col gap-4">
         {FIELDS.map(([name, min, max]) => (
@@ -59,7 +56,7 @@ export default async function EarlyWarningSettingsPage({
         ))}
         <button
           type="submit"
-          className="min-h-11 self-start rounded-md border border-slate-500 px-4 font-medium"
+          className={buttonClass("secondary", "self-start")}
         >
           {m.save}
         </button>

@@ -1,3 +1,5 @@
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { CreateTaskForm } from "@/components/tasks/task-forms";
 import { Table } from "@/components/ui/table";
@@ -29,7 +31,7 @@ function TaskTable({ tasks, caption }: { tasks: TaskView[]; caption: string }) {
         <Link
           key="t"
           href={`/admin/tasks/${t.id}`}
-          className="inline-flex min-h-11 items-center underline"
+          className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
         >
           {t.title}
         </Link>,
@@ -38,7 +40,7 @@ function TaskTable({ tasks, caption }: { tasks: TaskView[]; caption: string }) {
         <span key="s" className="flex flex-col">
           <span>{m.statuses[t.status]}</span>
           {t.priority === "high" || t.priority === "urgent" ? (
-            <span className="text-xs font-semibold text-amber-900">
+            <span className="text-xs font-semibold text-warning">
               {m.priorities[t.priority]}
             </span>
           ) : null}
@@ -69,30 +71,32 @@ export default async function TasksPage({
       : [];
   return (
     <div className="flex max-w-4xl flex-col gap-8">
-      <div>
-        <h1 className="text-2xl font-semibold">{m.title}</h1>
-        <p className="mt-1 text-slate-700">{m.intro}</p>
-        {can(access, "roles.manage") ? (
-          <Link
-            href="/admin/tasks/access"
-            className="mt-2 inline-flex min-h-11 items-center underline"
-          >
-            {messages.grants.link}
-          </Link>
-        ) : null}
-      </div>
+      <PageHeader
+        title={m.title}
+        description={m.intro}
+        actions={
+          can(access, "roles.manage") ? (
+            <Link
+              href="/admin/tasks/access"
+              className={buttonClass("secondary")}
+            >
+              {messages.grants.link}
+            </Link>
+          ) : null
+        }
+      />
       <section className="flex flex-col gap-3">
-        <h2 className="text-xl font-semibold">{m.mine}</h2>
+        <h2 className="text-lg font-semibold">{m.mine}</h2>
         <TaskTable tasks={mine} caption={m.mine} />
       </section>
       {canManage ? (
         <>
-          <section className="flex flex-col gap-3 border-t border-slate-300 pt-4">
-            <h2 className="text-xl font-semibold">{m.all}</h2>
+          <section className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card">
+            <h2 className="text-lg font-semibold">{m.all}</h2>
             <TaskTable tasks={all} caption={m.all} />
           </section>
-          <section className="flex flex-col gap-3 border-t border-slate-300 pt-4">
-            <h2 className="text-xl font-semibold">{m.newHeading}</h2>
+          <section className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card">
+            <h2 className="text-lg font-semibold">{m.newHeading}</h2>
             <CreateTaskForm
               action={createTaskAction}
               staff={staff.map((s) => ({

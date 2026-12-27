@@ -46,7 +46,7 @@ export function SharePanel({
       <h2 id="share" className="text-lg font-semibold">
         {m.heading}
       </h2>
-      <p className="text-slate-700">{m.intro}</p>
+      <p className="text-ink-muted">{m.intro}</p>
       {share.released ? <Alert variant="info">{m.released}</Alert> : null}
       {share.canShare ? (
         <ClassTestShareForm
@@ -82,7 +82,7 @@ export function SharePanel({
       {correctable.size > 0 ? (
         <div className="flex flex-col gap-2">
           <h3 className="font-medium">{m.correctHeading}</h3>
-          <p className="text-slate-700">{m.correctIntro}</p>
+          <p className="text-ink-muted">{m.correctIntro}</p>
           <MarkCorrectionForm
             action={correctMarkAction}
             students={view.lines
@@ -97,7 +97,7 @@ export function SharePanel({
       {share.canWithdraw && visible.length > 0 ? (
         <div className="flex flex-col gap-2">
           <h3 className="font-medium">{m.withdrawHeading}</h3>
-          <p className="text-slate-700">{m.withdrawIntro}</p>
+          <p className="text-ink-muted">{m.withdrawIntro}</p>
           <WithdrawClassTestForm
             action={withdrawClassTestAction}
             sheetId={view.id}

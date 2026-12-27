@@ -26,12 +26,12 @@ export function Select({
 }) {
   return (
     <label className="flex flex-col gap-1">
-      <span className="text-sm font-medium text-slate-900">{label}</span>
+      <span className="text-sm font-medium text-ink">{label}</span>
       <select
         name={name}
         defaultValue={defaultValue}
         aria-invalid={error ? true : undefined}
-        className="min-h-11 rounded-md border border-slate-500 bg-white px-3"
+        className="min-h-11 rounded-control border border-line-strong bg-surface px-3"
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>
@@ -39,7 +39,7 @@ export function Select({
           </option>
         ))}
       </select>
-      {error ? <span className="text-sm text-red-800">{error}</span> : null}
+      {error ? <span className="text-sm text-danger">{error}</span> : null}
     </label>
   );
 }
@@ -64,17 +64,17 @@ export function TextArea({
   const error = fieldError(state, name);
   return (
     <label className="flex flex-col gap-1">
-      <span className="text-sm font-medium text-slate-900">{label}</span>
-      {hint ? <span className="text-sm text-slate-700">{hint}</span> : null}
+      <span className="text-sm font-medium text-ink">{label}</span>
+      {hint ? <span className="text-sm text-ink-muted">{hint}</span> : null}
       <textarea
         name={name}
         rows={rows}
         maxLength={maxLength}
         defaultValue={fieldValue(state, name, saved)}
         aria-invalid={error ? true : undefined}
-        className="rounded-md border border-slate-500 bg-white p-3"
+        className="rounded-control border border-line-strong bg-surface p-3"
       />
-      {error ? <span className="text-sm text-red-800">{error}</span> : null}
+      {error ? <span className="text-sm text-danger">{error}</span> : null}
     </label>
   );
 }

@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
@@ -17,21 +18,18 @@ export default async function ParentUpdatesPage() {
   if (updates === null) return <Alert variant="info">{m.off}</Alert>;
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.title}</h1>
-        <p className="text-slate-700">{m.intro}</p>
-      </div>
+      <PageHeader title={m.title} description={m.intro} />
       {can(access, "parent_updates.manage") ? (
         <div className="flex flex-wrap gap-4">
           <Link
             href="/admin/parent-updates/settings"
-            className="inline-flex min-h-11 items-center underline"
+            className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
           >
             {m.settingsLink}
           </Link>
           <Link
             href="/admin/parent-updates/review"
-            className="inline-flex min-h-11 items-center underline"
+            className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
           >
             {m.reviewLink}
           </Link>
@@ -45,7 +43,7 @@ export default async function ParentUpdatesPage() {
             <li key={u.id}>
               <Link
                 href={`/admin/parent-updates/${u.id}`}
-                className="inline-flex min-h-11 flex-wrap items-center gap-1 underline"
+                className="inline-flex min-h-11 flex-wrap items-center gap-1 font-medium text-brand underline underline-offset-4"
               >
                 <span className="text-wrap-name">{u.studentName}</span> ·{" "}
                 {m.types[u.type]} · {m.statuses[u.status]}

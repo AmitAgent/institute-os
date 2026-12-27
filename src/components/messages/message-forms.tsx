@@ -41,13 +41,13 @@ export function NotificationSettingsForm({
             <fieldset key={event} className="flex flex-col gap-1">
               <legend className="mb-1 font-semibold">{m.events[event]}</legend>
               {event === "absence" ? (
-                <p className="text-sm text-slate-700">{m.absenceHint}</p>
+                <p className="text-sm text-ink-muted">{m.absenceHint}</p>
               ) : null}
               {event === "class_cover" ? (
-                <p className="text-sm text-slate-700">{m.classCoverHint}</p>
+                <p className="text-sm text-ink-muted">{m.classCoverHint}</p>
               ) : null}
               {event === "reminder" ? (
-                <p className="text-sm text-slate-700">{m.reminderHint}</p>
+                <p className="text-sm text-ink-muted">{m.reminderHint}</p>
               ) : null}
               <div className="flex flex-wrap gap-x-6">
                 {CHANNELS.map((channel) => (
@@ -71,7 +71,7 @@ export function NotificationSettingsForm({
             <legend className="mb-1 font-semibold">
               {m.absenceModeHeading}
             </legend>
-            <p className="text-sm text-slate-700">{m.absenceModeHint}</p>
+            <p className="text-sm text-ink-muted">{m.absenceModeHint}</p>
             {(["off", "button", "auto"] as const).map((mode) => (
               <label key={mode} className="flex min-h-11 items-center gap-3">
                 <input
@@ -90,7 +90,7 @@ export function NotificationSettingsForm({
           </fieldset>
           <fieldset className="flex flex-col gap-3">
             <legend className="mb-1 font-semibold">{m.quietHeading}</legend>
-            <p className="text-sm text-slate-700">{m.quietHint}</p>
+            <p className="text-sm text-ink-muted">{m.quietHint}</p>
             <div className="flex flex-wrap gap-4">
               <FormField
                 label={m.quietStart}
@@ -148,7 +148,7 @@ export function OptOutForm({
             <select
               name="channel"
               defaultValue={fieldValue(state, "channel", "all")}
-              className="min-h-11 rounded-md border border-slate-400 px-3"
+              className="min-h-11 rounded-control border border-line-strong px-3 bg-surface"
             >
               <option value="all">{m.allChannels}</option>
               {CHANNELS.map((c) => (

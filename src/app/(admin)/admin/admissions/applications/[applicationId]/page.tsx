@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ApplicationForm } from "@/components/admissions/application-form";
@@ -86,16 +87,11 @@ export default async function ApplicationPage({
 
   return (
     <div className="flex max-w-3xl flex-col gap-8">
-      <Link
-        href="/admin/admissions/applications"
-        className="inline-flex min-h-11 items-center underline"
-      >
-        {m.back}
-      </Link>
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold">{application.applicantName}</h1>
-        <ApplicationStatusBadge status={status} />
-      </div>
+      <PageHeader
+        back={{ href: "/admin/admissions/applications", label: m.back }}
+        title={application.applicantName}
+        badge={<ApplicationStatusBadge status={status} />}
+      />
 
       <section
         aria-labelledby="details-heading"
@@ -128,7 +124,7 @@ export default async function ApplicationPage({
               <dd>
                 <a
                   href={telHref(application.guardianPhone)}
-                  className="inline-flex min-h-11 items-center underline"
+                  className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
                 >
                   {application.guardianPhone}
                 </a>
@@ -142,7 +138,7 @@ export default async function ApplicationPage({
         {application.enquiryId ? (
           <Link
             href={`/admin/admissions/${application.enquiryId}`}
-            className="inline-flex min-h-11 items-center underline"
+            className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
           >
             {m.openEnquiry}
           </Link>
@@ -151,7 +147,7 @@ export default async function ApplicationPage({
 
       <section
         aria-labelledby="place-heading"
-        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+        className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
       >
         <h2 id="place-heading" className="text-lg font-semibold">
           {m.placeHeading}
@@ -184,7 +180,7 @@ export default async function ApplicationPage({
 
       <section
         aria-labelledby="duplicates-heading"
-        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+        className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
       >
         <h2 id="duplicates-heading" className="text-lg font-semibold">
           {m.duplicatesHeading}
@@ -198,7 +194,7 @@ export default async function ApplicationPage({
               {" · "}
               <Link
                 href={`/admin/students/${application.studentId}`}
-                className="inline-flex min-h-11 items-center underline"
+                className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
               >
                 {m.viewStudent}
               </Link>
@@ -210,13 +206,13 @@ export default async function ApplicationPage({
             <Alert variant="info">{m.duplicatesNeedPermission}</Alert>
           ) : (
             <>
-              <p className="text-slate-700">{m.duplicatesIntro}</p>
+              <p className="text-ink-muted">{m.duplicatesIntro}</p>
               {duplicates.length === 0 ? <p>{m.duplicatesNone}</p> : null}
               <ul className="flex flex-col gap-3">
                 {duplicates.map((match) => (
                   <li
                     key={match.studentId}
-                    className="flex flex-col gap-2 rounded-md border border-slate-400 p-4"
+                    className="flex flex-col gap-2 rounded-control border border-line p-4 bg-surface"
                   >
                     <div className="flex flex-wrap items-center gap-3">
                       <span className="text-lg font-medium">
@@ -241,7 +237,7 @@ export default async function ApplicationPage({
                     </p>
                     <Link
                       href={`/admin/students/${match.studentId}`}
-                      className="inline-flex min-h-11 items-center underline"
+                      className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
                     >
                       {m.viewStudent}
                     </Link>
@@ -272,18 +268,18 @@ export default async function ApplicationPage({
             </>
           )
         ) : (
-          <p className="text-sm text-slate-700">{m.reviewLocked}</p>
+          <p className="text-sm text-ink-muted">{m.reviewLocked}</p>
         )}
       </section>
 
       <section
         aria-labelledby="documents-heading"
-        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+        className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
       >
         <h2 id="documents-heading" className="text-lg font-semibold">
           {m.documentsHeading}
         </h2>
-        <p className="text-slate-700">{m.documentsIntro}</p>
+        <p className="text-ink-muted">{m.documentsIntro}</p>
         {outstanding > 0 && live ? (
           <p className="text-sm font-medium">
             {m.documentsOutstanding.replace("{n}", String(outstanding))}
@@ -293,7 +289,7 @@ export default async function ApplicationPage({
           {documents.map((document) => (
             <li
               key={document.documentType}
-              className="flex flex-col gap-2 rounded-md border border-slate-300 p-3"
+              className="flex flex-col gap-2 rounded-control border border-line p-3 bg-surface"
             >
               <span className="font-medium">
                 {DOCUMENT_TYPE_LABELS[document.documentType]}
@@ -334,7 +330,7 @@ export default async function ApplicationPage({
 
       <section
         aria-labelledby="steps-heading"
-        className="flex flex-col gap-4 border-t border-slate-300 pt-4"
+        className="flex flex-col gap-4 rounded-card border border-line bg-surface p-card shadow-card"
       >
         <h2 id="steps-heading" className="text-lg font-semibold">
           {m.stepsHeading}
@@ -398,7 +394,7 @@ export default async function ApplicationPage({
             {application.studentId && canSeeStudents ? (
               <Link
                 href={`/admin/students/${application.studentId}`}
-                className="inline-flex min-h-11 items-center underline"
+                className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
               >
                 {m.openNewStudent}
               </Link>
@@ -415,7 +411,7 @@ export default async function ApplicationPage({
         ) : null}
         {canManage && live ? (
           <details>
-            <summary className="inline-flex min-h-11 cursor-pointer items-center underline">
+            <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium text-brand underline underline-offset-4">
               {m.withdraw}
             </summary>
             <div className="pt-2">

@@ -1,3 +1,5 @@
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { Alert } from "@/components/ui/alert";
 import { Table } from "@/components/ui/table";
@@ -40,10 +42,7 @@ export default async function StaffPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.title}</h1>
-        <p className="text-slate-700">{m.intro}</p>
-      </div>
+      <PageHeader title={m.title} description={m.intro} />
 
       {!hasAllBranches(access) ? (
         <Alert variant="info">{m.limitedNote}</Alert>
@@ -59,7 +58,7 @@ export default async function StaffPage({
           <div className="flex flex-col gap-1">
             <label
               htmlFor="staff-search"
-              className="text-sm font-medium text-slate-900"
+              className="text-sm font-medium text-ink"
             >
               {m.searchLabel}
             </label>
@@ -69,19 +68,16 @@ export default async function StaffPage({
               type="search"
               maxLength={100}
               defaultValue={q ?? ""}
-              className="min-h-11 w-64 max-w-full rounded-md border border-slate-500 bg-white px-3 text-base text-slate-900"
+              className="min-h-11 w-64 max-w-full rounded-control border border-line-strong bg-surface px-3 text-base text-ink"
             />
           </div>
-          <button
-            type="submit"
-            className="inline-flex min-h-11 items-center rounded-md border border-slate-500 px-4 font-medium text-slate-900 hover:bg-slate-50"
-          >
+          <button type="submit" className={buttonClass("secondary")}>
             {m.searchButton}
           </button>
           {q ? (
             <Link
               href={href(null, 1, archived)}
-              className="inline-flex min-h-11 items-center underline"
+              className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
             >
               {m.clearSearch}
             </Link>
@@ -89,15 +85,12 @@ export default async function StaffPage({
         </form>
         <Link
           href={href(q, 1, !archived)}
-          className="inline-flex min-h-11 items-center underline"
+          className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
         >
           {archived ? m.hideArchived : m.showArchived}
         </Link>
         {canCreate ? (
-          <Link
-            href="/admin/staff/new"
-            className="inline-flex min-h-11 items-center rounded-md bg-indigo-700 px-4 font-medium text-white hover:bg-indigo-800"
-          >
+          <Link href="/admin/staff/new" className={buttonClass("primary")}>
             {m.newStaff}
           </Link>
         ) : null}
@@ -118,7 +111,7 @@ export default async function StaffPage({
           <span key="n" className="font-medium">
             {person.fullName}
             {person.archivedAt ? (
-              <span className="ml-2 text-sm font-normal text-slate-700">
+              <span className="ml-2 text-sm font-normal text-ink-muted">
                 ({m.archivedBadge})
               </span>
             ) : null}
@@ -130,7 +123,7 @@ export default async function StaffPage({
           <Link
             key="o"
             href={`/admin/staff/${person.id}`}
-            className="inline-flex min-h-11 items-center underline"
+            className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
           >
             {m.open}
             <span className="sr-only"> {person.fullName}</span>
@@ -143,7 +136,7 @@ export default async function StaffPage({
           {list.page > 1 ? (
             <Link
               href={href(q, list.page - 1, archived)}
-              className="inline-flex min-h-11 items-center underline"
+              className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
             >
               {m.previousPage}
             </Link>
@@ -151,7 +144,7 @@ export default async function StaffPage({
           {list.hasNext ? (
             <Link
               href={href(q, list.page + 1, archived)}
-              className="inline-flex min-h-11 items-center underline"
+              className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
             >
               {m.nextPage}
             </Link>

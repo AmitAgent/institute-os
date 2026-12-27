@@ -1,3 +1,4 @@
+import { StatTile } from "@/components/ui/stat-tile";
 import Link from "next/link";
 import {
   fill,
@@ -32,30 +33,25 @@ export default async function FinanceOverviewPage() {
       {waiting ? (
         <Link
           href="/super/finance/approvals"
-          className="inline-flex min-h-11 items-center self-start font-semibold underline"
+          className="inline-flex min-h-11 items-center self-start font-semibold font-medium text-brand underline underline-offset-4"
         >
           {fill(f.waiting, { count: String(waiting) })}
         </Link>
       ) : null}
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         {cards.map(([label, paise]) => (
-          <div key={label} className="rounded-lg border border-slate-300 p-4">
-            <dt className="text-sm text-slate-700">{label}</dt>
-            <dd className="text-lg font-semibold break-words">
-              {money(paise)}
-            </dd>
-          </div>
+          <StatTile key={label} label={label} value={money(paise)} />
         ))}
       </dl>
       <div className="grid gap-4 lg:grid-cols-2">
         {b.partners.map((p) => (
           <section
             key={p.id}
-            className="flex flex-col gap-3 rounded-lg border border-slate-300 p-4"
+            className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
           >
             <div>
-              <h2 className="text-xl font-semibold break-words">{p.name}</h2>
-              <p className="text-sm text-slate-700">
+              <h2 className="text-lg font-semibold break-words">{p.name}</h2>
+              <p className="text-sm text-ink-muted">
                 {fill(f.partner.share, { share: String(p.shareBps / 100) })}
               </p>
             </div>
@@ -71,7 +67,7 @@ export default async function FinanceOverviewPage() {
                 ] as const
               ).map(([label, paise]) => (
                 <div key={label} className="flex justify-between gap-4">
-                  <dt className="text-slate-700">{label}</dt>
+                  <dt className="text-ink-muted">{label}</dt>
                   <dd className="font-semibold whitespace-nowrap">
                     {money(paise)}
                   </dd>

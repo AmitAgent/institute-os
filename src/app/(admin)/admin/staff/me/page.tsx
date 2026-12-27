@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { redirect } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
@@ -14,7 +15,7 @@ export default async function MyStaffProfilePage() {
   if (id) redirect(`/admin/staff/${id}`);
   return (
     <div className="flex max-w-xl flex-col gap-4">
-      <h1 className="text-2xl font-semibold">{m.myProfile}</h1>
+      <PageHeader title={m.myProfile} />
       <Alert variant="info">{m.myProfileNone}</Alert>
     </div>
   );

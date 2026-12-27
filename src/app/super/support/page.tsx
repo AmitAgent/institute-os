@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { FieldsForm, type Field } from "@/components/super/fields";
 import { SuperHeader } from "@/app/super/_components/super-header";
@@ -65,16 +66,13 @@ export default async function SupportPage() {
     <>
       <SuperHeader email={provider.email} />
       <main className="flex flex-col gap-6">
-        <div>
-          <h1 className="text-2xl font-semibold">{s.title}</h1>
-          <p className="text-slate-700">{s.intro}</p>
-        </div>
+        <PageHeader title={s.title} description={s.intro} />
         {requests.length ? (
           <ul className="flex flex-col gap-4">
             {requests.map((r) => (
               <li
                 key={r.id}
-                className="flex flex-col gap-2 rounded-lg border border-slate-300 p-4"
+                className="flex flex-col gap-2 rounded-control border border-line p-4 bg-surface"
               >
                 <p className="font-semibold">
                   {r.instituteSlug} · {formatDay(r.openedOn)} ·{" "}
@@ -82,12 +80,12 @@ export default async function SupportPage() {
                   {r.technical ? ` · ${s.technicalShort}` : ""}
                 </p>
                 <p className="break-words whitespace-pre-line">{r.problem}</p>
-                <p className="text-sm text-slate-700">
+                <p className="text-sm text-ink-muted">
                   {r.helperName ? `${r.helperName} · ` : ""}
                   {r.minutesSpent} min · {r.travelKm} km
                 </p>
                 <details>
-                  <summary className="min-h-11 cursor-pointer py-2 underline">
+                  <summary className="min-h-11 cursor-pointer py-2 font-medium text-brand underline underline-offset-4">
                     {s.update}
                   </summary>
                   <div className="max-w-xl">
@@ -107,14 +105,14 @@ export default async function SupportPage() {
           <p>{s.noRequests}</p>
         )}
         <section className="flex flex-col gap-3">
-          <h2 className="text-xl font-semibold">{s.requests}</h2>
-          <p className="text-slate-700">{s.requestsIntro}</p>
+          <h2 className="text-lg font-semibold">{s.requests}</h2>
+          <p className="text-ink-muted">{s.requestsIntro}</p>
           {asked.length ? (
             <ul className="flex flex-col gap-4">
               {asked.map((r) => (
                 <li
                   key={r.id}
-                  className="flex max-w-3xl flex-col gap-2 rounded-lg border border-slate-300 p-4"
+                  className="flex max-w-3xl flex-col gap-2 rounded-control border border-line p-4 bg-surface"
                 >
                   <p className="font-semibold">
                     {r.institute} ·{" "}
@@ -125,7 +123,7 @@ export default async function SupportPage() {
                   <p className="break-words whitespace-pre-line">{r.body}</p>
                   <Link
                     href={`/super/institutes/${r.institute}`}
-                    className="inline-flex min-h-11 items-center self-start underline"
+                    className="inline-flex min-h-11 items-center self-start font-medium text-brand underline underline-offset-4"
                   >
                     {s.openInstitute}
                   </Link>
@@ -152,8 +150,8 @@ export default async function SupportPage() {
             <p>{s.noWebsiteRequests}</p>
           )}
         </section>
-        <section className="flex max-w-xl flex-col gap-3 rounded-lg border border-slate-300 p-4">
-          <h2 className="text-xl font-semibold">{s.add}</h2>
+        <section className="flex max-w-xl flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card">
+          <h2 className="text-lg font-semibold">{s.add}</h2>
           <FieldsForm
             action={addSupportAction}
             fields={[

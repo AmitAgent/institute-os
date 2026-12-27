@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/ui/page-header";
 import { notFound } from "next/navigation";
 import {
   ExpireForm,
@@ -52,41 +52,38 @@ export default async function NoticePage({
   const when = (value: Date) => formatNoticeTime(value, timeZone);
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href="/admin/notices"
-        className="inline-flex min-h-11 items-center underline"
-      >
-        {m.back}
-      </Link>
-      <div className="flex flex-col gap-2">
-        <h1 className="text-wrap-name text-2xl font-semibold">
-          {notice.title}
-        </h1>
-        <div>
-          <NoticeStatusBadge notice={notice} />
-        </div>
-        <p className="text-sm text-slate-700">
-          {[
-            m.createdOn.replace("{date}", when(notice.createdAt)),
-            notice.visibleFrom
-              ? m.visibleFrom.replace("{date}", when(notice.visibleFrom))
-              : null,
-            notice.expiresAt
-              ? m.until.replace("{date}", when(notice.expiresAt))
-              : null,
-            notice.expiredAt
-              ? m.expiredOn.replace("{date}", when(notice.expiredAt))
-              : null,
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        </p>
-        {notice.audiences.length ? (
-          <p className="text-sm text-slate-700">
-            {m.audiencesLabel}: {audienceSummary(notice)}
-          </p>
-        ) : null}
-      </div>
+      <PageHeader
+        back={{ href: "/admin/notices", label: m.back }}
+        title={notice.title}
+        description={
+          <div className="flex flex-col gap-1">
+            <div>
+              <NoticeStatusBadge notice={notice} />
+            </div>
+            <p className="text-sm text-ink-muted">
+              {[
+                m.createdOn.replace("{date}", when(notice.createdAt)),
+                notice.visibleFrom
+                  ? m.visibleFrom.replace("{date}", when(notice.visibleFrom))
+                  : null,
+                notice.expiresAt
+                  ? m.until.replace("{date}", when(notice.expiresAt))
+                  : null,
+                notice.expiredAt
+                  ? m.expiredOn.replace("{date}", when(notice.expiredAt))
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+            {notice.audiences.length ? (
+              <p className="text-sm text-ink-muted">
+                {m.audiencesLabel}: {audienceSummary(notice)}
+              </p>
+            ) : null}
+          </div>
+        }
+      />
       {options ? (
         <>
           <NoticeForm
@@ -109,7 +106,7 @@ export default async function NoticePage({
           </section>
         </>
       ) : (
-        <div className="whitespace-pre-line rounded-md border border-slate-300 p-4">
+        <div className="whitespace-pre-line rounded-card border border-line bg-surface p-card shadow-card">
           {notice.body}
         </div>
       )}
@@ -118,7 +115,7 @@ export default async function NoticePage({
           <h2 id="expire" className="text-lg font-semibold">
             {m.expireHeading}
           </h2>
-          <p className="text-slate-700">{m.expireIntro}</p>
+          <p className="text-ink-muted">{m.expireIntro}</p>
           <ExpireForm action={expireNoticeAction} noticeId={notice.id} />
         </section>
       ) : null}

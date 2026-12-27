@@ -27,7 +27,7 @@ export function SlotList({
               .map((s) => (
                 <li
                   key={s.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-300 p-3"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-line p-3 bg-surface"
                 >
                   <span className="flex flex-col gap-1">
                     <span className="flex flex-wrap items-center gap-2 font-medium">
@@ -37,7 +37,7 @@ export function SlotList({
                       ) : null}
                       <Badge tone={tone[s.status]}>{m.status[s.status]}</Badge>
                     </span>
-                    <span className="text-sm text-slate-700">
+                    <span className="text-sm text-ink-muted">
                       {[s.subjectName, s.staffName, s.classroomName]
                         .filter(Boolean)
                         .join(" · ")}

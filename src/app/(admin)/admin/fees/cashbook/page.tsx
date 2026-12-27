@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
@@ -20,7 +21,7 @@ import { can } from "@/modules/identity-access/policy";
 export const dynamic = "force-dynamic";
 
 const m = messages.moneyOut;
-const cell = "border-b border-slate-200 px-2 py-2 text-right font-mono";
+const cell = "border-b border-line px-2 py-2 text-right num";
 
 /** The daily cashbook and the match-to-statement list for one method (Phase 42). */
 export default async function CashbookPage({
@@ -53,14 +54,11 @@ export default async function CashbookPage({
   const days = book.days.filter((d) => d.inPaise > 0 || d.outPaise > 0);
   return (
     <div className="flex max-w-6xl flex-col gap-6">
-      <Link
-        href="/admin/fees"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {messages.fees.title}
-      </Link>
-      <h1 className="text-2xl font-semibold">{m.cashbookTitle}</h1>
-      <p className="text-slate-700">{m.cashbookIntro}</p>
+      <PageHeader
+        back={{ href: "/admin/fees", label: messages.fees.title }}
+        title={m.cashbookTitle}
+        description={m.cashbookIntro}
+      />
       <form method="get" className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1 text-sm font-medium">
           {m.from}
@@ -68,7 +66,7 @@ export default async function CashbookPage({
             type="date"
             name="from"
             defaultValue={range.from}
-            className="min-h-11 rounded-md border border-slate-400 px-3"
+            className="min-h-11 rounded-control border border-line-strong px-3 bg-surface"
           />
         </label>
         <label className="flex flex-col gap-1 text-sm font-medium">
@@ -77,7 +75,7 @@ export default async function CashbookPage({
             type="date"
             name="to"
             defaultValue={range.to}
-            className="min-h-11 rounded-md border border-slate-400 px-3"
+            className="min-h-11 rounded-control border border-line-strong px-3 bg-surface"
           />
         </label>
         <label className="flex flex-col gap-1 text-sm font-medium">
@@ -85,7 +83,7 @@ export default async function CashbookPage({
           <select
             name="method"
             defaultValue={method}
-            className="min-h-11 rounded-md border border-slate-400 bg-white px-3"
+            className="min-h-11 rounded-control border border-line-strong bg-surface px-3"
           >
             {CASHBOOK_METHODS.map((k) => (
               <option key={k} value={k}>
@@ -94,39 +92,36 @@ export default async function CashbookPage({
             ))}
           </select>
         </label>
-        <button
-          type="submit"
-          className="min-h-11 rounded-md bg-indigo-700 px-4 font-medium text-white hover:bg-indigo-800"
-        >
+        <button type="submit" className={buttonClass("primary")}>
           {m.show}
         </button>
         {exportable ? (
           <a
             href={`/admin/fees/export?report=cashbook&${query}`}
-            className="inline-flex min-h-11 items-center underline"
+            className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
           >
             {m.export}
           </a>
         ) : null}
       </form>
       {rangeError ? <Alert variant="error">{rangeError}</Alert> : null}
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto rounded-card border border-line bg-surface">
         <table className="min-w-full text-sm">
-          <thead>
+          <thead className="bg-sunken">
             <tr>
-              <th className="border-b border-slate-300 px-2 py-2 text-left">
+              <th className="border-b border-line px-2 py-2 text-left">
                 {m.day}
               </th>
               {CASHBOOK_METHODS.map((k) => (
                 <th
                   key={k}
                   colSpan={2}
-                  className="border-b border-slate-300 px-2 py-2 text-center"
+                  className="border-b border-line px-2 py-2 text-center"
                 >
                   {m.methods[k]}
                 </th>
               ))}
-              <th className="border-b border-slate-300 px-2 py-2 text-right">
+              <th className="border-b border-line px-2 py-2 text-right">
                 {m.net}
               </th>
             </tr>
@@ -148,7 +143,7 @@ export default async function CashbookPage({
               <tr key={d.day}>
                 <th
                   scope="row"
-                  className="border-b border-slate-200 px-2 py-2 text-left font-normal"
+                  className="border-b border-line px-2 py-2 text-left font-normal"
                 >
                   {formatDay(d.day)}
                 </th>
@@ -183,33 +178,33 @@ export default async function CashbookPage({
         </table>
       </div>
 
-      <section className="flex flex-col gap-3 border-t border-slate-300 pt-4">
-        <h2 className="text-xl font-semibold">
+      <section className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card">
+        <h2 className="text-lg font-semibold">
           {m.reconciliationTitle}: {m.methods[method]}
         </h2>
-        <p className="text-slate-700">{m.reconciliationIntro}</p>
+        <p className="text-ink-muted">{m.reconciliationIntro}</p>
         {exportable ? (
           <a
             href={`/admin/fees/export?report=reconciliation&method=${method}&${query}`}
-            className="inline-flex min-h-11 items-center self-start underline"
+            className="inline-flex min-h-11 items-center self-start font-medium text-brand underline underline-offset-4"
           >
             {m.export}
           </a>
         ) : null}
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-card border border-line bg-surface">
           <table className="min-w-full text-sm">
-            <thead>
+            <thead className="bg-sunken">
               <tr>
-                <th className="border-b border-slate-300 px-2 py-2 text-left">
+                <th className="border-b border-line px-2 py-2 text-left">
                   {m.day}
                 </th>
-                <th className="border-b border-slate-300 px-2 py-2 text-left">
+                <th className="border-b border-line px-2 py-2 text-left">
                   {m.adjustmentKind}
                 </th>
-                <th className="border-b border-slate-300 px-2 py-2 text-left">
+                <th className="border-b border-line px-2 py-2 text-left">
                   {m.reference}
                 </th>
-                <th className="border-b border-slate-300 px-2 py-2 text-left" />
+                <th className="border-b border-line px-2 py-2 text-left" />
                 <th className={cell}>{m.moneyIn}</th>
                 <th className={cell}>{m.moneyOut}</th>
               </tr>
@@ -217,22 +212,20 @@ export default async function CashbookPage({
             <tbody>
               {reconciliation.lines.map((l, i) => (
                 <tr key={i}>
-                  <td className="border-b border-slate-200 px-2 py-2">
+                  <td className="border-b border-line px-2 py-2">
                     {formatDay(l.day)}
                   </td>
-                  <td className="border-b border-slate-200 px-2 py-2">
+                  <td className="border-b border-line px-2 py-2">
                     {l.kind === "payment"
                       ? m.kindPayment
                       : l.kind === "refund"
                         ? m.kindRefund
                         : m.kindExpense}
                   </td>
-                  <td className="border-b border-slate-200 px-2 py-2 font-mono">
+                  <td className="border-b border-line px-2 py-2 num">
                     {l.reference ?? "—"}
                   </td>
-                  <td className="border-b border-slate-200 px-2 py-2">
-                    {l.label}
-                  </td>
+                  <td className="border-b border-line px-2 py-2">{l.label}</td>
                   <td className={cell}>
                     {l.direction === "in" ? formatPaise(l.paise) : ""}
                   </td>

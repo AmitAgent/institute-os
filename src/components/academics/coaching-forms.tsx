@@ -32,7 +32,7 @@ function Select({
   const id = useId();
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm font-medium text-slate-900">
+      <label htmlFor={id} className="text-sm font-medium text-ink">
         {label}
       </label>
       <select
@@ -41,7 +41,7 @@ function Select({
         required
         defaultValue={value}
         aria-invalid={error ? true : undefined}
-        className="min-h-11 rounded-md border border-slate-500 bg-white px-3 text-base text-slate-900"
+        className="min-h-11 rounded-control border border-line-strong bg-surface px-3 text-base text-ink"
       >
         <option value="">{placeholder}</option>
         {options.map((option) => (
@@ -51,7 +51,7 @@ function Select({
         ))}
       </select>
       {error ? (
-        <p className="text-sm font-medium text-red-800">{error}</p>
+        <p className="text-sm font-medium text-danger">{error}</p>
       ) : null}
     </div>
   );
@@ -160,13 +160,10 @@ export function BatchForm({
               error={fieldError(state, "capacity")}
             />
             <div className="flex flex-col gap-1">
-              <label
-                htmlFor={slotsId}
-                className="text-sm font-medium text-slate-900"
-              >
+              <label htmlFor={slotsId} className="text-sm font-medium text-ink">
                 {m.batchTimings}
               </label>
-              <p id={hintId} className="text-sm text-slate-700">
+              <p id={hintId} className="text-sm text-ink-muted">
                 {m.batchTimingsHint}
               </p>
               <textarea
@@ -181,10 +178,10 @@ export function BatchForm({
                 placeholder={
                   "Mon, Wed, Fri 07:00-08:30 Room A\nSat 10:00-12:00"
                 }
-                className="rounded-md border border-slate-500 bg-white px-3 py-2 font-mono text-base text-slate-900"
+                className="rounded-control border border-line-strong bg-surface px-3 py-2 num text-base text-ink"
               />
               {slotsError ? (
-                <p className="text-sm font-medium text-red-800">{slotsError}</p>
+                <p className="text-sm font-medium text-danger">{slotsError}</p>
               ) : null}
             </div>
           </>

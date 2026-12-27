@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/ui/page-header";
 import { notFound } from "next/navigation";
 import { ButtonForm } from "@/components/exams/exam-forms";
 import { SlotList } from "@/components/timetable/slot-list";
@@ -55,18 +55,13 @@ export default async function GroupTimetablePage({
   const drafts = view.slots.filter((s) => s.status === "draft");
   return (
     <div className="flex max-w-4xl flex-col gap-6">
-      <Link
-        href="/admin/timetable"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {m.back}
-      </Link>
-      <h1 className="text-wrap-name text-2xl font-semibold">
-        {view.groupLabel}
-      </h1>
+      <PageHeader
+        back={{ href: "/admin/timetable", label: m.back }}
+        title={view.groupLabel}
+      />
       {!view.canPlan ? <Alert variant="info">{m.readOnly}</Alert> : null}
       {view.slots.length === 0 ? (
-        <p className="text-slate-700">{m.noSlots}</p>
+        <p className="text-ink-muted">{m.noSlots}</p>
       ) : (
         <SlotList
           slots={view.slots}
@@ -97,7 +92,7 @@ export default async function GroupTimetablePage({
         <>
           <section className="flex flex-col gap-3" aria-live="polite">
             {drafts.length === 0 ? (
-              <p className="text-slate-700">{m.noDrafts}</p>
+              <p className="text-ink-muted">{m.noDrafts}</p>
             ) : view.clashes.length > 0 ? (
               <Alert variant="error" title={m.clashesTitle}>
                 <ul className="list-disc pl-5">
@@ -128,7 +123,7 @@ export default async function GroupTimetablePage({
             ) : null}
           </section>
           <section className="flex max-w-xl flex-col gap-3">
-            <h2 className="text-xl font-semibold">{m.addSlot}</h2>
+            <h2 className="text-lg font-semibold">{m.addSlot}</h2>
             <SlotForm
               action={addSlotAction}
               group={view.groupKey}

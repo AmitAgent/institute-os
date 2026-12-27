@@ -1,3 +1,5 @@
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ReferenceForm } from "@/components/education/concept-forms";
@@ -46,22 +48,19 @@ export default async function ReferencesPage({
   ]);
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href="/admin/concepts"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {m.toConcepts}
-      </Link>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.title}</h1>
-        <p className="text-slate-700">{m.intro}</p>
-        <Link
-          href="/admin/concepts/library"
-          className="inline-flex min-h-11 items-center self-start underline"
-        >
-          {messages.library.open}
-        </Link>
-      </div>
+      <PageHeader
+        back={{ href: "/admin/concepts", label: m.toConcepts }}
+        title={m.title}
+        description={m.intro}
+        actions={
+          <Link
+            href="/admin/concepts/library"
+            className={buttonClass("secondary")}
+          >
+            {messages.library.open}
+          </Link>
+        }
+      />
       {!on ? <Alert variant="info">{messages.concepts.off}</Alert> : null}
       <form className="flex flex-wrap items-end gap-3" method="get">
         <label className="flex flex-col gap-1">
@@ -69,7 +68,7 @@ export default async function ReferencesPage({
           <select
             name="kind"
             defaultValue={kind}
-            className="min-h-11 rounded-md border border-slate-500 px-3"
+            className="min-h-11 rounded-control border border-line-strong px-3 bg-surface"
           >
             <option value="">{m.anyKind}</option>
             {Object.entries(m.kinds).map(([value, label]) => (
@@ -85,7 +84,7 @@ export default async function ReferencesPage({
             name="q"
             defaultValue={q}
             maxLength={80}
-            className="min-h-11 rounded-md border border-slate-500 px-3"
+            className="min-h-11 rounded-control border border-line-strong px-3 bg-surface"
           />
         </label>
         <label className="flex min-h-11 items-center gap-2">
@@ -98,10 +97,7 @@ export default async function ReferencesPage({
           />
           {m.archivedToggle}
         </label>
-        <button
-          type="submit"
-          className="min-h-11 rounded-md border border-slate-500 px-3"
-        >
+        <button type="submit" className={buttonClass("secondary")}>
           {m.searchButton}
         </button>
       </form>
@@ -110,14 +106,17 @@ export default async function ReferencesPage({
       ) : (
         <ul className="flex flex-col gap-2">
           {rows.map((r) => (
-            <li key={r.id} className="rounded-md border border-slate-300 p-3">
+            <li
+              key={r.id}
+              className="rounded-control border border-line p-3 bg-surface"
+            >
               <Link
                 href={`/admin/concepts/references/${r.id}`}
                 className="font-medium underline"
               >
                 {r.title}
               </Link>
-              <p className="text-sm text-slate-700">
+              <p className="text-sm text-ink-muted">
                 {m.kinds[r.kind]}
                 {r.subjectName ? ` · ${r.subjectName}` : ""}
                 {r.board ? ` · ${r.board}` : ""}

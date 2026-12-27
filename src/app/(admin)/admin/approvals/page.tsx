@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import {
   ApprovalPolicyForm,
   CancelApprovalForm,
@@ -41,9 +42,8 @@ function Changes({ request }: { request: ApprovalView }) {
       {keys.map((k) => (
         <li key={k}>
           <span className="font-medium">{k}</span> {m.from}{" "}
-          <span className="font-mono">{show(k, request.previous[k])}</span>{" "}
-          {m.to}{" "}
-          <span className="font-mono">{show(k, request.proposed[k])}</span>
+          <span className="num">{show(k, request.previous[k])}</span> {m.to}{" "}
+          <span className="num">{show(k, request.proposed[k])}</span>
         </li>
       ))}
     </ul>
@@ -71,7 +71,7 @@ export default async function ApprovalsPage() {
   const card = (r: ApprovalView) => (
     <li
       key={r.id}
-      className="flex flex-col gap-2 rounded-md border border-slate-300 p-4"
+      className="flex flex-col gap-2 rounded-control border border-line p-4 bg-surface"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <span className="font-semibold">
@@ -80,7 +80,7 @@ export default async function ApprovalsPage() {
         </span>
         <span className="text-sm">{m.statuses[r.status]}</span>
       </div>
-      <p className="text-sm text-slate-700">
+      <p className="text-sm text-ink-muted">
         {m.requestedBy
           .replace("{name}", r.requestedByName)
           .replace("{date}", formatDate(r.createdAt, timeZone))}
@@ -92,7 +92,7 @@ export default async function ApprovalsPage() {
         </p>
       ) : null}
       {r.decidedAt && r.decidedByName ? (
-        <p className="text-sm text-slate-700">
+        <p className="text-sm text-ink-muted">
           {m.decidedBy
             .replace("{status}", m.statuses[r.status])
             .replace("{name}", r.decidedByName)
@@ -102,7 +102,7 @@ export default async function ApprovalsPage() {
       ) : null}
       {r.status === "pending" && r.requestedByUserId === access.userId ? (
         <>
-          <p className="text-sm text-slate-700">{m.yours}</p>
+          <p className="text-sm text-ink-muted">{m.yours}</p>
           <CancelApprovalForm action={cancelApprovalAction} requestId={r.id} />
         </>
       ) : r.status === "pending" && decider ? (
@@ -113,12 +113,9 @@ export default async function ApprovalsPage() {
 
   return (
     <div className="flex max-w-4xl flex-col gap-8">
-      <div>
-        <h1 className="text-2xl font-semibold">{m.title}</h1>
-        <p className="mt-1 text-slate-700">{m.intro}</p>
-      </div>
+      <PageHeader title={m.title} description={m.intro} />
       <section className="flex flex-col gap-3">
-        <h2 className="text-xl font-semibold">{m.pendingHeading}</h2>
+        <h2 className="text-lg font-semibold">{m.pendingHeading}</h2>
         {pending.length === 0 ? (
           <p>{m.none}</p>
         ) : (
@@ -126,7 +123,7 @@ export default async function ApprovalsPage() {
         )}
       </section>
       <section className="flex flex-col gap-3">
-        <h2 className="text-xl font-semibold">{m.decidedHeading}</h2>
+        <h2 className="text-lg font-semibold">{m.decidedHeading}</h2>
         {decided.length === 0 ? (
           <p>{m.noneDecided}</p>
         ) : (
@@ -134,9 +131,9 @@ export default async function ApprovalsPage() {
         )}
       </section>
       {can(access, "approvals.manage") && feePolicy ? (
-        <section className="flex flex-col gap-3 border-t border-slate-300 pt-4">
-          <h2 className="text-xl font-semibold">{m.policyHeading}</h2>
-          <p className="text-slate-700">{m.policyIntro}</p>
+        <section className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card">
+          <h2 className="text-lg font-semibold">{m.policyHeading}</h2>
+          <p className="text-ink-muted">{m.policyIntro}</p>
           <ApprovalPolicyForm
             action={saveApprovalPolicyAction}
             active={feePolicy.active}

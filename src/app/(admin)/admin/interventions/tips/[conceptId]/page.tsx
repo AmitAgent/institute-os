@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/ui/page-header";
 import { notFound } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -35,21 +35,17 @@ export default async function HomeTipsPage({
   const back = `/admin/interventions/tips/${tips.conceptId}${group ? `?group=${encodeURIComponent(group)}` : ""}`;
   return (
     <div className="flex max-w-xl flex-col gap-6">
-      <Link
-        href={
-          group
+      <PageHeader
+        back={{
+          href: group
             ? `/admin/insights/${tips.conceptId}?group=${encodeURIComponent(group)}`
-            : "/admin/interventions"
-        }
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {group ? m.backToConcept : m.back}
-      </Link>
-      <h1 className="text-wrap-name text-2xl font-semibold">
-        {m.tipsTitle.replace("{concept}", tips.conceptTitle)}
-      </h1>
-      <p className="text-slate-700">{tips.subjectName}</p>
-      <p className="text-slate-700">{m.tipsIntro}</p>
+            : "/admin/interventions",
+          label: group ? m.backToConcept : m.back,
+        }}
+        title={m.tipsTitle.replace("{concept}", tips.conceptTitle)}
+        description={tips.subjectName}
+      />
+      <p className="text-ink-muted">{m.tipsIntro}</p>
       {query.saved ? <Alert variant="success">{m.saved}</Alert> : null}
       {notice ? <Alert variant="warning">{m.notices[notice]}</Alert> : null}
       <form action={tipsAction} className="flex flex-col gap-3">
@@ -62,7 +58,7 @@ export default async function HomeTipsPage({
             maxLength={300}
             rows={3}
             defaultValue={tips.tips.en}
-            className="rounded-md border border-slate-500 p-2"
+            className="rounded-control border border-line-strong p-2 bg-surface"
           />
         </label>
         <label className="flex flex-col gap-1">
@@ -73,10 +69,10 @@ export default async function HomeTipsPage({
             maxLength={300}
             rows={3}
             defaultValue={tips.tips.hi}
-            className="rounded-md border border-slate-500 p-2"
+            className="rounded-control border border-line-strong p-2 bg-surface"
           />
         </label>
-        <p className="text-sm text-slate-700">{m.tipHint}</p>
+        <p className="text-sm text-ink-muted">{m.tipHint}</p>
         <Button type="submit" className="self-start">
           {m.saveTip}
         </Button>

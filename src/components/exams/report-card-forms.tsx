@@ -49,7 +49,7 @@ export function TemplateForm({
               </label>
             ))}
             {fieldError(state, "examinationIds") ? (
-              <p className="text-sm text-red-700">
+              <p className="text-sm text-danger">
                 {fieldError(state, "examinationIds")}
               </p>
             ) : null}
@@ -146,7 +146,7 @@ export function RemarkForm({
               maxLength={400}
               rows={2}
               defaultValue={fieldValue(state, "remark", remark ?? "")}
-              className="w-full rounded-md border border-slate-400 p-2 text-base"
+              className="w-full rounded-control border border-line-strong p-2 text-base bg-surface"
             />
           </label>
         </>

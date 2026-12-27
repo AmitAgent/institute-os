@@ -1,3 +1,5 @@
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
 import { VISIT_PURPOSES } from "@/lib/db/schema/gate";
@@ -15,9 +17,9 @@ import {
 export const dynamic = "force-dynamic";
 
 const m = messages.visitors;
-const field = "min-h-11 rounded-md border border-slate-400 px-2";
-const button =
-  "min-h-11 self-start rounded-md border border-slate-500 px-4 font-medium";
+const field =
+  "min-h-11 rounded-control border border-line-strong px-2 bg-surface";
+const button = buttonClass("secondary", "self-start");
 const time = (d: Date) =>
   d.toLocaleString("en-IN", {
     dateStyle: "medium",
@@ -42,17 +44,15 @@ export default async function VisitorsPage({
   ]);
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.title}</h1>
-        <p className="text-slate-700">
-          {m.intro.replace("{days}", String(days))}
-        </p>
-      </div>
+      <PageHeader
+        title={m.title}
+        description={m.intro.replace("{days}", String(days))}
+      />
       {outcome ? <Alert variant="info">{outcome}</Alert> : null}
       {branches.length ? (
         <form
           action={recordVisitorAction}
-          className="flex flex-col gap-3 rounded-md border border-slate-300 p-4"
+          className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
         >
           <h2 className="text-lg font-semibold">{m.recordTitle}</h2>
           <label className="flex flex-col gap-1">
@@ -120,7 +120,7 @@ export default async function VisitorsPage({
           {entries.map((e) => (
             <li
               key={e.id}
-              className="flex flex-col gap-1 border-t border-slate-200 pt-2"
+              className="flex flex-col gap-1 border-t border-line pt-2"
             >
               <span className="font-medium">
                 {e.erased ? m.erased : e.visitorName} · {m.purposes[e.purpose]}{" "}
@@ -128,7 +128,7 @@ export default async function VisitorsPage({
               </span>
               {!e.erased &&
               (e.meetingWith || e.phone || e.passNumber || e.note) ? (
-                <span className="text-sm text-slate-700">
+                <span className="text-sm text-ink-muted">
                   {[e.meetingWith, e.phone, e.passNumber, e.note]
                     .filter(Boolean)
                     .join(" · ")}
@@ -169,7 +169,7 @@ export default async function VisitorsPage({
               aria-describedby="days-hint"
               className={field}
             />
-            <span id="days-hint" className="text-sm text-slate-700">
+            <span id="days-hint" className="text-sm text-ink-muted">
               {m.retentionDays}
             </span>
           </label>

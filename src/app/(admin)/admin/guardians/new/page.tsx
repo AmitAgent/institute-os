@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/ui/page-header";
 import { notFound } from "next/navigation";
 import { GuardianForm } from "@/components/students/guardian-form";
 import { Alert } from "@/components/ui/alert";
@@ -41,18 +41,14 @@ export default async function NewGuardianPage({
 
   return (
     <div className="flex max-w-xl flex-col gap-6">
-      <Link
-        href={student ? `/admin/students/${student.id}` : "/admin/guardians"}
-        className="inline-flex min-h-11 items-center underline"
-      >
-        {student ? student.fullName : m.backToGuardians}
-      </Link>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">
-          {student ? m.newGuardianTitleFor : m.newGuardianTitle}
-        </h1>
-        <p className="text-slate-700">{m.newGuardianIntro}</p>
-      </div>
+      <PageHeader
+        back={{
+          href: student ? `/admin/students/${student.id}` : "/admin/guardians",
+          label: student ? student.fullName : m.backToGuardians,
+        }}
+        title={student ? m.newGuardianTitleFor : m.newGuardianTitle}
+        description={m.newGuardianIntro}
+      />
       {hasAllBranches(access) ? (
         <GuardianForm
           action={createGuardianAction}

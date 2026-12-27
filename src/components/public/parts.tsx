@@ -1,3 +1,4 @@
+import { cardClass } from "@/components/ui/card";
 import Link from "next/link";
 import { messages } from "@/lib/messages";
 import type {
@@ -27,15 +28,15 @@ export function PageHeading({
 }) {
   return (
     <header className="flex max-w-3xl flex-col gap-2">
-      <h1 className="text-3xl font-bold text-slate-950">{title}</h1>
-      {intro ? <p className="text-lg text-slate-700">{intro}</p> : null}
+      <h1 className="text-3xl font-bold tracking-tight text-ink">{title}</h1>
+      {intro ? <p className="text-lg text-ink-muted">{intro}</p> : null}
     </header>
   );
 }
 
 export function EmptyNote({ children }: { children: string }) {
   return (
-    <p className="max-w-2xl rounded-lg border border-slate-200 bg-slate-50 p-4 text-slate-800">
+    <p className="max-w-2xl rounded-card border border-line bg-sunken p-card text-ink">
       {children}
     </p>
   );
@@ -48,7 +49,7 @@ export function Paragraphs({ text }: { text: string }) {
     .map((part) => part.trim())
     .filter(Boolean);
   return (
-    <div className="flex max-w-3xl flex-col gap-4 text-lg leading-relaxed text-slate-900">
+    <div className="flex max-w-3xl flex-col gap-4 text-lg leading-relaxed text-ink">
       {parts.map((part, index) => (
         <p key={index} className="whitespace-pre-line">
           {part}
@@ -70,23 +71,26 @@ export function ContactList({
   const place = address ? addressText(address) : "";
   if (!phone && !email && !place) return null;
   return (
-    <dl className="flex flex-col gap-2 text-slate-900">
+    <dl className="flex flex-col gap-2 text-ink">
       {phone ? (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <dt className="font-medium">{m.phoneLabel}:</dt>
           <dd>
-            <a className="inline-block min-h-6 underline" href={telHref(phone)}>
+            <a
+              className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
+              href={telHref(phone)}
+            >
               {phone}
             </a>
           </dd>
         </div>
       ) : null}
       {email ? (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <dt className="font-medium">{m.emailLabel}:</dt>
           <dd>
             <a
-              className="inline-block min-h-6 underline"
+              className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
               href={`mailto:${email}`}
             >
               {email}
@@ -114,13 +118,12 @@ export function InstituteContact({ contact }: { contact: PublicContact }) {
   );
 }
 
-const cardClass =
-  "flex flex-col gap-2 rounded-lg border border-slate-200 bg-white p-4 shadow-sm";
+const box = `flex flex-col gap-2 ${cardClass}`;
 
 export function ProgramCard({ program }: { program: PublicProgram }) {
   return (
-    <article className={cardClass}>
-      <h3 className="text-xl font-semibold text-slate-950">
+    <article className={box}>
+      <h3 className="text-xl font-semibold text-ink">
         <Link
           href={`/programs/${program.code}`}
           className="underline-offset-2 hover:underline"
@@ -128,14 +131,12 @@ export function ProgramCard({ program }: { program: PublicProgram }) {
           {program.name}
         </Link>
       </h3>
-      <p className="text-sm text-slate-700">
+      <p className="text-sm text-ink-muted">
         {program.academicModel === "coaching" ? m.modelCoaching : m.modelSchool}
       </p>
-      {program.summary ? (
-        <p className="text-slate-900">{program.summary}</p>
-      ) : null}
+      {program.summary ? <p className="text-ink">{program.summary}</p> : null}
       {program.branches.length > 0 ? (
-        <p className="text-sm text-slate-800">
+        <p className="text-sm text-ink">
           {m.offeredAt}: {program.branches.map((b) => b.name).join(", ")}
         </p>
       ) : null}
@@ -146,8 +147,8 @@ export function ProgramCard({ program }: { program: PublicProgram }) {
 export function BranchCard({ branch }: { branch: PublicBranch }) {
   const place = addressText(branch.address);
   return (
-    <article className={cardClass}>
-      <h3 className="text-xl font-semibold text-slate-950">
+    <article className={box}>
+      <h3 className="text-xl font-semibold text-ink">
         <Link
           href={`/branches/${branch.code}`}
           className="underline-offset-2 hover:underline"
@@ -155,9 +156,9 @@ export function BranchCard({ branch }: { branch: PublicBranch }) {
           {branch.name}
         </Link>
       </h3>
-      {place ? <p className="text-slate-900">{place}</p> : null}
+      {place ? <p className="text-ink">{place}</p> : null}
       {branch.programs.length > 0 ? (
-        <p className="text-sm text-slate-800">
+        <p className="text-sm text-ink">
           {m.offersPrograms}: {branch.programs.map((p) => p.name).join(", ")}
         </p>
       ) : null}
@@ -171,11 +172,11 @@ export function CardGrid({ children }: { children: React.ReactNode }) {
 
 export function AdmissionsPrompt() {
   return (
-    <aside className="flex flex-col items-start gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
-      <p className="text-lg font-medium text-slate-950">{m.admissionsPrompt}</p>
+    <aside className="flex flex-col items-start gap-3 rounded-card border border-line bg-sunken p-card">
+      <p className="text-lg font-medium text-ink">{m.admissionsPrompt}</p>
       <Link
         href="/admissions"
-        className="inline-flex min-h-12 items-center rounded-md bg-[var(--brand-primary)] px-6 font-semibold text-[var(--brand-on-primary)] shadow-sm hover:opacity-90"
+        className="inline-flex min-h-12 items-center rounded-control bg-brand px-6 font-semibold text-on-brand shadow-sm hover:opacity-90"
       >
         {m.admissionsCta}
       </Link>

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/ui/page-header";
 import { ApplicationForm } from "@/components/admissions/application-form";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
@@ -18,14 +18,11 @@ export default async function NewApplicationPage() {
   ].map(([id, name]) => ({ id, name }));
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href="/admin/admissions/applications"
-        className="inline-flex min-h-11 items-center underline"
-      >
-        {m.back}
-      </Link>
-      <h1 className="text-2xl font-semibold">{m.newTitle}</h1>
-      <p className="text-slate-700">{m.newIntro}</p>
+      <PageHeader
+        back={{ href: "/admin/admissions/applications", label: m.back }}
+        title={m.newTitle}
+        description={m.newIntro}
+      />
       {!hasAllBranches(access) ? (
         <Alert variant="info">{m.limitedNote}</Alert>
       ) : null}

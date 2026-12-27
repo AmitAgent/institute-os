@@ -126,7 +126,7 @@ export function PicturePracticeDemo() {
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-6 p-4 sm:p-6">
       <header className="flex flex-col gap-3">
-        <p className="text-sm text-slate-700">Demo: nothing is saved</p>
+        <p className="text-sm text-ink-muted">Demo: nothing is saved</p>
         <nav aria-label="Samples" className="flex flex-wrap gap-2">
           {PICTURE_SAMPLES.map((s) => (
             <Button

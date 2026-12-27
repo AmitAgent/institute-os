@@ -1,3 +1,5 @@
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { EmptyState } from "@/components/ui/states";
 import { getDb } from "@/lib/db";
@@ -43,17 +45,14 @@ export default async function DistributePage({
       .flatMap((e) => e.groups.map((g) => [g.groupKey, g.label] as const)),
   );
   const select =
-    "min-h-11 rounded-md border border-slate-400 bg-white px-3 text-base";
+    "min-h-11 rounded-control border border-line-strong bg-surface px-3 text-base";
   return (
     <div className="flex max-w-4xl flex-col gap-6">
-      <Link
-        href="/admin/exams"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {messages.exams.title}
-      </Link>
-      <h1 className="text-2xl font-semibold">{m.distributeTitle}</h1>
-      <p className="text-slate-700">{m.distributeIntro}</p>
+      <PageHeader
+        back={{ href: "/admin/exams", label: messages.exams.title }}
+        title={m.distributeTitle}
+        description={m.distributeIntro}
+      />
       <form method="get" className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1 text-sm">
           {m.filterBranch}
@@ -96,10 +95,7 @@ export default async function DistributePage({
             ))}
           </select>
         </label>
-        <button
-          type="submit"
-          className="min-h-11 rounded-md border border-slate-400 px-4 font-medium hover:bg-slate-50"
-        >
+        <button type="submit" className={buttonClass("secondary")}>
           {m.filter}
         </button>
       </form>
@@ -111,10 +107,10 @@ export default async function DistributePage({
             <li key={e.examinationId}>
               <Link
                 href={`/admin/exams/${e.examinationId}#results-heading`}
-                className="flex min-h-14 flex-col rounded-md border border-slate-300 px-4 py-3 hover:bg-slate-50"
+                className="flex min-h-14 flex-col rounded-control border border-line px-4 py-3 bg-surface hover:border-brand hover:bg-brand-soft"
               >
                 <span className="font-medium">{e.examName}</span>
-                <span className="text-sm text-slate-700">
+                <span className="text-sm text-ink-muted">
                   {e.branchName} · {e.programName} ·{" "}
                   {e.groups.map((g) => g.label).join(", ")}
                 </span>

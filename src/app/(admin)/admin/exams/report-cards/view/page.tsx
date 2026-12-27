@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { notFound } from "next/navigation";
 import {
   HiddenButtonForm,
@@ -57,18 +58,11 @@ export default async function ReportCardViewPage({
   const anyGenerated = preview.students.some((s) => s.latest);
   return (
     <div className="flex max-w-5xl flex-col gap-6">
-      <Link
-        href="/admin/exams/report-cards"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {m.title}
-      </Link>
-      <div>
-        <h1 className="text-wrap-name text-2xl font-semibold">
-          {preview.card.title}
-        </h1>
-        <p className="mt-1 text-slate-700">{preview.groupLabel}</p>
-      </div>
+      <PageHeader
+        back={{ href: "/admin/exams/report-cards", label: m.title }}
+        title={preview.card.title}
+        description={preview.groupLabel}
+      />
       {preview.unpublishedExams.length > 0 ? (
         <Alert variant="warning">
           {m.notPublished.replace(
@@ -94,7 +88,7 @@ export default async function ReportCardViewPage({
               />
               <a
                 href={`/admin/exams/report-cards/zip?${query}`}
-                className="inline-flex min-h-11 items-center rounded-md border border-slate-400 px-4 font-medium hover:bg-slate-50"
+                className={buttonClass("secondary")}
               >
                 {m.downloadZip}
               </a>
@@ -106,11 +100,11 @@ export default async function ReportCardViewPage({
         {preview.students.map((s) => (
           <li
             key={s.enrollmentId}
-            className="flex flex-col gap-2 rounded-md border border-slate-300 p-3"
+            className="flex flex-col gap-2 rounded-control border border-line p-3 bg-surface"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-wrap-name font-medium">{s.fullName}</span>
-              <span className="text-sm text-slate-700">
+              <span className="text-sm text-ink-muted">
                 {s.status === "ready" ? m.statusReady : m.statusNotPublished}
                 {" · "}
                 {s.latest
@@ -122,7 +116,7 @@ export default async function ReportCardViewPage({
               {generate && s.status === "ready" ? (
                 <a
                   href={`/admin/exams/report-cards/preview?${query}&enrollment=${s.enrollmentId}`}
-                  className="inline-flex min-h-11 items-center underline"
+                  className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
                 >
                   {m.previewOne}
                 </a>
@@ -130,7 +124,7 @@ export default async function ReportCardViewPage({
               {s.latest ? (
                 <a
                   href={`/admin/exams/report-cards/file/${s.latest.id}`}
-                  className="inline-flex min-h-11 items-center underline"
+                  className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
                 >
                   {m.download}
                 </a>

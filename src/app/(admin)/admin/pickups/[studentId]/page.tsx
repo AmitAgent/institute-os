@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { notFound } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
@@ -15,9 +16,9 @@ import {
 export const dynamic = "force-dynamic";
 
 const m = messages.pickups;
-const field = "min-h-11 rounded-md border border-slate-400 px-2";
-const button =
-  "min-h-11 self-start rounded-md border border-slate-500 px-4 font-medium";
+const field =
+  "min-h-11 rounded-control border border-line-strong px-2 bg-surface";
+const button = buttonClass("secondary", "self-start");
 const time = (d: Date) =>
   d.toLocaleString("en-IN", {
     dateStyle: "medium",
@@ -44,20 +45,19 @@ export default async function StudentPickupPage({
   );
   return (
     <div className="flex max-w-xl flex-col gap-6">
-      <Link
-        href="/admin/pickups"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {m.title}
-      </Link>
-      <h1 className="text-2xl font-semibold">
-        {student.fullName}
-        {student.admissionNumber ? ` (${student.admissionNumber})` : ""}
-      </h1>
+      <PageHeader
+        back={{ href: "/admin/pickups", label: m.title }}
+        title={
+          <>
+            {student.fullName}
+            {student.admissionNumber ? ` (${student.admissionNumber})` : ""}
+          </>
+        }
+      />
       <p>{student.branchName}</p>
       {outcome ? <Alert variant="info">{outcome}</Alert> : null}
       <section aria-labelledby="guardians" className="flex flex-col gap-2">
-        <h2 id="guardians" className="text-xl font-semibold">
+        <h2 id="guardians" className="text-lg font-semibold">
           {m.guardians}
         </h2>
         <ul className="flex flex-col gap-2">
@@ -83,7 +83,7 @@ export default async function StudentPickupPage({
         </ul>
       </section>
       <section aria-labelledby="people" className="flex flex-col gap-2">
-        <h2 id="people" className="text-xl font-semibold">
+        <h2 id="people" className="text-lg font-semibold">
           {m.people}
         </h2>
         {people.length === 0 ? <p>{m.noPeople}</p> : null}
@@ -92,7 +92,7 @@ export default async function StudentPickupPage({
             const active = !p.revoked && !p.expired;
             return (
               <li key={p.id} className="flex flex-col gap-1">
-                <span className={active ? "" : "text-slate-600 line-through"}>
+                <span className={active ? "" : "text-ink-muted line-through"}>
                   {p.fullName} · {p.relationship} · {p.phone}
                   {p.addedByFamily ? ` · ${m.byFamily}` : ""}
                 </span>
@@ -133,7 +133,7 @@ export default async function StudentPickupPage({
       {canRelease ? (
         <form
           action={refuseAction}
-          className="flex flex-col gap-3 rounded-md border border-slate-300 p-4"
+          className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
         >
           {hidden}
           <h2 className="text-lg font-semibold">{m.refuseTitle}</h2>
@@ -158,7 +158,7 @@ export default async function StudentPickupPage({
       {canManage ? (
         <form
           action={addPersonAction}
-          className="flex flex-col gap-3 rounded-md border border-slate-300 p-4"
+          className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
         >
           {hidden}
           <h2 className="text-lg font-semibold">{m.addTitle}</h2>
@@ -196,7 +196,7 @@ export default async function StudentPickupPage({
         </form>
       ) : null}
       <section aria-labelledby="history" className="flex flex-col gap-2">
-        <h2 id="history" className="text-xl font-semibold">
+        <h2 id="history" className="text-lg font-semibold">
           {m.historyTitle}
         </h2>
         {history.length === 0 ? <p>{m.historyNone}</p> : null}

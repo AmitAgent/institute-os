@@ -1,3 +1,6 @@
+import { DataTable } from "@/components/ui/table";
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { EmptyState } from "@/components/ui/states";
 import { getDb } from "@/lib/db";
@@ -13,48 +16,35 @@ import { requirePermission } from "@/modules/identity-access/context";
 export const dynamic = "force-dynamic";
 
 const m = messages.analysis;
-const cell = "border-b border-slate-200 px-2 py-2 text-right tabular-nums";
 const dash = (v: string | null) => v ?? "—";
 
 function SubjectTable({ rows }: { rows: GroupAnalysis["subjects"] }) {
   return (
-    <div className="overflow-x-auto">
-      <table className="min-w-full text-sm">
-        <thead>
-          <tr>
-            <th className="border-b border-slate-300 px-2 py-2 text-left">
-              {messages.reportCards.subject}
-            </th>
-            <th className={cell}>{m.average}</th>
-            <th className={cell}>{m.highest}</th>
-            <th className={cell}>{m.lowest}</th>
-            <th className={cell}>{m.pass}</th>
-            <th className={cell}>{m.marked}</th>
-            <th className={cell}>{m.absent}</th>
-            <th className={cell}>{m.missing}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((s) => (
-            <tr key={s.paperId}>
-              <th
-                scope="row"
-                className="border-b border-slate-200 px-2 py-2 text-left font-normal"
-              >
-                {s.subjectName} ({s.maxMarks})
-              </th>
-              <td className={cell}>{dash(s.averagePercent)}</td>
-              <td className={cell}>{dash(s.highest)}</td>
-              <td className={cell}>{dash(s.lowest)}</td>
-              <td className={cell}>{dash(s.passPercent)}</td>
-              <td className={cell}>{s.marked}</td>
-              <td className={cell}>{s.absent}</td>
-              <td className={cell}>{s.missing}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      caption={m.title}
+      headers={[
+        messages.reportCards.subject,
+        m.average,
+        m.highest,
+        m.lowest,
+        m.pass,
+        m.marked,
+        m.absent,
+        m.missing,
+      ]}
+      rows={rows.map((s) => [
+        <span key="c">
+          {s.subjectName} ({s.maxMarks})
+        </span>,
+        dash(s.averagePercent),
+        dash(s.highest),
+        dash(s.lowest),
+        dash(s.passPercent),
+        s.marked,
+        s.absent,
+        s.missing,
+      ])}
+    />
   );
 }
 
@@ -79,23 +69,18 @@ export default async function AnalysisPage({
       : [];
   return (
     <div className="flex max-w-5xl flex-col gap-6">
-      <Link
-        href="/admin/exams"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {messages.exams.title}
-      </Link>
-      <div>
-        <h1 className="text-2xl font-semibold">{m.title}</h1>
-        <p className="mt-1 text-slate-700">{m.intro}</p>
-      </div>
+      <PageHeader
+        back={{ href: "/admin/exams", label: messages.exams.title }}
+        title={m.title}
+        description={m.intro}
+      />
       <form method="get" className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1 text-sm">
           {m.pick}
           <select
             name="exam"
             defaultValue={q.exam ?? ""}
-            className="min-h-11 rounded-md border border-slate-400 bg-white px-3 text-base"
+            className="min-h-11 rounded-control border border-line-strong bg-surface px-3 text-base"
           >
             <option value="">—</option>
             {exams.map((e) => (
@@ -105,21 +90,18 @@ export default async function AnalysisPage({
             ))}
           </select>
         </label>
-        <button
-          type="submit"
-          className="min-h-11 rounded-md bg-indigo-700 px-4 font-medium text-white hover:bg-indigo-800"
-        >
+        <button type="submit" className={buttonClass("primary")}>
           {m.pick}
         </button>
       </form>
       {q.exam && !analysis ? <EmptyState title={m.none} body="" /> : null}
       {analysis ? (
         <>
-          <h2 className="text-wrap-name text-xl font-semibold">
+          <h2 className="text-wrap-name text-lg font-semibold">
             {analysis.name}
           </h2>
           {analysis.limitedToOwnGroups ? (
-            <p className="text-slate-700">{m.limited}</p>
+            <p className="text-ink-muted">{m.limited}</p>
           ) : null}
           {analysis.groups.length === 0 ? (
             <EmptyState title={m.none} body="" />
@@ -127,46 +109,29 @@ export default async function AnalysisPage({
             <>
               <section className="flex flex-col gap-2">
                 <h3 className="text-lg font-semibold">{m.comparison}</h3>
-                <div className="overflow-x-auto">
-                  <table className="min-w-full text-sm">
-                    <thead>
-                      <tr>
-                        <th className="border-b border-slate-300 px-2 py-2 text-left">
-                          {messages.reportCards.group}
-                        </th>
-                        <th className={cell}>{m.students}</th>
-                        <th className={cell}>{m.complete}</th>
-                        <th className={cell}>{m.average}</th>
-                        <th className={cell}>{m.pass}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {analysis.groups.map((g) => (
-                        <tr key={g.groupKey}>
-                          <th
-                            scope="row"
-                            className="border-b border-slate-200 px-2 py-2 text-left font-normal"
-                          >
-                            <Link
-                              href={`/admin/exams/analysis?exam=${analysis.examinationId}&group=${encodeURIComponent(g.groupKey)}`}
-                              className="underline"
-                            >
-                              {g.groupLabel}
-                            </Link>
-                          </th>
-                          <td className={cell}>{g.studentCount}</td>
-                          <td className={cell}>{g.summary.complete}</td>
-                          <td className={cell}>
-                            {dash(g.summary.averagePercent)}
-                          </td>
-                          <td className={cell}>
-                            {dash(g.summary.passPercent)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <DataTable
+                  caption={m.title}
+                  headers={[
+                    messages.reportCards.group,
+                    m.students,
+                    m.complete,
+                    m.average,
+                    m.pass,
+                  ]}
+                  rows={analysis.groups.map((g) => [
+                    <Link
+                      key="c"
+                      href={`/admin/exams/analysis?exam=${analysis.examinationId}&group=${encodeURIComponent(g.groupKey)}`}
+                      className="underline"
+                    >
+                      {g.groupLabel}
+                    </Link>,
+                    g.studentCount,
+                    g.summary.complete,
+                    dash(g.summary.averagePercent),
+                    dash(g.summary.passPercent),
+                  ])}
+                />
               </section>
               {analysis.groups.length > 1 ? (
                 <section className="flex flex-col gap-2">
@@ -190,7 +155,7 @@ export default async function AnalysisPage({
                   <li key={s.enrollmentId}>
                     <Link
                       href={`/admin/exams/analysis/student/${s.enrollmentId}`}
-                      className="inline-flex min-h-11 items-center rounded-md border border-slate-400 px-3 hover:bg-slate-50"
+                      className={buttonClass("secondary")}
                     >
                       {s.fullName}
                       {s.percent !== null ? ` · ${s.percent}%` : ""}

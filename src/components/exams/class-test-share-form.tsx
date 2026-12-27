@@ -53,7 +53,7 @@ function Preview({ preview }: { preview: SharePreview }) {
             {fresh.map((s) => (
               <li key={s.enrollmentId} className="text-wrap-name">
                 {s.fullName}: <strong>{mark(s)}</strong> ·{" "}
-                <span className="text-sm text-slate-700">
+                <span className="text-sm text-ink-muted">
                   {s.messages
                     ? m.messageCount.replace("{count}", String(s.messages))
                     : m.noMessage}
@@ -69,12 +69,12 @@ function Preview({ preview }: { preview: SharePreview }) {
         <p>{m.nothingNew}</p>
       )}
       {already.length ? (
-        <p className="text-wrap-name text-slate-700">
+        <p className="text-wrap-name text-ink-muted">
           {m.already}: {already.map((s) => s.fullName).join(", ")}
         </p>
       ) : null}
       {leftOut.length ? (
-        <p className="text-wrap-name text-slate-700">
+        <p className="text-wrap-name text-ink-muted">
           {m.leftOut}:{" "}
           {leftOut
             .map(

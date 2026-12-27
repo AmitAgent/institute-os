@@ -1,3 +1,5 @@
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import {
   ButtonForm,
@@ -48,7 +50,7 @@ function LeaveCard({
     leave.requestedByUserId === userId || leave.staffId === ownStaffId;
   const live = leave.status === "requested" || leave.status === "approved";
   return (
-    <li className="flex flex-col gap-2 rounded-md border border-slate-300 p-3">
+    <li className="flex flex-col gap-2 rounded-control border border-line p-3 bg-surface">
       <p className="flex flex-wrap items-center gap-2">
         <span className="font-medium">{leave.staffName}</span>
         <span>
@@ -56,11 +58,11 @@ function LeaveCard({
           {leave.endsOn !== leave.startsOn ? ` – ${leave.endsOn}` : ""}
           {leave.halfDay ? ` (${m.halfDayLabel})` : ""}
         </span>
-        <span className="rounded bg-slate-100 px-2 text-sm">
+        <span className="inline-block rounded-badge border border-line-strong bg-sunken px-2 py-0.5 text-xs font-medium text-ink">
           {m.statuses[leave.status]}
         </span>
       </p>
-      <p className="text-sm text-slate-700">
+      <p className="text-sm text-ink-muted">
         {leave.reason} — {leave.requestedByName}
         {leave.decidedByName ? ` · ${leave.decidedByName}` : ""}
         {leave.decisionNote ? `: ${leave.decisionNote}` : ""}
@@ -86,7 +88,7 @@ function LeaveCard({
         {leave.status === "approved" && decider ? (
           <Link
             href={`/admin/leave/${leave.id}`}
-            className="inline-flex min-h-11 items-center underline"
+            className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
           >
             {m.cover}
           </Link>
@@ -135,22 +137,24 @@ export default async function LeavePage({
   const others = branchLeave.filter((l) => !toDecide.includes(l));
   return (
     <div className="flex max-w-4xl flex-col gap-8">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.title}</h1>
-        <p className="text-slate-700">{m.intro}</p>
-        {marker ? (
-          <Link
-            href="/admin/leave/attendance"
-            className="inline-flex min-h-11 items-center self-start underline"
-          >
-            {m.attendanceLink}
-          </Link>
-        ) : null}
-      </div>
+      <PageHeader
+        title={m.title}
+        description={m.intro}
+        actions={
+          marker ? (
+            <Link
+              href="/admin/leave/attendance"
+              className={buttonClass("secondary")}
+            >
+              {m.attendanceLink}
+            </Link>
+          ) : null
+        }
+      />
 
       {own ? (
         <section className="flex flex-col gap-3">
-          <h2 className="text-xl font-semibold">{m.todayHeading}</h2>
+          <h2 className="text-lg font-semibold">{m.todayHeading}</h2>
           <p>
             {attendance?.status
               ? m.markedAs.replace(
@@ -174,7 +178,7 @@ export default async function LeavePage({
 
       {toDecide.length > 0 ? (
         <section className="flex flex-col gap-3">
-          <h2 className="text-xl font-semibold">{m.toDecideHeading}</h2>
+          <h2 className="text-lg font-semibold">{m.toDecideHeading}</h2>
           <ul className="flex flex-col gap-3">
             {toDecide.map((l) => (
               <LeaveCard
@@ -190,10 +194,10 @@ export default async function LeavePage({
       ) : null}
 
       {(own || colleagues.length > 0) && types.length > 0 ? (
-        <section className="flex flex-col gap-3 border-t border-slate-300 pt-4">
-          <h2 className="text-xl font-semibold">{m.askHeading}</h2>
+        <section className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card">
+          <h2 className="text-lg font-semibold">{m.askHeading}</h2>
           {balances.length > 0 ? (
-            <ul className="text-sm text-slate-700">
+            <ul className="text-sm text-ink-muted">
               {balances.map((b) => (
                 <li key={b.typeId}>
                   {m.balance
@@ -225,8 +229,8 @@ export default async function LeavePage({
         </section>
       ) : null}
 
-      <section className="flex flex-col gap-3 border-t border-slate-300 pt-4">
-        <h2 className="text-xl font-semibold">{m.mineHeading}</h2>
+      <section className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card">
+        <h2 className="text-lg font-semibold">{m.mineHeading}</h2>
         {mine.length === 0 ? (
           <p>{m.none}</p>
         ) : (
@@ -246,8 +250,8 @@ export default async function LeavePage({
 
       {decider ? (
         <>
-          <section className="flex flex-col gap-3 border-t border-slate-300 pt-4">
-            <h2 className="text-xl font-semibold">{m.allHeading}</h2>
+          <section className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card">
+            <h2 className="text-lg font-semibold">{m.allHeading}</h2>
             {others.length === 0 ? (
               <p>{m.none}</p>
             ) : (
@@ -264,8 +268,8 @@ export default async function LeavePage({
               </ul>
             )}
           </section>
-          <section className="flex flex-col gap-3 border-t border-slate-300 pt-4">
-            <h2 className="text-xl font-semibold">{m.typesHeading}</h2>
+          <section className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card">
+            <h2 className="text-lg font-semibold">{m.typesHeading}</h2>
             <ul className="flex flex-col gap-2">
               {types.map((t) => (
                 <li key={t.id} className="flex flex-wrap items-center gap-3">

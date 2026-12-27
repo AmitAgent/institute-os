@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { notFound } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
@@ -20,9 +21,9 @@ import {
 export const dynamic = "force-dynamic";
 
 const m = messages.supportPaths;
-const field = "min-h-11 rounded-md border border-slate-400 px-2";
-const button =
-  "min-h-11 self-start rounded-md border border-slate-500 px-4 font-medium";
+const field =
+  "min-h-11 rounded-control border border-line-strong px-2 bg-surface";
+const button = buttonClass("secondary", "self-start");
 
 /** One support path: its steps, and while a draft, adding steps, guidance and review. Works without AI. */
 export default async function SupportPathPage({
@@ -43,18 +44,11 @@ export default async function SupportPathPage({
   const good = outcome === "saved" || outcome?.startsWith("drafted:");
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href="/admin/support-paths"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {m.back}
-      </Link>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-wrap-name text-2xl font-semibold">
-          {m.pathTitle.replace("{concept}", path.conceptTitle)}
-        </h1>
-        <p className="text-slate-700">{m.statuses[path.status]}</p>
-      </div>
+      <PageHeader
+        back={{ href: "/admin/support-paths", label: m.back }}
+        title={m.pathTitle.replace("{concept}", path.conceptTitle)}
+        description={m.statuses[path.status]}
+      />
       {outcome ? (
         <Alert variant={good ? "success" : "error"}>
           {good ? m.saved : m.failed.replace("{error}", outcome)}
@@ -70,7 +64,7 @@ export default async function SupportPathPage({
           {path.steps.map((s) => (
             <li
               key={s.id}
-              className="flex flex-col gap-2 rounded-md border border-slate-300 p-3"
+              className="flex flex-col gap-2 rounded-control border border-line p-3 bg-surface"
             >
               <p className="font-medium">
                 {s.position}. {m.kinds[s.kind]}
@@ -90,7 +84,7 @@ export default async function SupportPathPage({
                         defaultValue={s.guidance}
                         maxLength={400}
                         rows={2}
-                        className="rounded-md border border-slate-400 p-2"
+                        className="rounded-control border border-line-strong p-2 bg-surface"
                       />
                     </label>
                     {s.guidanceFromAi ? (
@@ -109,7 +103,7 @@ export default async function SupportPathPage({
                   </form>
                 </>
               ) : s.guidance ? (
-                <p className="text-sm text-slate-700">{s.guidance}</p>
+                <p className="text-sm text-ink-muted">{s.guidance}</p>
               ) : null}
             </li>
           ))}
@@ -117,7 +111,7 @@ export default async function SupportPathPage({
       )}
       {edit ? (
         <section aria-labelledby="add" className="flex flex-col gap-3">
-          <h2 id="add" className="text-xl font-semibold">
+          <h2 id="add" className="text-lg font-semibold">
             {m.addStep}
           </h2>
           {path.activityChoices.length === 0 ? (
@@ -151,7 +145,7 @@ export default async function SupportPathPage({
                   name="guidance"
                   maxLength={400}
                   rows={2}
-                  className="rounded-md border border-slate-400 p-2"
+                  className="rounded-control border border-line-strong p-2 bg-surface"
                 />
               </label>
               <button type="submit" className={button}>
@@ -168,10 +162,7 @@ export default async function SupportPathPage({
             </form>
             <form action={reviewPathAction}>
               <input type="hidden" name="pathId" value={path.id} />
-              <button
-                type="submit"
-                className="min-h-11 rounded-md bg-slate-900 px-4 font-medium text-white"
-              >
+              <button type="submit" className={buttonClass("primary")}>
                 {m.review}
               </button>
             </form>
@@ -195,7 +186,7 @@ export default async function SupportPathPage({
             {templates.map((t) => (
               <li key={t.id}>
                 <details>
-                  <summary className="min-h-11 cursor-pointer py-2 underline">
+                  <summary className="min-h-11 cursor-pointer py-2 font-medium text-brand underline underline-offset-4">
                     {t.name}
                   </summary>
                   <pre className="whitespace-pre-wrap font-sans">{t.body}</pre>

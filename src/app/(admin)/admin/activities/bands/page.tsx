@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/ui/page-header";
 import {
   BandTypesForm,
   GroupBandForm,
@@ -36,20 +36,15 @@ export default async function BandsPage() {
   const bandOptions = bands.map((b) => ({ value: b.id, label: b.name }));
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href="/admin/activities"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {m.back}
-      </Link>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.bandsTitle}</h1>
-        <p className="text-slate-700">{m.bandsIntro}</p>
-      </div>
+      <PageHeader
+        back={{ href: "/admin/activities", label: m.back }}
+        title={m.bandsTitle}
+        description={m.bandsIntro}
+      />
       {!on ? <Alert variant="info">{m.off}</Alert> : null}
       {bands.length === 0 ? (
         <>
-          <p className="text-slate-700">{m.bandsNone}</p>
+          <p className="text-ink-muted">{m.bandsNone}</p>
           {on ? (
             <ButtonForm
               action={suggestBandsAction}
@@ -65,7 +60,7 @@ export default async function BandsPage() {
           {bands.map((b) => (
             <li
               key={b.id}
-              className="flex flex-col gap-1 rounded-md border border-slate-300 p-3"
+              className="flex flex-col gap-1 rounded-control border border-line p-3 bg-surface"
             >
               <span className="font-medium">
                 {b.name} · {fill(m.ages, { min: b.minAge, max: b.maxAge })}
@@ -87,7 +82,7 @@ export default async function BandsPage() {
       )}
       {on ? (
         <details>
-          <summary className="min-h-11 cursor-pointer py-2 underline">
+          <summary className="min-h-11 cursor-pointer py-2 font-medium text-brand underline underline-offset-4">
             {m.newBand}
           </summary>
           <NewBandForm action={createBandAction} />
@@ -98,7 +93,7 @@ export default async function BandsPage() {
           {m.groupBands}
         </h2>
         {groups.length === 0 ? (
-          <p className="text-slate-700">{m.groupBandsNone}</p>
+          <p className="text-ink-muted">{m.groupBandsNone}</p>
         ) : (
           <ul className="flex flex-col gap-2">
             {groups.map((g) => (

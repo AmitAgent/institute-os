@@ -1,4 +1,6 @@
-import Link from "next/link";
+import { DataTable } from "@/components/ui/table";
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
@@ -42,16 +44,11 @@ export default async function ParentUpdateReviewPage({
   ];
   return (
     <div className="flex max-w-4xl flex-col gap-6">
-      <Link
-        href="/admin/parent-updates"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {m.title}
-      </Link>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.reviewTitle}</h1>
-        <p className="text-slate-700">{m.reviewIntro}</p>
-      </div>
+      <PageHeader
+        back={{ href: "/admin/parent-updates", label: m.title }}
+        title={m.reviewTitle}
+        description={m.reviewIntro}
+      />
       <form className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1">
           {m.month}
@@ -59,48 +56,31 @@ export default async function ParentUpdateReviewPage({
             type="month"
             name="month"
             defaultValue={review.month}
-            className="min-h-11 rounded-md border border-slate-400 px-2"
+            className="min-h-11 rounded-control border border-line-strong px-2 bg-surface"
           />
         </label>
-        <button
-          type="submit"
-          className="min-h-11 rounded-md border border-slate-500 px-4 font-medium"
-        >
+        <button type="submit" className={buttonClass("secondary")}>
           {m.show}
         </button>
       </form>
-      <div className="overflow-x-auto">
-        <table className="min-w-full text-left">
-          <thead>
-            <tr>
-              <th scope="col" className="p-2" />
-              {review.types.map((t) => (
-                <th key={t.type} scope="col" className="p-2">
-                  {m.types[t.type]} (
-                  {t.enabled
-                    ? `${m.on}, ${m.everyDays.replace("{days}", String(t.minDaysBetween))}`
-                    : m.offShort}
-                  )
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(([label, get]) => (
-              <tr key={label} className="border-t border-slate-200">
-                <th scope="row" className="p-2 font-medium">
-                  {label}
-                </th>
-                {review.types.map((t) => (
-                  <td key={t.type} className="p-2">
-                    {get(t)}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <DataTable
+        caption={m.title}
+        headers={[
+          "",
+          ...review.types.map(
+            (t) =>
+              `${m.types[t.type]} (${
+                t.enabled
+                  ? `${m.on}, ${m.everyDays.replace("{days}", String(t.minDaysBetween))}`
+                  : m.offShort
+              })`,
+          ),
+        ]}
+        rows={rows.map(([label, get]) => [
+          label,
+          ...review.types.map((t) => get(t)),
+        ])}
+      />
       <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <dt className="font-medium">{m.linked}</dt>
         <dd>{review.guardians.linked}</dd>

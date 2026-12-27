@@ -1,3 +1,5 @@
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
@@ -41,23 +43,20 @@ export default async function SecurityAlertsPage({
     (await listSecurityAlerts(getDb(), access, { open: !seen })) ?? [];
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.title}</h1>
-        <p className="text-slate-700">{m.intro}</p>
-      </div>
+      <PageHeader title={m.title} description={m.intro} />
       {outcome ? <Alert variant="info">{outcome}</Alert> : null}
       <nav aria-label={m.title} className="flex gap-4">
         <Link
           href="/admin/security-alerts"
           aria-current={!seen ? "page" : undefined}
-          className="inline-flex min-h-11 items-center underline aria-[current=page]:font-semibold"
+          className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4 aria-[current=page]:font-semibold"
         >
           {m.open}
         </Link>
         <Link
           href="/admin/security-alerts?status=seen"
           aria-current={seen ? "page" : undefined}
-          className="inline-flex min-h-11 items-center underline aria-[current=page]:font-semibold"
+          className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4 aria-[current=page]:font-semibold"
         >
           {m.seen}
         </Link>
@@ -67,11 +66,11 @@ export default async function SecurityAlertsPage({
         {alerts.map((a) => (
           <li
             key={a.id}
-            className="flex flex-col gap-1 border-t border-slate-200 pt-2"
+            className="flex flex-col gap-1 border-t border-line pt-2"
           >
             <span className="font-semibold">{m.kinds[a.kind]}</span>
             <span>{describe(a.kind, a.subject, a.details)}</span>
-            <span className="text-sm text-slate-700">{time(a.occurredAt)}</span>
+            <span className="text-sm text-ink-muted">{time(a.occurredAt)}</span>
             {a.acknowledgedAt ? (
               <span className="text-sm">
                 {m.seenBy.replace("{name}", a.acknowledgedBy ?? "")}
@@ -79,10 +78,7 @@ export default async function SecurityAlertsPage({
             ) : (
               <form action={acknowledgeAction}>
                 <input type="hidden" name="alertId" value={a.id} />
-                <button
-                  type="submit"
-                  className="min-h-11 rounded-md border border-slate-500 px-4 font-medium"
-                >
+                <button type="submit" className={buttonClass("secondary")}>
                   {m.acknowledge}
                 </button>
               </form>

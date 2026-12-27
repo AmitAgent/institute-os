@@ -53,7 +53,7 @@ export function MarksEntryForm({
       {state.status === "success" ? (
         <Alert variant="success">{state.message}</Alert>
       ) : null}
-      <p className="text-slate-700">{m.marksHint}</p>
+      <p className="text-ink-muted">{m.marksHint}</p>
       <ul className="flex flex-col gap-3">
         {rows.map((row) => {
           const marksKey = `marks:${row.enrollmentId}`;
@@ -65,12 +65,12 @@ export function MarksEntryForm({
           return (
             <li
               key={row.enrollmentId}
-              className="flex flex-col gap-2 rounded-md border border-slate-300 p-3"
+              className="flex flex-col gap-2 rounded-control border border-line p-3 bg-surface"
             >
               <span className="text-wrap-name font-medium">
                 {row.fullName}
                 {row.admissionNumber ? (
-                  <span className="ml-2 text-sm font-normal text-slate-700">
+                  <span className="ml-2 text-sm font-normal text-ink-muted">
                     {row.admissionNumber}
                   </span>
                 ) : null}
@@ -87,13 +87,13 @@ export function MarksEntryForm({
                     defaultValue={typed(marksKey) ?? row.marks}
                     pattern="\d{1,4}(\.\d{1,2})?"
                     autoComplete="off"
-                    className="min-h-11 w-28 rounded-md border border-slate-500 bg-white px-3 text-base text-slate-900"
+                    className="min-h-11 w-28 rounded-control border border-line-strong bg-surface px-3 text-base text-ink"
                   />
-                  <span className="text-slate-700">
+                  <span className="text-ink-muted">
                     / {String(Number(maxMarks))}
                   </span>
                 </label>
-                <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-slate-400 px-3 has-[:checked]:border-amber-700 has-[:checked]:bg-amber-50">
+                <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-control border border-line-strong px-3 has-[:checked]:border-warning-line has-[:checked]:bg-warning-soft">
                   <input
                     type="checkbox"
                     name={absentKey}
@@ -132,7 +132,7 @@ export function MarksEntryForm({
         ) : null}
       </div>
       {allowSubmit ? (
-        <p className="text-sm text-slate-700">{m.submitHint}</p>
+        <p className="text-sm text-ink-muted">{m.submitHint}</p>
       ) : null}
     </form>
   );

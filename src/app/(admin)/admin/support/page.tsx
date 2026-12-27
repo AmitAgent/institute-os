@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -14,7 +15,8 @@ import { raiseAction } from "./actions";
 export const dynamic = "force-dynamic";
 
 const m = messages.support;
-const field = "min-h-11 rounded-md border border-slate-500 px-2";
+const field =
+  "min-h-11 rounded-control border border-line-strong px-2 bg-surface";
 const fill = (text: string, values: Record<string, string>) =>
   text.replace(/\{(\w+)\}/g, (_, k: string) => values[k] ?? "");
 const day = (d: Date) =>
@@ -45,22 +47,19 @@ export default async function SupportPage({
   );
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.title}</h1>
-        <p className="text-slate-700">{m.intro}</p>
-      </div>
+      <PageHeader title={m.title} description={m.intro} />
       {notice && m.notices[notice] ? (
         <Alert variant="warning">{m.notices[notice]}</Alert>
       ) : null}
       <section className="flex flex-col gap-2">
-        <h2 className="text-xl font-semibold">{m.guides}</h2>
+        <h2 className="text-lg font-semibold">{m.guides}</h2>
         <p>{m.guidesText}</p>
       </section>
       <form
         action={raiseAction}
-        className="flex flex-col gap-3 rounded-md border border-slate-300 p-3"
+        className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
       >
-        <h2 className="text-xl font-semibold">{m.newTitle}</h2>
+        <h2 className="text-lg font-semibold">{m.newTitle}</h2>
         <label className="flex flex-col gap-1">
           <span className="text-sm font-medium">{m.topic}</span>
           <select name="topic" className={field} defaultValue="question">
@@ -89,7 +88,7 @@ export default async function SupportPage({
             minLength={10}
             maxLength={2000}
             rows={5}
-            className="rounded-md border border-slate-500 p-2"
+            className="rounded-control border border-line-strong p-2 bg-surface"
           />
         </label>
         <label className="flex flex-col gap-1">
@@ -108,17 +107,20 @@ export default async function SupportPage({
         </Button>
       </form>
       <section className="flex flex-col gap-2">
-        {rows.length === 0 ? <p className="text-slate-700">{m.none}</p> : null}
+        {rows.length === 0 ? <p className="text-ink-muted">{m.none}</p> : null}
         <ul className="flex flex-col gap-2">
           {rows.map((r) => (
-            <li key={r.id} className="rounded-md border border-slate-300 p-3">
+            <li
+              key={r.id}
+              className="rounded-control border border-line p-3 bg-surface"
+            >
               <Link
                 href={`/admin/support/${r.id}`}
-                className="inline-flex min-h-11 items-center font-medium underline"
+                className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
               >
                 {r.subject}
               </Link>
-              <p className="text-sm text-slate-700">
+              <p className="text-sm text-ink-muted">
                 {m.statuses[r.status]} · {m.topics[r.topic]} ·{" "}
                 {fill(m.raisedBy, { name: r.raisedBy, date: day(r.createdAt) })}
               </p>

@@ -65,14 +65,14 @@ export function LearningItemForm({
               <label htmlFor="learning-body" className="text-sm font-medium">
                 {m.body}
               </label>
-              <p className="text-sm text-slate-700">{m.bodyHint}</p>
+              <p className="text-sm text-ink-muted">{m.bodyHint}</p>
               <textarea
                 id="learning-body"
                 name="body"
                 rows={5}
                 maxLength={5000}
                 defaultValue={fieldValue(state, "body", "")}
-                className="rounded-md border border-slate-500 bg-white px-3 py-2 text-base text-slate-900"
+                className="rounded-control border border-line-strong bg-surface px-3 py-2 text-base text-ink"
               />
             </div>
             <FormField
@@ -93,11 +93,11 @@ export function LearningItemForm({
             />
             <fieldset className="flex flex-col gap-2">
               <legend className="text-sm font-medium">{m.groups}</legend>
-              <p className="text-sm text-slate-700">{m.groupsHint}</p>
+              <p className="text-sm text-ink-muted">{m.groupsHint}</p>
               {groups.map((g) => (
                 <label
                   key={g.value}
-                  className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-slate-400 px-3 has-[:checked]:border-indigo-700 has-[:checked]:bg-indigo-50"
+                  className="flex min-h-11 cursor-pointer items-center gap-2 rounded-control border border-line-strong px-3 has-[:checked]:border-brand has-[:checked]:bg-brand-soft"
                 >
                   <input
                     type="checkbox"
@@ -110,7 +110,7 @@ export function LearningItemForm({
                 </label>
               ))}
               {fieldError(state, "groups") ? (
-                <p className="text-sm font-medium text-red-800">
+                <p className="text-sm font-medium text-danger">
                   {fieldError(state, "groups")}
                 </p>
               ) : null}
@@ -119,7 +119,7 @@ export function LearningItemForm({
               <label htmlFor="learning-file" className="text-sm font-medium">
                 {m.file}
               </label>
-              <p className="text-sm text-slate-700">{m.fileHint}</p>
+              <p className="text-sm text-ink-muted">{m.fileHint}</p>
               <input
                 id="learning-file"
                 type="file"

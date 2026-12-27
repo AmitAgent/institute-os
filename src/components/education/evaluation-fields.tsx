@@ -2,7 +2,8 @@ import { IMPACT_MEASURES, type ImpactMeasure } from "@/lib/db/schema/impact";
 import { messages } from "@/lib/messages";
 
 const m = messages.impact;
-const field = "min-h-11 rounded-md border border-slate-500 px-2";
+const field =
+  "min-h-11 rounded-control border border-line-strong px-2 bg-surface";
 
 /** The fields of an evaluation (Phase 65). Design and windows are shown read-only once it has started. */
 export function EvaluationFields({
@@ -51,7 +52,7 @@ export function EvaluationFields({
           maxLength={500}
           rows={2}
           defaultValue={value?.question}
-          className="rounded-md border border-slate-500 p-2"
+          className="rounded-control border border-line-strong p-2 bg-surface"
         />
       </label>
       {started ? (

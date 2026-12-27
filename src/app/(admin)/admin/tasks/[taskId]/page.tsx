@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -77,20 +78,13 @@ export default async function TaskPage({
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href="/admin/tasks"
-        className="inline-flex min-h-11 items-center underline"
-      >
-        {m.backToTasks}
-      </Link>
-      <div>
-        <h1 className="text-2xl font-semibold">{task.title}</h1>
-        <p className="mt-1 text-sm text-slate-700">
-          {m.assignedBy
-            .replace("{name}", task.createdByName)
-            .replace("{date}", formatDate(task.createdAt, timeZone))}
-        </p>
-      </div>
+      <PageHeader
+        back={{ href: "/admin/tasks", label: m.backToTasks }}
+        title={task.title}
+        description={m.assignedBy
+          .replace("{name}", task.createdByName)
+          .replace("{date}", formatDate(task.createdAt, timeZone))}
+      />
       <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[12rem_1fr]">
         <dt className="font-medium">{m.colStatus}</dt>
         <dd>{m.statuses[task.status]}</dd>
@@ -142,13 +136,13 @@ export default async function TaskPage({
       ) : null}
       {isAssignee &&
       (task.status === "open" || task.status === "in_progress") ? (
-        <section className="flex flex-col gap-3 border-t border-slate-300 pt-4">
+        <section className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card">
           <h2 className="text-lg font-semibold">{m.completeHeading}</h2>
           <CompleteTaskForm action={completeTaskAction} taskId={task.id} />
         </section>
       ) : null}
       {isManager && !isAssignee && task.status === "completed" ? (
-        <section className="flex flex-col gap-3 border-t border-slate-300 pt-4">
+        <section className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card">
           <h2 className="text-lg font-semibold">{m.reviewHeading}</h2>
           <ReviewTaskForm
             action={reviewTaskAction}
@@ -163,17 +157,17 @@ export default async function TaskPage({
         </section>
       ) : null}
 
-      <section className="flex flex-col gap-3 border-t border-slate-300 pt-4">
+      <section className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card">
         <h2 className="text-lg font-semibold">{m.attachHeading}</h2>
         {files.length === 0 ? (
-          <p className="text-slate-700">{m.noFiles}</p>
+          <p className="text-ink-muted">{m.noFiles}</p>
         ) : (
           <ul className="flex flex-col gap-1">
             {files.map((f) => (
               <li key={f.fileId}>
                 <a
                   href={`/admin/tasks/${task.id}/files/${f.fileId}`}
-                  className="inline-flex min-h-11 items-center underline"
+                  className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
                 >
                   {f.fileName}
                 </a>
@@ -187,7 +181,7 @@ export default async function TaskPage({
       </section>
 
       {staff.length > 0 ? (
-        <section className="flex flex-col gap-3 border-t border-slate-300 pt-4">
+        <section className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card">
           <h2 className="text-lg font-semibold">{m.reassignHeading}</h2>
           <ReassignTaskForm
             action={reassignTaskAction}
@@ -206,7 +200,7 @@ export default async function TaskPage({
         />
       ) : null}
 
-      <section className="flex flex-col gap-3 border-t border-slate-300 pt-4">
+      <section className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card">
         <h2 className="text-lg font-semibold">{m.historyHeading}</h2>
         <Table
           caption={m.historyHeading}

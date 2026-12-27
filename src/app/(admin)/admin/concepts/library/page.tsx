@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/ui/page-header";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { getDb } from "@/lib/db";
@@ -13,7 +13,8 @@ import { copyAction } from "./actions";
 export const dynamic = "force-dynamic";
 
 const m = messages.library;
-const field = "min-h-11 rounded-md border border-slate-500 px-2";
+const field =
+  "min-h-11 rounded-control border border-line-strong px-2 bg-surface";
 
 /**
  * The shared library (Phase 66, ADR-0071): material teachers at other institutes wrote and shared, without any sign
@@ -38,16 +39,14 @@ export default async function LibraryPage({
   const canCopy = can(access, "references.manage");
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href="/admin/concepts/references"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {messages.references.back}
-      </Link>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.title}</h1>
-        <p className="text-slate-700">{m.intro}</p>
-      </div>
+      <PageHeader
+        back={{
+          href: "/admin/concepts/references",
+          label: messages.references.back,
+        }}
+        title={m.title}
+        description={m.intro}
+      />
       {notice && m.notices[notice] ? (
         <Alert variant="warning">{m.notices[notice]}</Alert>
       ) : null}
@@ -85,18 +84,18 @@ export default async function LibraryPage({
             </Button>
           </form>
           {items.length === 0 ? (
-            <p className="text-slate-700">{m.none}</p>
+            <p className="text-ink-muted">{m.none}</p>
           ) : null}
           <ul className="flex flex-col gap-3">
             {items.map((item) => (
               <li
                 key={item.id}
-                className="flex flex-col gap-2 rounded-md border border-slate-300 p-3"
+                className="flex flex-col gap-2 rounded-control border border-line p-3 bg-surface"
               >
                 <h2 className="text-wrap-name text-lg font-semibold">
                   {item.title}
                 </h2>
-                <p className="text-sm text-slate-700">
+                <p className="text-sm text-ink-muted">
                   {m.kinds[item.kind]}
                   {item.board ? ` · ${item.board}` : ""}
                   {item.subjectName ? ` · ${item.subjectName}` : ""} ·{" "}
@@ -112,7 +111,7 @@ export default async function LibraryPage({
                     href={item.url}
                     rel="noopener noreferrer nofollow"
                     target="_blank"
-                    className="inline-flex min-h-11 items-center self-start break-all underline"
+                    className="inline-flex min-h-11 items-center self-start break-all font-medium text-brand underline underline-offset-4"
                   >
                     {item.url}
                   </a>

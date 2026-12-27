@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { notFound } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
@@ -15,9 +16,9 @@ import {
 export const dynamic = "force-dynamic";
 
 const m = messages.inventory;
-const field = "min-h-11 rounded-md border border-slate-400 px-2";
-const button =
-  "min-h-11 self-start rounded-md border border-slate-500 px-4 font-medium";
+const field =
+  "min-h-11 rounded-control border border-line-strong px-2 bg-surface";
+const button = buttonClass("secondary", "self-start");
 
 /** One item: stock, the record form and the history of movements (Phase 76). */
 export default async function InventoryItemPage({
@@ -37,19 +38,16 @@ export default async function InventoryItemPage({
   const hidden = <input type="hidden" name="itemId" value={item.id} />;
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href="/admin/inventory"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {m.title}
-      </Link>
-      <h1 className="text-2xl font-semibold">{item.name}</h1>
+      <PageHeader
+        back={{ href: "/admin/inventory", label: m.title }}
+        title={item.name}
+      />
       <p>
         {item.branchName}
         {item.category ? ` · ${item.category}` : ""} · {m.quantity}:{" "}
         {item.quantity} {item.unit}
         {item.low ? (
-          <span className="ml-2 font-semibold text-red-800">{m.low}</span>
+          <span className="ml-2 font-semibold text-danger">{m.low}</span>
         ) : null}
       </p>
       {outcome ? <Alert variant="info">{outcome}</Alert> : null}
@@ -57,7 +55,7 @@ export default async function InventoryItemPage({
         <>
           <form
             action={recordMovementAction}
-            className="flex flex-col gap-3 rounded-md border border-slate-300 p-4"
+            className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
           >
             {hidden}
             <h2 className="text-lg font-semibold">{m.movementTitle}</h2>
@@ -115,7 +113,7 @@ export default async function InventoryItemPage({
         </>
       ) : null}
       <section aria-labelledby="history" className="flex flex-col gap-2">
-        <h2 id="history" className="text-xl font-semibold">
+        <h2 id="history" className="text-lg font-semibold">
           {m.historyTitle}
         </h2>
         {movements.length === 0 ? (

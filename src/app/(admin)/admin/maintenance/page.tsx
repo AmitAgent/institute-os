@@ -1,3 +1,6 @@
+import { DataTable } from "@/components/ui/table";
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { RechargePayOnline } from "@/components/maintenance/recharge-pay-online";
 import { Alert } from "@/components/ui/alert";
@@ -35,11 +38,11 @@ const fill = (text: string, values: Record<string, string>) =>
 const PLAN_MONTHS = [1, 3, 6, 12] as const;
 
 const badge: Record<MaintenanceState, string> = {
-  not_started: "bg-slate-100 text-slate-900",
-  active: "bg-green-100 text-green-900",
-  ending_soon: "bg-amber-100 text-amber-900",
-  grace: "bg-orange-100 text-orange-900",
-  blocked: "bg-red-100 text-red-900",
+  not_started: "bg-sunken text-ink",
+  active: "bg-success-soft text-success",
+  ending_soon: "bg-warning-soft text-warning",
+  grace: "bg-warning-soft text-warning",
+  blocked: "bg-danger-soft text-danger",
 };
 
 const monthsText = (n: number) =>
@@ -75,7 +78,7 @@ export default async function MaintenancePage() {
     if (status?.state === "blocked")
       return (
         <div className="flex max-w-2xl flex-col gap-3">
-          <h1 className="text-2xl font-semibold">{m.title}</h1>
+          <PageHeader title={m.title} />
           <Alert variant="error">
             <p>{m.blockedStaff}</p>
             <p lang="hi">{m.blockedStaffHi}</p>
@@ -94,28 +97,27 @@ export default async function MaintenancePage() {
     days: String(status.daysLeft ?? ""),
     blocks: status.graceUntil ? formatDay(addDays(status.graceUntil, 1)) : "",
   };
-  const th = "border-b border-slate-300 px-2 py-2 text-left font-medium";
-  const td = "border-b border-slate-200 px-2 py-2";
   const ended = status.state === "grace" || status.state === "blocked";
   return (
     <div className="flex max-w-3xl flex-col gap-8">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.title}</h1>
-        <p lang="hi" className="text-slate-700">
-          {m.titleHi}
-        </p>
-        <Link
-          href="/admin/costs"
-          className="inline-flex min-h-11 items-center self-start underline"
-        >
-          {messages.costs.title}
-        </Link>
-        <p className="text-slate-700">{m.intro}</p>
-      </div>
+      <PageHeader
+        title={m.title}
+        description={
+          <>
+            <p lang="hi">{m.titleHi}</p>
+            <p>{m.intro}</p>
+          </>
+        }
+        actions={
+          <Link href="/admin/costs" className={buttonClass("secondary")}>
+            {messages.costs.title}
+          </Link>
+        }
+      />
 
       <section
         aria-labelledby="status"
-        className="flex flex-col gap-2 rounded-lg border border-slate-300 p-5"
+        className="flex flex-col gap-2 rounded-card border border-line bg-surface p-card shadow-card"
       >
         <h2 id="status" className="sr-only">
           {m.title}
@@ -136,33 +138,33 @@ export default async function MaintenancePage() {
           ) : null}
         </div>
         {status.state === "not_started" ? (
-          <p className="text-slate-700">{m.notStarted}</p>
+          <p className="text-ink-muted">{m.notStarted}</p>
         ) : null}
         {status.state === "grace" ? (
           <>
-            <p className="text-slate-800">{fill(m.endedOn, values)}</p>
-            <p lang="hi" className="text-slate-800">
+            <p className="text-ink">{fill(m.endedOn, values)}</p>
+            <p lang="hi" className="text-ink">
               {fill(m.endedOnHi, values)}
             </p>
           </>
         ) : null}
         {status.state === "blocked" ? (
           <>
-            <p className="text-slate-800">{fill(m.blockedSince, values)}</p>
-            <p lang="hi" className="text-slate-800">
+            <p className="text-ink">{fill(m.blockedSince, values)}</p>
+            <p lang="hi" className="text-ink">
               {fill(m.blockedSinceHi, values)}
             </p>
           </>
         ) : null}
         <p className="mt-2 text-3xl font-semibold">
           {formatPaise(view.feePaise)}{" "}
-          <span className="text-base font-normal text-slate-700">
+          <span className="text-base font-normal text-ink-muted">
             {m.perMonth}
           </span>
         </p>
-        <p className="text-sm text-slate-700">{m.anyMonths}</p>
-        <p className="text-sm text-slate-700">{m.stacking}</p>
-        <p className="text-sm text-slate-700">{m.graceRule}</p>
+        <p className="text-sm text-ink-muted">{m.anyMonths}</p>
+        <p className="text-sm text-ink-muted">{m.stacking}</p>
+        <p className="text-sm text-ink-muted">{m.graceRule}</p>
       </section>
 
       <section className="flex flex-col gap-3">
@@ -171,15 +173,15 @@ export default async function MaintenancePage() {
           {PLAN_MONTHS.map((months) => (
             <li
               key={months}
-              className="flex flex-col gap-1 rounded-md border border-slate-300 p-3"
+              className="flex flex-col gap-1 rounded-control border border-line p-3 bg-surface"
             >
               <span className="font-medium">{monthsText(months)}</span>
-              <span className="font-mono text-lg">
+              <span className="num text-lg">
                 {formatPaise(rechargePricePaise(months))}
               </span>
               {env.MAINTENANCE_UPI_ID ? (
                 <a
-                  className="text-sm font-medium text-sky-800 underline"
+                  className="text-sm font-medium text-info underline"
                   href={upiLink(
                     env.MAINTENANCE_UPI_ID,
                     env.MAINTENANCE_PAYEE_NAME,
@@ -195,9 +197,9 @@ export default async function MaintenancePage() {
           ))}
         </ul>
         {online ? (
-          <div className="flex flex-col gap-2 rounded-lg border border-slate-300 p-4">
+          <div className="flex flex-col gap-2 rounded-card border border-line bg-surface p-card shadow-card">
             <h3 className="font-semibold">{m.online.title}</h3>
-            <p className="text-sm text-slate-700">{m.online.intro}</p>
+            <p className="text-sm text-ink-muted">{m.online.intro}</p>
             <RechargePayOnline
               priceOf={Object.fromEntries(
                 PLAN_MONTHS.map((n) => [n, rechargePricePaise(n)]),
@@ -246,7 +248,7 @@ export default async function MaintenancePage() {
       <div className="grid gap-6 sm:grid-cols-2">
         <section className="flex flex-col gap-2">
           <h2 className="text-lg font-semibold">{m.covers}</h2>
-          <ul className="list-disc pl-5 text-slate-800">
+          <ul className="list-disc pl-5 text-ink">
             {m.coversItems.map((item) => (
               <li key={item}>{item}</li>
             ))}
@@ -254,7 +256,7 @@ export default async function MaintenancePage() {
         </section>
         <section className="flex flex-col gap-2">
           <h2 className="text-lg font-semibold">{m.separate}</h2>
-          <ul className="list-disc pl-5 text-slate-800">
+          <ul className="list-disc pl-5 text-ink">
             {m.separateItems.map((item) => (
               <li key={item}>{item}</li>
             ))}
@@ -265,47 +267,31 @@ export default async function MaintenancePage() {
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">{m.history}</h2>
         {view.recharges.length ? (
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-sm">
-              <thead>
-                <tr>
-                  <th className={th}>{m.col.period}</th>
-                  <th className={`${th} text-right`}>{m.col.months}</th>
-                  <th className={`${th} text-right`}>{m.col.amount}</th>
-                  <th className={th}>{m.col.paidOn}</th>
-                  <th className={th}>{m.col.reference}</th>
-                  <th className={th}>{m.col.note}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {view.recharges.map((r) => (
-                  <tr
-                    key={r.id}
-                    className={
-                      r.status === "cancelled" ? "text-slate-500" : undefined
-                    }
-                  >
-                    <td className={td}>
-                      {formatDay(r.startsOn)} – {formatDay(r.endsOn)}
-                    </td>
-                    <td className={`${td} text-right`}>{r.months}</td>
-                    <td className={`${td} text-right font-mono`}>
-                      {r.kind === "free" ? m.free : formatPaise(r.amountPaise)}
-                    </td>
-                    <td className={td}>
-                      {r.paidOn ? formatDay(r.paidOn) : "—"}
-                    </td>
-                    <td className={`${td} font-mono`}>{r.reference ?? "—"}</td>
-                    <td className={td}>{noteOf(r)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <DataTable
+            caption={m.history}
+            headers={[
+              m.col.period,
+              m.col.months,
+              m.col.amount,
+              m.col.paidOn,
+              m.col.reference,
+              m.col.note,
+            ]}
+            rows={view.recharges.map((r) => [
+              <span key="c">
+                {formatDay(r.startsOn)} – {formatDay(r.endsOn)}
+              </span>,
+              r.months,
+              r.kind === "free" ? m.free : formatPaise(r.amountPaise),
+              r.paidOn ? formatDay(r.paidOn) : "—",
+              r.reference ?? "—",
+              noteOf(r),
+            ])}
+          />
         ) : (
-          <p className="text-slate-700">{m.noHistory}</p>
+          <p className="text-ink-muted">{m.noHistory}</p>
         )}
-        <p className="text-sm text-slate-700">{m.onlyProvider}</p>
+        <p className="text-sm text-ink-muted">{m.onlyProvider}</p>
       </section>
     </div>
   );

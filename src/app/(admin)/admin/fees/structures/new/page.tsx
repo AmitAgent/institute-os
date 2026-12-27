@@ -1,3 +1,5 @@
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { FeeStructureForm } from "@/components/finance/fee-forms";
 import { Alert } from "@/components/ui/alert";
@@ -48,16 +50,11 @@ export default async function NewFeeStructurePage({
 
   return (
     <div className="flex max-w-xl flex-col gap-6">
-      <Link
-        href="/admin/fees"
-        className="inline-flex min-h-11 items-center underline"
-      >
-        {m.backToFees}
-      </Link>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.newStructureTitle}</h1>
-        <p className="text-slate-700">{m.newStructureIntro}</p>
-      </div>
+      <PageHeader
+        back={{ href: "/admin/fees", label: m.backToFees }}
+        title={m.newStructureTitle}
+        description={m.newStructureIntro}
+      />
       {!seesAcademics ? (
         <Alert variant="info">{m.noAcademics}</Alert>
       ) : heads.length === 0 ? (
@@ -73,7 +70,7 @@ export default async function NewFeeStructurePage({
           <div className="flex flex-col gap-1">
             <label
               htmlFor="new-fee-pair"
-              className="text-sm font-medium text-slate-900"
+              className="text-sm font-medium text-ink"
             >
               {m.pairLabel}
             </label>
@@ -82,7 +79,7 @@ export default async function NewFeeStructurePage({
               name="pair"
               required
               defaultValue=""
-              className="min-h-11 rounded-md border border-slate-500 bg-white px-3 text-base text-slate-900"
+              className="min-h-11 rounded-control border border-line-strong bg-surface px-3 text-base text-ink"
             >
               <option value="">{m.choosePair}</option>
               {pairs.map((p) => (
@@ -92,10 +89,7 @@ export default async function NewFeeStructurePage({
               ))}
             </select>
           </div>
-          <button
-            type="submit"
-            className="inline-flex min-h-11 w-fit items-center rounded-md bg-indigo-700 px-4 font-medium text-white hover:bg-indigo-800"
-          >
+          <button type="submit" className={buttonClass("primary", "w-fit")}>
             {m.continue}
           </button>
         </form>

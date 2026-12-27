@@ -1,3 +1,5 @@
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
@@ -14,7 +16,8 @@ import { reportRepairAction } from "../inventory/actions";
 export const dynamic = "force-dynamic";
 
 const m = messages.repairs;
-const field = "min-h-11 rounded-md border border-slate-400 px-2";
+const field =
+  "min-h-11 rounded-control border border-line-strong px-2 bg-surface";
 
 /** Repair requests (Phase 76): report, and for managers every request in their branches. */
 export default async function RepairsPage({
@@ -35,23 +38,20 @@ export default async function RepairsPage({
   ]);
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.title}</h1>
-        <p className="text-slate-700">{m.intro}</p>
-      </div>
+      <PageHeader title={m.title} description={m.intro} />
       {outcome ? <Alert variant="info">{outcome}</Alert> : null}
       <nav aria-label={m.title} className="flex gap-4">
         <Link
           href="/admin/repairs"
           aria-current={!closed ? "page" : undefined}
-          className="inline-flex min-h-11 items-center underline aria-[current=page]:font-semibold"
+          className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4 aria-[current=page]:font-semibold"
         >
           {m.open}
         </Link>
         <Link
           href="/admin/repairs?status=closed"
           aria-current={closed ? "page" : undefined}
-          className="inline-flex min-h-11 items-center underline aria-[current=page]:font-semibold"
+          className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4 aria-[current=page]:font-semibold"
         >
           {m.closed}
         </Link>
@@ -64,7 +64,7 @@ export default async function RepairsPage({
             <li key={r.id}>
               <Link
                 href={`/admin/repairs/${r.id}`}
-                className="inline-flex min-h-11 flex-wrap items-center gap-1 underline"
+                className="inline-flex min-h-11 flex-wrap items-center gap-1 font-medium text-brand underline underline-offset-4"
               >
                 {m.urgencies[r.urgency]} · {r.branchName} · {r.location} ·{" "}
                 {m.statuses[r.status]}
@@ -76,7 +76,7 @@ export default async function RepairsPage({
       {branches.length ? (
         <form
           action={reportRepairAction}
-          className="flex flex-col gap-3 rounded-md border border-slate-300 p-4"
+          className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
         >
           <h2 className="text-lg font-semibold">{m.reportTitle}</h2>
           <label className="flex flex-col gap-1">
@@ -113,7 +113,7 @@ export default async function RepairsPage({
               required
               maxLength={600}
               rows={3}
-              className="rounded-md border border-slate-400 p-2"
+              className="rounded-control border border-line-strong p-2 bg-surface"
             />
           </label>
           <label className="flex flex-col gap-1">
@@ -128,7 +128,7 @@ export default async function RepairsPage({
           </label>
           <button
             type="submit"
-            className="min-h-11 self-start rounded-md border border-slate-500 px-4 font-medium"
+            className={buttonClass("secondary", "self-start")}
           >
             {m.report}
           </button>

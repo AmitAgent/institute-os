@@ -14,7 +14,7 @@ import {
 const m = messages.admissions;
 
 const controlClass =
-  "min-h-11 w-full rounded-md border bg-white px-3 py-2 text-base text-slate-900";
+  "min-h-11 w-full rounded-control border bg-surface px-3 py-2 text-base text-ink";
 
 type Option = { code: string; name: string };
 
@@ -43,7 +43,7 @@ function Select({
   const error = errorOf(state, name);
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm font-medium text-slate-900">
+      <label htmlFor={id} className="text-sm font-medium text-ink">
         {label}
       </label>
       <select
@@ -52,7 +52,7 @@ function Select({
         defaultValue={valueOf(state, name)}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : undefined}
-        className={`${controlClass} ${error ? "border-red-700" : "border-slate-500"}`}
+        className={`${controlClass} ${error ? "border-danger-line" : "border-line-strong"}`}
       >
         <option value="">{m.noPreference}</option>
         {options.map((option) => (
@@ -62,7 +62,7 @@ function Select({
         ))}
       </select>
       {error ? (
-        <p id={`${id}-error`} className="text-sm font-medium text-red-800">
+        <p id={`${id}-error`} className="text-sm font-medium text-danger">
           {error}
         </p>
       ) : null}
@@ -103,7 +103,7 @@ export function EnquiryForm({
         </Alert>
         <Link
           href="/admissions"
-          className="inline-flex min-h-11 items-center underline"
+          className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
         >
           {m.backToAdmissions}
         </Link>
@@ -165,13 +165,10 @@ export function EnquiryForm({
       ) : null}
 
       <div className="flex flex-col gap-1">
-        <label
-          htmlFor={messageId}
-          className="text-sm font-medium text-slate-900"
-        >
+        <label htmlFor={messageId} className="text-sm font-medium text-ink">
           {m.message}
         </label>
-        <p id={`${messageId}-hint`} className="text-sm text-slate-700">
+        <p id={`${messageId}-hint`} className="text-sm text-ink-muted">
           {m.messageHint}
         </p>
         <textarea
@@ -182,26 +179,26 @@ export function EnquiryForm({
           defaultValue={valueOf(state, "message")}
           aria-invalid={messageError ? true : undefined}
           aria-describedby={`${messageId}-hint${messageError ? ` ${messageId}-error` : ""}`}
-          className={`${controlClass} ${messageError ? "border-red-700" : "border-slate-500"}`}
+          className={`${controlClass} ${messageError ? "border-danger-line" : "border-line-strong"}`}
         />
         {messageError ? (
           <p
             id={`${messageId}-error`}
-            className="text-sm font-medium text-red-800"
+            className="text-sm font-medium text-danger"
           >
             {messageError}
           </p>
         ) : null}
       </div>
 
-      <fieldset className="flex flex-col gap-2 rounded-md border border-slate-300 bg-slate-50 p-4">
-        <legend className="px-1 text-sm font-semibold text-slate-900">
+      <fieldset className="flex flex-col gap-2 rounded-control border border-line bg-sunken p-4">
+        <legend className="px-1 text-sm font-semibold text-ink">
           {m.consentNoticeHeading}
         </legend>
-        <p id={`${consentId}-notice`} className="text-sm text-slate-800">
+        <p id={`${consentId}-notice`} className="text-sm text-ink">
           {consentNotice}
         </p>
-        <div className="flex items-start gap-3">
+        <div className="flex min-h-11 items-center gap-3">
           <input
             id={consentId}
             type="checkbox"
@@ -211,17 +208,17 @@ export function EnquiryForm({
               state.status === "error" && "consent" in state.values
             }
             aria-describedby={`${consentId}-notice`}
-            className="mt-1 h-6 w-6 shrink-0"
+            className="size-6 shrink-0"
           />
           <label
             htmlFor={consentId}
-            className="text-base font-medium text-slate-900"
+            className="flex min-h-11 flex-1 items-center text-base font-medium text-ink"
           >
             {m.consentLabel}
           </label>
         </div>
         {consentError ? (
-          <p className="text-sm font-medium text-red-800">{consentError}</p>
+          <p className="text-sm font-medium text-danger">{consentError}</p>
         ) : null}
       </fieldset>
 

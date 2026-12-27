@@ -1,3 +1,5 @@
+import { DataTable } from "@/components/ui/table";
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { Alert } from "@/components/ui/alert";
 import { EmptyState } from "@/components/ui/states";
@@ -32,11 +34,15 @@ export default async function InterventionsPage({
     : [];
   return (
     <div className="flex max-w-4xl flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.title}</h1>
-        <p className="text-slate-700">{m.intro}</p>
-        <p className="text-slate-700">{m.planFrom}</p>
-      </div>
+      <PageHeader
+        title={m.title}
+        description={
+          <div className="flex flex-col gap-1">
+            <p>{m.intro}</p>
+            <p className="text-ink-muted">{m.planFrom}</p>
+          </div>
+        }
+      />
       {!on ? (
         <Alert variant="info">{m.off}</Alert>
       ) : (
@@ -45,71 +51,57 @@ export default async function InterventionsPage({
             href={
               query.all ? "/admin/interventions" : "/admin/interventions?all=1"
             }
-            className="inline-flex min-h-11 items-center self-start underline"
+            className="inline-flex min-h-11 items-center self-start font-medium text-brand underline underline-offset-4"
           >
             {query.all ? m.showOpen : m.showAll}
           </Link>
           {rows.length === 0 ? (
             <EmptyState title={m.none} />
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead>
-                  <tr className="border-b border-slate-300">
-                    <th className="py-2 pr-3">{m.colConcept}</th>
-                    <th className="py-2 pr-3">{m.colGroup}</th>
-                    <th className="py-2 pr-3">{m.colAction}</th>
-                    <th className="py-2 pr-3">{m.colState}</th>
-                    <th className="py-2 pr-3">{m.colFollowUp}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((r) => (
-                    <tr key={r.id} className="border-b border-slate-200">
-                      <td className="py-2 pr-3">
-                        <Link
-                          href={`/admin/interventions/${r.id}`}
-                          className="inline-flex min-h-11 items-center underline"
-                        >
-                          {r.conceptTitle}
-                        </Link>
-                        <span className="block text-slate-600">
-                          {r.subjectName}
-                        </span>
-                      </td>
-                      <td className="py-2 pr-3">
-                        {r.groupLabel}
-                        <span className="block text-slate-600">
-                          {r.children
-                            ? m.childrenCount.replace(
-                                "{count}",
-                                String(r.children),
-                              )
-                            : m.wholeGroup}
-                        </span>
-                      </td>
-                      <td className="py-2 pr-3">{m.actions[r.action]}</td>
-                      <td className="py-2 pr-3">
-                        {m.statuses[r.status]} · {formatDay(r.plannedOn)}
-                      </td>
-                      <td className="py-2 pr-3">
-                        {r.overdue ? (
-                          <strong className="text-red-800">
-                            {m.overdue} · {formatDay(r.followUpOn!)}
-                          </strong>
-                        ) : r.followUpDone ? (
-                          m.followedUp
-                        ) : r.followUpOn ? (
-                          formatDay(r.followUpOn)
-                        ) : (
-                          "—"
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <DataTable
+              caption={m.title}
+              headers={[
+                m.colConcept,
+                m.colGroup,
+                m.colAction,
+                m.colState,
+                m.colFollowUp,
+              ]}
+              rows={rows.map((r) => [
+                <span key="c">
+                  <Link
+                    href={`/admin/interventions/${r.id}`}
+                    className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
+                  >
+                    {r.conceptTitle}
+                  </Link>
+                  <span className="block text-ink-muted">{r.subjectName}</span>
+                </span>,
+                <span key="c">
+                  {r.groupLabel}
+                  <span className="block text-ink-muted">
+                    {r.children
+                      ? m.childrenCount.replace("{count}", String(r.children))
+                      : m.wholeGroup}
+                  </span>
+                </span>,
+                m.actions[r.action],
+                <span key="c">
+                  {m.statuses[r.status]} · {formatDay(r.plannedOn)}
+                </span>,
+                r.overdue ? (
+                  <strong className="text-danger">
+                    {m.overdue} · {formatDay(r.followUpOn!)}
+                  </strong>
+                ) : r.followUpDone ? (
+                  m.followedUp
+                ) : r.followUpOn ? (
+                  formatDay(r.followUpOn)
+                ) : (
+                  "—"
+                ),
+              ])}
+            />
           )}
         </>
       )}

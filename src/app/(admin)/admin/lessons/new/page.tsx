@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/ui/page-header";
 import { notFound } from "next/navigation";
 import { RecordLessonForm } from "@/components/education/lesson-forms";
 import { Alert } from "@/components/ui/alert";
@@ -31,7 +31,7 @@ export default async function NewLessonPage({
   if (!(await isFeatureEnabled(db, access.tenantId, "education.lessons")))
     return (
       <div className="flex max-w-xl flex-col gap-4">
-        <h1 className="text-2xl font-semibold">{m.newTitle}</h1>
+        <PageHeader title={m.newTitle} />
         <Alert variant="info">{m.off}</Alert>
       </div>
     );
@@ -47,13 +47,10 @@ export default async function NewLessonPage({
     : [];
   return (
     <div className="flex max-w-xl flex-col gap-6">
-      <Link
-        href="/admin/lessons"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {m.back}
-      </Link>
-      <h1 className="text-2xl font-semibold">{m.newTitle}</h1>
+      <PageHeader
+        back={{ href: "/admin/lessons", label: m.back }}
+        title={m.newTitle}
+      />
       <RecordLessonForm
         action={recordLessonAction}
         slot={

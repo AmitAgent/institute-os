@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import { AssistantChat } from "@/components/assistant/assistant-chat";
 import {
   AssistantBudgetForm,
@@ -62,11 +63,15 @@ export default async function AssistantPage() {
   ]);
   return (
     <div className="flex max-w-3xl flex-col gap-8">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.title}</h1>
-        <p className="text-slate-700">{m.intro}</p>
-        <p className="text-sm text-slate-700">{m.privacy}</p>
-      </div>
+      <PageHeader
+        title={m.title}
+        description={
+          <div className="flex flex-col gap-1">
+            <p>{m.intro}</p>
+            <p className="text-sm text-ink-muted">{m.privacy}</p>
+          </div>
+        }
+      />
       <AssistantChat
         askAction={askAssistantAction}
         pickAction={pickAssistantAction}
@@ -89,12 +94,12 @@ export default async function AssistantPage() {
       {usage ? (
         <section
           aria-labelledby="budget-heading"
-          className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+          className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
         >
-          <h2 id="budget-heading" className="text-xl font-semibold">
+          <h2 id="budget-heading" className="text-lg font-semibold">
             {m.budgetHeading}
           </h2>
-          <p className="text-slate-700">{m.budgetIntro}</p>
+          <p className="text-ink-muted">{m.budgetIntro}</p>
           <p>
             {usage.limitMicroUsd === null
               ? m.usageNoBudget
@@ -124,12 +129,12 @@ export default async function AssistantPage() {
       {roles && usage ? (
         <section
           aria-labelledby="roles-heading"
-          className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+          className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
         >
-          <h2 id="roles-heading" className="text-xl font-semibold">
+          <h2 id="roles-heading" className="text-lg font-semibold">
             {m.role.settingsHeading}
           </h2>
-          <p className="text-slate-700">{m.role.settingsIntro}</p>
+          <p className="text-ink-muted">{m.role.settingsIntro}</p>
           <Alert variant="warning">{m.role.consent}</Alert>
           <RoleSettingsForm action={setRoleSettingsAction} values={roles} />
           <p>
@@ -142,12 +147,12 @@ export default async function AssistantPage() {
       {owner ? (
         <section
           aria-labelledby="switches-heading"
-          className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+          className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
         >
-          <h2 id="switches-heading" className="text-xl font-semibold">
+          <h2 id="switches-heading" className="text-lg font-semibold">
             {m.settingsHeading}
           </h2>
-          <p className="text-slate-700">{m.settingsIntro}</p>
+          <p className="text-ink-muted">{m.settingsIntro}</p>
           <AssistantSettingsForm
             action={setAssistantSettingsAction}
             values={settings}

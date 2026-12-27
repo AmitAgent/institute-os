@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/organisation/action-form";
@@ -34,18 +35,16 @@ export default async function WebsitePage({
     <>
       <SuperHeader email={provider.email} />
       <main className="flex flex-col gap-8">
-        <div className="flex flex-col gap-2">
-          <Link
-            href={base}
-            className="inline-flex min-h-11 items-center self-start underline"
-          >
-            {m.branding.back.replace("{name}", site.name)}
-          </Link>
-          <h1 className="text-2xl font-semibold">{w.title}</h1>
-          <p className="text-slate-700">{w.intro}</p>
-        </div>
+        <PageHeader
+          back={{
+            href: base,
+            label: m.branding.back.replace("{name}", site.name),
+          }}
+          title={w.title}
+          description={w.intro}
+        />
         <section className="flex flex-col gap-3">
-          <h2 className="text-xl font-semibold">{w.template}</h2>
+          <h2 className="text-lg font-semibold">{w.template}</h2>
           <ActionForm
             key={site.template}
             action={saveTemplateAction}
@@ -61,7 +60,7 @@ export default async function WebsitePage({
               {WEBSITE_TEMPLATES.map((t) => (
                 <div
                   key={t}
-                  className="flex flex-col gap-2 rounded-lg border border-slate-300 p-4"
+                  className="flex flex-col gap-2 rounded-card border border-line bg-surface p-card shadow-card"
                 >
                   <label className="flex min-h-11 items-center gap-2 font-semibold">
                     <input
@@ -72,10 +71,10 @@ export default async function WebsitePage({
                     />
                     {w.templates[t]}
                   </label>
-                  <p className="text-slate-700">{w.templateHints[t]}</p>
+                  <p className="text-ink-muted">{w.templateHints[t]}</p>
                   <Link
                     href={`${base}/website/preview/${t}`}
-                    className="inline-flex min-h-11 items-center underline"
+                    className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
                   >
                     {w.preview.replace("{template}", w.templates[t])}
                   </Link>
@@ -85,20 +84,20 @@ export default async function WebsitePage({
           </ActionForm>
         </section>
         <section className="flex flex-col gap-3">
-          <h2 className="text-xl font-semibold">{w.photos}</h2>
-          <p className="text-slate-700">{w.photosIntro}</p>
+          <h2 className="text-lg font-semibold">{w.photos}</h2>
+          <p className="text-ink-muted">{w.photosIntro}</p>
           {site.photos.length ? (
             <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {site.photos.map((photo, i) => (
                 <li
                   key={photo.id}
-                  className="flex flex-col gap-3 rounded-lg border border-slate-300 p-3"
+                  className="flex flex-col gap-3 rounded-control border border-line p-3 bg-surface"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element -- a guarded route */}
                   <img
                     src={`${base}/photos/${photo.file}`}
                     alt=""
-                    className="aspect-[4/3] w-full rounded object-cover"
+                    className="aspect-[4/3] w-full rounded-control object-cover"
                   />
                   <p>{photo.description}</p>
                   {i === 0 ? (
@@ -140,8 +139,8 @@ export default async function WebsitePage({
             <p>{w.noPhotos}</p>
           )}
         </section>
-        <section className="flex max-w-xl flex-col gap-3 rounded-lg border border-slate-300 p-4">
-          <h2 className="text-xl font-semibold">{w.add}</h2>
+        <section className="flex max-w-xl flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card">
+          <h2 className="text-lg font-semibold">{w.add}</h2>
           <PhotoForm action={addPhotoAction} slug={site.slug} />
         </section>
       </main>

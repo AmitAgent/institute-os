@@ -1,3 +1,5 @@
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
@@ -37,10 +39,7 @@ export default async function LessonsPage({
   ]);
   return (
     <div className="flex max-w-3xl flex-col gap-8">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.title}</h1>
-        <p className="text-slate-700">{m.intro}</p>
-      </div>
+      <PageHeader title={m.title} description={m.intro} />
       {!on ? <Alert variant="info">{m.off}</Alert> : null}
 
       {records && on ? (
@@ -49,28 +48,28 @@ export default async function LessonsPage({
             {m.today}
           </h2>
           {today.length === 0 ? (
-            <p className="text-slate-700">{m.todayNone}</p>
+            <p className="text-ink-muted">{m.todayNone}</p>
           ) : (
             <ul className="flex flex-col gap-2">
               {today.map((l) => (
                 <li
                   key={l.slotId}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-300 p-3"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-line p-3 bg-surface"
                 >
                   <span>
-                    <span className="font-mono text-sm">
+                    <span className="num text-sm">
                       {l.startsAt}–{l.endsAt}
                     </span>{" "}
                     <span className="font-medium">{l.groupLabel}</span> ·{" "}
                     {l.subjectName}
                     {l.covering ? (
-                      <span className="text-sm text-slate-700">
+                      <span className="text-sm text-ink-muted">
                         {" "}
                         ({m.covering})
                       </span>
                     ) : null}
                     {l.status ? (
-                      <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs">
+                      <span className="ml-2 rounded-badge bg-sunken px-2 py-0.5 text-xs">
                         {m.status[l.status]}
                       </span>
                     ) : null}
@@ -81,7 +80,7 @@ export default async function LessonsPage({
                         ? `/admin/lessons/${l.recordId}`
                         : `/admin/lessons/new?slot=${l.slotId}`
                     }
-                    className="inline-flex min-h-11 items-center rounded-md border border-slate-500 px-3"
+                    className={buttonClass("secondary")}
                   >
                     {l.recordId ? m.open : m.record}
                   </Link>
@@ -91,7 +90,7 @@ export default async function LessonsPage({
           )}
           <Link
             href="/admin/lessons/new"
-            className="inline-flex min-h-11 items-center self-start underline"
+            className="inline-flex min-h-11 items-center self-start font-medium text-brand underline underline-offset-4"
           >
             {m.recordOther}
           </Link>
@@ -100,7 +99,7 @@ export default async function LessonsPage({
 
       <Link
         href="/admin/lessons/coverage"
-        className="inline-flex min-h-11 items-center self-start underline"
+        className="inline-flex min-h-11 items-center self-start font-medium text-brand underline underline-offset-4"
       >
         {m.coverage}
       </Link>
@@ -116,13 +115,10 @@ export default async function LessonsPage({
               name="q"
               defaultValue={q}
               maxLength={80}
-              className="min-h-11 rounded-md border border-slate-500 px-3"
+              className="min-h-11 rounded-control border border-line-strong px-3 bg-surface"
             />
           </label>
-          <button
-            type="submit"
-            className="min-h-11 rounded-md border border-slate-500 px-3"
-          >
+          <button type="submit" className={buttonClass("secondary")}>
             {m.searchButton}
           </button>
         </form>
@@ -131,17 +127,20 @@ export default async function LessonsPage({
         ) : (
           <ul className="flex flex-col gap-2">
             {history.map((h) => (
-              <li key={h.id} className="rounded-md border border-slate-300 p-3">
+              <li
+                key={h.id}
+                className="rounded-control border border-line p-3 bg-surface"
+              >
                 <Link href={`/admin/lessons/${h.id}`} className="underline">
                   {h.taughtOn} · {h.groupLabel} · {h.subjectName}
                 </Link>{" "}
-                <span className="text-sm text-slate-700">
+                <span className="text-sm text-ink-muted">
                   · {h.teacherName} · {m.status[h.status]}
                   {h.reviewed ? ` · ${m.reviewed}` : ""}
                 </span>
-                <p className="text-sm text-slate-800">{h.summary}</p>
+                <p className="text-sm text-ink">{h.summary}</p>
                 {h.concepts.length ? (
-                  <p className="text-sm text-slate-700">
+                  <p className="text-sm text-ink-muted">
                     {h.concepts.join(" · ")}
                   </p>
                 ) : null}

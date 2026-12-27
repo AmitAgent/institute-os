@@ -40,11 +40,11 @@ function Select({
       .join(" ") || undefined;
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm font-medium text-slate-900">
+      <label htmlFor={id} className="text-sm font-medium text-ink">
         {label}
       </label>
       {hint ? (
-        <p id={`${id}-hint`} className="text-sm text-slate-700">
+        <p id={`${id}-hint`} className="text-sm text-ink-muted">
           {hint}
         </p>
       ) : null}
@@ -55,7 +55,7 @@ function Select({
         defaultValue={value}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
-        className="min-h-11 rounded-md border border-slate-500 bg-white px-3 text-base text-slate-900"
+        className="min-h-11 rounded-control border border-line-strong bg-surface px-3 text-base text-ink"
       >
         <option value="">{placeholder}</option>
         {options.map((option) => (
@@ -65,7 +65,7 @@ function Select({
         ))}
       </select>
       {error ? (
-        <p id={`${id}-error`} className="text-sm font-medium text-red-800">
+        <p id={`${id}-error`} className="text-sm font-medium text-danger">
           {error}
         </p>
       ) : null}

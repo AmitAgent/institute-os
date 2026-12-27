@@ -1,3 +1,4 @@
+import { buttonClass } from "@/components/ui/button";
 import type { Metadata } from "next";
 import { PageHeading } from "@/components/public/parts";
 import { getDb } from "@/lib/db";
@@ -38,27 +39,24 @@ export default async function VerifyPage({
             defaultValue={code ?? ""}
             maxLength={12}
             autoComplete="off"
-            className="min-h-11 rounded-md border border-slate-400 px-2 uppercase"
+            className="min-h-11 rounded-control border border-line-strong px-2 uppercase bg-surface"
           />
         </label>
-        <button
-          type="submit"
-          className="min-h-11 rounded-md border border-slate-500 px-4 font-medium"
-        >
+        <button type="submit" className={buttonClass("secondary")}>
           {m.check}
         </button>
       </form>
       {code ? (
         result ? (
-          <dl className="grid grid-cols-1 gap-2 rounded-lg border border-slate-200 p-4 sm:grid-cols-2">
+          <dl className="grid grid-cols-1 gap-2 rounded-control border border-line p-4 sm:grid-cols-2 bg-surface">
             <dt className="font-medium">
               {result.document === "certificate" ? m.certificate : m.idCard}
             </dt>
             <dd
               className={
                 result.valid
-                  ? "font-semibold text-green-800"
-                  : "font-semibold text-red-800"
+                  ? "font-semibold text-success"
+                  : "font-semibold text-danger"
               }
             >
               {result.valid ? m.valid : m.notValid}

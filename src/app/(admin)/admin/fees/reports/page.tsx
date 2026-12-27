@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { Alert } from "@/components/ui/alert";
 import { Table } from "@/components/ui/table";
 import { getDb } from "@/lib/db";
@@ -32,9 +33,7 @@ const text = (value: string | string[] | undefined) =>
   typeof value === "string" ? value.trim() : "";
 
 const inputClass =
-  "min-h-11 rounded-md border border-slate-500 bg-white px-3 text-base text-slate-900";
-const buttonClass =
-  "inline-flex min-h-11 items-center rounded-md border border-slate-500 px-4 font-medium text-slate-900 hover:bg-slate-50";
+  "min-h-11 rounded-control border border-line-strong bg-surface px-3 text-base text-ink";
 
 function Field({
   id,
@@ -51,7 +50,7 @@ function Field({
 }) {
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm font-medium text-slate-900">
+      <label htmlFor={id} className="text-sm font-medium text-ink">
         {label}
       </label>
       <input
@@ -74,7 +73,7 @@ function summary(report: CollectionsReport) {
           .replace("{amount}", formatPaise(report.total.totalPaise))}
       </p>
       {report.reversed.count > 0 ? (
-        <p className="text-sm text-slate-700">
+        <p className="text-sm text-ink-muted">
           {m.reversedInRange
             .replace("{count}", String(report.reversed.count))
             .replace("{amount}", formatPaise(report.reversed.totalPaise))}
@@ -85,7 +84,7 @@ function summary(report: CollectionsReport) {
 }
 
 const money = (paise: number) => (
-  <span className="font-mono">{formatPaise(paise)}</span>
+  <span className="num">{formatPaise(paise)}</span>
 );
 
 /** Finance reports (Phase 18B, ADR-0023). Read-only; every figure is computed from stored rows on each request. */
@@ -133,16 +132,11 @@ export default async function FinanceReportsPage({
 
   return (
     <div className="flex flex-col gap-8">
-      <Link
-        href="/admin/fees"
-        className="inline-flex min-h-11 items-center underline"
-      >
-        {m.backToFees}
-      </Link>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.reportsTitle}</h1>
-        <p className="text-slate-700">{m.reportsIntro}</p>
-      </div>
+      <PageHeader
+        back={{ href: "/admin/fees", label: m.backToFees }}
+        title={m.reportsTitle}
+        description={m.reportsIntro}
+      />
       {!hasAllBranches(access) ? (
         <Alert variant="info">{m.reportsLimitedNote}</Alert>
       ) : null}
@@ -151,7 +145,7 @@ export default async function FinanceReportsPage({
         aria-labelledby="collections-heading"
         className="flex flex-col gap-4"
       >
-        <h2 id="collections-heading" className="text-xl font-semibold">
+        <h2 id="collections-heading" className="text-lg font-semibold">
           {m.collectionsHeading}
         </h2>
         <form
@@ -175,12 +169,12 @@ export default async function FinanceReportsPage({
           />
           <input type="hidden" name="fromMonth" value={months.from} />
           <input type="hidden" name="toMonth" value={months.to} />
-          <button type="submit" className={buttonClass}>
+          <button type="submit" className={buttonClass("secondary")}>
             {m.reportShow}
           </button>
         </form>
         {dayError ? <Alert variant="error">{dayError}</Alert> : null}
-        <p className="text-sm text-slate-700">
+        <p className="text-sm text-ink-muted">
           {m.collectionsRange
             .replace("{from}", formatDay(range.from))
             .replace("{to}", formatDay(range.to))
@@ -231,9 +225,9 @@ export default async function FinanceReportsPage({
 
       <section
         aria-labelledby="monthly-heading"
-        className="flex flex-col gap-4 border-t border-slate-300 pt-4"
+        className="flex flex-col gap-4 rounded-card border border-line bg-surface p-card shadow-card"
       >
-        <h2 id="monthly-heading" className="text-xl font-semibold">
+        <h2 id="monthly-heading" className="text-lg font-semibold">
           {m.monthlyHeading}
         </h2>
         <form
@@ -257,12 +251,12 @@ export default async function FinanceReportsPage({
             type="month"
             value={months.to}
           />
-          <button type="submit" className={buttonClass}>
+          <button type="submit" className={buttonClass("secondary")}>
             {m.reportShow}
           </button>
         </form>
         {monthError ? <Alert variant="error">{monthError}</Alert> : null}
-        <p className="text-sm text-slate-700">
+        <p className="text-sm text-ink-muted">
           {m.monthlyRange
             .replace("{from}", formatPeriod(months.from))
             .replace("{to}", formatPeriod(months.to))}
@@ -288,12 +282,12 @@ export default async function FinanceReportsPage({
 
       <section
         aria-labelledby="outstanding-heading"
-        className="flex flex-col gap-4 border-t border-slate-300 pt-4"
+        className="flex flex-col gap-4 rounded-card border border-line bg-surface p-card shadow-card"
       >
-        <h2 id="outstanding-heading" className="text-xl font-semibold">
+        <h2 id="outstanding-heading" className="text-lg font-semibold">
           {m.outstandingHeading}
         </h2>
-        <p className="text-sm text-slate-700">
+        <p className="text-sm text-ink-muted">
           {m.outstandingAsOf.replace("{date}", formatDay(outstanding.asOf))}
         </p>
         <Table
@@ -344,15 +338,15 @@ export default async function FinanceReportsPage({
       </section>
       <section
         aria-labelledby="money-out-heading"
-        className="flex flex-col gap-4 border-t border-slate-300 pt-4"
+        className="flex flex-col gap-4 rounded-card border border-line bg-surface p-card shadow-card"
       >
-        <h2 id="money-out-heading" className="text-xl font-semibold">
+        <h2 id="money-out-heading" className="text-lg font-semibold">
           {mo.monthlyTitle}
         </h2>
         {can(access, "fees.export") ? (
           <a
             href={`/admin/fees/export?report=money-out&from=${months.from}&to=${months.to}`}
-            className="inline-flex min-h-11 items-center self-start underline"
+            className="inline-flex min-h-11 items-center self-start font-medium text-brand underline underline-offset-4"
           >
             {mo.export}
           </a>

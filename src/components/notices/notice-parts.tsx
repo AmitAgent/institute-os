@@ -12,13 +12,13 @@ export function NoticeStatusBadge({ notice }: { notice: NoticeView }) {
       : notice.status;
   const tone =
     key === "published"
-      ? "border-green-700 bg-green-50 text-green-900"
+      ? "border-success-line bg-success-soft text-success"
       : key === "draft" || key === "scheduled"
-        ? "border-amber-700 bg-amber-50 text-amber-950"
-        : "border-slate-500 bg-slate-100 text-slate-900";
+        ? "border-warning-line bg-warning-soft text-warning"
+        : "border-line-strong bg-sunken text-ink";
   return (
     <span
-      className={`inline-flex rounded border px-2 py-0.5 text-sm font-medium ${tone}`}
+      className={`inline-flex rounded-badge border px-2 py-0.5 text-sm font-medium ${tone}`}
     >
       {m.status[key]}
     </span>

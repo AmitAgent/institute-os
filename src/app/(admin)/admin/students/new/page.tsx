@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/ui/page-header";
 import { StudentForm } from "@/components/students/student-form";
 import { Alert } from "@/components/ui/alert";
 import { messages } from "@/lib/messages";
@@ -12,16 +12,11 @@ export default async function NewStudentPage() {
   const access = await requirePermission("students.manage");
   return (
     <div className="flex max-w-xl flex-col gap-6">
-      <Link
-        href="/admin/students"
-        className="inline-flex min-h-11 items-center underline"
-      >
-        {m.backToStudents}
-      </Link>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.newStudentTitle}</h1>
-        <p className="text-slate-700">{m.newStudentIntro}</p>
-      </div>
+      <PageHeader
+        back={{ href: "/admin/students", label: m.backToStudents }}
+        title={m.newStudentTitle}
+        description={m.newStudentIntro}
+      />
       {hasAllBranches(access) ? (
         <StudentForm action={createStudentAction} />
       ) : (

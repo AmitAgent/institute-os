@@ -61,7 +61,7 @@ export default async function InstitutePaymentsPage() {
             : m.none,
           x.payments.length ? (
             <details key="payments">
-              <summary className="min-h-11 cursor-pointer py-2 underline">
+              <summary className="min-h-11 cursor-pointer py-2 font-medium text-brand underline underline-offset-4">
                 {x.payments.length}
               </summary>
               <ul className="flex flex-col gap-1">
@@ -86,7 +86,7 @@ export default async function InstitutePaymentsPage() {
         ])}
       />
       <section className={panel}>
-        <h2 className="text-xl font-semibold">{i.record}</h2>
+        <h2 className="text-lg font-semibold">{i.record}</h2>
         {owing.length ? (
           <FieldsForm
             action={recordSetupPaymentAction}
@@ -116,10 +116,10 @@ export default async function InstitutePaymentsPage() {
         )}
       </section>
       <section className="flex flex-col gap-3">
-        <h2 className="text-xl font-semibold">{f.sync.title}</h2>
+        <h2 className="text-lg font-semibold">{f.sync.title}</h2>
         {gaps.length ? (
           <>
-            <p className="text-slate-700">{f.sync.intro}</p>
+            <p className="text-ink-muted">{f.sync.intro}</p>
             <Table
               caption={f.sync.title}
               headers={[f.paidOn, f.typeShort, i.institute, m.col.amount]}

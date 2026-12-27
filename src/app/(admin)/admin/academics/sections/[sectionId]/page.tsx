@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArchiveForm, NameForm } from "@/components/academics/forms";
@@ -69,24 +70,24 @@ export default async function SectionPage({
 
   return (
     <div className="flex max-w-3xl flex-col gap-8">
-      <Link
-        href={`/admin/academics/classes/${section.classId}?year=${section.academicYearId}`}
-        className="inline-flex min-h-11 items-center underline"
-      >
-        {m.backToClass}
-      </Link>
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold">
+      <PageHeader
+        back={{
+          href: `/admin/academics/classes/${section.classId}?year=${section.academicYearId}`,
+          label: m.backToClass,
+        }}
+        title={
+          <>
             {section.className} · {section.name}
-          </h1>
-          <StatusBadge archived={archived} />
-        </div>
-        <p className="text-slate-700">
-          {section.academicYearName} · {section.programName} ·{" "}
-          {section.branchName}
-        </p>
-      </div>
+          </>
+        }
+        badge={<StatusBadge archived={archived} />}
+        description={
+          <>
+            {section.academicYearName} · {section.programName} ·{" "}
+            {section.branchName}
+          </>
+        }
+      />
       {archived ? <Alert variant="warning">{m.archivedBanner}</Alert> : null}
       {!canManage ? <Alert variant="info">{m.readOnlyNote}</Alert> : null}
 
@@ -110,7 +111,7 @@ export default async function SectionPage({
         </h2>
         {canSeeStudents ? (
           <>
-            <p className="text-slate-700">
+            <p className="text-ink-muted">
               {m.rosterIntro}{" "}
               {m.rosterCount.replace("{count}", String(roster.length))}
             </p>
@@ -126,7 +127,7 @@ export default async function SectionPage({
                 <Link
                   key="o"
                   href={`/admin/students/${entry.studentId}`}
-                  className="inline-flex min-h-11 items-center underline"
+                  className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
                 >
                   {m.open}
                   <span className="sr-only"> {entry.fullName}</span>
@@ -140,7 +141,7 @@ export default async function SectionPage({
         {canSeeStudents && can(access, "enrollments.manage") ? (
           <Link
             href={`/admin/academics/sections/${section.id}/promote`}
-            className="inline-flex min-h-11 items-center self-start underline"
+            className="inline-flex min-h-11 items-center self-start font-medium text-brand underline underline-offset-4"
           >
             {m.promotion.title}
           </Link>
@@ -149,14 +150,14 @@ export default async function SectionPage({
 
       <section
         aria-labelledby="teachers-heading"
-        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+        className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
       >
         <h2 id="teachers-heading" className="text-lg font-semibold">
           {st.teachersHeading}
         </h2>
         {seesTeachers ? (
           <>
-            <p className="text-slate-700">{st.teachersIntroSection}</p>
+            <p className="text-ink-muted">{st.teachersIntroSection}</p>
             <TeacherAssignmentTable
               rows={teachers}
               show="teacher"
@@ -199,13 +200,13 @@ export default async function SectionPage({
       {canManage ? (
         <section
           aria-labelledby="status"
-          className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+          className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
         >
           <h2 id="status" className="text-lg font-semibold">
             {m.status}
           </h2>
           {archived ? null : (
-            <p className="text-sm text-slate-700">{m.archiveNote}</p>
+            <p className="text-sm text-ink-muted">{m.archiveNote}</p>
           )}
           <ArchiveForm
             archived={archived}

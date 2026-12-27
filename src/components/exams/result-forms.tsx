@@ -116,7 +116,7 @@ export function ResultSettingsForm({
 }) {
   const rows = Array.from({ length: RULE_ROWS }, (_, i) => initial.rules[i]);
   const select =
-    "min-h-11 rounded-md border border-slate-400 bg-white px-3 text-base";
+    "min-h-11 rounded-control border border-line-strong bg-surface px-3 text-base";
   return (
     <ActionForm
       action={action}
@@ -144,7 +144,7 @@ export function ResultSettingsForm({
       </label>
       <fieldset className="flex flex-col gap-3">
         <legend className="font-medium">{m.rulesHeading}</legend>
-        <p className="text-sm text-slate-700">{m.rulesIntro}</p>
+        <p className="text-sm text-ink-muted">{m.rulesIntro}</p>
         {rows.map((rule, i) => (
           <div key={i} className="flex flex-wrap items-end gap-3">
             <label className="flex flex-col gap-1 text-sm">

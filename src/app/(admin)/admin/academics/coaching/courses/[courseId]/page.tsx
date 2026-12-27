@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArchiveForm } from "@/components/academics/forms";
@@ -62,21 +63,16 @@ export default async function CoursePage({
 
   return (
     <div className="flex max-w-4xl flex-col gap-8">
-      <Link
-        href="/admin/academics/coaching"
-        className="inline-flex min-h-11 items-center underline"
-      >
-        {m.backToCourses}
-      </Link>
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold">{course.name}</h1>
-          <StatusBadge archived={archived} />
-        </div>
-        <p className="text-slate-700">
-          {course.programName} · {course.branchName}
-        </p>
-      </div>
+      <PageHeader
+        back={{ href: "/admin/academics/coaching", label: m.backToCourses }}
+        title={course.name}
+        badge={<StatusBadge archived={archived} />}
+        description={
+          <>
+            {course.programName} · {course.branchName}
+          </>
+        }
+      />
       {archived ? <Alert variant="warning">{a.archivedBanner}</Alert> : null}
       {!canManage ? <Alert variant="info">{a.readOnlyNote}</Alert> : null}
 
@@ -94,7 +90,7 @@ export default async function CoursePage({
         <h2 id="subjects" className="text-lg font-semibold">
           {m.courseSubjects}
         </h2>
-        <p className="text-slate-700">{m.courseSubjectsIntro}</p>
+        <p className="text-ink-muted">{m.courseSubjectsIntro}</p>
         <Table
           caption={m.courseSubjects}
           headers={[a.subjectName, ...(canManage && !archived ? [""] : [])]}
@@ -122,7 +118,7 @@ export default async function CoursePage({
               subjects={linkable.map((s) => ({ value: s.id, label: s.name }))}
             />
           ) : (
-            <p className="text-sm text-slate-700">{m.noSubjectsToLink}</p>
+            <p className="text-sm text-ink-muted">{m.noSubjectsToLink}</p>
           )
         ) : null}
       </section>
@@ -131,7 +127,7 @@ export default async function CoursePage({
         <h2 id="batches" className="text-lg font-semibold">
           {m.batches}
         </h2>
-        <p className="text-slate-700">{m.batchesIntro}</p>
+        <p className="text-ink-muted">{m.batchesIntro}</p>
         <Table
           caption={m.batches}
           headers={[m.batchName, m.seats, m.timingsHeading, a.status, ""]}
@@ -146,7 +142,7 @@ export default async function CoursePage({
             <Link
               key="o"
               href={`/admin/academics/coaching/batches/${batch.id}`}
-              className="inline-flex min-h-11 items-center underline"
+              className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
             >
               {m.openBatch}
               <span className="sr-only"> {batch.name}</span>
@@ -154,7 +150,7 @@ export default async function CoursePage({
           ])}
         />
         {canManage && !archived ? (
-          <details className="rounded-md border border-slate-400 p-4">
+          <details className="rounded-card border border-line bg-surface p-card shadow-card">
             <summary className="min-h-11 cursor-pointer py-2 font-medium">
               {m.addBatch}
             </summary>
@@ -168,13 +164,13 @@ export default async function CoursePage({
       {canManage ? (
         <section
           aria-labelledby="status"
-          className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+          className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
         >
           <h2 id="status" className="text-lg font-semibold">
             {a.status}
           </h2>
           {archived ? null : (
-            <p className="text-sm text-slate-700">{a.archiveNote}</p>
+            <p className="text-sm text-ink-muted">{a.archiveNote}</p>
           )}
           <ArchiveForm
             archived={archived}

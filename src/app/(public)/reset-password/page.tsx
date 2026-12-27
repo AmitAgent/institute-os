@@ -24,7 +24,10 @@ export default async function ResetPasswordPage({
       ) : (
         <div className="flex flex-col gap-4">
           <Alert variant="error">{messages.auth.resetInvalid}</Alert>
-          <Link href="/forgot-password" className="min-h-11 py-2 underline">
+          <Link
+            href="/forgot-password"
+            className="min-h-11 py-2 font-medium text-brand underline underline-offset-4"
+          >
             {messages.auth.forgotTitle}
           </Link>
         </div>

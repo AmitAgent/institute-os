@@ -120,7 +120,7 @@ export function TwoFactorSettings({
   }
 
   const codeList = (list: string[]) => (
-    <ol className="grid grid-cols-2 gap-2 font-mono text-lg">
+    <ol className="grid grid-cols-2 gap-2 num text-lg">
       {list.map((c) => (
         <li key={c}>{c}</li>
       ))}
@@ -133,7 +133,10 @@ export function TwoFactorSettings({
       {notice ? <Alert variant="success">{notice}</Alert> : null}
       <p className="font-medium">{enabled ? m.on : m.off}</p>
       {enabled && next ? (
-        <a href={next} className="inline-flex min-h-11 items-center underline">
+        <a
+          href={next}
+          className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
+        >
           {m.continue}
         </a>
       ) : null}
@@ -160,16 +163,16 @@ export function TwoFactorSettings({
           <div
             role="img"
             aria-label={m.scan}
-            className="w-56 bg-white p-2"
+            className="w-56 bg-surface p-2"
             // uqr returns a plain SVG made from the URI; no user-written markup goes in.
             dangerouslySetInnerHTML={{ __html: renderSVG(setup.uri) }}
           />
           <p>
-            {m.key}: <span className="font-mono">{keyOf(setup.uri)}</span>
+            {m.key}: <span className="num">{keyOf(setup.uri)}</span>
           </p>
           <a
             href={setup.uri}
-            className="inline-flex min-h-11 items-center underline"
+            className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
           >
             {m.openApp}
           </a>

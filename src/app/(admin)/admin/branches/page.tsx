@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { BranchForm } from "@/components/organisation/branch-form";
 import { StatusBadge } from "@/components/organisation/badges";
@@ -21,10 +22,7 @@ export default async function BranchesPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.branchesTitle}</h1>
-        <p className="text-slate-700">{m.branchesIntro}</p>
-      </div>
+      <PageHeader title={m.branchesTitle} description={m.branchesIntro} />
 
       {!hasAllBranches(access) ? (
         <Alert variant="info">{m.limitedNote}</Alert>
@@ -38,7 +36,7 @@ export default async function BranchesPage() {
           <span key="n" className="font-medium">
             {branch.name}
           </span>,
-          <span key="c" className="font-mono">
+          <span key="c" className="num">
             {branch.code}
           </span>,
           branch.programs.length > 0
@@ -48,7 +46,7 @@ export default async function BranchesPage() {
           <Link
             key="o"
             href={`/admin/branches/${branch.id}`}
-            className="inline-flex min-h-11 items-center underline"
+            className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
           >
             {m.open}
             <span className="sr-only"> {branch.name}</span>
@@ -57,7 +55,7 @@ export default async function BranchesPage() {
       />
 
       {canManage ? (
-        <details className="rounded-md border border-slate-400 p-4">
+        <details className="rounded-card border border-line bg-surface p-card shadow-card">
           <summary className="min-h-11 cursor-pointer py-2 font-medium">
             {m.addBranch}
           </summary>

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/ui/page-header";
 import { notFound } from "next/navigation";
 import { Badge } from "@/components/exams/exam-parts";
 import { ProgressForm } from "@/components/timetable/timetable-forms";
@@ -36,18 +36,14 @@ export default async function GroupProgressPage({
   if (!view) notFound();
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href={`/admin/timetable/${encodeURIComponent(view.groupKey)}`}
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {m.back}
-      </Link>
-      <div>
-        <h1 className="text-wrap-name text-2xl font-semibold">
-          {m.progressTitle.replace("{group}", view.groupLabel)}
-        </h1>
-        <p className="mt-1 text-slate-700">{m.progressIntro}</p>
-      </div>
+      <PageHeader
+        back={{
+          href: `/admin/timetable/${encodeURIComponent(view.groupKey)}`,
+          label: m.back,
+        }}
+        title={m.progressTitle.replace("{group}", view.groupLabel)}
+        description={m.progressIntro}
+      />
       {view.subjects.length === 0 ? (
         <EmptyState title={m.progressNone} />
       ) : (
@@ -55,7 +51,7 @@ export default async function GroupProgressPage({
           <section key={s.subjectId} className="flex flex-col gap-3">
             <h2 className="text-lg font-semibold">
               {s.subjectName}{" "}
-              <span className="text-base font-normal text-slate-700">
+              <span className="text-base font-normal text-ink-muted">
                 ·{" "}
                 {m.progressCount
                   .replace("{done}", String(s.completed))
@@ -66,7 +62,7 @@ export default async function GroupProgressPage({
               {s.units.map((u) => (
                 <li
                   key={u.id}
-                  className="flex flex-col gap-2 rounded-md border border-slate-300 p-3"
+                  className="flex flex-col gap-2 rounded-control border border-line p-3 bg-surface"
                 >
                   <span className="flex flex-wrap items-center gap-2">
                     <span className="text-wrap-name font-medium">
@@ -76,13 +72,13 @@ export default async function GroupProgressPage({
                       {m.progressStatus[u.status]}
                     </Badge>
                     {u.completedOn ? (
-                      <span className="text-sm text-slate-700">
+                      <span className="text-sm text-ink-muted">
                         {m.completedOn.replace("{date}", u.completedOn)}
                       </span>
                     ) : null}
                   </span>
                   {u.note ? (
-                    <p className="text-sm text-slate-700">{u.note}</p>
+                    <p className="text-sm text-ink-muted">{u.note}</p>
                   ) : null}
                   {s.canRecord ? (
                     <ProgressForm

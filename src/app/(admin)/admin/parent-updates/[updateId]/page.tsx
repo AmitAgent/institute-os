@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { notFound } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
@@ -16,8 +17,7 @@ import {
 export const dynamic = "force-dynamic";
 
 const m = messages.parentUpdates;
-const button =
-  "min-h-11 self-start rounded-md border border-slate-500 px-4 font-medium";
+const button = buttonClass("secondary", "self-start");
 
 /** One parent update: edit and confirm a draft, send a confirmed one, withdraw it, and see who it went to (Phase 73). */
 export default async function ParentUpdatePage({
@@ -35,15 +35,14 @@ export default async function ParentUpdatePage({
   const hidden = <input type="hidden" name="updateId" value={u.id} />;
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href="/admin/parent-updates"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {m.title}
-      </Link>
-      <h1 className="text-wrap-name text-2xl font-semibold">
-        {u.studentName} · {m.types[u.type]}
-      </h1>
+      <PageHeader
+        back={{ href: "/admin/parent-updates", label: m.title }}
+        title={
+          <>
+            {u.studentName} · {m.types[u.type]}
+          </>
+        }
+      />
       <p>{m.statuses[u.status]}</p>
       {outcome ? <Alert variant="info">{outcome}</Alert> : null}
       {u.status === "draft" ? (
@@ -59,9 +58,9 @@ export default async function ParentUpdatePage({
                 rows={5}
                 defaultValue={u.body}
                 aria-describedby="body-hint"
-                className="rounded-md border border-slate-400 p-2"
+                className="rounded-control border border-line-strong p-2 bg-surface"
               />
-              <span id="body-hint" className="text-sm text-slate-700">
+              <span id="body-hint" className="text-sm text-ink-muted">
                 {m.bodyHint}
               </span>
             </label>
@@ -72,7 +71,7 @@ export default async function ParentUpdatePage({
                 maxLength={300}
                 rows={3}
                 defaultValue={u.howToHelp}
-                className="rounded-md border border-slate-400 p-2"
+                className="rounded-control border border-line-strong p-2 bg-surface"
               />
             </label>
             <button type="submit" className={button}>
@@ -81,7 +80,7 @@ export default async function ParentUpdatePage({
           </form>
           <form action={confirmUpdateAction} className="flex flex-col gap-2">
             {hidden}
-            <p className="text-sm text-slate-700">{m.confirmHint}</p>
+            <p className="text-sm text-ink-muted">{m.confirmHint}</p>
             <button type="submit" className={button}>
               {m.confirm}
             </button>
@@ -94,7 +93,7 @@ export default async function ParentUpdatePage({
           </form>
         </>
       ) : (
-        <div className="flex flex-col gap-2 rounded-md border border-slate-300 p-4">
+        <div className="flex flex-col gap-2 rounded-card border border-line bg-surface p-card shadow-card">
           <p className="whitespace-pre-line">{u.body}</p>
           {u.howToHelp ? (
             <p>
@@ -111,7 +110,7 @@ export default async function ParentUpdatePage({
           {u.typeEnabled ? (
             <form action={sendUpdateAction} className="flex flex-col gap-2">
               {hidden}
-              <p className="text-sm text-slate-700">{m.sendHint}</p>
+              <p className="text-sm text-ink-muted">{m.sendHint}</p>
               <button type="submit" className={button}>
                 {m.send}
               </button>
@@ -130,7 +129,7 @@ export default async function ParentUpdatePage({
                 name="reason"
                 required
                 maxLength={300}
-                className="min-h-11 rounded-md border border-slate-400 px-2"
+                className="min-h-11 rounded-control border border-line-strong px-2 bg-surface"
               />
             </label>
             <button type="submit" className={button}>
@@ -140,7 +139,7 @@ export default async function ParentUpdatePage({
         </>
       ) : null}
       <section aria-labelledby="records" className="flex flex-col gap-2">
-        <h2 id="records" className="text-xl font-semibold">
+        <h2 id="records" className="text-lg font-semibold">
           {m.recordsTitle}
         </h2>
         {u.records.length === 0 ? (

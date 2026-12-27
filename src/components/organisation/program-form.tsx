@@ -19,7 +19,7 @@ export type ProgramFormValues = {
 };
 
 const controlClass =
-  "w-full rounded-md border border-slate-500 bg-white px-3 py-2 text-base text-slate-900";
+  "min-h-11 w-full rounded-control border border-line-strong bg-surface px-3 py-2 text-base text-ink";
 
 /** Create (no `program`) or edit (with `program`). Code and academic model are chosen once, at creation. */
 export function ProgramForm({
@@ -42,8 +42,8 @@ export function ProgramForm({
             <input type="hidden" name="programId" value={program.id} />
           ) : null}
           {program ? (
-            <p className="text-sm text-slate-700">
-              {m.code}: <span className="font-mono">{program.code}</span>.{" "}
+            <p className="text-sm text-ink-muted">
+              {m.code}: <span className="num">{program.code}</span>.{" "}
               {m.academicModel}:{" "}
               {program.academicModel === "school"
                 ? m.modelSchoolShort
@@ -67,11 +67,11 @@ export function ProgramForm({
               <div className="flex flex-col gap-1">
                 <label
                   htmlFor="academicModel"
-                  className="text-sm font-medium text-slate-900"
+                  className="text-sm font-medium text-ink"
                 >
                   {m.academicModel}
                 </label>
-                <p className="text-sm text-slate-700">{m.academicModelHint}</p>
+                <p className="text-sm text-ink-muted">{m.academicModelHint}</p>
                 <select
                   id="academicModel"
                   name="academicModel"
@@ -89,7 +89,7 @@ export function ProgramForm({
                   <option value="coaching">{m.modelCoaching}</option>
                 </select>
                 {fieldError(state, "academicModel") ? (
-                  <p className="text-sm font-medium text-red-800">
+                  <p className="text-sm font-medium text-danger">
                     {fieldError(state, "academicModel")}
                   </p>
                 ) : null}
@@ -107,7 +107,7 @@ export function ProgramForm({
           <div className="flex flex-col gap-1">
             <label
               htmlFor="description"
-              className="text-sm font-medium text-slate-900"
+              className="text-sm font-medium text-ink"
             >
               {m.description}
             </label>
@@ -124,7 +124,7 @@ export function ProgramForm({
               )}
             />
             {fieldError(state, "description") ? (
-              <p className="text-sm font-medium text-red-800">
+              <p className="text-sm font-medium text-danger">
                 {fieldError(state, "description")}
               </p>
             ) : null}

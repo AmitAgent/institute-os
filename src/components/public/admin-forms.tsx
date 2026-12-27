@@ -13,7 +13,7 @@ import type { FormState } from "@/modules/organisation/form-state";
 const m = messages.publicSite;
 
 const controlClass =
-  "w-full rounded-md border border-slate-500 bg-white px-3 py-2 text-base text-slate-900";
+  "w-full rounded-control border border-line-strong bg-surface px-3 py-2 text-base text-ink";
 
 /** A tick box that keeps what was ticked when a save fails. */
 function Check({
@@ -36,26 +36,29 @@ function Check({
   const checked = state.status === "error" ? name in state.values : saved;
   return (
     <div className="flex flex-col gap-1">
-      <div className="flex items-start gap-3">
+      <div className="flex min-h-11 items-center gap-3">
         <input
           id={id}
           type="checkbox"
           name={name}
           defaultChecked={checked}
           aria-describedby={hint ? hintId : undefined}
-          className="mt-1 h-6 w-6 shrink-0"
+          className="size-6 shrink-0"
         />
-        <label htmlFor={id} className="text-base font-medium text-slate-900">
+        <label
+          htmlFor={id}
+          className="flex min-h-11 flex-1 items-center text-base font-medium text-ink"
+        >
           {label}
         </label>
       </div>
       {hint ? (
-        <p id={hintId} className="ml-9 text-sm text-slate-700">
+        <p id={hintId} className="ml-9 text-sm text-ink-muted">
           {hint}
         </p>
       ) : null}
       {error ? (
-        <p className="ml-9 text-sm font-medium text-red-800">{error}</p>
+        <p className="ml-9 text-sm font-medium text-danger">{error}</p>
       ) : null}
     </div>
   );
@@ -82,10 +85,10 @@ function Area({
   const error = fieldError(state, name);
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm font-medium text-slate-900">
+      <label htmlFor={id} className="text-sm font-medium text-ink">
         {label}
       </label>
-      <p id={`${id}-hint`} className="text-sm text-slate-700">
+      <p id={`${id}-hint`} className="text-sm text-ink-muted">
         {hint}
       </p>
       <textarea
@@ -99,7 +102,7 @@ function Area({
         defaultValue={fieldValue(state, name, saved)}
       />
       {error ? (
-        <p className="text-sm font-medium text-red-800">{error}</p>
+        <p className="text-sm font-medium text-danger">{error}</p>
       ) : null}
     </div>
   );

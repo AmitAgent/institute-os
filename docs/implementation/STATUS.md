@@ -1,5 +1,9 @@
 # Implementation status
 
+2026-12-27: Phase 96 (UI redesign, batch 3 of 3) done in code, no migration: every other staff page, the public website in
+all three templates, account pages and super admin use the theme tokens and shared components (ADR-0102). `theme-tokens.test.ts`
+now guards all of `src/app` and `src/components`.
+
 2026-12-27: Phase 95 (Login on the public website) done in code, no migration: a Login button in the header, at the top of
 the first page and in the footer, in all three templates; signed-in members see "Open my portal" (ADR-0094, point 8).
 Tests: `website-login.test.tsx`, `portal-home.test.ts`.

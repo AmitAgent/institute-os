@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/ui/page-header";
 import { detailFields } from "@/components/super/detail-fields";
 import { FieldsForm } from "@/components/super/fields";
 import { SuperHeader } from "@/app/super/_components/super-header";
@@ -28,14 +28,11 @@ export default async function AddInstitutePage() {
     <>
       <SuperHeader email={provider.email} />
       <main className="flex max-w-xl flex-col gap-4">
-        <Link
-          href="/super"
-          className="inline-flex min-h-11 items-center self-start underline"
-        >
-          {m.back}
-        </Link>
-        <h1 className="text-2xl font-semibold">{a.title}</h1>
-        <p className="text-slate-700">{a.intro}</p>
+        <PageHeader
+          back={{ href: "/super", label: m.back }}
+          title={a.title}
+          description={a.intro}
+        />
         {presets.length ? (
           <FieldsForm
             action={addInstituteAction}

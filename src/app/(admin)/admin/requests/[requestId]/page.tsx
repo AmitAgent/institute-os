@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Conversation } from "@/components/family-desk/conversation";
@@ -45,31 +46,28 @@ export default async function FamilyRequestPage({
   const live = request.status === "open" || request.status === "in_progress";
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href="/admin/requests"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {m.back}
-      </Link>
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold">{request.subject}</h1>
-        <p className="flex flex-wrap items-center gap-2">
-          <span className="rounded bg-slate-100 px-2 text-sm">
-            {m.kinds[request.kind]}
-          </span>
-          <span className="rounded bg-slate-100 px-2 text-sm">
-            {m.statuses[request.status]}
-          </span>
-          <span className="rounded bg-slate-100 px-2 text-sm">
-            {m.priorities[request.priority]}
-          </span>
-          {request.overdue ? (
-            <span className="rounded bg-red-100 px-2 text-sm font-medium text-red-900">
-              {m.overdue}
+      <PageHeader
+        back={{ href: "/admin/requests", label: m.back }}
+        title={request.subject}
+        description={
+          <p className="flex flex-wrap items-center gap-2">
+            <span className="inline-block rounded-badge border border-line-strong bg-sunken px-2 py-0.5 text-xs font-medium text-ink">
+              {m.kinds[request.kind]}
             </span>
-          ) : null}
-        </p>
-      </div>
+            <span className="inline-block rounded-badge border border-line-strong bg-sunken px-2 py-0.5 text-xs font-medium text-ink">
+              {m.statuses[request.status]}
+            </span>
+            <span className="inline-block rounded-badge border border-line-strong bg-sunken px-2 py-0.5 text-xs font-medium text-ink">
+              {m.priorities[request.priority]}
+            </span>
+            {request.overdue ? (
+              <span className="rounded-badge bg-danger-soft px-2 text-sm font-medium text-danger">
+                {m.overdue}
+              </span>
+            ) : null}
+          </p>
+        }
+      />
       <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-[12rem_1fr]">
         <dt className="font-medium">{m.family}</dt>
         <dd>
@@ -99,7 +97,7 @@ export default async function FamilyRequestPage({
         ) : null}
       </dl>
 
-      <section className="flex flex-col gap-3 border-t border-slate-300 pt-4">
+      <section className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card">
         <h2 className="text-lg font-semibold">{m.conversation}</h2>
         <Conversation
           body={request.body}
@@ -119,7 +117,7 @@ export default async function FamilyRequestPage({
 
       {manage && live ? (
         <>
-          <section className="flex flex-col gap-3 border-t border-slate-300 pt-4">
+          <section className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card">
             <h2 className="text-lg font-semibold">{m.manageHeading}</h2>
             <ManageRequestForm
               action={updateRequestAction}
@@ -133,14 +131,14 @@ export default async function FamilyRequestPage({
               status={request.status}
             />
           </section>
-          <section className="flex flex-col gap-3 border-t border-slate-300 pt-4">
+          <section className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card">
             <h2 className="text-lg font-semibold">{m.resolveHeading}</h2>
             <ResolveForm action={resolveRequestAction} requestId={request.id} />
           </section>
         </>
       ) : null}
       {manage && request.status === "resolved" ? (
-        <section className="flex flex-col gap-3 border-t border-slate-300 pt-4">
+        <section className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card">
           <h2 className="text-lg font-semibold">{m.close}</h2>
           <ResolveForm action={resolveRequestAction} requestId={request.id} />
         </section>

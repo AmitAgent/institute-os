@@ -51,7 +51,7 @@ export default async function ReportsPage({
         </Button>
       </form>
       <section className="flex flex-col gap-3">
-        <h2 className="text-xl font-semibold">{monthName(month)}</h2>
+        <h2 className="text-lg font-semibold">{monthName(month)}</h2>
         <Table
           caption={monthName(month)}
           headers={[m.col.institute, ...headers]}
@@ -66,7 +66,7 @@ export default async function ReportsPage({
                       <Link
                         key="slug"
                         href={`/super/institutes/${row.slug}`}
-                        className="inline-flex min-h-11 items-center underline"
+                        className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
                       >
                         {row.slug}
                       </Link>
@@ -83,7 +83,7 @@ export default async function ReportsPage({
         />
       </section>
       <section className="flex flex-col gap-3">
-        <h2 className="text-xl font-semibold">{r.year}</h2>
+        <h2 className="text-lg font-semibold">{r.year}</h2>
         <Table
           caption={r.year}
           headers={[r.month, ...headers]}
@@ -91,7 +91,7 @@ export default async function ReportsPage({
             <Link
               key="month"
               href={`/super/finance/reports?month=${row.month}`}
-              className="inline-flex min-h-11 items-center underline"
+              className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
             >
               {monthName(row.month)}
             </Link>,

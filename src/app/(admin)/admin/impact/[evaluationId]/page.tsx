@@ -1,3 +1,5 @@
+import { DataTable } from "@/components/ui/table";
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EvaluationFields } from "@/components/education/evaluation-fields";
@@ -31,8 +33,10 @@ import {
 export const dynamic = "force-dynamic";
 
 const m = messages.impact;
-const field = "min-h-11 rounded-md border border-slate-500 px-2";
-const card = "flex flex-col gap-3 rounded-md border border-slate-300 p-3";
+const field =
+  "min-h-11 rounded-control border border-line-strong px-2 bg-surface";
+const card =
+  "flex flex-col gap-3 rounded-control border border-line p-3 bg-surface";
 const fill = (text: string, values: Record<string, string | number>) =>
   text.replace(/\{(\w+)\}/g, (_, k: string) => String(values[k] ?? ""));
 
@@ -81,43 +85,43 @@ export default async function EvaluationPage({
   const entered = e.measures.filter((k) => !MEASURE_INFO[k].computed);
   return (
     <div className="flex max-w-4xl flex-col gap-6">
-      <Link
-        href="/admin/impact"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {m.back}
-      </Link>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-wrap-name text-2xl font-semibold">{e.title}</h1>
-        <p>{e.question}</p>
-        <p className="text-slate-700">
-          {m.statuses[e.status]} · {m.designs[e.design]}
-        </p>
-        <p className="text-slate-700">
-          {fill(m.windows, {
-            bf: formatDay(e.baselineFrom),
-            bt: formatDay(e.baselineTo),
-            ff: formatDay(e.followUpFrom),
-            ft: formatDay(e.followUpTo),
-          })}
-        </p>
-        <p className="text-slate-700">
-          {m.groups}: {e.cohort.groups.map((g) => e.groupLabels[g]).join(", ")}
-        </p>
-        {e.cohort.comparison.length ? (
-          <p className="text-slate-700">
-            {m.comparison}:{" "}
-            {e.cohort.comparison.map((g) => e.groupLabels[g]).join(", ")}
-          </p>
-        ) : null}
-      </div>
+      <PageHeader
+        back={{ href: "/admin/impact", label: m.back }}
+        title={e.title}
+        description={
+          <div className="flex flex-col gap-1">
+            <p>{e.question}</p>
+            <p className="text-ink-muted">
+              {m.statuses[e.status]} · {m.designs[e.design]}
+            </p>
+            <p className="text-ink-muted">
+              {fill(m.windows, {
+                bf: formatDay(e.baselineFrom),
+                bt: formatDay(e.baselineTo),
+                ff: formatDay(e.followUpFrom),
+                ft: formatDay(e.followUpTo),
+              })}
+            </p>
+            <p className="text-ink-muted">
+              {m.groups}:{" "}
+              {e.cohort.groups.map((g) => e.groupLabels[g]).join(", ")}
+            </p>
+            {e.cohort.comparison.length ? (
+              <p className="text-ink-muted">
+                {m.comparison}:{" "}
+                {e.cohort.comparison.map((g) => e.groupLabels[g]).join(", ")}
+              </p>
+            ) : null}
+          </div>
+        }
+      />
       {query.saved ? <Alert variant="success">{m.saved}</Alert> : null}
       {notice ? <Alert variant="warning">{m.notices[notice]}</Alert> : null}
 
       {e.status === "draft" ? (
         <form action={startAction} className={card}>
           {hidden}
-          <p className="text-slate-700">{m.startHint}</p>
+          <p className="text-ink-muted">{m.startHint}</p>
           <Button type="submit" className="self-start">
             {m.start}
           </Button>
@@ -126,8 +130,8 @@ export default async function EvaluationPage({
 
       {e.status !== "draft" ? (
         <section className="flex flex-col gap-3">
-          <h2 className="text-xl font-semibold">{m.numbersTitle}</h2>
-          <p className="text-slate-700">{m.numbersIntro}</p>
+          <h2 className="text-lg font-semibold">{m.numbersTitle}</h2>
+          <p className="text-ink-muted">{m.numbersIntro}</p>
           {e.status === "running" ? (
             <div className="flex flex-wrap gap-3">
               {(["baseline", "follow_up"] as const).map((phase) => (
@@ -143,52 +147,41 @@ export default async function EvaluationPage({
               ))}
             </div>
           ) : null}
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-slate-300">
-                  <th className="py-2 pr-3">{m.colMeasure}</th>
-                  {arms.map((arm) => (
-                    <th key={`b-${arm}`} className="py-2 pr-3">
-                      {m.colBaseline}
-                      {arms.length > 1 ? ` · ${m.arms[arm]}` : ""}
-                    </th>
-                  ))}
-                  {arms.map((arm) => (
-                    <th key={`f-${arm}`} className="py-2 pr-3">
-                      {m.colFollowUp}
-                      {arms.length > 1 ? ` · ${m.arms[arm]}` : ""}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {e.measures.map((k) => (
-                  <tr key={k} className="border-b border-slate-200 align-top">
-                    <td className="py-2 pr-3">{m.measureNames[k]}</td>
-                    {(["baseline", "follow_up"] as const).flatMap((phase) =>
-                      arms.map((arm) => {
-                        const v = find(k, phase, arm);
-                        return (
-                          <td key={`${phase}-${arm}`} className="py-2 pr-3">
-                            {shown(v)}
-                            {v ? (
-                              <span className="block text-xs text-slate-600">
-                                {v.source.startsWith("computed:")
-                                  ? m.computedSource
-                                  : v.source.replace(/^entered: /, "")}
-                                {` · ${formatDate(v.recordedAt, zone)}`}
-                              </span>
-                            ) : null}
-                          </td>
-                        );
-                      }),
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <DataTable
+            caption={m.numbersTitle}
+            headers={[
+              m.colMeasure,
+              ...arms.map(
+                (arm) =>
+                  `${m.colBaseline}${arms.length > 1 ? ` · ${m.arms[arm]}` : ""}`,
+              ),
+              ...arms.map(
+                (arm) =>
+                  `${m.colFollowUp}${arms.length > 1 ? ` · ${m.arms[arm]}` : ""}`,
+              ),
+            ]}
+            rows={e.measures.map((k) => [
+              m.measureNames[k],
+              ...(["baseline", "follow_up"] as const).flatMap((phase) =>
+                arms.map((arm) => {
+                  const v = find(k, phase, arm);
+                  return (
+                    <span key="c">
+                      {shown(v)}
+                      {v ? (
+                        <span className="block text-xs text-ink-muted">
+                          {v.source.startsWith("computed:")
+                            ? m.computedSource
+                            : v.source.replace(/^entered: /, "")}
+                          {` · ${formatDate(v.recordedAt, zone)}`}
+                        </span>
+                      ) : null}
+                    </span>
+                  );
+                }),
+              ),
+            ])}
+          />
           {e.status === "running" && entered.length ? (
             <form action={enterAction} className={card}>
               {hidden}
@@ -260,8 +253,8 @@ export default async function EvaluationPage({
 
       {e.status !== "draft" ? (
         <section className="flex flex-col gap-3">
-          <h2 className="text-xl font-semibold">{m.formsTitle}</h2>
-          <p className="text-slate-700">{m.formsIntro}</p>
+          <h2 className="text-lg font-semibold">{m.formsTitle}</h2>
+          <p className="text-ink-muted">{m.formsIntro}</p>
           {(summaries ?? []).map((f) => {
             const row = e.forms.find((x) => x.id === f.formId)!;
             return (
@@ -286,10 +279,10 @@ export default async function EvaluationPage({
                     ))}
                   </ul>
                 ) : (
-                  <p className="text-slate-700">{m.summaryHidden}</p>
+                  <p className="text-ink-muted">{m.summaryHidden}</p>
                 )}
                 {f.hiddenResponses ? (
-                  <p className="text-sm text-slate-700">
+                  <p className="text-sm text-ink-muted">
                     {m.hiddenCount.replace(
                       "{count}",
                       String(f.hiddenResponses),
@@ -350,15 +343,15 @@ export default async function EvaluationPage({
       {e.reportId ? (
         <Link
           href={`/admin/impact/reports/${e.reportId}`}
-          className="inline-flex min-h-11 items-center self-start font-medium underline"
+          className="inline-flex min-h-11 items-center self-start font-medium text-brand underline underline-offset-4"
         >
           {m.openReport}
         </Link>
       ) : e.status === "running" ? (
         <form action={createReportAction} className={card}>
           {hidden}
-          <h2 className="text-xl font-semibold">{m.reportTitle}</h2>
-          <p className="text-slate-700">{m.reportIntro}</p>
+          <h2 className="text-lg font-semibold">{m.reportTitle}</h2>
+          <p className="text-ink-muted">{m.reportIntro}</p>
           {(
             [
               ["improved", m.improved, false],
@@ -374,7 +367,7 @@ export default async function EvaluationPage({
                 required={required}
                 maxLength={4000}
                 rows={4}
-                className="rounded-md border border-slate-500 p-2"
+                className="rounded-control border border-line-strong p-2 bg-surface"
               />
             </label>
           ))}
@@ -398,7 +391,7 @@ export default async function EvaluationPage({
 
       {e.changes.length ? (
         <section className="flex flex-col gap-2">
-          <h2 className="text-xl font-semibold">{m.changesTitle}</h2>
+          <h2 className="text-lg font-semibold">{m.changesTitle}</h2>
           <ul className="flex flex-col gap-1 text-sm">
             {e.changes.map((c, i) => (
               <li key={i}>

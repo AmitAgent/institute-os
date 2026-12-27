@@ -34,7 +34,7 @@ function Names({ label, names }: { label: string; names: string[] }) {
         {label}: {names.length}
       </p>
       {names.length ? (
-        <p className="text-wrap-name text-sm text-slate-700">
+        <p className="text-wrap-name text-sm text-ink-muted">
           {names.join(", ")}
         </p>
       ) : null}
@@ -128,7 +128,7 @@ export function PromotionForm({
           name="targetSectionId"
           required
           defaultValue={state.chosen?.targetSectionId ?? ""}
-          className="min-h-11 rounded-md border border-slate-500 bg-white px-3 text-base text-slate-900"
+          className="min-h-11 rounded-control border border-line-strong bg-surface px-3 text-base text-ink"
         >
           <option value="">{m.chooseTarget}</option>
           {targets.map((group) => (
@@ -144,7 +144,7 @@ export function PromotionForm({
       </div>
       <fieldset className="flex flex-col gap-1">
         <legend className="font-medium">{m.students}</legend>
-        <p className="text-sm text-slate-700">{m.studentsHint}</p>
+        <p className="text-sm text-ink-muted">{m.studentsHint}</p>
         {students.map((s) => (
           <label
             key={s.enrollmentId}
@@ -160,7 +160,7 @@ export function PromotionForm({
             <span className="text-wrap-name">
               {s.name}
               {s.detail ? (
-                <span className="text-slate-700"> · {s.detail}</span>
+                <span className="text-ink-muted"> · {s.detail}</span>
               ) : null}
             </span>
           </label>

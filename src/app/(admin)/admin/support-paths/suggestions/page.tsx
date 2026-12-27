@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { notFound } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
@@ -11,9 +12,9 @@ import { decideAction, outcomesAction, proposeAction } from "../actions";
 export const dynamic = "force-dynamic";
 
 const m = messages.supportPaths;
-const field = "min-h-11 rounded-md border border-slate-400 px-2";
-const button =
-  "min-h-11 self-start rounded-md border border-slate-500 px-4 font-medium";
+const field =
+  "min-h-11 rounded-control border border-line-strong px-2 bg-surface";
+const button = buttonClass("secondary", "self-start");
 
 /**
  * Support suggestions for one class and concept (Phase 71): each with its evidence, its reasoning and the other
@@ -53,18 +54,15 @@ export default async function SuggestionsPage({
             : { ok: false, text: m.failed.replace("{error}", outcome) };
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href="/admin/support-paths"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {m.back}
-      </Link>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-wrap-name text-2xl font-semibold">
-          {m.suggestionsTitle}: {found.groupLabel} · {found.conceptTitle}
-        </h1>
-        <p className="text-slate-700">{m.suggestionsIntro}</p>
-      </div>
+      <PageHeader
+        back={{ href: "/admin/support-paths", label: m.back }}
+        title={
+          <>
+            {m.suggestionsTitle}: {found.groupLabel} · {found.conceptTitle}
+          </>
+        }
+        description={m.suggestionsIntro}
+      />
       {notice ? (
         <Alert variant={notice.ok ? "success" : "error"}>{notice.text}</Alert>
       ) : null}
@@ -90,14 +88,14 @@ export default async function SuggestionsPage({
           {found.suggestions.map((s) => (
             <li
               key={s.id}
-              className="flex flex-col gap-2 rounded-md border border-slate-300 p-3"
+              className="flex flex-col gap-2 rounded-control border border-line p-3 bg-surface"
             >
               <p className="flex flex-wrap items-center gap-2">
                 <span className="text-wrap-name font-medium">{s.fullName}</span>
-                <span className="rounded border border-slate-400 px-2 py-0.5 text-sm">
+                <span className="rounded-badge border border-line-strong px-2 py-0.5 text-sm">
                   {m.directions[s.direction]}
                 </span>
-                <span className="text-sm text-slate-700">
+                <span className="text-sm text-ink-muted">
                   {m.decisionStatuses[s.status]}
                 </span>
               </p>
@@ -110,7 +108,7 @@ export default async function SuggestionsPage({
                 </p>
               ) : null}
               <p className="text-sm">{s.reasoning}</p>
-              <p className="text-sm text-slate-700">
+              <p className="text-sm text-ink-muted">
                 {m.evidence.replace(
                   "{list}",
                   s.evidence
@@ -121,7 +119,7 @@ export default async function SuggestionsPage({
                     .join(", "),
                 )}
               </p>
-              <p className="text-sm text-slate-700">
+              <p className="text-sm text-ink-muted">
                 {m.alternatives.replace(
                   "{list}",
                   s.alternatives.map((a) => m.others[a]).join(", "),

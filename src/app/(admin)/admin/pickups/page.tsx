@@ -1,3 +1,5 @@
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { Alert } from "@/components/ui/alert";
 import { getDb } from "@/lib/db";
@@ -22,10 +24,7 @@ export default async function PickupsPage({
     return <Alert variant="info">{messages.visitors.off}</Alert>;
   return (
     <div className="flex max-w-xl flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.title}</h1>
-        <p className="text-slate-700">{m.intro}</p>
-      </div>
+      <PageHeader title={m.title} description={m.intro} />
       <form method="get" className="flex flex-wrap items-end gap-3">
         <label className="flex flex-1 flex-col gap-1">
           {m.search}
@@ -35,13 +34,10 @@ export default async function PickupsPage({
             minLength={2}
             required
             autoComplete="off"
-            className="min-h-11 rounded-md border border-slate-400 px-2"
+            className="min-h-11 rounded-control border border-line-strong px-2 bg-surface"
           />
         </label>
-        <button
-          type="submit"
-          className="min-h-11 rounded-md border border-slate-500 px-4 font-medium"
-        >
+        <button type="submit" className={buttonClass("secondary")}>
           {m.find}
         </button>
       </form>
@@ -51,7 +47,7 @@ export default async function PickupsPage({
           <li key={s.studentId}>
             <Link
               href={`/admin/pickups/${s.studentId}`}
-              className="inline-flex min-h-11 flex-wrap items-center gap-1 underline"
+              className="inline-flex min-h-11 flex-wrap items-center gap-1 font-medium text-brand underline underline-offset-4"
             >
               {s.fullName}
               {s.admissionNumber ? ` (${s.admissionNumber})` : ""} ·{" "}

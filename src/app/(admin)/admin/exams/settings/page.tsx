@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/ui/page-header";
 import { ResultSettingsForm } from "@/components/exams/result-forms";
 import { getDb } from "@/lib/db";
 import {
@@ -25,14 +25,11 @@ export default async function ResultSettingsPage() {
   ]);
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href="/admin/exams"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {messages.exams.title}
-      </Link>
-      <h1 className="text-2xl font-semibold">{m.settingsTitle}</h1>
-      <p className="text-slate-700">{m.settingsIntro}</p>
+      <PageHeader
+        back={{ href: "/admin/exams", label: messages.exams.title }}
+        title={m.settingsTitle}
+        description={m.settingsIntro}
+      />
       <ResultSettingsForm
         action={saveResultSettingsAction}
         initial={settings}

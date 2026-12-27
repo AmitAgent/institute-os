@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArchiveForm } from "@/components/academics/forms";
@@ -60,16 +61,11 @@ export default async function FeeStructurePage({
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href="/admin/fees"
-        className="inline-flex min-h-11 items-center underline"
-      >
-        {m.backToFees}
-      </Link>
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold">{row.name}</h1>
-        <StatusBadge archived={archived} />
-      </div>
+      <PageHeader
+        back={{ href: "/admin/fees", label: m.backToFees }}
+        title={row.name}
+        badge={<StatusBadge archived={archived} />}
+      />
       {!canConfigure && !canPropose ? (
         <Alert variant="info">{m.readOnlyNote}</Alert>
       ) : null}
@@ -99,7 +95,7 @@ export default async function FeeStructurePage({
           <dt className="font-medium">{m.colAppliesTo}</dt>
           <dd>{describeAppliesTo(row)}</dd>
           <dt className="font-medium">{m.colAmount}</dt>
-          <dd className="font-mono">{formatPaise(row.amountPaise)}</dd>
+          <dd className="num">{formatPaise(row.amountPaise)}</dd>
           <dt className="font-medium">{m.colSchedule}</dt>
           <dd>
             {describeSchedule(row.scheduleKind, row.intervalMonths, row.dueDay)}
@@ -110,12 +106,12 @@ export default async function FeeStructurePage({
       {(canConfigure || canPropose) && !archived ? (
         <section
           aria-labelledby="edit-heading"
-          className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+          className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
         >
           <h2 id="edit-heading" className="text-lg font-semibold">
             {m.saveStructure}
           </h2>
-          <p className="text-sm text-slate-700">{m.termsNote}</p>
+          <p className="text-sm text-ink-muted">{m.termsNote}</p>
           <FeeTermsForm
             action={
               canConfigure ? updateFeeStructureAction : proposeFeeChangeAction
@@ -135,7 +131,7 @@ export default async function FeeStructurePage({
       ) : null}
 
       {canConfigure ? (
-        <section className="border-t border-slate-300 pt-4">
+        <section className="rounded-card border border-line bg-surface p-card shadow-card">
           <ArchiveForm
             archived={archived}
             archiveAction={archiveFeeStructureAction}

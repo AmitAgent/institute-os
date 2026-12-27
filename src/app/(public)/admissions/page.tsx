@@ -13,7 +13,7 @@ export default function AdmissionsPage() {
       <PageHeading title={m.pageTitle} intro={m.pageIntro} />
       <Link
         href="/admissions/enquiry"
-        className="inline-flex min-h-12 items-center self-start rounded-md bg-[var(--brand-primary)] px-6 font-semibold text-[var(--brand-on-primary)] shadow-sm hover:opacity-90"
+        className="inline-flex min-h-12 items-center self-start rounded-control bg-brand px-6 font-semibold text-on-brand shadow-sm hover:opacity-90"
       >
         {m.startEnquiry}
       </Link>

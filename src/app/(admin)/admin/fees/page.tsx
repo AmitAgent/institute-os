@@ -1,3 +1,5 @@
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { FeeHeadForm } from "@/components/finance/fee-forms";
 import { StatusBadge } from "@/components/organisation/badges";
@@ -60,38 +62,35 @@ export default async function FeesPage({
 
   return (
     <div className="flex flex-col gap-8">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.title}</h1>
-        <p className="text-slate-700">{m.intro}</p>
-      </div>
+      <PageHeader title={m.title} description={m.intro} />
       <nav aria-label={m.title} className="flex flex-wrap gap-4">
         <Link
           href="/admin/fees/invoices"
-          className="inline-flex min-h-11 items-center underline"
+          className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
         >
           {m.invoicesLink}
         </Link>
         <Link
           href="/admin/fees/payments"
-          className="inline-flex min-h-11 items-center underline"
+          className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
         >
           {m.paymentsLink}
         </Link>
         <Link
           href="/admin/fees/reports"
-          className="inline-flex min-h-11 items-center underline"
+          className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
         >
           {m.reportsLink}
         </Link>
         <Link
           href="/admin/fees/refunds"
-          className="inline-flex min-h-11 items-center underline"
+          className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
         >
           {messages.moneyOut.refundsHeading}
         </Link>
         <Link
           href="/admin/fees/online"
-          className="inline-flex min-h-11 items-center underline"
+          className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
         >
           {messages.onlineAdmin.link}
         </Link>
@@ -99,13 +98,13 @@ export default async function FeesPage({
           <>
             <Link
               href="/admin/fees/expenses"
-              className="inline-flex min-h-11 items-center underline"
+              className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
             >
               {messages.moneyOut.expensesTitle}
             </Link>
             <Link
               href="/admin/fees/cashbook"
-              className="inline-flex min-h-11 items-center underline"
+              className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
             >
               {messages.moneyOut.cashbookTitle}
             </Link>
@@ -121,10 +120,10 @@ export default async function FeesPage({
         aria-labelledby="concession-types-heading"
         className="flex flex-col gap-3"
       >
-        <h2 id="concession-types-heading" className="text-xl font-semibold">
+        <h2 id="concession-types-heading" className="text-lg font-semibold">
           {cm.typesHeading}
         </h2>
-        <p className="text-slate-700">{cm.typesIntro}</p>
+        <p className="text-ink-muted">{cm.typesIntro}</p>
         <ul className="flex flex-col gap-2">
           {concessionTypes.map((t) => (
             <li key={t.id} className="flex flex-wrap items-center gap-3">
@@ -153,7 +152,7 @@ export default async function FeesPage({
         <h2 id="structures-heading" className="text-lg font-semibold">
           {m.structuresHeading}
         </h2>
-        <p className="text-slate-700">{m.structuresIntro}</p>
+        <p className="text-ink-muted">{m.structuresIntro}</p>
         <div className="flex flex-wrap items-end gap-4">
           {pairs.length > 0 ? (
             <form
@@ -167,7 +166,7 @@ export default async function FeesPage({
               <div className="flex flex-col gap-1">
                 <label
                   htmlFor="fee-pair"
-                  className="text-sm font-medium text-slate-900"
+                  className="text-sm font-medium text-ink"
                 >
                   {m.filterPair}
                 </label>
@@ -175,7 +174,7 @@ export default async function FeesPage({
                   id="fee-pair"
                   name="pair"
                   defaultValue={pair ?? ""}
-                  className="min-h-11 rounded-md border border-slate-500 bg-white px-3 text-base text-slate-900"
+                  className="min-h-11 rounded-control border border-line-strong bg-surface px-3 text-base text-ink"
                 >
                   <option value="">{m.allPairs}</option>
                   {pairs.map((p) => (
@@ -185,24 +184,21 @@ export default async function FeesPage({
                   ))}
                 </select>
               </div>
-              <button
-                type="submit"
-                className="inline-flex min-h-11 items-center rounded-md border border-slate-500 px-4 font-medium text-slate-900 hover:bg-slate-50"
-              >
+              <button type="submit" className={buttonClass("secondary")}>
                 {m.filter}
               </button>
             </form>
           ) : null}
           <Link
             href={toggleHref}
-            className="inline-flex min-h-11 items-center underline"
+            className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
           >
             {archived ? m.hideArchived : m.showArchived}
           </Link>
           {canConfigure ? (
             <Link
               href="/admin/fees/structures/new"
-              className="inline-flex min-h-11 items-center rounded-md bg-indigo-700 px-4 font-medium text-white hover:bg-indigo-800"
+              className={buttonClass("primary")}
             >
               {m.newStructure}
             </Link>
@@ -224,7 +220,7 @@ export default async function FeesPage({
             <span key="n" className="font-medium">
               {row.name}
               {row.archivedAt ? (
-                <span className="ml-2 text-sm font-normal text-slate-700">
+                <span className="ml-2 text-sm font-normal text-ink-muted">
                   ({m.archivedBadge})
                 </span>
               ) : null}
@@ -232,14 +228,14 @@ export default async function FeesPage({
             `${row.branchName} · ${row.programName}`,
             row.feeHeadName,
             describeAppliesTo(row),
-            <span key="a" className="font-mono whitespace-nowrap">
+            <span key="a" className="num whitespace-nowrap">
               {formatPaise(row.amountPaise)}
             </span>,
             describeSchedule(row.scheduleKind, row.intervalMonths, row.dueDay),
             <Link
               key="o"
               href={`/admin/fees/structures/${row.id}`}
-              className="inline-flex min-h-11 items-center underline"
+              className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
             >
               {m.open}
               <span className="sr-only"> {row.name}</span>
@@ -250,12 +246,12 @@ export default async function FeesPage({
 
       <section
         aria-labelledby="heads-heading"
-        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+        className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
       >
         <h2 id="heads-heading" className="text-lg font-semibold">
           {m.headsHeading}
         </h2>
-        <p className="text-slate-700">{m.headsIntro}</p>
+        <p className="text-ink-muted">{m.headsIntro}</p>
         <Table
           caption={m.headsHeading}
           headers={[m.colName, ""]}
@@ -271,7 +267,7 @@ export default async function FeesPage({
             <Link
               key="o"
               href={`/admin/fees/heads/${head.id}`}
-              className="inline-flex min-h-11 items-center underline"
+              className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
             >
               {m.open}
               <span className="sr-only"> {head.name}</span>

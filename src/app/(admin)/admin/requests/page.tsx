@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { RequestList } from "@/components/family-desk/request-list";
 import type { FamilyRequestStatus } from "@/lib/db/schema/family-desk";
@@ -55,20 +56,17 @@ export default async function RequestsPage({
   };
   return (
     <div className="flex max-w-4xl flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.requestsTitle}</h1>
-        <p className="text-slate-700">{m.requestsIntro}</p>
-      </div>
+      <PageHeader title={m.requestsTitle} description={m.requestsIntro} />
       <nav className="flex flex-wrap gap-3" aria-label={m.requestsTitle}>
         {FILTERS.map((f) => (
           <Link
             key={f}
             href={`/admin/requests?show=${f}`}
             aria-current={f === show ? "page" : undefined}
-            className={`inline-flex min-h-11 items-center rounded-md border px-3 ${
+            className={`inline-flex min-h-11 items-center rounded-control border px-3 ${
               f === show
-                ? "border-indigo-700 bg-indigo-50 font-medium"
-                : "border-slate-300"
+                ? "border-brand bg-brand-soft font-medium"
+                : "border-line"
             }`}
           >
             {labels[f]}

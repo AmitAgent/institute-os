@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/ui/page-header";
 import { notFound } from "next/navigation";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
@@ -28,7 +28,7 @@ export default async function TalkingPointsPage({
   const section = (title: string, items: string[]) =>
     items.length ? (
       <section className="flex flex-col gap-2">
-        <h2 className="text-xl font-semibold">{title}</h2>
+        <h2 className="text-lg font-semibold">{title}</h2>
         <ul className="flex list-disc flex-col gap-1 pl-5">
           {items.map((item, i) => (
             <li key={i}>{item}</li>
@@ -38,25 +38,16 @@ export default async function TalkingPointsPage({
     ) : null;
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href="/admin/meetings"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {messages.nav.meetings}
-      </Link>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-wrap-name text-2xl font-semibold">
-          {m.talkingTitle.replace("{student}", points.studentName)}
-        </h1>
-        <p className="text-slate-700">
-          {fill(m.talkingIntro, {
-            date: formatDay(points.heldOn),
-            day: points.dayTitle,
-          })}
-        </p>
-      </div>
+      <PageHeader
+        back={{ href: "/admin/meetings", label: messages.nav.meetings }}
+        title={m.talkingTitle.replace("{student}", points.studentName)}
+        description={fill(m.talkingIntro, {
+          date: formatDay(points.heldOn),
+          day: points.dayTitle,
+        })}
+      />
       {points.nothingVisible ? (
-        <p className="text-slate-700">{m.talkingNone}</p>
+        <p className="text-ink-muted">{m.talkingNone}</p>
       ) : (
         <>
           {section(
@@ -101,7 +92,7 @@ export default async function TalkingPointsPage({
             points.interventions.length +
             points.observations.length ===
           0 ? (
-            <p className="text-slate-700">{m.talkingNone}</p>
+            <p className="text-ink-muted">{m.talkingNone}</p>
           ) : null}
         </>
       )}

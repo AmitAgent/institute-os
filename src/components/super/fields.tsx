@@ -53,11 +53,12 @@ function OneField({ field, state }: { field: Field; state: FormState }) {
       defaultValue: value,
       "aria-invalid": Boolean(error),
       "aria-describedby": hint || error ? `${id}-help` : undefined,
-      className: "min-h-11 w-full rounded-md border border-slate-500 px-3 py-2",
+      className:
+        "min-h-11 w-full rounded-control border border-line-strong px-3 py-2",
     };
     return (
       <div className="flex flex-col gap-1">
-        <label htmlFor={id} className="text-sm font-medium text-slate-900">
+        <label htmlFor={id} className="text-sm font-medium text-ink">
           {label}
         </label>
         {field.type === "textarea" ? (
@@ -76,8 +77,8 @@ function OneField({ field, state }: { field: Field; state: FormState }) {
             id={`${id}-help`}
             className={
               error
-                ? "text-sm font-medium text-red-800"
-                : "text-sm text-slate-700"
+                ? "text-sm font-medium text-danger"
+                : "text-sm text-ink-muted"
             }
           >
             {error ?? hint}

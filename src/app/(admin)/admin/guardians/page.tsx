@@ -1,3 +1,5 @@
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { Alert } from "@/components/ui/alert";
 import { Table } from "@/components/ui/table";
@@ -37,10 +39,7 @@ export default async function GuardiansPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.guardiansTitle}</h1>
-        <p className="text-slate-700">{m.guardiansListIntro}</p>
-      </div>
+      <PageHeader title={m.guardiansTitle} description={m.guardiansListIntro} />
 
       {!hasAllBranches(access) ? (
         <Alert variant="info">{m.limitedNote}</Alert>
@@ -55,7 +54,7 @@ export default async function GuardiansPage({
           <div className="flex flex-col gap-1">
             <label
               htmlFor="guardian-search"
-              className="text-sm font-medium text-slate-900"
+              className="text-sm font-medium text-ink"
             >
               {m.searchLabel}
             </label>
@@ -65,29 +64,23 @@ export default async function GuardiansPage({
               type="search"
               maxLength={100}
               defaultValue={q ?? ""}
-              className="min-h-11 w-64 max-w-full rounded-md border border-slate-500 bg-white px-3 text-base text-slate-900"
+              className="min-h-11 w-64 max-w-full rounded-control border border-line-strong bg-surface px-3 text-base text-ink"
             />
           </div>
-          <button
-            type="submit"
-            className="inline-flex min-h-11 items-center rounded-md border border-slate-500 px-4 font-medium text-slate-900 hover:bg-slate-50"
-          >
+          <button type="submit" className={buttonClass("secondary")}>
             {m.searchButton}
           </button>
           {q ? (
             <Link
               href="/admin/guardians"
-              className="inline-flex min-h-11 items-center underline"
+              className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
             >
               {m.clearSearch}
             </Link>
           ) : null}
         </form>
         {canCreate ? (
-          <Link
-            href="/admin/guardians/new"
-            className="inline-flex min-h-11 items-center rounded-md bg-indigo-700 px-4 font-medium text-white hover:bg-indigo-800"
-          >
+          <Link href="/admin/guardians/new" className={buttonClass("primary")}>
             {m.newGuardian}
           </Link>
         ) : null}
@@ -105,7 +98,7 @@ export default async function GuardiansPage({
           <Link
             key="o"
             href={`/admin/guardians/${guardian.id}`}
-            className="inline-flex min-h-11 items-center underline"
+            className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
           >
             {m.open}
             <span className="sr-only"> {guardian.fullName}</span>
@@ -118,7 +111,7 @@ export default async function GuardiansPage({
           {list.page > 1 ? (
             <Link
               href={href(q, list.page - 1)}
-              className="inline-flex min-h-11 items-center underline"
+              className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
             >
               {m.previousPage}
             </Link>
@@ -126,7 +119,7 @@ export default async function GuardiansPage({
           {list.hasNext ? (
             <Link
               href={href(q, list.page + 1)}
-              className="inline-flex min-h-11 items-center underline"
+              className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
             >
               {m.nextPage}
             </Link>

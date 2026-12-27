@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/ui/page-header";
 import { notFound } from "next/navigation";
 import { ButtonForm, SubstituteForm } from "@/components/staff/leave-forms";
 import { getDb } from "@/lib/db";
@@ -52,20 +52,15 @@ export default async function LeaveCoverPage({
     );
   return (
     <div className="flex max-w-4xl flex-col gap-6">
-      <Link
-        href="/admin/leave"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {m.back}
-      </Link>
-      <h1 className="text-2xl font-semibold">
-        {m.coverTitle.replace("{name}", leave.staffName)}
-      </h1>
+      <PageHeader
+        back={{ href: "/admin/leave", label: m.back }}
+        title={m.coverTitle.replace("{name}", leave.staffName)}
+      />
       <p>
         {leave.typeName} · {leave.startsOn}
         {leave.endsOn !== leave.startsOn ? ` – ${leave.endsOn}` : ""}
       </p>
-      <p className="text-slate-700">{m.coverIntro}</p>
+      <p className="text-ink-muted">{m.coverIntro}</p>
       {groups.length === 0 ? (
         <p>{m.noCover}</p>
       ) : (
@@ -75,7 +70,7 @@ export default async function LeaveCoverPage({
             return (
               <li
                 key={g.key}
-                className="flex flex-col gap-2 rounded-md border border-slate-300 p-4"
+                className="flex flex-col gap-2 rounded-control border border-line p-4 bg-surface"
               >
                 <h2 className="text-lg font-semibold">
                   {g.groupName}
@@ -108,12 +103,12 @@ export default async function LeaveCoverPage({
                         </p>
                       ) : null}
                       {s.endsOn < today ? null : channels.length === 0 ? (
-                        <p className="text-sm text-slate-700">
+                        <p className="text-sm text-ink-muted">
                           {m.tellParentsOff}
                         </p>
                       ) : (
                         <>
-                          <p className="text-sm text-slate-700">
+                          <p className="text-sm text-ink-muted">
                             {m.tellParentsHint.replace(
                               "{preview}",
                               fillCoverTemplate(CLASS_COVER_TEMPLATE_EN, {

@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { EmptyState } from "@/components/ui/states";
 import { getDb } from "@/lib/db";
@@ -28,16 +29,11 @@ export default async function SharedClassTestsPage() {
     );
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href="/admin/exams"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {messages.exams.title}
-      </Link>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.listTitle}</h1>
-        <p className="text-slate-700">{m.listIntro}</p>
-      </div>
+      <PageHeader
+        back={{ href: "/admin/exams", label: messages.exams.title }}
+        title={m.listTitle}
+        description={m.listIntro}
+      />
       {rows.length === 0 ? (
         <EmptyState title={m.listEmpty} />
       ) : (
@@ -45,7 +41,7 @@ export default async function SharedClassTestsPage() {
           {rows.map((r) => (
             <li
               key={r.sheetId}
-              className="flex flex-col gap-1 rounded-md border border-slate-300 p-4"
+              className="flex flex-col gap-1 rounded-control border border-line p-4 bg-surface"
             >
               <Link
                 href={`/admin/exams/sheets/${r.sheetId}`}
@@ -53,7 +49,7 @@ export default async function SharedClassTestsPage() {
               >
                 {r.examName} · {r.subjectName} · {r.groupLabel}
               </Link>
-              <p className="text-wrap-name text-sm text-slate-700">
+              <p className="text-wrap-name text-sm text-ink-muted">
                 {r.branchName} ·{" "}
                 {m.listSharedBy
                   .replace("{name}", r.sharedBy)

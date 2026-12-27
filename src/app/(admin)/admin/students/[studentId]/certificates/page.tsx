@@ -1,3 +1,5 @@
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
@@ -20,9 +22,9 @@ import {
 export const dynamic = "force-dynamic";
 
 const m = messages.documents;
-const field = "min-h-11 rounded-md border border-slate-400 px-2";
-const button =
-  "min-h-11 self-start rounded-md border border-slate-500 px-4 font-medium";
+const field =
+  "min-h-11 rounded-control border border-line-strong px-2 bg-surface";
+const button = buttonClass("secondary", "self-start");
 
 /** A student's certificates and ID cards (Phase 75, ADR-0080). */
 export default async function StudentDocumentsPage({
@@ -45,17 +47,17 @@ export default async function StudentDocumentsPage({
   const base = `/admin/students/${studentId}/certificates`;
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href={`/admin/students/${studentId}`}
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {docs.student.fullName}
-      </Link>
-      <h1 className="text-2xl font-semibold">{m.title}</h1>
+      <PageHeader
+        back={{
+          href: `/admin/students/${studentId}`,
+          label: docs.student.fullName,
+        }}
+        title={m.title}
+      />
       {outcome ? <Alert variant="info">{outcome}</Alert> : null}
 
       <section aria-labelledby="certs" className="flex flex-col gap-3">
-        <h2 id="certs" className="text-xl font-semibold">
+        <h2 id="certs" className="text-lg font-semibold">
           {m.certificatesTitle}
         </h2>
         {docs.certificates.length === 0 ? (
@@ -65,7 +67,7 @@ export default async function StudentDocumentsPage({
             {docs.certificates.map((c) => (
               <li
                 key={c.id}
-                className="flex flex-col gap-2 rounded-md border border-slate-300 p-3"
+                className="flex flex-col gap-2 rounded-control border border-line p-3 bg-surface"
               >
                 <p>
                   {c.title} · {m.kinds[c.kind]} · {c.serial} · {c.issuedOn}
@@ -75,7 +77,7 @@ export default async function StudentDocumentsPage({
                 ) : null}
                 <a
                   href={`${base}/${c.id}?type=certificate`}
-                  className="inline-flex min-h-11 items-center self-start underline"
+                  className="inline-flex min-h-11 items-center self-start font-medium text-brand underline underline-offset-4"
                 >
                   {m.download}
                 </a>
@@ -111,7 +113,7 @@ export default async function StudentDocumentsPage({
               key={k}
               href={`${base}?kind=${k}`}
               aria-current={k === kind ? "true" : undefined}
-              className="inline-flex min-h-11 items-center underline aria-[current=true]:font-semibold"
+              className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4 aria-[current=true]:font-semibold"
             >
               {m.kinds[k]}
             </Link>
@@ -143,9 +145,9 @@ export default async function StudentDocumentsPage({
               rows={4}
               defaultValue={start.body}
               aria-describedby="cert-hint"
-              className="rounded-md border border-slate-400 p-2"
+              className="rounded-control border border-line-strong p-2 bg-surface"
             />
-            <span id="cert-hint" className="text-sm text-slate-700">
+            <span id="cert-hint" className="text-sm text-ink-muted">
               {m.bodyHint}
             </span>
           </label>
@@ -156,7 +158,7 @@ export default async function StudentDocumentsPage({
       </section>
 
       <section aria-labelledby="cards" className="flex flex-col gap-3">
-        <h2 id="cards" className="text-xl font-semibold">
+        <h2 id="cards" className="text-lg font-semibold">
           {m.cardsTitle}
         </h2>
         {docs.cards.length === 0 ? (
@@ -166,7 +168,7 @@ export default async function StudentDocumentsPage({
             {docs.cards.map((c) => (
               <li
                 key={c.id}
-                className="flex flex-col gap-2 rounded-md border border-slate-300 p-3"
+                className="flex flex-col gap-2 rounded-control border border-line p-3 bg-surface"
               >
                 <p>
                   {c.cardNumber} · {m.cardStatuses[c.status]} · {c.issuedOn} →{" "}
@@ -175,7 +177,7 @@ export default async function StudentDocumentsPage({
                 </p>
                 <a
                   href={`${base}/${c.id}?type=id_card`}
-                  className="inline-flex min-h-11 items-center self-start underline"
+                  className="inline-flex min-h-11 items-center self-start font-medium text-brand underline underline-offset-4"
                 >
                   {m.download}
                 </a>

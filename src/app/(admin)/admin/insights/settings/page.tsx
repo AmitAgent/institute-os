@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeader } from "@/components/ui/page-header";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { getDb } from "@/lib/db";
@@ -26,14 +26,11 @@ export default async function InsightSettingsPage({
   const notice = asInsightNotice(query.notice);
   return (
     <div className="flex max-w-xl flex-col gap-6">
-      <Link
-        href="/admin/insights"
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {m.back}
-      </Link>
-      <h1 className="text-2xl font-semibold">{m.settingsTitle}</h1>
-      <p className="text-slate-700">{m.settingsIntro}</p>
+      <PageHeader
+        back={{ href: "/admin/insights", label: m.back }}
+        title={m.settingsTitle}
+        description={m.settingsIntro}
+      />
       {query.saved ? <Alert variant="success">{m.saved}</Alert> : null}
       {notice ? <Alert variant="warning">{m.notices[notice]}</Alert> : null}
       <form action={settingsAction} className="flex flex-col gap-3">
@@ -44,7 +41,7 @@ export default async function InsightSettingsPage({
             name="minEvidence"
             inputMode="numeric"
             defaultValue={settings.minEvidence}
-            className="min-h-11 rounded-md border border-slate-500 px-2"
+            className="min-h-11 rounded-control border border-line-strong px-2 bg-surface"
           />
         </label>
         <label className="flex flex-col gap-1">
@@ -53,7 +50,7 @@ export default async function InsightSettingsPage({
             name="retentionCheckDays"
             inputMode="numeric"
             defaultValue={settings.retentionCheckDays}
-            className="min-h-11 rounded-md border border-slate-500 px-2"
+            className="min-h-11 rounded-control border border-line-strong px-2 bg-surface"
           />
         </label>
         <Button type="submit" className="self-start">

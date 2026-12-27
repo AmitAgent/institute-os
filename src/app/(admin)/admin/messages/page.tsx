@@ -1,3 +1,5 @@
+import { buttonClass } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import {
   NotificationSettingsForm,
@@ -41,25 +43,27 @@ export default async function MessagesPage() {
   );
   return (
     <div className="flex max-w-4xl flex-col gap-8">
-      <div>
-        <h1 className="text-2xl font-semibold">{m.title}</h1>
-        <p className="mt-1 text-slate-700">{m.intro}</p>
-        <Link
-          href="/admin/messages/history"
-          className="mt-2 inline-flex min-h-11 items-center underline"
-        >
-          {m.historyLink}
-        </Link>
-      </div>
+      <PageHeader
+        title={m.title}
+        description={m.intro}
+        actions={
+          <Link
+            href="/admin/messages/history"
+            className={buttonClass("secondary")}
+          >
+            {m.historyLink}
+          </Link>
+        }
+      />
 
       <section
         aria-labelledby="settings-heading"
         className="flex flex-col gap-3"
       >
-        <h2 id="settings-heading" className="text-xl font-semibold">
+        <h2 id="settings-heading" className="text-lg font-semibold">
           {m.settingsHeading}
         </h2>
-        <p className="text-sm text-slate-700">{m.settingsIntro}</p>
+        <p className="text-sm text-ink-muted">{m.settingsIntro}</p>
         {canManage ? (
           <NotificationSettingsForm
             action={saveSettingsAction}
@@ -90,9 +94,9 @@ export default async function MessagesPage() {
 
       <section
         aria-labelledby="reminders-heading"
-        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+        className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
       >
-        <h2 id="reminders-heading" className="text-xl font-semibold">
+        <h2 id="reminders-heading" className="text-lg font-semibold">
           {m.remindersHeading}
         </h2>
         {settings.remindersApprovedAt ? (
@@ -111,7 +115,7 @@ export default async function MessagesPage() {
         ) : (
           <Alert variant="info">{m.remindersOff}</Alert>
         )}
-        <p className="text-sm text-slate-700">{m.remindersWording}</p>
+        <p className="text-sm text-ink-muted">{m.remindersWording}</p>
         {canManage ? (
           <RemindersApprovalForm
             action={setRemindersApprovedAction}
@@ -122,12 +126,12 @@ export default async function MessagesPage() {
 
       <section
         aria-labelledby="optouts-heading"
-        className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+        className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
       >
-        <h2 id="optouts-heading" className="text-xl font-semibold">
+        <h2 id="optouts-heading" className="text-lg font-semibold">
           {m.optOutsHeading}
         </h2>
-        <p className="text-sm text-slate-700">{m.optOutsIntro}</p>
+        <p className="text-sm text-ink-muted">{m.optOutsIntro}</p>
         <Table
           caption={m.optOutsHeading}
           headers={[m.colGuardian, m.colChannel, m.colRecorded, m.colState]}
@@ -136,7 +140,7 @@ export default async function MessagesPage() {
             <Link
               key="g"
               href={`/admin/guardians/${o.guardianId}`}
-              className="inline-flex min-h-11 items-center underline"
+              className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
             >
               {o.guardianName}
             </Link>,
@@ -144,7 +148,7 @@ export default async function MessagesPage() {
             <span key="r" className="flex flex-col">
               <span>{formatDate(o.createdAt, timeZone)}</span>
               {o.reason ? (
-                <span className="text-xs text-slate-700">{o.reason}</span>
+                <span className="text-xs text-ink-muted">{o.reason}</span>
               ) : null}
             </span>,
             o.withdrawnAt ? (

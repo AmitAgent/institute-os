@@ -32,7 +32,10 @@ export function ForgotPasswordForm() {
     return (
       <div className="flex flex-col gap-4">
         <Alert variant="success">{messages.auth.forgotDone}</Alert>
-        <Link href="/sign-in" className="min-h-11 py-2 underline">
+        <Link
+          href="/sign-in"
+          className="min-h-11 py-2 font-medium text-brand underline underline-offset-4"
+        >
           {messages.auth.backToSignIn}
         </Link>
       </div>
@@ -54,7 +57,10 @@ export function ForgotPasswordForm() {
       <Button type="submit" disabled={state === "busy"}>
         {state === "busy" ? messages.auth.sending : messages.auth.sendLink}
       </Button>
-      <Link href="/sign-in" className="min-h-11 py-2 underline">
+      <Link
+        href="/sign-in"
+        className="min-h-11 py-2 font-medium text-brand underline underline-offset-4"
+      >
         {messages.auth.backToSignIn}
       </Link>
     </form>

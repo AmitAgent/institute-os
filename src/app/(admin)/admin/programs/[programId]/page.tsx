@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm } from "@/components/organisation/action-form";
@@ -45,16 +46,11 @@ export default async function ProgramPage({
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href="/admin/programs"
-        className="inline-flex min-h-11 items-center underline"
-      >
-        {m.back}
-      </Link>
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold">{program.name}</h1>
-        <StatusBadge archived={archived} />
-      </div>
+      <PageHeader
+        back={{ href: "/admin/programs", label: m.back }}
+        title={program.name}
+        badge={<StatusBadge archived={archived} />}
+      />
 
       {archived ? <Alert variant="warning">{m.archivedBanner}</Alert> : null}
       {!canManage ? <Alert variant="info">{m.readOnlyNote}</Alert> : null}
@@ -64,7 +60,7 @@ export default async function ProgramPage({
       ) : (
         <dl className="grid gap-2 text-sm sm:grid-cols-[10rem_1fr]">
           <dt className="font-medium">{m.code}</dt>
-          <dd className="font-mono">{program.code}</dd>
+          <dd className="num">{program.code}</dd>
           <dt className="font-medium">{m.academicModel}</dt>
           <dd>{modelLabel(program.academicModel)}</dd>
           <dt className="font-medium">{m.description}</dt>
@@ -92,14 +88,14 @@ export default async function ProgramPage({
           {m.branchesOffering}
         </h2>
         {program.branches.length === 0 ? (
-          <p className="text-slate-700">{m.noBranches}</p>
+          <p className="text-ink-muted">{m.noBranches}</p>
         ) : (
           <ul className="flex flex-col gap-2">
             {program.branches.map((branch) => (
               <li key={branch.id}>
                 <Link
                   href={`/admin/branches/${branch.id}`}
-                  className="inline-flex min-h-11 items-center underline"
+                  className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
                 >
                   {branch.name}
                 </Link>
@@ -112,13 +108,13 @@ export default async function ProgramPage({
       {canManage ? (
         <section
           aria-labelledby="status"
-          className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+          className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card"
         >
           <h2 id="status" className="text-lg font-semibold">
             {m.status}
           </h2>
           {archived ? null : (
-            <p className="text-sm text-slate-700">{m.archiveProgramNote}</p>
+            <p className="text-sm text-ink-muted">{m.archiveProgramNote}</p>
           )}
           <ActionForm
             action={archived ? restoreProgramAction : archiveProgramAction}
