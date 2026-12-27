@@ -1,5 +1,9 @@
 # Implementation status
 
+2026-12-28: Phase 100 (developer pages closed on servers) done in code, no migration: `/dev/*` answers 404 unless `APP_ENV` is
+`local` or `test`, and always in a production build (`src/lib/dev-pages.ts`; the middleware and each page check). Tests:
+`middleware.test.ts`.
+
 2026-12-27: Phase 99 (no assistant without AI) done in code, no migration: "Ask Assistant" and its menu item are hidden until
 the institute has a working AI account and a monthly budget; the owner sees a "Connect AI" note on the Assistant page,
 linked from Features (ADR-0060, point 16). Tests: `phase99.test.ts`, `connect-ai.test.tsx`.

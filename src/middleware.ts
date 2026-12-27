@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { devPagesAllowed } from "@/lib/dev-pages";
 import {
   classifyPath,
   hasSessionCookie,
@@ -7,7 +8,7 @@ import { signInUrl } from "@/modules/identity-access/redirect";
 
 /**
  * Edge gate (README §31.2). It runs before any page or API code and answers anonymous visitors:
- *  - /dev/* (component showcase) is a real 404 in production builds.
+ *  - /dev/* (component showcase) is a real 404 unless APP_ENV is local or test, and always in production builds.
  *  - /admin, /parent, /student without a session cookie -> redirect to /sign-in?next=...
  *  - private /api/* without a session cookie -> 401 JSON. /api/auth/* stays open (see routes.ts).
  * This is only a cheap presence check. The database-validated check is requirePermission() /
@@ -19,7 +20,7 @@ export function middleware(request: NextRequest) {
   const kind = classifyPath(pathname);
 
   if (kind === "dev") {
-    if (process.env.NODE_ENV === "production") {
+    if (!devPagesAllowed()) {
       return new NextResponse("Not found", { status: 404 });
     }
     return NextResponse.next();

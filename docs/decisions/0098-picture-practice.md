@@ -22,7 +22,7 @@ Practice was text, radio buttons and a separate Save button. Children in Nursery
 6. Content is JSON with two new optional fields (`picture`, `optionPictures`), so there is no migration and activities
    already published do not change.
 7. Samples for the three classes can start a draft. A teacher still reviews, approves and publishes it. The demo at
-   `/dev/picture-practice` runs them on the real screens; it saves nothing and is a 404 in production.
+   `/dev/picture-practice` runs them on the real screens; it saves nothing and is a 404 unless `APP_ENV` is `local` or `test`.
 
 ## Consequences
 
