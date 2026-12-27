@@ -1,3 +1,4 @@
+import { cardClass } from "@/components/ui/card";
 import type {
   PracticeAttemptView,
   PracticeListItem,
@@ -68,11 +69,11 @@ export function PracticeList({
     <ul className="flex flex-col gap-3">
       {items.map((item) => (
         <li key={item.activityId}>
-          <article className="flex flex-col gap-2 rounded-md border border-slate-300 p-4">
+          <article className={cn(cardClass, "flex flex-col gap-2")}>
             <h2 className="text-wrap-name text-lg font-semibold">
               {item.title}
             </h2>
-            <p className="text-sm text-slate-700">
+            <p className="text-sm text-ink-muted">
               {fmt(m.meta, {
                 subject: item.subjectName,
                 concept: item.conceptTitle,
@@ -80,13 +81,13 @@ export function PracticeList({
               · {fmt(m.questions, { count: item.questionCount })}
             </p>
             <details className="text-sm">
-              <summary className="min-h-11 cursor-pointer py-2 underline">
+              <summary className="min-h-11 cursor-pointer py-2 font-medium text-brand underline underline-offset-4">
                 {m.offline}
               </summary>
               <p>{item.offlineAlternative}</p>
             </details>
             {item.submittedCount ? (
-              <p className="text-sm text-slate-700">
+              <p className="text-sm text-ink-muted">
                 {fmt(m.handedIn, {
                   count: item.submittedCount,
                   date: item.lastSubmittedAt
@@ -109,7 +110,7 @@ export function PracticeList({
               {item.submittedCount ? (
                 <a
                   href={`${basePath}/activity/${item.activityId}`}
-                  className="inline-flex min-h-11 items-center underline"
+                  className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
                 >
                   {m.readAgain}
                 </a>
@@ -163,18 +164,18 @@ function PictureChoices({
             value={value}
             aria-pressed={chosen}
             className={cn(
-              "relative flex min-h-28 flex-col items-center justify-center gap-2 rounded-2xl border-4 bg-white p-3 text-slate-900 hover:bg-slate-50",
+              "relative flex min-h-28 flex-col items-center justify-center gap-2 rounded-card border-4 bg-surface p-3 text-ink hover:bg-sunken",
               right
-                ? "border-green-700 bg-green-50"
+                ? "border-success bg-success-soft"
                 : chosen
-                  ? "border-amber-600 bg-amber-50"
-                  : "border-slate-300",
+                  ? "border-warning bg-warning-soft"
+                  : "border-line-strong",
             )}
           >
             {right ? (
               <span
                 aria-hidden="true"
-                className="absolute -right-3 -top-3 flex h-9 w-9 items-center justify-center rounded-full bg-green-700 text-xl font-bold text-white"
+                className="absolute -right-3 -top-3 flex h-9 w-9 items-center justify-center rounded-full bg-success text-xl font-bold text-surface"
               >
                 ✓
               </span>
@@ -218,7 +219,7 @@ function AnswerInput({
         {options.map((label, i) => (
           <label
             key={values[i]}
-            className="flex min-h-11 items-center gap-3 rounded-md border border-slate-300 px-3"
+            className="flex min-h-11 items-center gap-3 rounded-control border border-line-strong bg-surface px-3 has-checked:border-brand has-checked:bg-brand-soft"
           >
             <input
               type="radio"
@@ -244,14 +245,14 @@ function AnswerInput({
           rows={6}
           maxLength={1000}
           defaultValue={q.response}
-          className="rounded-md border border-slate-500 p-2"
+          className="rounded-control border border-line-strong bg-surface p-2 text-base text-ink"
         />
       ) : (
         <input
           name="response"
           maxLength={1000}
           defaultValue={q.response}
-          className="min-h-11 rounded-md border border-slate-500 px-2"
+          className="min-h-11 rounded-control border border-line-strong bg-surface px-3 text-base text-ink"
         />
       )}
     </label>
@@ -276,7 +277,7 @@ export function PracticeRunner({
   const pictures = isPictureQuestion(q);
   return (
     <div className="flex flex-col gap-4" lang={lang}>
-      <p className="text-sm text-slate-700">
+      <p className="text-sm text-ink-muted">
         {fmt(m.question, {
           n: q.index + 1,
           total: attempt.questionCount,
@@ -334,7 +335,7 @@ export function PracticeRunner({
           ))}
         </div>
       ) : q.response ? null : (
-        <p className="text-sm text-slate-700">{m.skipNote}</p>
+        <p className="text-sm text-ink-muted">{m.skipNote}</p>
       )}
       <div className="flex flex-wrap gap-3">
         {q.index > 0 ? (
@@ -382,7 +383,7 @@ export function PracticeSummary({
           {attempt.teacherComment}
         </Alert>
       ) : null}
-      <p className="text-sm text-slate-700">
+      <p className="text-sm text-ink-muted">
         {fmt(m.summaryCounts, {
           understood: c.understood,
           review: c.toReview,
@@ -392,10 +393,7 @@ export function PracticeSummary({
       </p>
       <ol className="flex flex-col gap-3">
         {attempt.questions.map((q) => (
-          <li
-            key={q.index}
-            className="flex flex-col gap-1 rounded-md border border-slate-300 p-3"
-          >
+          <li key={q.index} className={cn(cardClass, "flex flex-col gap-1")}>
             <p className="text-wrap-name whitespace-pre-line font-medium">
               {q.index + 1}. {q.prompt}
             </p>

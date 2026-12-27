@@ -1,3 +1,5 @@
+import { cn } from "@/lib/cn";
+import { cardClass } from "@/components/ui/card";
 import { dayLabel } from "@/components/continuity/history-list";
 import { messages } from "@/lib/messages";
 import type { SnapshotView } from "@/modules/growth-profile";
@@ -14,10 +16,7 @@ export function FamilyGrowth({ views }: { views: SnapshotView[] }) {
   return (
     <div className="flex flex-col gap-6">
       {views.map((v) => (
-        <article
-          key={v.id}
-          className="flex flex-col gap-3 rounded-md border border-slate-300 p-4"
-        >
+        <article key={v.id} className={cn(cardClass, "flex flex-col gap-3")}>
           <h2 className="text-lg font-semibold">
             {m.period
               .replace("{from}", dayLabel(v.periodStart))
@@ -28,11 +27,11 @@ export function FamilyGrowth({ views }: { views: SnapshotView[] }) {
             {v.dimensions.map((d) => (
               <div key={d.dimensionId} className="flex flex-col gap-1">
                 <dt className="font-medium">{d.name}</dt>
-                <dd className="text-sm text-slate-700">{d.meaning}</dd>
+                <dd className="text-sm text-ink-muted">{d.meaning}</dd>
                 {d.enoughEvidence ? (
                   <>
                     <dd>{d.level ? `${d.note} (${d.level})` : d.note}</dd>
-                    <dd className="text-sm text-slate-700">
+                    <dd className="text-sm text-ink-muted">
                       {m.basedOn.replace(
                         "{list}",
                         d.evidence
@@ -49,7 +48,7 @@ export function FamilyGrowth({ views }: { views: SnapshotView[] }) {
                   <dd>{m.notEnough}</dd>
                 )}
                 {d.earlier ? (
-                  <dd className="text-sm text-slate-700">
+                  <dd className="text-sm text-ink-muted">
                     {m.earlier
                       .replace("{date}", dayLabel(d.earlier.periodEnd))
                       .replace("{note}", d.earlier.note)}

@@ -12,9 +12,9 @@ import { messages } from "@/lib/messages";
 const m = messages.meetings;
 type Option = { value: string; label: string };
 const selectClass =
-  "min-h-11 rounded-md border border-slate-400 bg-white px-3 text-base";
+  "min-h-11 rounded-control border border-line-strong bg-surface px-3 text-base";
 const areaClass =
-  "min-h-20 rounded-md border border-slate-400 bg-white px-3 py-2 text-base";
+  "min-h-20 rounded-control border border-line-strong bg-surface px-3 py-2 text-base";
 const SLOT_LENGTHS = ["5", "10", "15", "20", "30", "45", "60"];
 
 function Select({
@@ -154,11 +154,11 @@ export function DayForm({
             />
           </div>
           {fixed ? (
-            <p className="text-sm text-slate-700">{m.scheduleFixed}</p>
+            <p className="text-sm text-ink-muted">{m.scheduleFixed}</p>
           ) : null}
           <label className="flex flex-col gap-1 text-sm font-medium">
             {m.noteLabel}
-            <span className="font-normal text-slate-700">{m.noteHint}</span>
+            <span className="font-normal text-ink-muted">{m.noteHint}</span>
             <textarea
               name="note"
               maxLength={500}

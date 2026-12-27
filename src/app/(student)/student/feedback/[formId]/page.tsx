@@ -1,6 +1,8 @@
+import { Card } from "@/components/ui/card";
 import { notFound } from "next/navigation";
 import { FeedbackForm } from "@/components/education/feedback-form";
 import { Alert } from "@/components/ui/alert";
+import { PageHeader } from "@/components/ui/page-header";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { asImpactNotice } from "@/modules/education/impact-notices";
@@ -29,23 +31,25 @@ export default async function StudentFeedbackPage({
   if (!form) notFound();
   const notice = asImpactNotice(query.notice);
   return (
-    <div className="flex max-w-xl flex-col gap-6">
-      <h1 className="text-wrap-name text-2xl font-semibold">
-        {m.feedbackTitle.replace("{title}", form.evaluationTitle)}
-      </h1>
-      <p className="text-slate-700">{m.feedbackIntro}</p>
+    <div className="flex max-w-3xl flex-col gap-6">
+      <PageHeader
+        title={m.feedbackTitle.replace("{title}", form.evaluationTitle)}
+        description={m.feedbackIntro}
+      />
       {notice ? <Alert variant="warning">{m.notices[notice]}</Alert> : null}
       {query.saved ? (
         <Alert variant="success">{m.feedbackDone}</Alert>
       ) : form.answered ? (
         <Alert variant="info">{m.feedbackAnswered}</Alert>
       ) : (
-        <FeedbackForm
-          action={studentFeedbackAction}
-          formId={form.id}
-          questions={form.questions}
-          comment={false}
-        />
+        <Card>
+          <FeedbackForm
+            action={studentFeedbackAction}
+            formId={form.id}
+            questions={form.questions}
+            comment={false}
+          />
+        </Card>
       )}
     </div>
   );

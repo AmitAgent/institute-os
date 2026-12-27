@@ -1,4 +1,7 @@
+import { cn } from "@/lib/cn";
+import { cardClass } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/states";
+import { PageHeader } from "@/components/ui/page-header";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { requirePermission } from "@/modules/identity-access/context";
@@ -20,21 +23,18 @@ export default async function ParentHomeworkPage() {
   const zone = tenant.settings.timezone;
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.homeworkTitle}</h1>
-        <p className="text-slate-700">{m.homeworkIntro}</p>
-      </div>
+      <PageHeader title={m.homeworkTitle} description={m.homeworkIntro} />
       {items.length === 0 ? (
         <EmptyState title={m.homeworkNone} />
       ) : (
         <ul className="flex flex-col gap-3">
           {items.map((item) => (
             <li key={item.id}>
-              <article className="flex flex-col gap-2 rounded-md border border-slate-300 p-4">
+              <article className={cn(cardClass, "flex flex-col gap-2")}>
                 <h2 className="text-wrap-name text-lg font-semibold">
                   {item.title}
                 </h2>
-                <p className="text-sm text-slate-700">
+                <p className="text-sm text-ink-muted">
                   {[
                     m.homeworkKinds[item.kind],
                     item.subjectName,
@@ -49,7 +49,7 @@ export default async function ParentHomeworkPage() {
                     .filter(Boolean)
                     .join(" · ")}
                 </p>
-                <p className="text-wrap-name text-sm text-slate-700">
+                <p className="text-wrap-name text-sm text-ink-muted">
                   {m.homeworkFor
                     .replace("{children}", item.children.join(", "))
                     .replace("{groups}", item.groups.join(", "))}
@@ -60,7 +60,7 @@ export default async function ParentHomeworkPage() {
                 {item.hasFile ? (
                   <a
                     href={`/parent/homework/${item.id}/file`}
-                    className="inline-flex min-h-11 items-center self-start underline"
+                    className="inline-flex min-h-11 items-center self-start font-medium text-brand underline underline-offset-4"
                   >
                     {m.homeworkDownload.replace("{name}", item.fileName ?? "")}
                   </a>

@@ -15,7 +15,11 @@ batch starts after the owner has looked at the last one.
 
 ## Batch 2: `phase/94-ui-portals`
 
-- [ ] Parent portal, student portal
+- [x] Parent portal: home, child page, attendance, fees and online payment, notices, homework, results, requests, meetings,
+      updates, preferences, practice, learning history, growth, timetable, documents, pickup
+- [x] Student portal: home, timetable, homework, practice, results, learning history, growth, feedback
+- [x] The components they share with staff pages: requests, meetings, learning history, practice
+- [x] Paper keeps ".00": receipts
 
 ## Batch 3: `phase/95-ui-rest`
 

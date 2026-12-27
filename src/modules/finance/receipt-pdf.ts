@@ -12,7 +12,7 @@ import {
 } from "@/modules/identity-access/policy";
 import { formatDate } from "@/modules/students/format";
 import { formatDay, formatPeriod, paymentMethodLabel } from "./format";
-import { addPaise, formatPaise } from "./money";
+import { addPaise, formatPaiseOnPaper } from "./money";
 import type { TenantConfig } from "@/modules/tenancy/types";
 import { getReceipt, type ReceiptView } from "./receipts";
 
@@ -80,30 +80,30 @@ export function receiptDocument(
         formatPeriod(`${l.period}-01`),
         l.programName,
         l.reversed
-          ? `${formatPaise(l.amountPaise)} ${m.reversed}`
-          : formatPaise(l.amountPaise),
+          ? `${formatPaiseOnPaper(l.amountPaise)} ${m.reversed}`
+          : formatPaiseOnPaper(l.amountPaise),
       ]),
       empty: receipt.lines.length === 0 ? m.noLines : null,
     },
     totals: [
-      [m.amountReceived, formatPaise(receipt.amountPaise)],
-      [m.applied, formatPaise(applied)],
-      [m.notApplied, formatPaise(receipt.amountPaise - applied)],
+      [m.amountReceived, formatPaiseOnPaper(receipt.amountPaise)],
+      [m.applied, formatPaiseOnPaper(applied)],
+      [m.notApplied, formatPaiseOnPaper(receipt.amountPaise - applied)],
       // Phase 42: stored at payment time, so a reprint never changes. Older receipts print without it.
       ...(receipt.balanceAfterPaise === null
         ? []
         : receipt.balanceAfterPaise < 0
           ? [
-              [m.advanceAfter, formatPaise(-receipt.balanceAfterPaise)] as [
-                string,
-                string,
-              ],
+              [
+                m.advanceAfter,
+                formatPaiseOnPaper(-receipt.balanceAfterPaise),
+              ] as [string, string],
             ]
           : [
-              [m.balanceAfter, formatPaise(receipt.balanceAfterPaise)] as [
-                string,
-                string,
-              ],
+              [
+                m.balanceAfter,
+                formatPaiseOnPaper(receipt.balanceAfterPaise),
+              ] as [string, string],
             ]),
     ],
     footer: m.footer.replace(

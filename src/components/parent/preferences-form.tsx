@@ -97,7 +97,7 @@ export function PreferencesForm({
           </fieldset>
           <fieldset className="flex flex-col gap-3">
             <legend className="mb-1 font-semibold">{m.quietHeading}</legend>
-            <p className="text-sm text-slate-700">{m.quietHint}</p>
+            <p className="text-sm text-ink-muted">{m.quietHint}</p>
             <div className="grid grid-cols-2 gap-3">
               <FormField
                 label={m.quietStart}

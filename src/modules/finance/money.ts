@@ -94,6 +94,15 @@ export function formatPaise(
   return `${negative ? "-" : ""}${options.symbol === false ? "" : "₹"}${text}`;
 }
 
+/**
+ * For paper people keep: receipts, and any bill or fee section that is printed or downloaded. Always two decimals,
+ * 125000 → "₹1,250.00". Screens, messages and the assistant use `formatPaise`.
+ */
+export function formatPaiseOnPaper(value: Paise): string {
+  const sign = value < 0 ? "-" : "";
+  return `${sign}₹${formatPaise(Math.abs(value), { symbol: false })}`;
+}
+
 const LAKH = 10_000_000;
 const CRORE = 1_000_000_000;
 

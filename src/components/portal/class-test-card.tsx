@@ -1,3 +1,5 @@
+import { cn } from "@/lib/cn";
+import { cardClass } from "@/components/ui/card";
 import { messages } from "@/lib/messages";
 import type { ChildClassTest } from "@/modules/parent-portal/class-tests";
 
@@ -13,8 +15,8 @@ const day = (d: Date) =>
 /** One subject's class-test mark a teacher shared (ADR-0089). Nothing about the class: no rank, size or average. */
 export function ClassTestCard({ t }: { t: ChildClassTest }) {
   return (
-    <article className="flex flex-col gap-1 rounded-md border border-slate-300 p-4">
-      <p className="text-sm font-medium text-slate-700">{m.parentLabel}</p>
+    <article className={cn(cardClass, "flex flex-col gap-1")}>
+      <p className="text-sm font-medium text-ink-muted">{m.parentLabel}</p>
       <h4 className="text-wrap-name text-lg font-medium">
         {t.examName} · {t.subjectName}
       </h4>
@@ -25,15 +27,15 @@ export function ClassTestCard({ t }: { t: ChildClassTest }) {
           : ""}
       </p>
       {t.corrected ? (
-        <p className="text-sm font-medium text-amber-900">
+        <p className="text-sm font-medium text-warning">
           {m.parentCorrected.replace("{date}", day(t.sharedAt))}
         </p>
       ) : (
-        <p className="text-sm text-slate-700">
+        <p className="text-sm text-ink-muted">
           {m.parentShared.replace("{date}", day(t.sharedAt))}
         </p>
       )}
-      <p className="text-sm text-slate-700">{m.parentNote}</p>
+      <p className="text-sm text-ink-muted">{m.parentNote}</p>
     </article>
   );
 }

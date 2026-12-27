@@ -1,4 +1,8 @@
+import { cn } from "@/lib/cn";
+import { Badge } from "@/components/ui/badge";
+import { Card, cardClass } from "@/components/ui/card";
 import { FamilyBookForm, MeetingButton } from "@/components/meetings/forms";
+import { PageHeader } from "@/components/ui/page-header";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { requirePermission } from "@/modules/identity-access/context";
@@ -18,27 +22,21 @@ export default async function ParentMeetingsPage() {
   const { days, bookings } = await listMyMeetings(getDb(), access);
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.parentTitle}</h1>
-        <p className="text-slate-700">{m.parentIntro}</p>
-      </div>
+      <PageHeader title={m.parentTitle} description={m.parentIntro} />
 
       {days.length === 0 ? <p>{m.parentNone}</p> : null}
       {days.map((d) => (
-        <section
-          key={d.dayId}
-          className="flex flex-col gap-3 rounded-md border border-slate-300 p-4"
-        >
+        <section key={d.dayId} className={cn(cardClass, "flex flex-col gap-3")}>
           <div className="flex flex-col gap-1">
             <h2 className="text-lg font-semibold">{d.title}</h2>
-            <p className="text-slate-700">
+            <p className="text-ink-muted">
               {formatMeetingDay(d.heldOn)} · {d.branchName}
             </p>
             {d.note ? (
-              <p className="whitespace-pre-line text-slate-800">{d.note}</p>
+              <p className="whitespace-pre-line text-ink">{d.note}</p>
             ) : null}
             {d.status === "cancelled" ? (
-              <p className="font-medium text-red-800">{m.dayCancelled}</p>
+              <p className="font-medium text-danger">{m.dayCancelled}</p>
             ) : !d.canBook ? (
               <p className="font-medium">{m.bookingClosed}</p>
             ) : null}
@@ -49,9 +47,9 @@ export default async function ParentMeetingsPage() {
                 <div key={c.studentId} className="flex flex-col gap-2">
                   <h3 className="font-semibold">{c.fullName}</h3>
                   {c.teachers.length === 0 ? (
-                    <p className="text-slate-700">{m.noTeachers}</p>
+                    <p className="text-ink-muted">{m.noTeachers}</p>
                   ) : (
-                    <ul className="flex flex-col divide-y divide-slate-200 rounded-md border border-slate-200">
+                    <ul className="flex flex-col divide-y divide-line rounded-control border border-line">
                       {c.teachers.map((t) => (
                         <li
                           key={t.sittingId}
@@ -60,7 +58,7 @@ export default async function ParentMeetingsPage() {
                           <p>
                             <span className="font-medium">{t.teacherName}</span>
                             {t.room ? (
-                              <span className="text-slate-700">
+                              <span className="text-ink-muted">
                                 {" "}
                                 · {t.room}
                               </span>
@@ -69,12 +67,12 @@ export default async function ParentMeetingsPage() {
                           {t.booked ? (
                             <p>
                               {m.yourMeeting}{" "}
-                              <span className="font-mono font-medium">
+                              <span className="num font-medium">
                                 {t.booked.time}
                               </span>
                             </p>
                           ) : !d.canBook ? null : t.freeTimes.length === 0 ? (
-                            <p className="text-slate-700">{m.noFreeTimes}</p>
+                            <p className="text-ink-muted">{m.noFreeTimes}</p>
                           ) : (
                             <FamilyBookForm
                               action={bookMyMeetingAction}
@@ -92,12 +90,11 @@ export default async function ParentMeetingsPage() {
         </section>
       ))}
 
-      <section className="flex flex-col gap-3 border-t border-slate-300 pt-4">
-        <h2 className="text-lg font-semibold">{m.yourMeetings}</h2>
+      <Card title={m.yourMeetings}>
         {bookings.length === 0 ? (
           <p>{m.noMeetings}</p>
         ) : (
-          <ul className="flex flex-col divide-y divide-slate-200 rounded-md border border-slate-300">
+          <ul className="flex flex-col divide-y divide-line rounded-control border border-line">
             {bookings.map((b) => (
               <li key={b.bookingId} className="flex flex-col gap-2 p-3">
                 <p className="flex flex-wrap items-center gap-2">
@@ -106,15 +103,15 @@ export default async function ParentMeetingsPage() {
                     · {b.teacherName}
                     {b.room ? ` · ${b.room}` : ""}
                   </span>
-                  <span className="text-slate-700">
+                  <span className="text-ink-muted">
                     · {formatMeetingDay(b.heldOn)}{" "}
-                    <span className="font-mono">{b.time}</span>
+                    <span className="num">{b.time}</span>
                   </span>
-                  <span className="rounded bg-slate-100 px-2 text-sm">
+                  <Badge>
                     {b.dayStatus === "cancelled"
                       ? m.statuses.cancelled
                       : m.outcomes[b.status]}
-                  </span>
+                  </Badge>
                 </p>
                 {b.canCancel ? (
                   <MeetingButton
@@ -128,7 +125,7 @@ export default async function ParentMeetingsPage() {
             ))}
           </ul>
         )}
-      </section>
+      </Card>
     </div>
   );
 }

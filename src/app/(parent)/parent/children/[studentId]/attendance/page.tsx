@@ -1,6 +1,9 @@
-import Link from "next/link";
+import { StatTile } from "@/components/ui/stat-tile";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { notFound } from "next/navigation";
 import { Alert } from "@/components/ui/alert";
+import { PageHeader } from "@/components/ui/page-header";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { formatDay } from "@/modules/finance/format";
@@ -12,10 +15,10 @@ export const dynamic = "force-dynamic";
 const m = messages.parentPortal;
 
 const TONE = {
-  present: "border-green-700 bg-green-50 text-green-900",
-  absent: "border-red-700 bg-red-50 text-red-900",
-  late: "border-amber-700 bg-amber-50 text-amber-950",
-  leave: "border-slate-500 bg-slate-100 text-slate-900",
+  present: "success",
+  absent: "danger",
+  late: "warning",
+  leave: "neutral",
 } as const;
 
 /**
@@ -35,20 +38,18 @@ export default async function ChildAttendancePage({
   const attendance = await getMyChildAttendance(db, access, child.studentId);
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href={`/parent/children/${child.studentId}`}
-        className="inline-flex min-h-11 items-center underline"
-      >
-        {m.backToChild.replace("{name}", child.fullName)}
-      </Link>
-      <h1 className="text-wrap-name text-2xl font-semibold">
-        {m.attendanceTitle.replace("{name}", child.fullName)}
-      </h1>
+      <PageHeader
+        back={{
+          href: `/parent/children/${child.studentId}`,
+          label: m.backToChild.replace("{name}", child.fullName),
+        }}
+        title={m.attendanceTitle.replace("{name}", child.fullName)}
+      />
       {!attendance ? (
         <Alert variant="info">{m.attendanceNotShared}</Alert>
       ) : (
         <>
-          <p className="text-slate-700">
+          <p className="text-ink-muted">
             {m.attendanceRange
               .replace("{from}", formatDay(attendance.from))
               .replace("{to}", formatDay(attendance.to))}
@@ -57,48 +58,44 @@ export default async function ChildAttendancePage({
             <p>{m.noEnrollments}</p>
           ) : null}
           {attendance.enrollments.map((e) => (
-            <section
+            <Card
               key={e.enrollmentId}
-              aria-label={`${e.branchName} · ${e.programName}`}
-              className="flex flex-col gap-3 border-t border-slate-300 pt-4"
+              title={`${e.branchName} · ${e.programName}`}
             >
-              <h2 className="text-lg font-semibold">
-                {e.branchName} · {e.programName}
-              </h2>
-              <p className="text-sm text-slate-700">
-                {m.attendanceSummary
-                  .replace("{present}", String(e.counts.present))
-                  .replace("{absent}", String(e.counts.absent))
-                  .replace("{late}", String(e.counts.late))
-                  .replace("{leave}", String(e.counts.leave))}
-              </p>
+              <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {(["present", "absent", "late", "leave"] as const).map((s) => (
+                  <StatTile
+                    key={s}
+                    label={m.attendanceStatus[s]}
+                    value={e.counts[s]}
+                  />
+                ))}
+              </dl>
               {e.days.length === 0 ? (
                 <p>{m.attendanceNone}</p>
               ) : (
-                <ul className="flex flex-col gap-2">
+                <ul className="flex flex-col divide-y divide-line *:first:pt-0 *:last:pb-0">
                   {e.days.map((day, index) => (
                     <li
                       key={`${day.date}-${day.sessionLabel}-${index}`}
-                      className="flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-md border border-slate-300 px-3 py-2"
+                      className="flex min-h-11 flex-wrap items-center justify-between gap-2 py-row"
                     >
                       <span className="flex flex-col">
                         <span className="font-medium">
                           {formatDay(day.date)}
                         </span>
-                        <span className="text-sm text-slate-700">
+                        <span className="text-sm text-ink-muted">
                           {day.groupLabel} · {day.sessionLabel}
                         </span>
                       </span>
-                      <span
-                        className={`rounded border px-2 py-0.5 text-sm font-medium ${TONE[day.status]}`}
-                      >
+                      <Badge tone={TONE[day.status]}>
                         {m.attendanceStatus[day.status]}
-                      </span>
+                      </Badge>
                     </li>
                   ))}
                 </ul>
               )}
-            </section>
+            </Card>
           ))}
         </>
       )}

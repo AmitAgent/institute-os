@@ -1,5 +1,7 @@
-import Link from "next/link";
+import { cn } from "@/lib/cn";
+import { cardClass } from "@/components/ui/card";
 import { notFound } from "next/navigation";
+import { PageHeader } from "@/components/ui/page-header";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { requirePermission } from "@/modules/identity-access/context";
@@ -22,38 +24,39 @@ export default async function ChildDocumentsPage({
   const base = `/parent/children/${studentId}/documents`;
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href={`/parent/children/${studentId}`}
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {docs.child}
-      </Link>
-      <h1 className="text-2xl font-semibold">{m.familyTitle}</h1>
+      <PageHeader
+        back={{ href: `/parent/children/${studentId}`, label: docs.child }}
+        title={m.familyTitle}
+      />
       {docs.certificates.length === 0 && !docs.card ? (
         <p>{m.familyNone}</p>
       ) : null}
-      <ul className="flex flex-col gap-2">
-        {docs.certificates.map((c) => (
-          <li key={c.id}>
-            <a
-              href={`${base}/${c.id}?type=certificate`}
-              className="inline-flex min-h-11 items-center underline"
-            >
-              {c.title} · {c.issuedOn}
-            </a>
-          </li>
-        ))}
-        {docs.card ? (
-          <li>
-            <a
-              href={`${base}/${docs.card.id}?type=id_card`}
-              className="inline-flex min-h-11 items-center underline"
-            >
-              {m.familyCard.replace("{date}", docs.card.validUntil)}
-            </a>
-          </li>
-        ) : null}
-      </ul>
+      {docs.certificates.length || docs.card ? (
+        <ul
+          className={cn(cardClass, "flex flex-col divide-y divide-line py-2")}
+        >
+          {docs.certificates.map((c) => (
+            <li key={c.id}>
+              <a
+                href={`${base}/${c.id}?type=certificate`}
+                className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
+              >
+                {c.title} · {c.issuedOn}
+              </a>
+            </li>
+          ))}
+          {docs.card ? (
+            <li>
+              <a
+                href={`${base}/${docs.card.id}?type=id_card`}
+                className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
+              >
+                {m.familyCard.replace("{date}", docs.card.validUntil)}
+              </a>
+            </li>
+          ) : null}
+        </ul>
+      ) : null}
     </div>
   );
 }

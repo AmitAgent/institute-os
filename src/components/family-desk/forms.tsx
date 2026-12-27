@@ -11,9 +11,9 @@ import { messages } from "@/lib/messages";
 const m = messages.familyDesk;
 type Option = { value: string; label: string };
 const selectClass =
-  "min-h-11 rounded-md border border-slate-400 bg-white px-3 text-base";
+  "min-h-11 rounded-control border border-line-strong bg-surface px-3 text-base";
 const areaClass =
-  "min-h-28 rounded-md border border-slate-400 bg-white px-3 py-2 text-base";
+  "min-h-28 rounded-control border border-line-strong bg-surface px-3 py-2 text-base";
 
 function Select({
   label,
@@ -66,7 +66,7 @@ function TextArea({
         aria-invalid={error ? true : undefined}
         className={areaClass}
       />
-      {error ? <span className="font-medium text-red-800">{error}</span> : null}
+      {error ? <span className="font-medium text-danger">{error}</span> : null}
     </label>
   );
 }
@@ -302,7 +302,7 @@ export function ReplyForm({
       {(state) => (
         <>
           <input type="hidden" name="requestId" value={requestId} />
-          {hint ? <p className="text-sm text-slate-700">{hint}</p> : null}
+          {hint ? <p className="text-sm text-ink-muted">{hint}</p> : null}
           <TextArea
             label={m.replyLabel}
             name="body"

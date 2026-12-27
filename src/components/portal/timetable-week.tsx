@@ -1,3 +1,5 @@
+import { cn } from "@/lib/cn";
+import { cardClass } from "@/components/ui/card";
 import { messages } from "@/lib/messages";
 import type { ClassChange } from "@/modules/student-portal/cover";
 import type { TimetablePeriod } from "@/modules/student-portal/timetable";
@@ -28,13 +30,13 @@ export function TimetableWeek({ periods }: { periods: TimetablePeriod[] }) {
 
 export function PeriodList({ periods }: { periods: TimetablePeriod[] }) {
   return (
-    <ul className="flex flex-col gap-2">
+    <ul className={cn(cardClass, "flex flex-col divide-y divide-line py-1")}>
       {periods.map((p, i) => (
-        <li key={i} className="rounded-md border border-slate-300 p-3">
-          <p className="font-medium">
+        <li key={i} className="py-row">
+          <p className="num font-medium">
             {p.startsAt}–{p.endsAt} · {p.subjectName ?? p.groupName}
           </p>
-          <p className="text-sm text-slate-700">
+          <p className="text-sm text-ink-muted">
             {[
               p.groupName,
               p.teacherName ? m.with.replace("{name}", p.teacherName) : null,
@@ -55,12 +57,12 @@ export function ClassChanges({ changes }: { changes: ClassChange[] }) {
   return (
     <section
       aria-labelledby="class-changes"
-      className="flex flex-col gap-2 rounded-md border border-amber-400 bg-amber-50 p-4"
+      className="flex flex-col gap-2 rounded-card border border-warning-line bg-warning-soft p-4"
     >
       <h2 id="class-changes" className="text-lg font-semibold">
         {m.changesHeading}
       </h2>
-      <p className="text-sm text-slate-700">{m.changesIntro}</p>
+      <p className="text-sm text-ink-muted">{m.changesIntro}</p>
       <ul className="flex flex-col gap-2">
         {changes.map((c, i) => (
           <li key={i}>
@@ -68,7 +70,7 @@ export function ClassChanges({ changes }: { changes: ClassChange[] }) {
               {m.weekdays[c.weekday]} {formatDay(c.day)} · {c.startsAt}–
               {c.endsAt} · {c.subjectName ?? c.groupName}
             </p>
-            <p className="text-sm text-slate-700">
+            <p className="text-sm text-ink-muted">
               {c.groupName} · {m.changeBy.replace("{name}", c.substituteName)}
             </p>
           </li>

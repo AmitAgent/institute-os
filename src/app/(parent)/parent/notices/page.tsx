@@ -1,4 +1,7 @@
+import { cn } from "@/lib/cn";
+import { cardClass } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/states";
+import { PageHeader } from "@/components/ui/page-header";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { requirePermission } from "@/modules/identity-access/context";
@@ -20,21 +23,18 @@ export default async function ParentNoticesPage() {
   const zone = tenant.settings.timezone;
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.noticesTitle}</h1>
-        <p className="text-slate-700">{m.noticesIntro}</p>
-      </div>
+      <PageHeader title={m.noticesTitle} description={m.noticesIntro} />
       {notices.length === 0 ? (
         <EmptyState title={m.noticesNone} />
       ) : (
         <ul className="flex flex-col gap-3">
           {notices.map((notice) => (
             <li key={notice.id}>
-              <article className="flex flex-col gap-2 rounded-md border border-slate-300 p-4">
+              <article className={cn(cardClass, "flex flex-col gap-2")}>
                 <h2 className="text-wrap-name text-lg font-semibold">
                   {notice.title}
                 </h2>
-                <p className="text-sm text-slate-700">
+                <p className="text-sm text-ink-muted">
                   {m.noticePosted.replace(
                     "{date}",
                     formatDate(notice.visibleFrom, zone),

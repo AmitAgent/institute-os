@@ -3231,6 +3231,7 @@ export const messages = {
     noPeriodsToday: "No periods today.",
     openTimetable: "Full timetable",
     openHomework: "Homework and notes",
+    more: "More pages",
     openResults: "Results",
     timetableTitle: "Timetable",
     timetableIntro: "Your published weekly timetable.",
@@ -4236,6 +4237,7 @@ export const messages = {
     intro: "Pick a child to see their details and fee status.",
     none: "No children to show yet. The institute shows a child here after verifying that you are their guardian.",
     open: "Open",
+    childLinks: "More about this child",
     childrenNav: "Your children",
     backToChildren: "All your children",
     detailsHeading: "Details",
@@ -4282,8 +4284,6 @@ export const messages = {
       "From {from} to {to}. Only attendance the teacher has submitted is shown.",
     attendanceNone: "No attendance recorded in these days.",
     attendanceIntro: "Pick a child to see their attendance.",
-    attendanceSummary:
-      "Present {present} · Absent {absent} · Late {late} · Leave {leave}",
     attendanceStatus: {
       present: "Present",
       absent: "Absent",

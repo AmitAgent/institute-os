@@ -1,5 +1,7 @@
+import { Card } from "@/components/ui/card";
 import { RaiseRequestForm } from "@/components/family-desk/forms";
 import { RequestList } from "@/components/family-desk/request-list";
+import { PageHeader } from "@/components/ui/page-header";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { listMyRequests } from "@/modules/parent-portal";
@@ -23,10 +25,7 @@ export default async function ParentRequestsPage() {
   ]);
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.parentTitle}</h1>
-        <p className="text-slate-700">{m.parentIntro}</p>
-      </div>
+      <PageHeader title={m.parentTitle} description={m.parentIntro} />
       {items.length === 0 ? (
         <p>{m.parentNone}</p>
       ) : (
@@ -37,8 +36,7 @@ export default async function ParentRequestsPage() {
           forFamily
         />
       )}
-      <section className="flex flex-col gap-3 border-t border-slate-300 pt-4">
-        <h2 className="text-lg font-semibold">{m.raiseHeading}</h2>
+      <Card title={m.raiseHeading}>
         <RaiseRequestForm
           action={raiseMyRequestAction}
           childOptions={children.map((c) => ({
@@ -46,7 +44,7 @@ export default async function ParentRequestsPage() {
             label: c.fullName,
           }))}
         />
-      </section>
+      </Card>
     </div>
   );
 }

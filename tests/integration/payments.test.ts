@@ -1635,9 +1635,9 @@ describe("receipt download (18A.2)", () => {
     );
     expect(document.totals).toEqual([
       ["Amount received", "₹2,500.50"],
-      ["Applied to invoices", "₹2,000"],
+      ["Applied to invoices", "₹2,000.00"],
       ["Not yet applied", "₹500.50"],
-      ["Balance after this payment", "₹1,000"],
+      ["Balance after this payment", "₹1,000.00"],
     ]);
     expect(document.voidNotice).toBeNull();
 

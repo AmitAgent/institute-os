@@ -18,8 +18,8 @@ export function Conversation({
 }) {
   return (
     <ol className="flex flex-col gap-3">
-      <li className="rounded-md border border-slate-300 bg-slate-50 p-3">
-        <p className="text-sm text-slate-700">
+      <li className="rounded-card border border-line bg-sunken p-card">
+        <p className="text-sm text-ink-muted">
           {m.familyLabel} · {formatDate(raisedAt, zone)}
         </p>
         <p className="whitespace-pre-line">{body}</p>
@@ -27,15 +27,15 @@ export function Conversation({
       {items.map((item) => (
         <li
           key={item.id}
-          className={`rounded-md border p-3 ${
+          className={`rounded-card border p-card ${
             item.internal
-              ? "border-amber-300 bg-amber-50"
+              ? "border-warning-line bg-warning-soft"
               : item.fromFamily
-                ? "border-slate-300 bg-slate-50"
-                : "border-indigo-200 bg-white"
+                ? "border-line bg-sunken"
+                : "border-line bg-surface shadow-card"
           }`}
         >
-          <p className="text-sm text-slate-700">
+          <p className="text-sm text-ink-muted">
             {item.fromFamily ? m.familyLabel : item.authorName}
             {item.internal ? ` · ${m.internalNote}` : ""} ·{" "}
             {formatDate(item.createdAt, zone)}

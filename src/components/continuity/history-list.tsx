@@ -1,3 +1,8 @@
+import { Input, Select } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/cn";
+import { cardClass } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import type { ReactNode } from "react";
 import { messages } from "@/lib/messages";
 
@@ -53,7 +58,7 @@ export function HistoryList({
   entries: ShownEntry[];
   action?: (entry: ShownEntry) => ReactNode;
 }) {
-  if (entries.length === 0) return <p className="text-slate-700">{m.none}</p>;
+  if (entries.length === 0) return <p className="text-ink-muted">{m.none}</p>;
   const days = [...new Set(entries.map((e) => e.on))];
   return (
     <ol className="flex flex-col gap-5">
@@ -66,17 +71,15 @@ export function HistoryList({
               .map((e, i) => (
                 <li
                   key={`${e.kind}-${e.itemId ?? i}`}
-                  className="flex flex-col gap-1 rounded-md border border-slate-300 p-3"
+                  className={cn(cardClass, "flex flex-col gap-1")}
                 >
-                  <p className="flex flex-wrap items-center gap-2 text-sm text-slate-700">
-                    <span className="rounded bg-slate-100 px-2 py-0.5 font-medium text-slate-900">
-                      {m.kinds[e.kind]}
-                    </span>
+                  <p className="flex flex-wrap items-center gap-2 text-sm text-ink-muted">
+                    <Badge>{m.kinds[e.kind]}</Badge>
                     {e.subject ? <span>{e.subject}</span> : null}
                     {e.status ? (
-                      <span className="rounded border border-slate-400 px-2 py-0.5 text-slate-900">
+                      <Badge className="bg-surface">
                         {m.statuses[e.status]}
-                      </span>
+                      </Badge>
                     ) : null}
                     {e.source && e.kind !== "observation" ? (
                       <span>{m.sources[e.source]}</span>
@@ -85,7 +88,7 @@ export function HistoryList({
                   <p
                     className={
                       e.withdrawn
-                        ? "text-wrap-name text-slate-600 line-through"
+                        ? "text-wrap-name text-ink-muted line-through"
                         : "text-wrap-name"
                     }
                   >
@@ -110,7 +113,7 @@ export function HistoryList({
                     </p>
                   ) : null}
                   {e.internalNote ? (
-                    <p className="text-sm text-slate-700">
+                    <p className="text-sm text-ink-muted">
                       {fill(m.internalNote, { note: e.internalNote })}
                     </p>
                   ) : null}
@@ -120,7 +123,7 @@ export function HistoryList({
                     </p>
                   ) : null}
                   {e.corrects?.map((c, j) => (
-                    <p key={j} className="text-sm text-slate-700">
+                    <p key={j} className="text-sm text-ink-muted">
                       {fill(m.corrected, { reason: c.reason, note: c.note })}
                     </p>
                   ))}
@@ -157,36 +160,22 @@ export function HistoryFilters({
       ))}
       <label className="flex flex-col gap-1 text-sm">
         {m.subject}
-        <select
-          name="subject"
-          defaultValue={subjectId ?? ""}
-          className="min-h-11 rounded-md border border-slate-400 px-2"
-        >
+        <Select name="subject" defaultValue={subjectId ?? ""}>
           <option value="">{m.allSubjects}</option>
           {subjects.map((s) => (
             <option key={s.id} value={s.id}>
               {s.name}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <label className="flex flex-col gap-1 text-sm">
         {m.from}
-        <input
-          type="date"
-          name="from"
-          defaultValue={from}
-          className="min-h-11 rounded-md border border-slate-400 px-2"
-        />
+        <Input type="date" name="from" defaultValue={from} />
       </label>
       <label className="flex flex-col gap-1 text-sm">
         {m.to}
-        <input
-          type="date"
-          name="to"
-          defaultValue={to}
-          className="min-h-11 rounded-md border border-slate-400 px-2"
-        />
+        <Input type="date" name="to" defaultValue={to} />
       </label>
       <label className="flex min-h-11 items-center gap-2 text-sm">
         <input
@@ -197,12 +186,9 @@ export function HistoryFilters({
         />
         {m.sinceLastClass}
       </label>
-      <button
-        type="submit"
-        className="min-h-11 rounded-md border border-slate-500 px-4 font-medium"
-      >
+      <Button type="submit" variant="secondary">
         {m.show}
-      </button>
+      </Button>
     </form>
   );
 }

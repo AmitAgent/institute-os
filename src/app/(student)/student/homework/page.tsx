@@ -1,6 +1,9 @@
+import { cn } from "@/lib/cn";
+import { cardClass } from "@/components/ui/card";
 import { ActivityContentView } from "@/components/education/activity-view";
 import { Alert } from "@/components/ui/alert";
 import { EmptyState } from "@/components/ui/states";
+import { PageHeader } from "@/components/ui/page-header";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { requirePermission } from "@/modules/identity-access/context";
@@ -27,10 +30,7 @@ export default async function StudentHomeworkPage() {
   const zone = tenant.settings.timezone;
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.homeworkTitle}</h1>
-        <p className="text-slate-700">{m.homeworkIntro}</p>
-      </div>
+      <PageHeader title={m.homeworkTitle} description={m.homeworkIntro} />
       {items === null ? (
         <Alert variant="info">{m.notLinked}</Alert>
       ) : items.length === 0 ? (
@@ -39,11 +39,11 @@ export default async function StudentHomeworkPage() {
         <ul className="flex flex-col gap-3">
           {items.map((item) => (
             <li key={item.id}>
-              <article className="flex flex-col gap-2 rounded-md border border-slate-300 p-4">
+              <article className={cn(cardClass, "flex flex-col gap-2")}>
                 <h2 className="text-wrap-name text-lg font-semibold">
                   {item.title}
                 </h2>
-                <p className="text-sm text-slate-700">
+                <p className="text-sm text-ink-muted">
                   {[
                     p.homeworkKinds[item.kind],
                     item.subjectName,
@@ -65,7 +65,7 @@ export default async function StudentHomeworkPage() {
                 {item.hasFile ? (
                   <a
                     href={`/student/homework/${item.id}/file`}
-                    className="inline-flex min-h-11 items-center self-start underline"
+                    className="inline-flex min-h-11 items-center self-start font-medium text-brand underline underline-offset-4"
                   >
                     {p.homeworkDownload.replace("{name}", item.fileName ?? "")}
                   </a>
@@ -83,11 +83,11 @@ export default async function StudentHomeworkPage() {
           <ul className="flex flex-col gap-3">
             {activities.map((a) => (
               <li key={a.id}>
-                <article className="flex flex-col gap-2 rounded-md border border-slate-300 p-4">
+                <article className={cn(cardClass, "flex flex-col gap-2")}>
                   <h3 className="text-wrap-name text-lg font-semibold">
                     {a.title}
                   </h3>
-                  <p className="text-sm text-slate-700">
+                  <p className="text-sm text-ink-muted">
                     {m.activitiesMeta
                       .replace("{subject}", a.subjectName)
                       .replace("{concept}", a.conceptTitle)}
@@ -98,7 +98,7 @@ export default async function StudentHomeworkPage() {
                     lang="hi"
                   />
                   <details>
-                    <summary className="min-h-11 cursor-pointer py-2 underline">
+                    <summary className="min-h-11 cursor-pointer py-2 font-medium text-brand underline underline-offset-4">
                       {m.activitiesText}
                     </summary>
                     <pre className="whitespace-pre-wrap font-sans text-sm">

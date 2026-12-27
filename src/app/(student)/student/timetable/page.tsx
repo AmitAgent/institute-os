@@ -3,6 +3,7 @@ import {
   TimetableWeek,
 } from "@/components/portal/timetable-week";
 import { Alert } from "@/components/ui/alert";
+import { PageHeader } from "@/components/ui/page-header";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { requirePermission } from "@/modules/identity-access/context";
@@ -23,10 +24,7 @@ export default async function StudentTimetablePage() {
   ]);
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">{m.timetableTitle}</h1>
-        <p className="text-slate-700">{m.timetableIntro}</p>
-      </div>
+      <PageHeader title={m.timetableTitle} description={m.timetableIntro} />
       {periods === null ? (
         <Alert variant="info">{m.notLinked}</Alert>
       ) : (

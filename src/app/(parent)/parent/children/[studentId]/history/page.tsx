@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { notFound } from "next/navigation";
 import {
   HistoryFilters,
@@ -7,6 +8,7 @@ import {
   dayLabel,
 } from "@/components/continuity/history-list";
 import { Alert } from "@/components/ui/alert";
+import { PageHeader } from "@/components/ui/page-header";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { requirePermission } from "@/modules/identity-access/context";
@@ -39,18 +41,14 @@ export default async function ChildHistoryPage({
   const handIn = one(query.handin);
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link
-        href={`/parent/children/${studentId}`}
-        className="inline-flex min-h-11 items-center self-start underline"
-      >
-        {history.student.fullName}
-      </Link>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-wrap-name text-2xl font-semibold">
-          {m.childTitle.replace("{name}", history.student.fullName)}
-        </h1>
-        <p className="text-slate-700">{m.familyIntro}</p>
-      </div>
+      <PageHeader
+        back={{
+          href: `/parent/children/${studentId}`,
+          label: history.student.fullName,
+        }}
+        title={m.childTitle.replace("{name}", history.student.fullName)}
+        description={m.familyIntro}
+      />
       {handIn ? (
         <Alert variant={handIn === "done" ? "success" : "error"}>
           {handIn === "done" ? m.handedIn : m.handInFailed}
@@ -63,7 +61,7 @@ export default async function ChildHistoryPage({
         to={history.to}
         since={!!history.since}
       />
-      <p className="text-sm text-slate-700">
+      <p className="text-sm text-ink-muted">
         {m.period
           .replace("{from}", dayLabel(history.from))
           .replace("{to}", dayLabel(history.to))}
@@ -74,25 +72,17 @@ export default async function ChildHistoryPage({
           canHandIn(e) ? (
             <form
               action={handInForChildAction}
-              className="mt-1 flex flex-col gap-2"
+              className="mt-1 flex max-w-xl flex-col gap-2"
             >
               <input type="hidden" name="studentId" value={studentId} />
               <input type="hidden" name="itemId" value={e.itemId} />
               <label className="flex flex-col gap-1 text-sm">
                 {m.handInNote}
-                <input
-                  name="note"
-                  maxLength={500}
-                  defaultValue={e.note}
-                  className="min-h-11 rounded-md border border-slate-400 px-2"
-                />
+                <Input name="note" maxLength={500} defaultValue={e.note} />
               </label>
-              <button
-                type="submit"
-                className="min-h-11 self-start rounded-md border border-slate-500 px-4 font-medium"
-              >
+              <Button type="submit" variant="secondary" className="self-start">
                 {m.handIn}
-              </button>
+              </Button>
             </form>
           ) : null
         }

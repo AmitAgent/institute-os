@@ -1,11 +1,11 @@
+import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { messages } from "@/lib/messages";
 import type { ReflectionPrompt } from "@/lib/db/schema/student-experience";
 
 /** Interests and reflections (Phase 72, ADR-0077): plain forms, usable on a slow phone and without JavaScript. */
 const m = messages.experience;
-const field = "min-h-11 rounded-md border border-slate-400 px-2";
-const button =
-  "min-h-11 self-start rounded-md border border-slate-500 px-4 font-medium";
 type FormAction = (form: FormData) => Promise<void>;
 
 const Hidden = ({ values }: { values: Record<string, string> }) =>
@@ -29,11 +29,7 @@ export function InterestsPanel({
   extra?: Record<string, string>;
 }) {
   return (
-    <section aria-labelledby="interests" className="flex flex-col gap-3">
-      <h2 id="interests" className="text-xl font-semibold">
-        {m.interests.title}
-      </h2>
-      <p className="text-sm text-slate-700">{intro}</p>
+    <Card id="interests" title={m.interests.title} description={intro}>
       {prompt ? (
         <p>{m.interests.prompt.replace("{interest}", prompt)}</p>
       ) : null}
@@ -44,12 +40,12 @@ export function InterestsPanel({
           {interests.map((i) => (
             <li
               key={i.id}
-              className="flex items-center gap-2 rounded-md border border-slate-300 px-2"
+              className="flex items-center gap-2 rounded-control border border-line px-2"
             >
               <span className="text-wrap-name">
                 {i.interest}
                 {i.addedBy === "guardian" ? (
-                  <span className="text-sm text-slate-700">
+                  <span className="text-sm text-ink-muted">
                     {" "}
                     ({m.interests.byGuardian})
                   </span>
@@ -57,7 +53,10 @@ export function InterestsPanel({
               </span>
               <form action={remove}>
                 <Hidden values={{ ...extra, interestId: i.id }} />
-                <button type="submit" className="min-h-11 px-2 underline">
+                <button
+                  type="submit"
+                  className="min-h-11 px-2 font-medium text-brand underline underline-offset-4"
+                >
                   {m.interests.delete}
                   <span className="sr-only"> {i.interest}</span>
                 </button>
@@ -70,13 +69,13 @@ export function InterestsPanel({
         <Hidden values={extra} />
         <label className="flex flex-col gap-1 text-sm">
           {m.interests.label}
-          <input name="interest" maxLength={40} required className={field} />
+          <Input name="interest" maxLength={40} required />
         </label>
-        <button type="submit" className={button}>
+        <Button type="submit" variant="secondary">
           {m.interests.add}
-        </button>
+        </Button>
       </form>
-    </section>
+    </Card>
   );
 }
 
@@ -94,14 +93,7 @@ export function ReflectionPanel({
   remove: FormAction;
 }) {
   return (
-    <section
-      aria-labelledby="reflect"
-      className="flex flex-col gap-3 border-t border-slate-300 pt-4"
-    >
-      <h2 id="reflect" className="text-xl font-semibold">
-        {m.reflect.title}
-      </h2>
-      <p className="text-sm text-slate-700">{m.reflect.intro}</p>
+    <Card id="reflect" title={m.reflect.title} description={m.reflect.intro}>
       <form action={save} className="flex flex-col gap-3">
         <input type="hidden" name="attemptId" value={attemptId} />
         {prompts.map((p) => (
@@ -112,22 +104,22 @@ export function ReflectionPanel({
               rows={2}
               maxLength={300}
               defaultValue={answers?.[p] ?? ""}
-              className="rounded-md border border-slate-400 p-2"
+              className="rounded-control border border-line-strong bg-surface p-2 text-base text-ink"
             />
           </label>
         ))}
-        <button type="submit" className={button}>
+        <Button type="submit" variant="secondary" className="self-start">
           {m.reflect.save}
-        </button>
+        </Button>
       </form>
       {answers ? (
         <form action={remove}>
           <input type="hidden" name="attemptId" value={attemptId} />
-          <button type="submit" className={button}>
+          <Button type="submit" variant="secondary" className="self-start">
             {m.reflect.delete}
-          </button>
+          </Button>
         </form>
       ) : null}
-    </section>
+    </Card>
   );
 }
