@@ -31,10 +31,21 @@ should not need a login at all. Nothing a student sees may include fees or anoth
    - Results and report cards: the same `publishedResultsFor` the parent portal uses (published or corrected
      versions only; ranks only when the institute shows them) for the student's active and completed enrollments,
      and their own current report cards. File downloads are five-minute signed links, audited.
-   - No fees, no attendance registers, no other student. A unit test keeps student pages reading only through
+   - Upcoming examinations of their own classes and batches (point 5).
+   - No fees, no attendance registers, no other student. Their own attendance percent only when the owner allows it
+     (point 6). A unit test keeps student pages reading only through
      `@/modules/student-portal`, and keeps that module away from finance and from writes.
 4. **Young students** use a parent's login: the parent portal's child page now links to the child's timetable
    (`/parent/children/<id>/timetable`); homework and results were already there per child.
+5. **Upcoming exam dates (Phase 98, 2026-12-27).** The student home and Results show examinations of the student's current
+   class (in its academic year) and batches that are still ahead: name, dates, and the subject of each paper to come. A
+   paper without a date is not listed; an examination without any date is not shown. Archived examinations, marks and
+   marking progress never appear. Dates show as soon as staff enter them: there is no separate publish step.
+6. **Own attendance percent (Phase 98, 2026-12-27).** Off by default. The owner switches it on under Features
+   (`students.own_attendance`, permission `features.manage`; audited). The home page then shows one number per active
+   enrollment for the last 60 days, the same days the parent portal covers: present and late over all marks in submitted
+   registers, so approved leave lowers it, as on the owner's dashboard. No daily list, no register, no other student. The
+   switch is checked on the server for every request, so switching it off hides the number at once.
 
 ## Consequences
 

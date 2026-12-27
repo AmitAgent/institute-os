@@ -3258,6 +3258,13 @@ export const messages = {
     noneNext: "No more periods.",
     homeworkDue: "Homework due",
     homeworkNext: "Next: {date}",
+    attendance: "My attendance",
+    attendanceOf: "My attendance · {program}",
+    attendanceNote: "Last {days} days",
+    examsHeading: "Upcoming exams",
+    examsAll: "All dates",
+    examsNext: "Next: {subject}, {date}",
+    examDates: "{from} to {to}",
     changesHeading: "Class changes this week",
     changesIntro:
       "These periods are taken by another teacher on the days shown. The rest of the timetable stays the same.",
@@ -3270,7 +3277,8 @@ export const messages = {
     activitiesMeta: "{subject} · {concept}",
     activitiesText: "Open as plain text",
     resultsTitle: "Results",
-    resultsIntro: "Your published results and report cards.",
+    resultsIntro:
+      "Your upcoming exam dates, published results and report cards.",
     adminHeading: "Student portal",
     adminIntro:
       "Give this student their own login to see their timetable, homework and results. Young students can use a parent's login instead.",
@@ -5506,6 +5514,11 @@ export const messages = {
         name: "Early-warning indicators",
         about:
           "Fixed rules look at submitted registers and published marks and raise a flag when attendance falls below the institute's threshold, a student is absent several registers in a row, or their own exam percentage drops. Each flag shows its evidence; a teacher or reviewer records what was done. Leave is never counted as absence. No labels, ranks or class comparisons, nothing automatic, and nothing is shown to students or families.",
+      },
+      "students.own_attendance": {
+        name: "Attendance percent for students",
+        about:
+          "Students who have their own login see their own attendance percent for the last 60 days on their home page. Only the percent: no registers, and nobody else's. Off until you switch it on.",
       },
       "students.certificates": {
         name: "Certificates and ID cards",

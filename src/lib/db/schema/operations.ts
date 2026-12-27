@@ -59,6 +59,8 @@ export const FEATURE_FLAG_KEYS = [
   "education.parent_updates",
   /** Phase 74: early-warning indicators from registers and published marks, reviewed by a person. */
   "students.early_warning",
+  /** Phase 98: students see their own attendance percent on their home page. */
+  "students.own_attendance",
   /** Phase 75: certificates and student ID cards with public verification by code. */
   "students.certificates",
   /** Phase 76: stock of items per branch (movements only) and repair requests. */

@@ -1,5 +1,10 @@
 # Implementation status
 
+2026-12-27: Phase 98 (student exam dates and own attendance) done in code, no migration: students see the upcoming exams of
+their own classes and batches on their home and Results pages; their own attendance percent only when the owner switches on
+`students.own_attendance` under Features, off by default (ADR-0055, points 5 and 6). Tests: `student-upcoming-exams.test.ts`,
+`phase98.test.ts`.
+
 2026-12-27: Phase 97 (website hero without a campus photo) done in code, no migration: the Coaching and Modern templates show
 the logo on a plain panel in the institute's main colour, or no picture when there is no logo (ADR-0094, point 9).
 Tests: `website-templates.test.tsx`.

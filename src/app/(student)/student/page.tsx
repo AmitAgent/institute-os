@@ -9,6 +9,7 @@ import {
 import { Card } from "@/components/ui/card";
 import { RowLinks } from "@/components/portal/row-links";
 import Link from "next/link";
+import { UpcomingExams } from "@/components/portal/upcoming-exams";
 import { ClassChanges, NowNextCard } from "@/components/portal/timetable-week";
 import { Alert } from "@/components/ui/alert";
 import { PageHeader } from "@/components/ui/page-header";
@@ -16,8 +17,10 @@ import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { requirePermission } from "@/modules/identity-access/context";
 import {
+  myAttendance,
   myClassChanges,
   myTimetable,
+  myUpcomingExams,
   clockIn,
   homeworkDue,
   myLearning,
@@ -43,14 +46,17 @@ const dayMonth = (day: string) =>
 export default async function StudentHome() {
   const access = await requirePermission("portal.student.access");
   const db = getDb();
-  const [me, periods, changes, tenant, forms, learning] = await Promise.all([
-    whoAmI(db, access),
-    myTimetable(db, access),
-    myClassChanges(db, access),
-    requireTenant(),
-    myOpenFeedbackForms(db, access),
-    myLearning(db, access),
-  ]);
+  const [me, periods, changes, tenant, forms, learning, exams, attendance] =
+    await Promise.all([
+      whoAmI(db, access),
+      myTimetable(db, access),
+      myClassChanges(db, access),
+      requireTenant(),
+      myOpenFeedbackForms(db, access),
+      myLearning(db, access),
+      myUpcomingExams(db, access),
+      myAttendance(db, access),
+    ]);
   if (!me) return <Alert variant="info">{m.notLinked}</Alert>;
   const zone = tenant.settings.timezone;
   const at = new Date();
@@ -67,7 +73,7 @@ export default async function StudentHome() {
           title={`${m.today} · ${m.weekdays[weekdayIn(zone, at)]}`}
           value={nowAndNext(periods ?? [], changes ?? [], clock)}
         />
-        <dl>
+        <dl className="grid gap-4">
           <StatTile
             label={m.homeworkDue}
             value={due.count}
@@ -77,8 +83,21 @@ export default async function StudentHome() {
                 : null
             }
           />
+          {attendance?.enrollments.map((a, i, all) => (
+            <StatTile
+              key={i}
+              label={
+                all.length > 1
+                  ? m.attendanceOf.replace("{program}", a.programName)
+                  : m.attendance
+              }
+              value={`${a.percent}%`}
+              note={m.attendanceNote.replace("{days}", String(attendance.days))}
+            />
+          ))}
         </dl>
       </div>
+      <UpcomingExams exams={exams ?? []} brief />
       {forms.length ? (
         <Card id="feedback-heading" title={messages.impact.waiting}>
           {forms.map((f) => (
