@@ -1,6 +1,6 @@
 # ADR-0103: The institute's app on the home screen
 
-- **Status:** Proposed (waits for the owner's review)
+- **Status:** Accepted
 - **Date:** 2026-12-28
 - **Phase:** 102
 - **Builds on:** ADR-0003 (tenant), ADR-0093 (branding), ADR-0102 (themes)
@@ -15,7 +15,8 @@ accounts, reviews and updates per institute. Phones can put a website on the hom
 1. **A manifest per institute** at `/app.webmanifest`: its name, short name, main colour, language and icons. It is
    chosen by the host, like everything else, and holds only what the public website shows.
 2. **Icons are drawn from the logo** on the server (`next/og`, part of Next.js; no new package): 192 and 512 pixels as it
-   is, the same two on white with room at the edge for phones that cut a shape ("maskable"), and 180 for iPhone. Without
+   is, the same two on white with room at the edge for phones that cut a shape ("maskable"), and 180 for iPhone with the same
+   room, so the logo is equally big on both phones. Without
    a logo, or when it cannot be drawn: up to two letters of the name on the main colour. The address holds a key made from
    logo, colour and letters. Any other key is a 404 and each icon is drawn once, so the public address cannot be used to
    keep the server busy.
@@ -25,7 +26,8 @@ accounts, reviews and updates per institute. Phones can put a website on the hom
 4. **Without internet** a page shows "No internet connection". Old data is not shown: fees and attendance that look
    current but are not would do harm.
 5. **"Install app"** is in the account menu of staff, parents and students, with steps for Android and iPhone, and
-   Chrome's own install button when the browser offers one. It is hidden inside the installed app. Chrome's own banner is
+   Chrome's own install button when the browser offers one. The steps are in Hindi when the phone or the institute is set
+   to Hindi, else in English, with a button for the other language (people have no language setting of their own). It is hidden inside the installed app. Chrome's own banner is
    held back, so there is one place to install from.
 6. **The app opens `/sign-in`**, which sends a signed-in person to their own portal. Sign-in, sessions and permissions do
    not change.

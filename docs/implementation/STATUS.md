@@ -1,5 +1,9 @@
 # Implementation status
 
+2026-12-28: Phase 103 (install steps in Hindi) done in code, no migration: the "Install app" steps are in Hindi when the
+phone or the institute is set to Hindi, with a button for the other language; the logo on the iPhone icon is as big as on
+Android (ADR-0103). Tests: `pwa.test.tsx`, `pwa-routes.test.ts`. Not done: trying it on real phones.
+
 2026-12-28: Phase 101 (demo tooling) done in code, no migration: `scripts/demo` is in git; the seeds use Promo Shorts instead of
 the removed CarryON parts; `live.sh start` first refreshes the demo's copy, its build and `institute_os_demo`, and refuses any
 other database. Guide: `docs/development/demo.md`. Tests: `demo-refresh.test.ts`.

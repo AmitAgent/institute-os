@@ -202,18 +202,56 @@ describe("Install app", () => {
   HTMLDialogElement.prototype.showModal = function () {
     this.open = true;
   };
-  const m = messages.installApp;
+  const { title, switchTo, guide } = messages.installApp;
+  const m = guide.en;
+  const stepsOf = (lang: "en" | "hi") => [
+    ...guide[lang].androidSteps,
+    ...guide[lang].iphoneSteps,
+  ];
+  const openIt = () =>
+    fireEvent.click(screen.getByRole("button", { name: title }));
+  const phoneSpeaks = (language: string) =>
+    vi.spyOn(navigator, "language", "get").mockReturnValue(language);
+  afterEach(() => vi.restoreAllMocks());
 
   it("shows the steps for Android and iPhone", () => {
-    render(<InstallApp />);
-    fireEvent.click(screen.getByRole("button", { name: m.title }));
-    for (const step of [...m.androidSteps, ...m.iphoneSteps])
+    render(<InstallApp language="en" />);
+    openIt();
+    for (const step of stepsOf("en"))
       expect(screen.getByText(step)).toBeTruthy();
     expect(screen.queryByRole("button", { name: m.installNow })).toBeNull();
   });
 
+  it.each([
+    ["the institute", "hi", "en-IN"],
+    ["the phone", "en", "hi-IN"],
+  ] as const)("is in Hindi when %s is set to Hindi", (_who, institute, own) => {
+    phoneSpeaks(own);
+    render(<InstallApp language={institute} />);
+    openIt();
+    for (const step of stepsOf("hi"))
+      expect(screen.getByText(step)).toBeTruthy();
+    expect(screen.queryByText(m.androidSteps[0]!)).toBeNull();
+  });
+
+  it("shows the other language at a tap, and back", () => {
+    render(<InstallApp language="en" />);
+    openIt();
+    fireEvent.click(screen.getByRole("button", { name: switchTo.hi }));
+    expect(
+      screen.getByText(guide.hi.intro).closest<HTMLElement>("[lang]")!.lang,
+    ).toBe("hi");
+    fireEvent.click(screen.getByRole("button", { name: switchTo.en }));
+    expect(screen.getByText(m.intro)).toBeTruthy();
+  });
+
+  it("has every step in both languages", () => {
+    expect(stepsOf("hi")).toHaveLength(stepsOf("en").length);
+    for (const step of stepsOf("hi")) expect(step).toMatch(/[\u0900-\u097F]/);
+  });
+
   it("offers Chrome's own install button when there is one, once", () => {
-    render(<InstallApp />);
+    render(<InstallApp language="en" />);
     const prompt = vi.fn(async () => {});
     const event = Object.assign(
       new Event("beforeinstallprompt", { cancelable: true }),
@@ -221,7 +259,7 @@ describe("Install app", () => {
     );
     act(() => void window.dispatchEvent(event));
     expect(event.defaultPrevented).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: m.title }));
+    openIt();
     fireEvent.click(screen.getByRole("button", { name: m.installNow }));
     expect(prompt).toHaveBeenCalledOnce();
     expect(screen.queryByRole("button", { name: m.installNow })).toBeNull();
@@ -230,7 +268,7 @@ describe("Install app", () => {
   it("is in the menu of the staff, parent and student screens only", () => {
     expect(
       readFileSync("src/components/shared/portal-shell.tsx", "utf8"),
-    ).toContain("<InstallApp />");
+    ).toContain("<InstallApp language=");
     expect(
       readFileSync("src/components/shared/app-shell.tsx", "utf8"),
     ).not.toContain("InstallApp");
