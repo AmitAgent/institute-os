@@ -170,14 +170,15 @@ async function insertEnquiry(
   const [row] = await sql<{ id: string }>(
     `insert into admission_enquiries
        (tenant_id, branch_id, program_id, child_name, guardian_name, phone, status, consent_notice_text, created_at)
-     values ($1, $2, $3, $4, 'Guardian', '90000 00000', $5, 'Consent wording', $6) returning id`,
+     values ($1, $2, $3, $4, 'Guardian', '90000 00000', $5, 'Consent wording', coalesce($6, now())) returning id`,
     [
       tenantId,
       over.branchId ?? null,
       over.programId ?? null,
       over.childName ?? "Child",
       over.status ?? "new",
-      over.createdAt ?? new Date(),
+      // The database's own clock, like the app: this computer's may be some milliseconds ahead of it.
+      over.createdAt ?? null,
     ],
   );
   return row!.id;
