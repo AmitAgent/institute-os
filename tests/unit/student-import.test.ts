@@ -168,12 +168,12 @@ describe("reading a .csv", () => {
 
 describe("the rows", () => {
   it("reads a good row, in the ways people write it", () => {
-    const { rows, problems } = read(
+    const { rows, wrongRows } = read(
       GOOD,
       "  Ravi   Kumar ,5-4-2015,m,NEET Morning,17,Anil Kumar,FATHER,+91 98765-43210,Anil@Example.com",
       "आशा शर्मा,2014-06-30,लड़की,५ अ,,सुनीता शर्मा,माता,098765 43210,",
     );
-    expect(problems).toEqual([]);
+    expect(wrongRows).toEqual([]);
     expect(rows[0]).toEqual({
       number: 2,
       studentName: "Asha Verma",
@@ -203,7 +203,7 @@ describe("the rows", () => {
   });
 
   it("names everything that is wrong with a row, with the row number of the file", () => {
-    const { rows, problems, total } = read(
+    const { rows, wrongRows, total } = read(
       GOOD,
       "",
       ",,,,,,,,",
@@ -214,8 +214,8 @@ describe("the rows", () => {
     expect(total).toBe(4);
     expect(rows).toHaveLength(1);
     const p = m.problems;
-    expect(problems.map((x) => x.number)).toEqual([5, 6, 7]);
-    expect(problems[0]!.problems).toEqual([
+    expect(wrongRows.map((x) => x.read.number)).toEqual([5, 6, 7]);
+    expect(wrongRows[0]!.problems).toEqual([
       p.empty.replace("{column}", "Student name"),
       p.dateOfBirth.replace("{value}", "31/02/2014"),
       p.gender.replace("{value}", "x"),
@@ -225,11 +225,11 @@ describe("the rows", () => {
       p.phone.replace("{value}", "12345"),
       p.email.replace("{value}", "a@b"),
     ]);
-    expect(problems[1]!.problems).toEqual([
+    expect(wrongRows[1]!.problems).toEqual([
       p.dateOfBirth.replace("{value}", "04/25/2015"),
       p.phone.replace("{value}", "9.87654E+09"),
     ]);
-    expect(problems[2]!.problems).toEqual([
+    expect(wrongRows[2]!.problems).toEqual([
       p.phone.replace("{value}", "0000000000"),
       p.admissionNumberLong,
     ]);

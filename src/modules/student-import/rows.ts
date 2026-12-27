@@ -133,9 +133,21 @@ function readPhone(text: string): string | null {
   return /^[1-9]\d{9}$/.test(digits) ? digits : null;
 }
 
+/** A row with a value missing or unreadable; what could be read is still checked, so one check shows everything. */
+export type WrongRow = {
+  read: PartlyRead;
+  name: string;
+  problems: string[];
+};
+export type PartlyRead = {
+  [K in keyof ImportRow]: K extends "number"
+    ? ImportRow[K]
+    : ImportRow[K] | null;
+};
+
 export type ReadRows =
   | { ok: false; problem: string }
-  | { ok: true; total: number; rows: ImportRow[]; problems: RowProblem[] };
+  | { ok: true; total: number; rows: ImportRow[]; wrongRows: WrongRow[] };
 
 export function readRows(sheet: Sheet): ReadRows {
   // Many schools have a title above the headings.
@@ -173,7 +185,7 @@ export function readRows(sheet: Sheet): ReadRows {
     };
 
   const rows: ImportRow[] = [];
-  const problems: RowProblem[] = [];
+  const wrongRows: WrongRow[] = [];
   for (const { number, cells } of body) {
     const wrong: string[] = [];
     const cell = (column: ImportColumn) =>
@@ -222,22 +234,21 @@ export function readRows(sheet: Sheet): ReadRows {
     const email = guardianEmail.safeParse(cell("email"));
     if (!email.success)
       wrong.push(m.problems.email.replace("{value}", cell("email")));
-    if (wrong.length)
-      problems.push({ number, name: cell("studentName"), problems: wrong });
+    const read = {
+      number,
+      studentName,
+      dateOfBirth,
+      gender,
+      group,
+      admissionNumber,
+      guardianName,
+      relation,
+      phone,
+      email: email.data ?? null,
+    };
     // `wrong` is empty exactly when every needed value was read.
-    else
-      rows.push({
-        number,
-        studentName: studentName!,
-        dateOfBirth: dateOfBirth!,
-        gender: gender!,
-        group: group!,
-        admissionNumber,
-        guardianName: guardianName!,
-        relation: relation!,
-        phone: phone!,
-        email: email.data ?? null,
-      });
+    if (wrong.length === 0) rows.push(read as ImportRow);
+    else wrongRows.push({ read, name: cell("studentName"), problems: wrong });
   }
-  return { ok: true, total: body.length, rows, problems };
+  return { ok: true, total: body.length, rows, wrongRows };
 }

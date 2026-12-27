@@ -159,12 +159,19 @@ export async function previewImport(
     context.tenantId,
     await timeZoneOf(db, context.tenantId),
   );
-  const plan = await planImport(db, context.tenantId, read.rows, groups);
-  const problems = [...read.problems, ...plan.problems].sort(
-    (a, b) => a.number - b.number,
+  const plan = await planImport(
+    db,
+    context.tenantId,
+    read.rows,
+    groups,
+    read.wrongRows,
   );
-  if (problems.length)
-    return { status: "problems", total: read.total, problems };
+  if (plan.problems.length)
+    return {
+      status: "problems",
+      total: read.total,
+      problems: plan.problems,
+    };
   return {
     status: "ready",
     fingerprint: fingerprintOf(bytes),
@@ -192,7 +199,7 @@ export async function importStudents(
     return previewImport(db, context, bytes);
   const read = readFile(bytes);
   if (!read.ok) return { status: "refused", problem: read.problem };
-  if (read.problems.length) return previewImport(db, context, bytes);
+  if (read.wrongRows.length) return previewImport(db, context, bytes);
   const timeZone = await timeZoneOf(db, context.tenantId);
   try {
     return await db.transaction(async (tx) => {

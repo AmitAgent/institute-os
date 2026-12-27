@@ -4,7 +4,7 @@ import { messages } from "@/lib/messages";
 import type { DbExecutor } from "@/modules/audit";
 import { nameKey, phoneKey } from "@/modules/students/guardians";
 import { groupKey, type ImportGroup } from "./groups";
-import type { ImportRow, RowProblem } from "./rows";
+import type { ImportRow, PartlyRead, RowProblem, WrongRow } from "./rows";
 
 const m = messages.studentImport.problems;
 
@@ -39,13 +39,37 @@ const personKey = (name: string, rest: string) => `${nameKey(name)}|${rest}`;
  * Checks readable rows against the institute's records: the class or batch exists and has a seat, the child is not here
  * already, the admission number is free (Phase 104, ADR-0104). Brothers and sisters share one guardian: the same name and
  * the same phone number is the same person, the rule for guardians everywhere (students/guardians.ts).
+ *
+ * `wrongRows` already have a problem; the values they do have are checked too, so nobody corrects a file twice.
  */
 export async function planImport(
   db: DbExecutor,
   tenantId: string,
-  rows: ImportRow[],
+  complete: ImportRow[],
   groups: ImportGroup[],
+  wrongRows: WrongRow[] = [],
 ): Promise<ImportPlan> {
+  const checks: {
+    read: PartlyRead;
+    /** The same row, when nothing is missing in it. */
+    row: ImportRow | null;
+    name: string;
+    found: string[];
+  }[] = [
+    ...complete.map((row) => ({
+      read: row,
+      row,
+      name: row.studentName,
+      found: [],
+    })),
+    ...wrongRows.map(({ read, name, problems }) => ({
+      read,
+      row: null,
+      name,
+      found: problems,
+    })),
+  ].sort((a, b) => a.read.number - b.read.number);
+  const rows = checks.map((c) => c.read);
   if (rows.length === 0) return { students: [], problems: [] };
   const s = schema.students;
   const g = schema.guardians;
@@ -53,7 +77,9 @@ export async function planImport(
   const storedName = (column: typeof s.fullName | typeof g.fullName) =>
     sql`lower(regexp_replace(btrim(${column}), '[[:space:]]+', ' ', 'g'))`;
   const storedPhone = sql<string>`right(regexp_replace(${g.phone}, '[^0-9]', '', 'g'), 10)`;
-  const unique = (values: string[]) => [...new Set(values)];
+  /** Never empty: an empty list is not valid SQL here. */
+  const unique = (values: string[]) =>
+    values.length ? [...new Set(values)] : [""];
 
   // Three separate reads, one after another: a transaction has one connection.
   const sameName = await db
@@ -73,14 +99,16 @@ export async function planImport(
         eq(s.tenantId, tenantId),
         inArray(
           storedName(s.fullName),
-          unique(rows.map((r) => nameKey(r.studentName))),
+          unique(
+            rows.flatMap((r) =>
+              r.studentName ? [nameKey(r.studentName)] : [],
+            ),
+          ),
         ),
       ),
     );
-  const numbers = unique(
-    rows.flatMap((r) =>
-      r.admissionNumber ? [r.admissionNumber.toLowerCase()] : [],
-    ),
+  const numbers = rows.flatMap((r) =>
+    r.admissionNumber ? [r.admissionNumber.toLowerCase()] : [],
   );
   const usedNumbers = new Set(
     numbers.length
@@ -91,7 +119,7 @@ export async function planImport(
             .where(
               and(
                 eq(s.tenantId, tenantId),
-                inArray(sql`lower(${s.admissionNumber})`, numbers),
+                inArray(sql`lower(${s.admissionNumber})`, unique(numbers)),
               ),
             )
         ).map((r) => r.number!.toLowerCase())
@@ -103,7 +131,10 @@ export async function planImport(
     .where(
       and(
         eq(g.tenantId, tenantId),
-        inArray(storedPhone, unique(rows.map((r) => phoneKey(r.phone)))),
+        inArray(
+          storedPhone,
+          unique(rows.flatMap((r) => (r.phone ? [phoneKey(r.phone)] : []))),
+        ),
       ),
     );
 
@@ -129,15 +160,18 @@ export async function planImport(
   const seats = new Map<string, number>();
   const students: PlannedStudent[] = [];
   const problems: RowProblem[] = [];
-  for (const row of rows) {
-    const wrong: string[] = [];
-    const matches = byKey.get(groupKey(row.group)) ?? [];
+  for (const { read, row, name, found } of checks) {
+    const wrong = [...found];
+    const matches = read.group ? (byKey.get(groupKey(read.group)) ?? []) : [];
     const group = matches[0];
-    if (!group) wrong.push(m.groupUnknown.replace("{value}", row.group));
+    if (!read.group) {
+      // Its empty cell is already in the list.
+    } else if (!group)
+      wrong.push(m.groupUnknown.replace("{value}", read.group));
     else if (matches.length > 1)
       wrong.push(
         m.groupUnclear
-          .replace("{value}", row.group)
+          .replace("{value}", read.group)
           .replace("{options}", matches.map((x) => x.label).join(", ")),
       );
     else if (group.free !== null) {
@@ -151,43 +185,46 @@ export async function planImport(
         );
     }
 
-    const child = personKey(row.studentName, row.dateOfBirth);
-    const before = seenStudents.get(child);
-    if (before !== undefined)
-      wrong.push(m.studentTwice.replace("{row}", String(before)));
-    else seenStudents.set(child, row.number);
+    const child =
+      read.studentName &&
+      read.dateOfBirth &&
+      personKey(read.studentName, read.dateOfBirth);
+    if (child) {
+      const before = seenStudents.get(child);
+      if (before !== undefined)
+        wrong.push(m.studentTwice.replace("{row}", String(before)));
+      else seenStudents.set(child, read.number);
+    }
     if (
-      here.has(child) ||
-      here.has(personKey(row.studentName, phoneKey(row.phone)))
+      (child && here.has(child)) ||
+      (read.studentName &&
+        read.phone &&
+        here.has(personKey(read.studentName, phoneKey(read.phone))))
     )
       wrong.push(m.studentHere);
 
-    if (row.admissionNumber) {
-      const number = row.admissionNumber.toLowerCase();
+    if (read.admissionNumber) {
+      const number = read.admissionNumber.toLowerCase();
       const first = seenNumbers.get(number);
       if (first !== undefined)
         wrong.push(
           m.admissionNumberTwice
-            .replace("{value}", row.admissionNumber)
+            .replace("{value}", read.admissionNumber)
             .replace("{row}", String(first)),
         );
-      else seenNumbers.set(number, row.number);
+      else seenNumbers.set(number, read.number);
       if (usedNumbers.has(number))
         wrong.push(
-          m.admissionNumberUsed.replace("{value}", row.admissionNumber),
+          m.admissionNumberUsed.replace("{value}", read.admissionNumber),
         );
-      if ((ownNumber(row.admissionNumber) ?? 0) > OWN_NUMBER_LIMIT)
+      if ((ownNumber(read.admissionNumber) ?? 0) > OWN_NUMBER_LIMIT)
         wrong.push(
-          m.admissionNumberTooHigh.replace("{value}", row.admissionNumber),
+          m.admissionNumberTooHigh.replace("{value}", read.admissionNumber),
         );
     }
 
-    if (wrong.length || !group) {
-      problems.push({
-        number: row.number,
-        name: row.studentName,
-        problems: wrong,
-      });
+    if (wrong.length || !group || !row) {
+      problems.push({ number: read.number, name, problems: wrong });
       continue;
     }
     const guardianKey = personKey(row.guardianName, phoneKey(row.phone));

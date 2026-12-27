@@ -204,6 +204,21 @@ describe("the check", () => {
     expect(await counts()).toEqual(before);
   });
 
+  it("shows everything that is wrong with a row at once, also when a value is missing", async () => {
+    const seen = await problems(
+      row(),
+      row({ phone: "12345", group: "Class 9 A" }),
+    );
+    expect(seen).toEqual([
+      [
+        3,
+        p.phone.replace("{value}", "12345"),
+        p.groupUnknown.replace("{value}", "Class 9 A"),
+        p.studentTwice.replace("{row}", "2"),
+      ],
+    ]);
+  });
+
   it("with one wrong row, pressing import by force imports nothing", async () => {
     const before = await counts();
     const bytes = file(row({ name: "Fine" }), row({ name: "Bad", group: "?" }));
