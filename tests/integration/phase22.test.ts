@@ -1027,7 +1027,10 @@ describe("states, separate approver and correction history (22B.1)", () => {
       ),
     ).rejects.toMatchObject({ constraint: "mark_sheets_self_approval" });
     const queue = await listReviewQueue(handle.db, coordinatorNorth);
-    expect(queue.map((q) => q.sheetId)).toContain(ids.sheetMaths5A);
+    expect(queue.find((q) => q.sheetId === ids.sheetMaths5A)).toMatchObject({
+      groupKey: expect.stringMatching(/^section:[0-9a-f-]{36}$/),
+      status: "submitted",
+    });
     await approveMarkSheet(handle.db, coordinatorNorth, ids.sheetMaths5A!);
     await expect(
       approveMarkSheet(handle.db, principal, ids.sheetMaths5A!),

@@ -8,6 +8,7 @@ import {
   GradeScaleCard,
   SheetStatusBadge,
 } from "@/components/exams/exam-parts";
+import { ReviewQueue } from "@/components/exams/review-queue";
 import { EmptyState } from "@/components/ui/states";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
@@ -34,8 +35,13 @@ export const dynamic = "force-dynamic";
 const m = messages.exams;
 
 /** Exams (Phase 22): papers to mark, examinations in the person's branches, grade scales. */
-export default async function ExamsPage() {
+export default async function ExamsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ group?: string; status?: string }>;
+}) {
   const access = await requirePermission("exams.read");
+  const { group, status } = await searchParams;
   const db = getDb();
   const manage = can(access, "exams.manage");
   const [exams, scales, myPapers, queue] = await Promise.all([
@@ -117,30 +123,7 @@ export default async function ExamsPage() {
             {m.reviewHeading}
           </h2>
           <p className="text-ink-muted">{m.reviewIntro}</p>
-          {queue.length === 0 ? (
-            <EmptyState title={m.noReview} body="" />
-          ) : (
-            <ul className="flex flex-col gap-2">
-              {queue.map((q) => (
-                <li key={q.sheetId}>
-                  <Link
-                    href={`/admin/exams/sheets/${q.sheetId}`}
-                    className="flex min-h-11 flex-col gap-1 rounded-control border border-line p-3 transition-colors hover:border-brand hover:bg-brand-soft bg-surface"
-                  >
-                    <span className="flex flex-wrap items-center gap-2">
-                      <span className="text-wrap-name font-medium">
-                        {q.examName} · {q.subjectName}
-                      </span>
-                      <SheetStatusBadge status={q.status} />
-                    </span>
-                    <span className="text-sm text-ink-muted">
-                      {q.groupLabel} · {q.branchName}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
+          <ReviewQueue queue={queue} filter={{ group, status }} />
         </section>
       ) : null}
 
