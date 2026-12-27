@@ -1,8 +1,8 @@
 # Implementation status
 
-2026-12-28: Phase 107 (temporary permissions start at once) done in code, no migration: a grant's start time comes from the
-database's clock, the one it is checked against (ADR-0034). With an app server clock slightly ahead a new grant did not work
-at first; that also made `phase27.test.ts` fail now and then.
+2026-12-28: Phase 106 (exams "Waiting for you") done in code, no migration: waiting mark sheets are listed under their
+examination ("Unit Test 2 — 12 sheets waiting"), opened to see the sheets, with filters by class or batch and by status.
+Tests: `review-queue.test.tsx`, `phase22.test.ts`.
 
 2026-12-28: Phase 105 (small fixes) done in code, no migration: counts read right for one ("1 lesson"; `{count|lesson|lessons}`
 in `messages.ts`, filled by `src/lib/text.ts`); class lists go 1, 2, … 10; coverage lists every class a reader is responsible
@@ -13,6 +13,10 @@ age-band message. The two coverage pages of Phase 59 were never in git
 2026-12-28: Phase 103 (install steps in Hindi) done in code, no migration: the "Install app" steps are in Hindi when the
 phone or the institute is set to Hindi, with a button for the other language; the logo on the iPhone icon is as big as on
 Android (ADR-0103). Tests: `pwa.test.tsx`, `pwa-routes.test.ts`. Not done: trying it on real phones.
+
+2026-12-28: Phase 107 (temporary permissions start at once) done in code, no migration: a grant's start time comes from the
+database's clock, the one it is checked against (ADR-0034). With an app server clock slightly ahead a new grant did not work
+at first; that also made `phase27.test.ts` fail now and then.
 
 2026-12-28: Phase 101 (demo tooling) done in code, no migration: `scripts/demo` is in git; the seeds use Promo Shorts instead of
 the removed CarryON parts; `live.sh start` first refreshes the demo's copy, its build and `institute_os_demo`, and refuses any

@@ -410,11 +410,16 @@ export async function listSheetCorrections(
   }));
 }
 
+/** A whole examination of a large institute fits: 60 classes with 12 papers each are 720 sheets. */
+const REVIEW_QUEUE_LIMIT = 2000;
+
 export type ReviewItem = {
   sheetId: string;
   status: MarkSheetStatus;
   examName: string;
   subjectName: string;
+  /** `section:<id>` or `batch:<id>`. */
+  groupKey: string;
   groupLabel: string;
   branchName: string;
   submittedAt: Date | null;
@@ -447,6 +452,7 @@ export async function listReviewQueue(
       status: sheet.status,
       examName: ex.name,
       subjectName: subj.name,
+      groupKey: sql<string>`coalesce('section:' || ${sheet.sectionId}, 'batch:' || ${sheet.batchId})`,
       groupLabel: sql<string>`coalesce(${cls.name} || ' ' || ${sec.name}, ${course.name} || ' – ' || ${bat.name})`,
       branchName: br.name,
       submittedAt: sheet.submittedAt,
@@ -500,7 +506,7 @@ export async function listReviewQueue(
       ),
     )
     .orderBy(asc(sheet.submittedAt), desc(sheet.id))
-    .limit(200);
+    .limit(REVIEW_QUEUE_LIMIT);
   return rows.map((r) => ({ ...r, status: r.status as MarkSheetStatus }));
 }
 
