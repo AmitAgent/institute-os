@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
     "/admin/**": ["./src/modules/assistant/help/**/*.md"],
     // The worker is sent the institute's logo; one that ships with the app is read from disk (ADR-0101).
     "/api/worker/**": ["./public/tenants/**/*"],
+    // The app icons are drawn from the same file (ADR-0103).
+    "/branding/app-icon/**": ["./public/tenants/**/*"],
   },
   experimental: {
     // Homework and resource files (up to 10 MB) are uploaded through a server action so the server can check their

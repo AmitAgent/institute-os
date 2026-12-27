@@ -28,6 +28,12 @@ const ROUTE_ALLOW_LIST: Record<string, string> = {
     "The provider's preview of a website photo (Phase 82). Starts with requireProvider: right host, provider session, two-step sign-in.",
   "src/app/branding/sign-in/[file]/route.ts":
     "The sign-in page's photo (Phase 93, ADR-0102). Public like the sign-in page; only the photo of the institute whose host was asked, found by its hash.",
+  "src/app/branding/app-icon/[key]/[file]/route.ts":
+    "The app icons (Phase 102, ADR-0103). Public like the logo they are drawn from; only the institute whose host was asked, and only under the current key.",
+  "src/app/app.webmanifest/route.ts":
+    "The web app manifest (Phase 102, ADR-0103). Public: name, colour and icons that the website already shows; 404 off an institute's host.",
+  "src/app/sw.js/route.ts":
+    "The service worker (Phase 102, ADR-0103). Public program text, the same for every institute; 404 off an institute's host.",
   "src/app/super/institutes/[slug]/sign-in-photo/route.ts":
     "The provider's preview of the sign-in photo (Phase 93). Starts with requireProvider, like the logo preview.",
   "src/app/super/institutes/[slug]/logo/route.ts":

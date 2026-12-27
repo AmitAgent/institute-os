@@ -10,6 +10,10 @@ Today's figures for your branches: students, attendance, fees collected and due,
 2. Each card links to the records behind it.
 3. Owners also see this month's WhatsApp usage.
 
+## On your phone
+
+- To put the app on your home screen, open your account menu (top right), then Install app.
+
 ## Who can do it
 
 Everyone with admin access. Each card needs the permission of its own records.
