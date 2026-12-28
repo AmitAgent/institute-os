@@ -14,13 +14,13 @@ age-band message. The two coverage pages of Phase 59 were never in git
 phone or the institute is set to Hindi, with a button for the other language; the logo on the iPhone icon is as big as on
 Android (ADR-0103). Tests: `pwa.test.tsx`, `pwa-routes.test.ts`. Not done: trying it on real phones.
 
-2026-12-28: Phase 108 (Students list) done in code, no migration: the list shows class or batch, admission number and a guardian
-with phone, and search also matches the admission number and, for staff who may see guardians, a guardian's phone (ADR-0009
-addendum). On a phone the name and class share one line. Tests: `placements.test.ts`, `student-list.test.ts`, `ui.test.tsx`.
-
 2026-12-28: Phase 101 (demo tooling) done in code, no migration: `scripts/demo` is in git; the seeds use Promo Shorts instead of
 the removed CarryON parts; `live.sh start` first refreshes the demo's copy, its build and `institute_os_demo`, and refuses any
 other database. Guide: `docs/development/demo.md`. Tests: `demo-refresh.test.ts`.
+
+2026-12-28: Phase 108 (Students list) done in code, no migration: the list shows class or batch, admission number and a guardian
+with phone, and search also matches the admission number and, for staff who may see guardians, a guardian's phone (ADR-0009
+addendum). On a phone the name and class share one line. Tests: `placements.test.ts`, `student-list.test.ts`, `ui.test.tsx`.
 
 2026-12-28: Phase 100 (developer pages closed on servers) done in code, no migration: `/dev/*` answers 404 unless `APP_ENV` is
 `local` or `test`, and always in a production build (`src/lib/dev-pages.ts`; the middleware and each page check). Tests:
