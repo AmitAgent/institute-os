@@ -7,8 +7,10 @@ import {
   PAYMENT_METHODS,
   type MoneyOutMethod,
 } from "@/lib/db/schema/finance";
+import type { SalaryMethod } from "@/lib/db/schema/salary";
+import { messages } from "@/lib/messages";
 import type { StorageAdapter } from "@/integrations/storage/types";
-import { writeAuditLog } from "@/modules/audit";
+import { writeAuditLog, type DbExecutor } from "@/modules/audit";
 import { auditBase, branchVisibility } from "@/modules/academics-school/shared";
 import { signedFileLink, storeFile } from "@/modules/files/files";
 import {
@@ -36,6 +38,8 @@ import { amountSchema, idSchema } from "./validators";
  * - The cashbook (`expenses.read` and `fees.read`) shows, per day and method, money in (payments received, not
  *   reversed) and money out (expenses not voided, approved refunds). Every figure is a sum of recorded rows.
  * - Reconciliation lists each non-cash entry with its reference, to tick against the bank or UPI statement.
+ * - Salaries and advances (ADR-0109) are expenses too. Every query here goes through `shownTo`, which leaves them out for
+ *   people without `salary.read`: otherwise the Expenses page would tell them what each person earns.
  */
 const ex = schema.expenses;
 const cat = schema.expenseCategories;
@@ -43,13 +47,21 @@ const pay = schema.payments;
 const ref = schema.feeRefunds;
 const adj = schema.feeAdjustments;
 
+/** The expenses of the institute this person may see: without `salary.read`, none that is a salary. */
+const shownTo = (context: AccessContext) =>
+  and(
+    eq(ex.tenantId, context.tenantId),
+    can(context, "salary.read") ? undefined : eq(ex.salary, false),
+  );
+
 export class ExpenseError extends Error {
-  constructor(readonly reason: "category" | "branch" | "voided") {
+  constructor(readonly reason: "category" | "branch" | "voided" | "salary") {
     super(
       {
         category: "Choose a category that exists and is not archived.",
         branch: "Choose one of your branches.",
         voided: "This expense is already voided.",
+        salary: "This is a salary. Void it on the Salary page.",
       }[reason],
     );
     this.name = "ExpenseError";
@@ -327,12 +339,14 @@ export async function voidExpense(
         branchId: ex.branchId,
         voidedAt: ex.voidedAt,
         amountPaise: ex.amountPaise,
+        salary: ex.salary,
       })
       .from(ex)
-      .where(and(eq(ex.tenantId, context.tenantId), eq(ex.id, id.data)))
+      .where(and(shownTo(context), eq(ex.id, id.data)))
       .for("update");
     if (!row || !canAccessBranch(context, row.branchId))
       throw new FinanceNotFoundError("payment");
+    if (row.salary) throw new ExpenseError("salary");
     if (row.voidedAt) throw new ExpenseError("voided");
     await tx
       .update(ex)
@@ -353,6 +367,83 @@ export async function voidExpense(
   });
 }
 
+/**
+ * The expense of a salary or an advance, inside the caller's transaction; the salary module has checked everything. The
+ * category "Salaries" is made on first use. No entry in the activity log here: the salary's own has no amount.
+ */
+export async function postSalaryExpense(
+  tx: DbExecutor,
+  context: AccessContext,
+  input: {
+    key: string;
+    branchId: string;
+    amountPaise: number;
+    method: SalaryMethod;
+    reference: string | null;
+    paidOn: string;
+    payee: string;
+    note: string;
+  },
+): Promise<string> {
+  assertCan(context, "salary.manage");
+  const { key, ...values } = input;
+  const name = messages.salary.category;
+  await tx
+    .insert(cat)
+    .values({ tenantId: context.tenantId, name })
+    .onConflictDoNothing();
+  const [category] = await tx
+    .select({ id: cat.id })
+    .from(cat)
+    .where(
+      and(
+        eq(cat.tenantId, context.tenantId),
+        sql`lower(${cat.name}) = lower(${name})`,
+      ),
+    );
+  const [user] = await tx
+    .select({ name: schema.users.name })
+    .from(schema.users)
+    .where(eq(schema.users.id, context.userId));
+  const [row] = await tx
+    .insert(ex)
+    .values({
+      ...values,
+      tenantId: context.tenantId,
+      categoryId: category!.id,
+      paidBy: user!.name.trim().slice(0, 100) || messages.salary.office,
+      salary: true,
+      idempotencyKey: key,
+      recordedByUserId: context.userId,
+    })
+    .returning({ id: ex.id });
+  return row!.id;
+}
+
+/** Voids the expense of a voided salary or advance, inside the caller's transaction. */
+export async function voidSalaryExpense(
+  tx: DbExecutor,
+  context: AccessContext,
+  expenseId: string,
+  reason: string,
+): Promise<void> {
+  assertCan(context, "salary.manage");
+  await tx
+    .update(ex)
+    .set({
+      voidedAt: new Date(),
+      voidedByUserId: context.userId,
+      voidReason: reason,
+    })
+    .where(
+      and(
+        eq(ex.tenantId, context.tenantId),
+        eq(ex.id, expenseId),
+        eq(ex.salary, true),
+      ),
+    );
+}
+
 export type ExpenseView = {
   id: string;
   branchName: string;
@@ -365,6 +456,8 @@ export type ExpenseView = {
   payee: string | null;
   note: string | null;
   hasBill: boolean;
+  /** A salary or an advance: voided on the Salary pages. */
+  salary: boolean;
   recordedByName: string;
   createdAt: Date;
   voided: { reason: string; at: Date; byName: string } | null;
@@ -393,6 +486,7 @@ export async function listExpenses(
       payee: ex.payee,
       note: ex.note,
       billFileId: ex.billFileId,
+      salary: ex.salary,
       recordedByName: recorder.name,
       createdAt: ex.createdAt,
       voidedAt: ex.voidedAt,
@@ -409,7 +503,7 @@ export async function listExpenses(
     .leftJoin(voider, eq(voider.id, ex.voidedByUserId))
     .where(
       and(
-        eq(ex.tenantId, context.tenantId),
+        shownTo(context),
         branchVisibility(context, ex.branchId),
         gte(ex.paidOn, range.from),
         lte(ex.paidOn, range.to),
@@ -431,6 +525,7 @@ export async function listExpenses(
     payee: r.payee,
     note: r.note,
     hasBill: r.billFileId !== null,
+    salary: r.salary,
     recordedByName: r.recordedByName,
     createdAt: r.createdAt,
     voided: r.voidedAt
@@ -456,7 +551,7 @@ export async function expenseBillLink(
   const [row] = await db
     .select({ branchId: ex.branchId, billFileId: ex.billFileId })
     .from(ex)
-    .where(and(eq(ex.tenantId, context.tenantId), eq(ex.id, id.data)));
+    .where(and(shownTo(context), eq(ex.id, id.data)));
   if (!row || !row.billFileId || !canAccessBranch(context, row.branchId))
     return null;
   return signedFileLink(db, storage, context, row.billFileId, "expense.bill");
@@ -543,7 +638,7 @@ async function movements(
       .from(ex)
       .where(
         and(
-          eq(ex.tenantId, context.tenantId),
+          shownTo(context),
           gte(ex.paidOn, range.from),
           lte(ex.paidOn, range.to),
           isNull(ex.voidedAt),
@@ -730,7 +825,7 @@ export async function methodReconciliation(
       )
       .where(
         and(
-          eq(ex.tenantId, context.tenantId),
+          shownTo(context),
           eq(ex.method, method),
           isNull(ex.voidedAt),
           gte(ex.paidOn, range.from),
@@ -858,7 +953,7 @@ export async function monthlyMoneyOut(
           )
           .where(
             and(
-              eq(ex.tenantId, context.tenantId),
+              shownTo(context),
               isNull(ex.voidedAt),
               sql`${ex.paidOn} >= ${from}::date and ${ex.paidOn} < ${toEnd}`,
               branchVisibility(context, ex.branchId),

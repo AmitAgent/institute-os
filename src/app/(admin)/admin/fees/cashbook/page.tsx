@@ -105,6 +105,9 @@ export default async function CashbookPage({
         ) : null}
       </form>
       {rangeError ? <Alert variant="error">{rangeError}</Alert> : null}
+      {!can(access, "salary.read") ? (
+        <Alert variant="info">{messages.salary.leftOutNote}</Alert>
+      ) : null}
       <div className="overflow-x-auto rounded-card border border-line bg-surface">
         <table className="min-w-full text-sm">
           <thead className="bg-sunken">

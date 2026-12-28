@@ -815,6 +815,7 @@ export const OFFICE_TOOLS: Record<string, ScreenTool> = {
   },
   // Salaries are never read by the assistant (ADR-0109).
   salary: formOnly("see and set salaries"),
+  "salary-pay": formOnly("pay the salaries of a month"),
   "salary-staff": formOnly("set one staff member's salary"),
   "monthly-bills": formOnly("make the bills of a month"),
   invoices: {
@@ -911,16 +912,23 @@ export const OFFICE_TOOLS: Record<string, ScreenTool> = {
   },
   expenses: {
     uses: ["dates", "month"],
-    run: async (e) =>
-      list(
-        await listExpenses(e.db, e.context, dayRange(e), {}),
-        "paidOn",
-        "categoryName",
-        "amountPaise",
-        "payee",
-        "note",
-        "branchName",
-      ),
+    // The assistant never learns what one person earns (ADR-0109): salaries and advances are left out, and it says so.
+    run: async (e) => {
+      const all = await listExpenses(e.db, e.context, dayRange(e), {});
+      const others = all.filter((x) => !x.salary);
+      return {
+        expenses: list(
+          others,
+          "paidOn",
+          "categoryName",
+          "amountPaise",
+          "payee",
+          "note",
+          "branchName",
+        ),
+        salariesLeftOut: others.length < all.length,
+      };
+    },
   },
   cashbook: {
     uses: ["dates", "month"],

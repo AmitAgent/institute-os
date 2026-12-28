@@ -296,6 +296,10 @@ describe("clean database rebuild", () => {
         "retention_checks",
         "role_permissions",
         "roles",
+        "salaries",
+        "salary_advance_recoveries",
+        "salary_advances",
+        "salary_settings",
         "salary_setup_items",
         "salary_setups",
         "school_classes",
@@ -347,7 +351,7 @@ describe("clean database rebuild", () => {
       const applied = await client.query(
         "select count(*)::int as n from drizzle.__drizzle_migrations",
       );
-      expect(applied.rows[0].n).toBe(111);
+      expect(applied.rows[0].n).toBe(112);
       const version = await client.query(
         "select value from app_meta where key = 'schema.conventions_version'",
       );
@@ -945,6 +949,7 @@ describe("conventions", () => {
       "0108_fee_run_accounts",
       "0109_staff_types",
       "0110_salary_setup",
+      "0111_salary_run",
     ]
       .reverse()
       .map((name) => readFileSync(`drizzle/down/${name}.down.sql`, "utf8"));

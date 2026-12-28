@@ -29,3 +29,43 @@ Salaries were worked out on paper and typed into Expenses. ADR-0108 set the dire
   month with the next `revision`; the later one counts and the page marks the earlier one as corrected.
 - The pay day (1 to 28) is the day of the **next** month on which a month's salary is due.
 - The activity log says which parts changed and from which month, never an amount or the name of an allowance.
+
+### 3. The salary of a month
+
+- Worked out on the server from the salary of that month, `staff_attendance` and approved leave:
+  1. monthly amount and allowances; who joined or left within the month gets the share of the calendar days employed;
+  2. less the days without pay: `(monthly + allowances) / rule` for each, never more than was earned;
+  3. less fixed deductions, then advances, as far as there is money. A salary is never negative.
+- **The rule** for one day is the owner's (`salary_settings`): the days of that month (the default), always 30, or always 26.
+- **What costs pay:** absent (one day), a half day (half), leave of a type marked unpaid, and leave marked in the register that
+  nobody approved. Paid leave covers an absence. **A day without any mark counts as worked**, and the page says how many
+  there are: staff attendance is not marked everywhere, and there is no staff holiday calendar.
+- `leave_types.paid` is set on the Leave page (`leave.decide`). Every type that existed before is paid until someone changes it.
+- A month can be paid from its last day, by the institute's date. Earlier it can only be looked at.
+- Staff without a salary, and staff who left without a leaving date, are listed by name.
+
+### 4. Paying
+
+- One person at a time: cash, UPI or bank transfer, with a reference unless it is cash. If the amount changed since the page
+  was opened, nothing is paid and the new amount is shown.
+- **One salary per person and month:** the staff row is locked, and a unique index on salaries that are not voided stands behind.
+- `salaries` keeps a full copy of the working, the staff name and the rule. It changes only by being voided, once, with a
+  reason (trigger). Voiding also voids the expense, makes the advance owed again, and frees the month.
+
+### 5. Advances
+
+- An advance is an expense on the day it is given. Salaries take back one instalment each, from a chosen month, and are posted
+  after that, so the cashbook counts the money once. The last salary of someone who leaves takes back as much as it can, at most the salary itself; the rest stays owed and is shown on their salary page.
+- The balance is worked out from the recoveries of salaries that are not voided; it is not stored.
+- It can be cancelled while no salary has taken any of it back. Nobody gives themselves an advance, except the owner.
+
+### 6. Who sees the money in Expenses
+
+- Salaries and advances are posted to Expenses, category "Salaries", with `expenses.salary = true`, in the same transaction.
+- **Without `salary.read` they are left out of every list and total**: Expenses, cashbook, matching to the statement, money-out
+  report and their downloads. Otherwise the principal, who reads expenses, would read each salary there. The pages say that
+  salaries are not included. The cost: the principal's cashbook does not show all the money that went out.
+- They are voided on the Salary pages, not on the Expenses page. The activity log has no amounts for them.
+- The assistant leaves them out of the expense list it reads, and can only give totals (by category, the cashbook) to people
+  with `salary.read`.
+- Salaries paid here must not also be typed into Expenses: they would count twice.

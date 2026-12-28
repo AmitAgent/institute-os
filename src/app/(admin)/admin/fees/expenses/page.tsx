@@ -1,5 +1,6 @@
 import { buttonClass } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
+import Link from "next/link";
 import { randomUUID } from "node:crypto";
 import {
   CategoryForm,
@@ -103,6 +104,9 @@ export default async function ExpensesPage({
         ) : null}
       </form>
       {rangeError ? <Alert variant="error">{rangeError}</Alert> : null}
+      {!can(access, "salary.read") ? (
+        <Alert variant="info">{messages.salary.leftOutNote}</Alert>
+      ) : null}
       <p className="font-medium">
         {m.total}: <span className="num">{formatPaise(total)}</span>
       </p>
@@ -151,7 +155,15 @@ export default async function ExpensesPage({
                     {m.viewBill}
                   </a>
                 ) : null}
-                {manage && !e.voided ? (
+                {e.salary && !e.voided ? (
+                  <Link
+                    href="/admin/salary/pay"
+                    className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
+                  >
+                    {messages.salary.voidOnSalary}
+                  </Link>
+                ) : null}
+                {manage && !e.voided && !e.salary ? (
                   <ReasonButtonForm
                     action={voidExpenseAction}
                     hidden={{ expenseId: e.id }}

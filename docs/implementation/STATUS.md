@@ -1,5 +1,11 @@
 # Implementation status
 
+2026-12-28: Salary, part 2 (monthly run and advances) done in code, waits for the owner's review, migration `0111_salary_run`
+(ADR-0109): `/admin/salary/pay` works a month out from attendance and approved leave, by the owner's rule for an unpaid day;
+each payment is posted to Expenses once; advances are taken back in instalments; people without `salary.read` do not see
+salaries in Expenses, the cashbook or reports; leave types are marked paid or unpaid. Tests: `salary-run.test.ts`,
+`salary-calculate.test.ts`. Not done: the salary slip (part 3).
+
 2026-12-28: Salary, part 1 (setup) done in code, waits for the owner's review, migration `0110_salary_setup` (ADR-0109):
 `salary.read` and `salary.manage` for the owner and the accountant; `/admin/salary` lists all staff with or without a salary; a
 page per person with the monthly amount, pay day, allowances, deductions and the whole history. Tests: `salary-setup.test.ts`,
