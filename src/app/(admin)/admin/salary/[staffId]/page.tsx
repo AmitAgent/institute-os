@@ -79,6 +79,15 @@ export default async function StaffSalaryPage({
         description={`${staffTypeLabel(person.staffType, person.staffTypeOther)} · ${person.branchName}`}
       />
 
+      {person.left && owed > 0 ? (
+        <Alert variant="warning">
+          {fill(m.advance.owedByLeaver, {
+            name: person.name,
+            amount: formatPaise(owed),
+          })}
+        </Alert>
+      ) : null}
+
       <Card title={m.historyHeading}>
         {person.history.length === 0 ? (
           <Alert variant="warning">{m.noHistory}</Alert>

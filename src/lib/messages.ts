@@ -4291,6 +4291,7 @@ export const messages = {
       heading: "Advances",
       none: "No advances.",
       owed: "Still owed: {amount}",
+      owedByLeaver: "{name} has left. Advance still owed: {amount}",
       line: "{amount} given on {date} · {method}",
       plan: "{amount} from each salary, from {month}",
       done: "Taken back in full",

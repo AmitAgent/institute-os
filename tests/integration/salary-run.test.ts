@@ -13,6 +13,7 @@ import {
 } from "@/modules/identity-access/policy";
 import {
   cancelAdvance,
+  getStaffSalary,
   giveAdvance,
   lastDayOf,
   monthNumber,
@@ -456,6 +457,41 @@ describe("advances", () => {
       [id, lastDayOf(month)],
     );
     expect((await due(id))!.amounts.advancePaise).toBe(5_000_00);
+  });
+
+  it("a leaver's last salary takes back at most that salary; the rest stays owed on their record", async () => {
+    const id = await person();
+    await salary(id, "3000");
+    await advance(id);
+    // One that was to start only after they left counts too.
+    await advance(id, {
+      amount: "1000",
+      instalment: "500",
+      firstMonth: w.today.slice(0, 7),
+    });
+    await w.sql(
+      "update staff set employment_status = 'left', left_on = $2, archived_at = now() where id = $1",
+      [id, lastDayOf(month)],
+    );
+    expect(await due(id)).toMatchObject({
+      amounts: { advancePaise: 3_000_00, netPaise: 0 },
+      advanceLeftPaise: 3_000_00,
+    });
+    expect(await pay(id, 0, { method: "", reference: "" })).toMatchObject({
+      status: "paid",
+    });
+    const { advances } = await staffPayments(db(), w.ctx.accountant, id);
+    expect(advances.map((a) => a.balancePaise)).toEqual([2_000_00, 1_000_00]);
+    expect(await getStaffSalary(db(), w.ctx.accountant, id)).toMatchObject({
+      left: true,
+    });
+    // No later month pays them, so nothing goes below zero afterwards either.
+    expect(await due(id, w.today.slice(0, 7))).toBeUndefined();
+    const [row] = await w.sql<{ net_paise: string }>(
+      "select net_paise from salaries where staff_id = $1",
+      [id],
+    );
+    expect(row!.net_paise).toBe("0");
   });
 
   it("the same form twice gives one advance; it can be cancelled only while nothing was taken back", async () => {

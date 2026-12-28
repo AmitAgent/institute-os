@@ -55,7 +55,7 @@ Salaries were worked out on paper and typed into Expenses. ADR-0108 set the dire
 ### 5. Advances
 
 - An advance is an expense on the day it is given. Salaries take back one instalment each, from a chosen month, and are posted
-  after that, so the cashbook counts the money once. The last salary of someone who leaves takes back all that is still owed.
+  after that, so the cashbook counts the money once. The last salary of someone who leaves takes back as much as it can, at most the salary itself; the rest stays owed and is shown on their salary page.
 - The balance is worked out from the recoveries of salaries that are not voided; it is not stored.
 - It can be cancelled while no salary has taken any of it back. Nobody gives themselves an advance, except the owner.
 

@@ -200,6 +200,15 @@ describe("the amounts", () => {
     ).toBe(5_000_00);
   });
 
+  it("a last salary smaller than the advance pays nothing, never less than nothing", () => {
+    expect(
+      work({
+        last: true,
+        advances: [{ id: "a", balancePaise: 50_000_00, instalmentPaise: 1_00 }],
+      }),
+    ).toMatchObject({ advancePaise: 30_000_00, netPaise: 0 });
+  });
+
   it("the parts always add up, in whole paise", () => {
     for (let lost = 0; lost <= 62; lost += 1)
       for (const rule of ["calendar", "30", "26"] as const) {

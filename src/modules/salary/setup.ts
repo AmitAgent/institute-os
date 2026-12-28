@@ -233,6 +233,8 @@ export type StaffSalary = SalaryPerson & {
     createdByName: string;
   })[];
   archived: boolean;
+  /** No longer works here. */
+  left: boolean;
   canChange: boolean;
 };
 
@@ -263,7 +265,13 @@ export async function getStaffSalary(
   ]);
   const by = new Map(made.map((x) => [x.id, x]));
   const current = list.find((x) => x.from <= month);
-  const { membershipId, archivedAt, branchId: _branch, ...shown } = person;
+  const {
+    membershipId,
+    archivedAt,
+    employmentStatus,
+    branchId: _branch,
+    ...shown
+  } = person;
   return {
     ...shown,
     history: list.map((x, i) => ({
@@ -279,6 +287,7 @@ export async function getStaffSalary(
       createdByName: by.get(x.id)!.createdByName,
     })),
     archived: archivedAt !== null,
+    left: archivedAt !== null || employmentStatus === "left",
     canChange: !archivedAt && maySet(context, membershipId),
   };
 }
@@ -301,6 +310,7 @@ export async function visiblePerson(
       branchId: s.homeBranchId,
       membershipId: s.membershipId,
       archivedAt: s.archivedAt,
+      employmentStatus: s.employmentStatus,
     })
     .from(s)
     .innerJoin(b, and(eq(b.tenantId, s.tenantId), eq(b.id, s.homeBranchId)))

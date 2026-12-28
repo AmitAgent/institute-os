@@ -261,8 +261,10 @@ async function workOut(
       marks: own(marks),
       leave: own(leave),
     });
+    // The last salary takes back what it can, also of an advance that was to start later. The rest stays owed.
+    const isLast = leftOn !== null && leftOn <= last;
     const owed = own(advances).filter(
-      (a) => a.balancePaise > 0 && a.firstMonth <= month,
+      (a) => a.balancePaise > 0 && (isLast || a.firstMonth <= month),
     );
     const amounts = workOutSalary({
       monthlyPaise: setup.monthlyPaise,
@@ -271,7 +273,7 @@ async function workOut(
       days,
       rule,
       advances: owed,
-      last: leftOn !== null && leftOn <= last,
+      last: isLast,
     });
     out.toPay.push({
       staffId,

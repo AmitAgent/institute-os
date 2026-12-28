@@ -15,8 +15,13 @@ import { Alert } from "@/components/ui/alert";
 import { ButtonLink } from "@/components/ui/button";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import { listPairOptions } from "@/modules/academics-school";
-import { requirePermission } from "@/modules/identity-access/context";
+import { formatPaise } from "@/modules/finance";
+import {
+  getRequestMaintenance,
+  requirePermission,
+} from "@/modules/identity-access/context";
 import { can, canAccessBranch } from "@/modules/identity-access/policy";
 import {
   EMPLOYMENT_STATUS_LABELS,
@@ -33,6 +38,7 @@ import {
   staffTypeLabel,
   staffTypeOptions,
 } from "@/modules/staff";
+import { staffPayments } from "@/modules/salary";
 import {
   assignStaffPairAction,
   endStaffAssignmentAction,
@@ -96,6 +102,17 @@ export default async function StaffProfilePage({
         : [],
     canPlace ? listPairOptions(db, access) : [],
   ]);
+  const seesSalary =
+    can(access, "salary.read") && canAccessBranch(access, person.homeBranchId);
+  // This page stays open while the institute is blocked; salary does not (ADR-0062).
+  const gone = person.employmentStatus === "left" || person.archivedAt !== null;
+  const owed =
+    seesSalary && gone && (await getRequestMaintenance())?.state !== "blocked"
+      ? (await staffPayments(db, access, person.id)).advances.reduce(
+          (sum, a) => sum + a.balancePaise,
+          0,
+        )
+      : 0;
   const canEndTeaching = seesTeaching && can(access, "academics.manage");
 
   return (
@@ -111,8 +128,7 @@ export default async function StaffProfilePage({
       <PageHeader
         title={person.fullName}
         actions={
-          can(access, "salary.read") &&
-          canAccessBranch(access, person.homeBranchId) ? (
+          seesSalary ? (
             <ButtonLink variant="secondary" href={`/admin/salary/${person.id}`}>
               {messages.salary.profileLink}
             </ButtonLink>
@@ -121,6 +137,14 @@ export default async function StaffProfilePage({
       />
       {person.archivedAt ? (
         <Alert variant="info">{m.archivedNote}</Alert>
+      ) : null}
+      {owed > 0 ? (
+        <Alert variant="warning">
+          {fill(messages.salary.advance.owedByLeaver, {
+            name: person.fullName,
+            amount: formatPaise(owed),
+          })}
+        </Alert>
       ) : null}
 
       <section
