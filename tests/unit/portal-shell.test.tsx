@@ -21,6 +21,7 @@ import { parseTenantRecord } from "@/modules/tenancy/validators";
 import { record } from "./tenancy/fixtures";
 
 vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
   usePathname: () => "/admin/fees/payments",
 }));
 beforeEach(() => {
@@ -146,7 +147,8 @@ describe.each(["modern", "classic"])("the %s shell", (theme) => {
     cleanup();
     show({ search: true });
     const form = screen.getByRole("search") as HTMLFormElement;
-    expect(form.getAttribute("action")).toBe("/admin/students");
+    // No address of its own: a parent's phone must not get into one (private-search.test.tsx).
+    expect(form.getAttribute("action")).not.toContain("/admin");
     expect(
       within(form).getByLabelText("Search students").getAttribute("name"),
     ).toBe("q");
