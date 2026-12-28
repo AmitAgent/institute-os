@@ -10,7 +10,6 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
-import { isPrivateSearch } from "@/lib/private-search";
 import { requirePermission } from "@/modules/identity-access/context";
 import { can, hasAllBranches } from "@/modules/identity-access/policy";
 import { canImportStudents } from "@/modules/student-import";
@@ -20,6 +19,7 @@ import {
   listStudentRows,
 } from "@/modules/students/student-list";
 import { parseSearch } from "@/modules/students/validators";
+import { isPrivateSearch } from "@/lib/private-search";
 import { searchStudentsAction } from "./actions-search";
 
 const m = messages.students;
@@ -36,8 +36,13 @@ export default async function StudentsPage({
   const q = parseSearch(params.q);
   // An old address or bookmark with a phone or admission number in it is not used (Phase 111).
   if (isPrivateSearch(q)) redirect("/admin/students");
+  // Results for a number are asked for by the browser, which alone knows the number.
   const byNumber = params.by === "number";
-  const page = parsePage(params.page);
+  const load = byNumber ? null : listStudentRows;
+  const list = await load?.(getDb(), access, {
+    ...(q ? { search: q } : {}),
+    page: parsePage(params.page),
+  });
   const withGuardians = canSeeStudentGuardians(access);
   const canCreate = can(access, "students.manage") && hasAllBranches(access);
 
@@ -85,21 +90,18 @@ export default async function StudentsPage({
         ) : null}
       </StudentSearchForm>
 
-      {byNumber ? (
-        <NumberResults
-          page={page}
-          withGuardians={withGuardians}
-          search={searchStudentsAction}
-        />
-      ) : (
+      {list ? (
         <StudentTable
-          list={await listStudentRows(getDb(), access, {
-            ...(q ? { search: q } : {}),
-            page,
-          })}
+          list={list}
           withGuardians={withGuardians}
           searched={q !== null}
           query={q ? { q } : {}}
+        />
+      ) : (
+        <NumberResults
+          page={parsePage(params.page)}
+          withGuardians={withGuardians}
+          search={searchStudentsAction}
         />
       )}
     </div>
