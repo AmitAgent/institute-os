@@ -11,7 +11,10 @@ import { getDb } from "@/lib/db";
 import { prefillDate, prefillText, type SearchParams } from "@/lib/prefill";
 import { messages } from "@/lib/messages";
 import { fill } from "@/lib/text";
-import { requirePermission } from "@/modules/identity-access/context";
+import {
+  getRequestMaintenance,
+  requirePermission,
+} from "@/modules/identity-access/context";
 import { can } from "@/modules/identity-access/policy";
 import {
   institutionToday,
@@ -118,6 +121,8 @@ export default async function LeavePage({
   const db = getDb();
   const decider = can(access, "leave.decide");
   const marker = can(access, "staff_attendance.mark");
+  // Cover goes on while the institute is blocked; setting up leave types waits for the recharge (ADR-0062).
+  const blocked = (await getRequestMaintenance())?.state === "blocked";
   const [own, types, mine, today] = await Promise.all([
     myStaffRecord(db, access),
     listLeaveTypes(db, access),
@@ -267,27 +272,29 @@ export default async function LeavePage({
               </ul>
             )}
           </section>
-          <section className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card">
-            <h2 className="text-lg font-semibold">{m.typesHeading}</h2>
-            <ul className="flex flex-col gap-2">
-              {types.map((t) => (
-                <li key={t.id} className="flex flex-wrap items-center gap-3">
-                  <span>
-                    {t.name}
-                    {t.yearlyAllowanceHalves !== null
-                      ? ` (${fill(m.days, { n: t.yearlyAllowanceHalves / 2 })})`
-                      : ""}
-                  </span>
-                  <ButtonForm
-                    action={archiveLeaveTypeAction}
-                    hidden={{ typeId: t.id }}
-                    label={m.archiveType}
-                  />
-                </li>
-              ))}
-            </ul>
-            <LeaveTypeForm action={createLeaveTypeAction} />
-          </section>
+          {blocked ? null : (
+            <section className="flex flex-col gap-3 rounded-card border border-line bg-surface p-card shadow-card">
+              <h2 className="text-lg font-semibold">{m.typesHeading}</h2>
+              <ul className="flex flex-col gap-2">
+                {types.map((t) => (
+                  <li key={t.id} className="flex flex-wrap items-center gap-3">
+                    <span>
+                      {t.name}
+                      {t.yearlyAllowanceHalves !== null
+                        ? ` (${fill(m.days, { n: t.yearlyAllowanceHalves / 2 })})`
+                        : ""}
+                    </span>
+                    <ButtonForm
+                      action={archiveLeaveTypeAction}
+                      hidden={{ typeId: t.id }}
+                      label={m.archiveType}
+                    />
+                  </li>
+                ))}
+              </ul>
+              <LeaveTypeForm action={createLeaveTypeAction} />
+            </section>
+          )}
         </>
       ) : null}
     </div>

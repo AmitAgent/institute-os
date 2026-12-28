@@ -67,6 +67,20 @@ export const TEACHING_PERMISSIONS: ReadonlySet<PermissionKey> =
     "support.request",
   ]);
 
+/**
+ * What keeps classes covered when a teacher is away: deciding leave, assigning substitutes (part of `leave.decide`) and
+ * marking staff attendance. It stays open for whoever has it, such as a principal who does not teach, but only this: not
+ * the dashboard, nor any other page (owner's decision, 2026-12-28).
+ */
+export const COVER_PERMISSIONS: ReadonlySet<PermissionKey> =
+  new Set<PermissionKey>([
+    "leave.request",
+    "leave.decide",
+    "staff_attendance.mark",
+  ]);
+
+type Held = ReadonlySet<PermissionKey>;
+
 /** Whoever has one of these teaches a class. Reading, checking or approving others' work is not teaching. */
 const TEACHES: readonly PermissionKey[] = [
   "attendance.manage",
@@ -74,28 +88,47 @@ const TEACHES: readonly PermissionKey[] = [
   "homework.manage",
   "lessons.record",
 ];
+const ARRANGES_COVER: readonly PermissionKey[] = [
+  "leave.decide",
+  "staff_attendance.mark",
+];
 
-/** Does this person teach? The owner has every permission and sees the recharge page only. */
-export const teachesWhileBlocked = (
-  held: ReadonlySet<PermissionKey>,
-): boolean =>
-  !held.has("maintenance.view") && TEACHES.some((key) => held.has(key));
+/** The owner has every permission, can recharge, and sees the recharge page only. */
+const isOwner = (held: Held) => held.has("maintenance.view");
 
-const staysOpen = (key: PermissionKey) =>
-  TEACHING_PERMISSIONS.has(key) || OPEN_WHEN_BLOCKED.has(key);
+/** Does this person teach? */
+export const teachesWhileBlocked = (held: Held): boolean =>
+  !isOwner(held) && TEACHES.some((key) => held.has(key));
+
+/** Does this person arrange cover for absent teachers? They may teach too. */
+export const coversWhileBlocked = (held: Held): boolean =>
+  !isOwner(held) && ARRANGES_COVER.some((key) => held.has(key));
+
+const staysOpen = (key: PermissionKey, held: Held): boolean =>
+  OPEN_WHEN_BLOCKED.has(key) ||
+  (teachesWhileBlocked(held) && TEACHING_PERMISSIONS.has(key)) ||
+  (coversWhileBlocked(held) && COVER_PERMISSIONS.has(key));
 
 /**
- * What a teacher may do while the institute is blocked: the same person and branches with only the teaching part of
- * their permissions, so that menus, pages and services all agree. Everyone else is unchanged: `maintenanceBlocks`
- * refuses them.
+ * What a teacher, or someone who arranges cover, has while the institute is blocked: the same person and branches with
+ * only that part of their permissions, so that menus, pages and services all agree. Everyone else is unchanged:
+ * `maintenanceBlocks` refuses them.
  */
 export function contextWhenBlocked(context: AccessContext): AccessContext {
-  if (!teachesWhileBlocked(context.permissions)) return context;
+  const held = context.permissions;
+  if (!teachesWhileBlocked(held) && !coversWhileBlocked(held)) return context;
   const { resourceGrants, ...rest } = context;
-  const grants = (resourceGrants ?? []).filter((g) => staysOpen(g.permission));
+  const grants = (resourceGrants ?? []).filter((g) =>
+    staysOpen(g.permission, held),
+  );
   return {
     ...rest,
-    permissions: new Set([...context.permissions].filter(staysOpen)),
+    // They are still staff, which the layout asks; `maintenanceBlocks` decides whether the staff pages open.
+    permissions: new Set(
+      [...held].filter(
+        (key) => key === "portal.admin.access" || staysOpen(key, held),
+      ),
+    ),
     ...(grants.length > 0 ? { resourceGrants: grants } : {}),
   };
 }
@@ -106,8 +139,5 @@ export const MAINTENANCE_PATH = "/admin/maintenance";
 export const maintenanceBlocks = (
   state: MaintenanceState | null | undefined,
   permission: PermissionKey,
-  held: ReadonlySet<PermissionKey>,
-): boolean =>
-  state === "blocked" &&
-  !OPEN_WHEN_BLOCKED.has(permission) &&
-  !(teachesWhileBlocked(held) && TEACHING_PERMISSIONS.has(permission));
+  held: Held,
+): boolean => state === "blocked" && !staysOpen(permission, held);

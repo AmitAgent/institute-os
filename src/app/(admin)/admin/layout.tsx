@@ -22,7 +22,10 @@ import {
   visibleNav,
   workOf,
 } from "@/modules/identity-access/navigation-access";
-import { teachesWhileBlocked } from "@/modules/maintenance/gate";
+import {
+  coversWhileBlocked,
+  teachesWhileBlocked,
+} from "@/modules/maintenance/gate";
 import { requireTenant } from "@/modules/tenancy/current";
 import { getDb } from "@/lib/db";
 import {
@@ -53,22 +56,28 @@ export default async function AdminLayout({
   const tenant = await requireTenant();
   // Phase 57.1: once the recharge and its grace have ended, only the maintenance page renders (each admin page and
   // action is refused by requirePermission and sent there). No assistant, no other menu items. Phase 113: someone who
-  // teaches goes on teaching; `member` then has only the teaching part of their permissions.
+  // teaches goes on teaching, and someone who only arranges cover has the leave pages; `member` then has only that part
+  // of their permissions.
   const maintenance = await getRequestMaintenance();
   const blocked = maintenance?.state === "blocked";
   if (blocked && !teachesWhileBlocked(member.permissions)) {
+    const covers = coversWhileBlocked(member.permissions);
     if (!can(member, "portal.admin.access")) redirect(NO_ACCESS_PATH);
     return (
       <AppShell
         role="admin"
         tenant={tenant}
         nav={visibleNav("admin", member).filter(
-          (item) => item.slug === "maintenance",
+          (item) =>
+            item.slug === "maintenance" || (covers && item.slug === "leave"),
         )}
         portals={otherPortals("admin", member)}
         person={await getRequestPerson()}
         assistant={null}
       >
+        {covers ? (
+          <MaintenanceBanner status={maintenance} isOwner={false} coverOnly />
+        ) : null}
         {children}
       </AppShell>
     );

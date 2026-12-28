@@ -21,8 +21,9 @@ Tests: `review-queue.test.tsx`, `phase22.test.ts`.
 and on the Students page (ADR-0009 addendum). No migration. Test: `private-search.test.tsx`.
 
 2026-12-28: Phase 113 (a maintenance block never stops teaching) done in code, waits for the owner's review, no migration:
-while the institute is blocked, people who teach keep the permissions in `TEACHING_PERMISSIONS` and only those; the owner and
-the office see the recharge page as before (ADR-0062, amendment 3). Tests: `maintenance-teaching.test.tsx`.
+while the institute is blocked, people who teach keep the permissions in `TEACHING_PERMISSIONS`; whoever
+decides leave, assigns substitutes or marks staff attendance keeps those pages (principal, coordinator); the owner and the rest
+of the office see the recharge page as before (ADR-0062, amendment 3). Tests: `maintenance-teaching.test.tsx`.
 
 2026-12-28: Phase 105 (small fixes) done in code, no migration: counts read right for one ("1 lesson"; `{count|lesson|lessons}`
 in `messages.ts`, filled by `src/lib/text.ts`); class lists go 1, 2, … 10; coverage lists every class a reader is responsible

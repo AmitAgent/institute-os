@@ -23,7 +23,10 @@ import {
   type MaintenanceState,
   rechargePricePaise,
 } from "@/modules/maintenance";
-import { teachesWhileBlocked } from "@/modules/maintenance/gate";
+import {
+  coversWhileBlocked,
+  teachesWhileBlocked,
+} from "@/modules/maintenance/gate";
 import { listRechargeOrders } from "@/modules/maintenance/online";
 import {
   confirmRechargeAction,
@@ -83,6 +86,17 @@ export default async function MaintenancePage() {
           <p lang="hi">{m.closedTeacherHi}</p>
           <ButtonLink href="/admin" className="self-start">
             {m.backToClasses}
+          </ButtonLink>
+        </div>
+      );
+    if (status?.state === "blocked" && coversWhileBlocked(member.permissions))
+      return (
+        <div className="flex max-w-2xl flex-col gap-3">
+          <PageHeader title={m.closedCoverTitle} />
+          <p>{m.closedCover}</p>
+          <p lang="hi">{m.closedCoverHi}</p>
+          <ButtonLink href="/admin/leave" className="self-start">
+            {m.openLeave}
           </ButtonLink>
         </div>
       );

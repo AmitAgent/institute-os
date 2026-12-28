@@ -77,7 +77,7 @@ const resolveForRequest = cache(async (): Promise<Resolved> => {
   const maintenance = found.ok
     ? await getMaintenanceStatus(getDb(), found.context.tenantId)
     : null;
-  // While blocked, someone who teaches has only the teaching part of their permissions, everywhere (ADR-0062).
+  // While blocked, someone who teaches or arranges cover has only that part of their permissions, everywhere (ADR-0062).
   const access: AccessResult =
     found.ok && maintenance?.state === "blocked"
       ? { ok: true, context: contextWhenBlocked(found.context) }
@@ -112,6 +112,12 @@ export { MAINTENANCE_PATH };
 
 export async function getRequestMaintenance(): Promise<MaintenanceStatus | null> {
   return (await resolveForRequest()).maintenance;
+}
+
+/** For the few things behind an open permission that still wait for the recharge (ADR-0062): the AI assistant, leave types. */
+export async function refuseWhileBlocked(): Promise<void> {
+  if ((await getRequestMaintenance())?.state === "blocked")
+    redirect(MAINTENANCE_PATH);
 }
 
 /** The signed-in person's name for the profile menu (Phase 93), already loaded for this request. */

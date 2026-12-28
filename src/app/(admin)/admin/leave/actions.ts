@@ -4,7 +4,10 @@ import { ZodError } from "zod";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { fill } from "@/lib/text";
-import { requirePermission } from "@/modules/identity-access/context";
+import {
+  refuseWhileBlocked,
+  requirePermission,
+} from "@/modules/identity-access/context";
 import { AccessDeniedError } from "@/modules/identity-access/policy";
 import { failureState } from "@/modules/organisation/action-errors";
 import {
@@ -27,7 +30,7 @@ import { formText } from "@/modules/students/form-data";
 import { safeErrorSummary } from "@/modules/admissions/safe-log";
 
 /**
- * Leave, substitute and staff attendance actions (Phase 44). The portal check first, then plain text to the services,
+ * Leave, substitute and staff attendance actions (Phase 44). The permission first, then plain text to the services,
  * which check `leave.request`, `leave.decide` or `staff_attendance.mark`, the branch and the dates. Nothing here logs
  * except an unexpected error's kind.
  */
@@ -58,7 +61,7 @@ export async function requestLeaveAction(
   _previous: FormState,
   form: FormData,
 ): Promise<FormState> {
-  const access = await requirePermission("portal.admin.access");
+  const access = await requirePermission("leave.request");
   try {
     await requestLeave(getDb(), access, {
       staffId: text(form, "staffId"),
@@ -95,7 +98,7 @@ export async function cancelLeaveAction(
   _previous: FormState,
   form: FormData,
 ): Promise<FormState> {
-  const access = await requirePermission("portal.admin.access");
+  const access = await requirePermission("leave.request");
   try {
     await cancelLeave(getDb(), access, text(form, "leaveId"));
   } catch (error) {
@@ -109,6 +112,7 @@ export async function createLeaveTypeAction(
   form: FormData,
 ): Promise<FormState> {
   const access = await requirePermission("leave.decide");
+  await refuseWhileBlocked();
   try {
     await createLeaveType(getDb(), access, {
       name: text(form, "name"),
@@ -125,6 +129,7 @@ export async function archiveLeaveTypeAction(
   form: FormData,
 ): Promise<FormState> {
   const access = await requirePermission("leave.decide");
+  await refuseWhileBlocked();
   try {
     await archiveLeaveType(getDb(), access, text(form, "typeId"));
   } catch (error) {
@@ -156,7 +161,10 @@ export async function markStaffAttendanceAction(
   _previous: FormState,
   form: FormData,
 ): Promise<FormState> {
-  const access = await requirePermission("portal.admin.access");
+  // One's own mark for today carries no staff id.
+  const access = await requirePermission(
+    text(form, "staffId") ? "staff_attendance.mark" : "leave.request",
+  );
   try {
     await markStaffAttendance(getDb(), access, {
       staffId: text(form, "staffId"),

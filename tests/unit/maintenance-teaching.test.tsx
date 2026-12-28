@@ -73,12 +73,15 @@ vi.mock("@/modules/maintenance", async (original) => ({
 
 import { MaintenanceBanner } from "@/components/maintenance/maintenance-banner";
 import {
+  refuseWhileBlocked,
   requireApiPermission,
   requireMember,
   requirePermission,
 } from "@/modules/identity-access/context";
 import { visibleNav } from "@/modules/identity-access/navigation-access";
 import {
+  COVER_PERMISSIONS,
+  coversWhileBlocked,
   OPEN_WHEN_BLOCKED,
   teachesWhileBlocked,
   TEACHING_PERMISSIONS,
@@ -115,7 +118,20 @@ const CLOSED = PERMISSION_KEYS.filter((key) =>
   /^(fees|expenses|reports|features|staff|roles|admissions|enrollments|messages|public_site|assistant|carryon|branches|programs|guardians|approvals|audit|security|maintenance)\./.test(
     key,
   ),
-).concat(["students.manage", "academics.manage", "leave.decide"]);
+).concat([
+  "students.manage",
+  "academics.manage",
+  "tasks.manage",
+  // The owner's decision: these wait for the recharge, also for a principal or coordinator.
+  "exams.approve",
+  "exams.publish",
+  "timetable.manage",
+]);
+const COVER: PermissionKey[] = [
+  "leave.decide",
+  "leave.request",
+  "staff_attendance.mark",
+];
 
 describe("while blocked", () => {
   it("a teacher keeps every permission they have", async () => {
@@ -132,14 +148,18 @@ describe("while blocked", () => {
   });
 
   it("no office work is in the list", () => {
-    expect(CLOSED.filter((key) => TEACHING_PERMISSIONS.has(key))).toEqual([]);
+    for (const list of [TEACHING_PERMISSIONS, COVER_PERMISSIONS])
+      expect(CLOSED.filter((key) => list.has(key))).toEqual([]);
+    expect(sorted(COVER_PERMISSIONS)).toEqual(COVER);
   });
 
-  it.each(["owner", "accountant", "admission_assistant", "principal"])(
+  it.each(["owner", "accountant", "admission_assistant"])(
     "%s: only the recharge page",
     async (key) => {
       now.held = role(key);
-      expect(teachesWhileBlocked(now.held as Set<PermissionKey>)).toBe(false);
+      const held = now.held as Set<PermissionKey>;
+      expect(teachesWhileBlocked(held)).toBe(false);
+      expect(coversWhileBlocked(held)).toBe(false);
       // The owner role has every key, the portals too, and those stay open as before.
       expect(await open()).toEqual(
         key === "owner" ? sorted(OPEN_WHEN_BLOCKED) : [],
@@ -155,35 +175,82 @@ describe("while blocked", () => {
     },
   );
 
+  it("principal: leave, substitutes and staff attendance only", async () => {
+    now.held = role("principal");
+    expect(await open()).toEqual(COVER);
+    for (const key of [
+      "portal.admin.access",
+      "fees.read",
+      "reports.view",
+      "exams.approve",
+      "exams.publish",
+      "timetable.manage",
+      "students.read",
+    ] as const)
+      await expect(requirePermission(key), key).rejects.toThrow(
+        "redirect /admin/maintenance",
+      );
+    const api = await requireApiPermission("fees.read");
+    expect((api as Response).status).toBe(403);
+    // The services behind those pages see the same: nothing but cover.
+    const { permissions } = await requirePermission("leave.decide");
+    expect(sorted(permissions)).toEqual(
+      sorted([...COVER, "portal.admin.access"]),
+    );
+    // Setting up leave types and the assistant are behind open permissions, and still wait.
+    await expect(refuseWhileBlocked()).rejects.toThrow(
+      "redirect /admin/maintenance",
+    );
+    now.state = "grace";
+    await expect(refuseWhileBlocked()).resolves.toBeUndefined();
+  });
+
   it.each([
     ["branch_coordinator"],
     ["principal", "teacher"],
     ["accountant", "teacher"],
     ["admission_assistant", "teacher"],
-  ])("%s %s: only the teaching part", async (...keys) => {
-    now.held = role(...keys.filter(Boolean));
-    const held = now.held as Set<PermissionKey>;
-    const kept = await open();
-    expect(kept).toEqual(
-      sorted([...held].filter((key) => TEACHING_PERMISSIONS.has(key))),
-    );
-    expect(kept).toContain("attendance.manage");
-    expect(kept.filter((key) => CLOSED.includes(key))).toEqual([]);
-    // The recharge page belongs to the owner, blocked or not.
-    for (const key of CLOSED.filter((k) => k !== "maintenance.view"))
-      await expect(requirePermission(key), key).rejects.toThrow(
-        "redirect /admin/maintenance",
+  ])(
+    "%s %s: only the teaching part, and cover if they have it",
+    async (...keys) => {
+      now.held = role(...keys.filter(Boolean));
+      const held = now.held as Set<PermissionKey>;
+      const kept = await open();
+      expect(kept).toEqual(
+        sorted(
+          [...held].filter(
+            (key) =>
+              TEACHING_PERMISSIONS.has(key) ||
+              (held.has("leave.decide") && COVER.includes(key)),
+          ),
+        ),
       );
-    // The services and the menu see the same, not only the door.
-    const { permissions } = await requirePermission("attendance.manage");
-    expect(sorted(permissions)).toEqual(kept);
-    const menu = visibleNav("admin", await requireMember()).map((i) => i.slug);
-    expect(menu).toEqual(
-      expect.arrayContaining(["attendance", "exams", "timetable", "students"]),
-    );
-    for (const slug of ["fees", "reports", "staff", "admissions", "messages"])
-      expect(menu).not.toContain(slug);
-  });
+      expect(kept).toContain("attendance.manage");
+      expect(kept.includes("leave.decide")).toBe(held.has("leave.decide"));
+      expect(kept.filter((key) => CLOSED.includes(key))).toEqual([]);
+      // The recharge page belongs to the owner, blocked or not.
+      for (const key of CLOSED.filter((k) => k !== "maintenance.view"))
+        await expect(requirePermission(key), key).rejects.toThrow(
+          "redirect /admin/maintenance",
+        );
+      // The services and the menu see the same, not only the door.
+      const { permissions } = await requirePermission("attendance.manage");
+      expect(sorted(permissions)).toEqual(kept);
+      const menu = visibleNav("admin", await requireMember()).map(
+        (i) => i.slug,
+      );
+      expect(menu).toEqual(
+        expect.arrayContaining([
+          "attendance",
+          "exams",
+          "timetable",
+          "students",
+        ]),
+      );
+      for (const slug of ["fees", "reports", "staff", "admissions", "messages"])
+        expect(menu).not.toContain(slug);
+    },
+  );
 
   it("an owner who also has the Teacher role still sees the recharge page only", async () => {
     now.held = role("owner", "teacher");
@@ -220,24 +287,33 @@ it.each(ROLE_TEMPLATES.map((r) => r.key))(
   },
 );
 
-it("teachers see a calm note in both languages, with no amount and no link to pay", () => {
-  const status = {
-    state: "blocked" as MaintenanceState,
-    validUntil: "2027-01-18",
-    graceUntil: "2027-01-25",
-    daysLeft: null,
-  };
-  const { container } = render(
-    <MaintenanceBanner status={status as never} isOwner={false} />,
-  );
-  expect(
-    screen.getByText(
-      "Institute OS recharge is pending. Your classes are not affected.",
-    ),
-  ).toBeTruthy();
-  expect(container.querySelector('[lang="hi"]')?.textContent).toMatch(
-    /classes पर कोई असर नहीं/,
-  );
-  expect(container.textContent).not.toMatch(/₹|\d/);
-  expect(screen.queryByRole("link")).toBeNull();
-});
+it.each([
+  [false, "Institute OS recharge is pending. Your classes are not affected."],
+  [
+    true,
+    "Institute OS recharge is pending. You can still decide leave, assign substitutes and mark staff attendance.",
+  ],
+])(
+  "a calm note in both languages, with no amount and no link to pay (cover only: %s)",
+  (coverOnly, text) => {
+    const status = {
+      state: "blocked" as MaintenanceState,
+      validUntil: "2027-01-18",
+      graceUntil: "2027-01-25",
+      daysLeft: null,
+    };
+    const { container } = render(
+      <MaintenanceBanner
+        status={status as never}
+        isOwner={false}
+        coverOnly={coverOnly}
+      />,
+    );
+    expect(screen.getByText(text)).toBeTruthy();
+    expect(container.querySelector('[lang="hi"]')?.textContent).toMatch(
+      coverOnly ? /substitute लगाना/ : /classes पर कोई असर नहीं/,
+    );
+    expect(container.textContent).not.toMatch(/₹|\d/);
+    expect(screen.queryByRole("link")).toBeNull();
+  },
+);

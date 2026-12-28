@@ -93,14 +93,21 @@ Proposed, waits for the owner's review. Changes point 4 of the first amendment.
 - While blocked, a person who **teaches** goes on working. A person teaches when they may mark attendance, enter marks, write
   homework or record lessons (`attendance.manage`, `exams.enter`, `homework.manage`, `lessons.record`).
 - They keep exactly the permissions in `TEACHING_PERMISSIONS` (`src/modules/maintenance/gate.ts`): everything the Teacher role
-  has, and setting up exams. Someone whose role also has office work keeps only that part.
+  has, and setting up exams. Someone whose role also has office work keeps only that part, and cover (next
+  point) if they have it.
+- **A sick teacher's class always gets cover** (owner's decision, 2026-12-28). Whoever may decide leave or mark staff attendance
+  (`COVER_PERMISSIONS`), such as the principal and the branch coordinator, keeps: deciding leave, assigning substitutes and
+  telling the parents about the cover, and marking staff attendance. A principal who does not teach may open these pages
+  only: no dashboard, fees, reports or settings. Setting up leave types waits for the recharge.
+- The substitute is always told: assigning one makes their task even if the person assigning has no `tasks.manage`. Before,
+  a coordinator's substitute got no task, blocked or not.
 - The rest is taken out of the request's access context itself, not only checked at the door, so the menu, the pages and the
   services agree. Fees, reports, settings, staff, admissions, import, messages, the public website, AI CarryON and the AI
   assistants stay blocked.
-- **The owner**, and staff who do not teach (accountant, admissions, a principal who has no class), see only the recharge page,
-  as before. A principal who also has the Teacher role keeps the teaching part.
-- Approving marks, publishing results, planning the timetable and deciding leave count as management and wait for the recharge.
-- Teachers see a calm note in English and Hindi on every page, without an amount: "Institute OS recharge is pending. Your
-  classes are not affected."
+- **The owner**, and staff who do not teach or arrange cover (accountant, admissions), see only the recharge page, as
+  before.
+- Approving marks, publishing results, and planning the timetable count as management and wait for the recharge.
+- Teachers and those who arrange cover see a calm note in English and Hindi on every page, without an amount: "Institute OS
+  recharge is pending. Your classes are not affected."
 - **New teaching features stay open:** a test fails when the Teacher role has a permission that is not in the list.
 - Parents and students: no change.

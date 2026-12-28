@@ -1,6 +1,5 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { ZodError } from "zod";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
@@ -22,8 +21,7 @@ import {
 import type { RoleAskAction } from "@/components/assistant/role-assistant";
 import { answerRoleQuestion } from "@/components/assistant/role-action";
 import {
-  getRequestMaintenance,
-  MAINTENANCE_PATH,
+  refuseWhileBlocked,
   requirePermission,
 } from "@/modules/identity-access/context";
 import { successState, type FormState } from "@/modules/organisation";
@@ -185,7 +183,6 @@ export async function setRoleSettingsAction(
 export const askTeacherAssistantAction: RoleAskAction = async (input) => {
   const access = await requirePermission("portal.admin.access");
   // Teaching goes on while the institute is blocked; the assistant does not (ADR-0062).
-  if ((await getRequestMaintenance())?.state === "blocked")
-    redirect(MAINTENANCE_PATH);
+  await refuseWhileBlocked();
   return answerRoleQuestion(access, "teacher", input);
 };
