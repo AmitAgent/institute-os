@@ -46,4 +46,4 @@ Changing existing students from a file, importing fees or marks, and undoing an 
 ## Consequences
 
 - A child who is in a class and also in a batch is imported once and enrolled in the other by hand.
-- After an import someone has to verify the guardians, one student at a time.
+- After an import someone has to verify the guardians: many at once since Phase 109 (ADR-0105).

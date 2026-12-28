@@ -8,11 +8,12 @@
 
 1. अभिभावक जोड़ें, फिर रिश्ते के साथ विद्यार्थी से जोड़ें।
 2. Link verify करें, वे क्या देख सकते हैं और मैसेज पा सकते हैं या नहीं, चुनें।
-3. ज़रूरत हो तो portal sign-in बनाएँ।
+3. Import के बाद: Verify guardians दबाएँ, कक्षा चुनें, जिन्हें जाँच लिया है उन पर टिक करें और एक साथ verified करें।
+4. ज़रूरत हो तो portal sign-in बनाएँ।
 
 ## कौन कर सकता है
 
-देखने के लिए guardians.read; बदलने के लिए guardians.manage।
+देखने के लिए guardians.read; बदलने के लिए guardians.manage; verify करने के लिए सभी शाखाओं में guardians.verify (owner और principal)।
 
 ## जुड़ी सेटिंग
 

@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import { requirePermission } from "@/modules/identity-access/context";
 import { can, hasAllBranches } from "@/modules/identity-access/policy";
 import { canImportStudents } from "@/modules/student-import";
@@ -14,6 +15,7 @@ import {
   canSeeStudentGuardians,
   listStudentRows,
 } from "@/modules/students/student-list";
+import { countUnverifiedGuardians } from "@/modules/students/verify-queue";
 import { parseSearch } from "@/modules/students/validators";
 
 const m = messages.students;
@@ -40,6 +42,7 @@ export default async function StudentsPage({
     ...(q ? { search: q } : {}),
     page: parsePage(params.page),
   });
+  const unverified = await countUnverifiedGuardians(getDb(), access);
   const withGuardians = canSeeStudentGuardians(access);
   const canCreate = can(access, "students.manage") && hasAllBranches(access);
 
@@ -49,16 +52,25 @@ export default async function StudentsPage({
         title={m.studentsTitle}
         description={m.studentsIntro}
         actions={
-          canCreate ? (
-            <>
-              {canImportStudents(access) ? (
-                <ButtonLink variant="secondary" href="/admin/students/import">
-                  {messages.studentImport.open}
+          <>
+            {unverified > 0 ? (
+              <ButtonLink variant="secondary" href="/admin/guardians/verify">
+                {fill(messages.verifyGuardians.open, { count: unverified })}
+              </ButtonLink>
+            ) : null}
+            {canCreate ? (
+              <>
+                {canImportStudents(access) ? (
+                  <ButtonLink variant="secondary" href="/admin/students/import">
+                    {messages.studentImport.open}
+                  </ButtonLink>
+                ) : null}
+                <ButtonLink href="/admin/students/new">
+                  {m.newStudent}
                 </ButtonLink>
-              ) : null}
-              <ButtonLink href="/admin/students/new">{m.newStudent}</ButtonLink>
-            </>
-          ) : null
+              </>
+            ) : null}
+          </>
         }
       />
 

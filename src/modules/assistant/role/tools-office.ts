@@ -503,6 +503,7 @@ export const OFFICE_TOOLS: Record<string, ScreenTool> = {
     },
   },
   "guardian-new": formOnly("add a guardian"),
+  "guardians-verify": formOnly("verify many guardians at once"),
   guardian: {
     record: "guardian name",
     contacts: true,

@@ -1061,7 +1061,10 @@ export const messages = {
     cancel: "Choose another file",
     doneTitle: "Imported: {students}",
     doneNext:
-      "Next: verify the guardians on each student's page. Only a verified guardian can get messages or a parent portal login.",
+      "Next: verify the guardians. Only a verified guardian can get messages or a parent portal login.",
+    doneNextAsk:
+      "Next: ask the institute owner or the principal to verify the guardians. Only a verified guardian can get messages or a parent portal login.",
+    verifyGuardians: "Verify the guardians",
     seeStudents: "See the students",
     another: "Import another file",
     columns: {
@@ -1147,6 +1150,49 @@ export const messages = {
         email: "sunita@example.com",
       },
     },
+  },
+  verifyGuardians: {
+    title: "Verify guardians",
+    intro:
+      "Guardians who are not verified yet. Tick the ones you checked and mark them verified. Nothing is sent and no login is made.",
+    open: "Verify guardians ({count})",
+    notAllowed:
+      "Verifying many guardians at once needs permission to verify guardians in all branches. Ask the institute owner.",
+    group: "Class or batch",
+    allGroups: "All classes and batches",
+    added: "Added or imported on",
+    allDays: "Any day",
+    choice: "{label} ({count})",
+    search: "Student, guardian or phone",
+    searchButton: "Search",
+    clear: "Clear filters",
+    colStudent: "Student",
+    colGroup: "Class or batch",
+    colGuardian: "Guardian",
+    colAdded: "Added on",
+    found: "{count} {count|guardian link|guardian links} to verify",
+    onPage: "Page {page} of {pages}",
+    tickAll: "Tick all on this page ({count})",
+    tickOne: "Tick {guardian}, guardian of {student}",
+    mark: "Mark verified",
+    markCount: "Mark verified ({count})",
+    confirmTitle:
+      "Mark {guardians} {guardians|guardian|guardians} as verified?",
+    confirmText:
+      "They are the guardians of {students} {students|student|students}. Your name and the time go in the activity log.",
+    confirmAfter:
+      "What a guardian may see, and whether they agreed to messages, stays as it is on each student's page.",
+    confirm: "Yes, mark {guardians} verified",
+    saving: "Saving…",
+    done: "Verified: {count}.",
+    doneSome:
+      "Verified: {count}. The others had already been changed by someone else.",
+    failed: "Something went wrong. Nothing was changed. Please try again.",
+    loadFailed: "The list could not be loaded. Please try again.",
+    noneLeft: "Every guardian is verified",
+    noMatches: "No unverified guardian matches these filters",
+    previous: "Previous",
+    next: "Next",
   },
   students: {
     // Shared

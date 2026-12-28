@@ -15,6 +15,7 @@ import {
   can,
   type AccessContext,
 } from "@/modules/identity-access/policy";
+import { compareClassNames } from "@/lib/text";
 import { PEOPLE_PAGE_SIZE } from "./constants";
 import {
   containsPattern,
@@ -118,7 +119,7 @@ export async function listStudentRows(
 
   const ids = students.map((student) => student.id);
   const [groups, guardians] = await Promise.all([
-    groupsOf(db, context, ids),
+    currentGroupsOf(db, context, ids),
     withGuardians ? guardiansOf(db, tenantId, ids) : [],
   ]);
   return {
@@ -166,11 +167,23 @@ function guardiansOf(db: Database, tenantId: string, studentIds: string[]) {
     );
 }
 
-async function groupsOf(
+export type CurrentGroup = {
+  studentId: string;
+  /** The section or batch. */
+  id: string;
+  label: string;
+  branchName: string;
+};
+
+/**
+ * The classes and batches these students are in now, in the branches this person works in. `studentIds` can also be a
+ * subquery, for a long list.
+ */
+export async function currentGroupsOf(
   db: Database,
   context: AccessContext,
-  studentIds: string[],
-): Promise<{ studentId: string; label: string }[]> {
+  studentIds: string[] | SQL,
+): Promise<CurrentGroup[]> {
   const e = schema.studentEnrollments;
   const p = schema.enrollmentPlacements;
   const y = schema.academicYears;
@@ -179,6 +192,8 @@ async function groupsOf(
   const a = schema.enrollmentBatchAssignments;
   const b = schema.coachingBatches;
   const co = schema.coachingCourses;
+  const br = schema.branches;
+  const branch = and(eq(br.tenantId, e.tenantId), eq(br.id, e.branchId));
   const scope = context.branchScope;
   const current = and(
     eq(e.tenantId, context.tenantId),
@@ -195,10 +210,13 @@ async function groupsOf(
     db
       .selectDistinctOn([e.id], {
         studentId: e.studentId,
+        id: sec.id,
+        branchName: br.name,
         label: sql<string>`${c.name} || ' ' || ${sec.name}`,
         sortOrder: c.sortOrder,
       })
       .from(e)
+      .innerJoin(br, branch)
       .innerJoin(
         p,
         and(
@@ -222,9 +240,12 @@ async function groupsOf(
     db
       .select({
         studentId: e.studentId,
+        id: b.id,
+        branchName: br.name,
         label: sql<string>`${co.name} || ' – ' || ${b.name}`,
       })
       .from(e)
+      .innerJoin(br, branch)
       .innerJoin(
         a,
         and(
@@ -238,5 +259,11 @@ async function groupsOf(
       .where(current)
       .orderBy(asc(co.name), asc(b.name)),
   ]);
-  return [...classes.sort((x, z) => x.sortOrder - z.sortOrder), ...batches];
+  return [
+    ...classes.sort(
+      (x, z) =>
+        x.sortOrder - z.sortOrder || compareClassNames(x.label, z.label),
+    ),
+    ...batches,
+  ];
 }

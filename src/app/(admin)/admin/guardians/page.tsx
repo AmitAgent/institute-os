@@ -1,14 +1,16 @@
-import { buttonClass } from "@/components/ui/button";
+import { ButtonLink, buttonClass } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { Alert } from "@/components/ui/alert";
 import { Table } from "@/components/ui/table";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import { requirePermission } from "@/modules/identity-access/context";
 import { can, hasAllBranches } from "@/modules/identity-access/policy";
 import { parsePage } from "@/modules/students/format";
 import { listGuardians } from "@/modules/students/guardians";
+import { countUnverifiedGuardians } from "@/modules/students/verify-queue";
 import { parseSearch } from "@/modules/students/validators";
 
 const m = messages.students;
@@ -35,11 +37,22 @@ export default async function GuardiansPage({
     ...(q ? { search: q } : {}),
     page: parsePage(params.page),
   });
+  const unverified = await countUnverifiedGuardians(getDb(), access);
   const canCreate = can(access, "guardians.manage") && hasAllBranches(access);
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={m.guardiansTitle} description={m.guardiansListIntro} />
+      <PageHeader
+        title={m.guardiansTitle}
+        description={m.guardiansListIntro}
+        actions={
+          unverified > 0 ? (
+            <ButtonLink variant="secondary" href="/admin/guardians/verify">
+              {fill(messages.verifyGuardians.open, { count: unverified })}
+            </ButtonLink>
+          ) : null
+        }
+      />
 
       {!hasAllBranches(access) ? (
         <Alert variant="info">{m.limitedNote}</Alert>
