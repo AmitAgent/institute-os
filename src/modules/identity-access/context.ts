@@ -9,6 +9,7 @@ import {
   type MaintenanceStatus,
 } from "@/modules/maintenance";
 import {
+  contextWhenBlocked,
   maintenanceBlocks,
   MAINTENANCE_PATH,
 } from "@/modules/maintenance/gate";
@@ -51,8 +52,11 @@ type Resolved = {
   twoFactorMissing: boolean;
 };
 
-const blockedFor = (resolved: Resolved, permission: PermissionKey) =>
-  maintenanceBlocks(resolved.maintenance?.state, permission);
+const blockedFor = (
+  { maintenance }: Resolved,
+  { permissions }: AccessContext,
+  permission: PermissionKey,
+) => maintenanceBlocks(maintenance?.state, permission, permissions);
 
 function cleanRequestId(value: string | null): string {
   return value && /^[A-Za-z0-9._-]{1,100}$/.test(value) ? value : randomUUID();
@@ -65,14 +69,19 @@ const resolveForRequest = cache(async (): Promise<Resolved> => {
   if (!tenant.ok && tenant.reason === "unavailable") {
     throw new Error("Institute configuration is temporarily unavailable.");
   }
-  const access = await resolveAccess(getDb(), {
+  const found = await resolveAccess(getDb(), {
     userId: session?.user.id ?? null,
     tenantId: tenant.ok ? tenant.config.id : null,
     requestId,
   });
-  const maintenance = access.ok
-    ? await getMaintenanceStatus(getDb(), access.context.tenantId)
+  const maintenance = found.ok
+    ? await getMaintenanceStatus(getDb(), found.context.tenantId)
     : null;
+  // While blocked, someone who teaches or arranges cover has only that part of their permissions, everywhere (ADR-0062).
+  const access: AccessResult =
+    found.ok && maintenance?.state === "blocked"
+      ? { ok: true, context: contextWhenBlocked(found.context) }
+      : found;
   const needsTwoFactor = access.ok
     ? await twoFactorMissing(getDb(), {
         tenantId: access.context.tenantId,
@@ -103,6 +112,12 @@ export { MAINTENANCE_PATH };
 
 export async function getRequestMaintenance(): Promise<MaintenanceStatus | null> {
   return (await resolveForRequest()).maintenance;
+}
+
+/** For the few things behind an open permission that still wait for the recharge (ADR-0062): the AI assistant, leave types. */
+export async function refuseWhileBlocked(): Promise<void> {
+  if ((await getRequestMaintenance())?.state === "blocked")
+    redirect(MAINTENANCE_PATH);
 }
 
 /** The signed-in person's name for the profile menu (Phase 93), already loaded for this request. */
@@ -136,7 +151,8 @@ export async function requirePermission(
   if (!access.ok) denyPage(access.reason, options.nextPath);
   if (twoFactorBlocks(resolved, permission))
     redirect(`${SECURITY_PATH}?required=1`);
-  if (blockedFor(resolved, permission)) redirect(MAINTENANCE_PATH);
+  if (blockedFor(resolved, access.context, permission))
+    redirect(MAINTENANCE_PATH);
   if (!can(access.context, permission, options.scope ?? TENANT_SCOPE)) {
     denyPage("forbidden");
   }
@@ -192,7 +208,7 @@ export async function requireApiPermission(
       { status: 403, headers: noStore },
     );
   }
-  if (blockedFor(resolved, permission)) {
+  if (blockedFor(resolved, access.context, permission)) {
     return Response.json(
       { error: "recharge_required" },
       { status: 403, headers: noStore },

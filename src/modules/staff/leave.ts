@@ -928,16 +928,18 @@ export async function assignSubstitute(
     });
     return { id: row!.id, status: "created" as const, sub };
   });
-  if (
-    result.status === "created" &&
-    result.sub.membershipId &&
-    can(context, "tasks.manage")
-  ) {
+  // Whoever may assign a substitute may tell them, with or without `tasks.manage`, also while the institute is blocked
+  // (Phase 113): a substitute who is not told does not come.
+  if (result.status === "created" && result.sub.membershipId) {
     const times = group.slots
       .slice(0, 20)
       .map((s) => `${s.day} ${s.startsAt.slice(0, 5)}–${s.endsAt.slice(0, 5)}`)
       .join(", ");
-    await createTask(db, context, {
+    const teller: AccessContext = {
+      ...context,
+      permissions: new Set([...context.permissions, "tasks.manage"]),
+    };
+    await createTask(db, teller, {
       title:
         `Cover ${group.groupName}${group.subjectName ? ` ${group.subjectName}` : ""}, ${startsOn} to ${endsOn}`.slice(
           0,

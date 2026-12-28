@@ -9,7 +9,7 @@ Shows how long Institute OS is paid for. It works like a phone recharge: pay in 
 1. Open the Maintenance page to see "Valid till" and the days left.
 2. Pay by UPI for the months you want and send the UPI reference to Institute OS support.
 3. Once recorded, the new recharge adds on after the current one ends, so recharging early loses no days.
-4. In the last 7 days you see a reminder on every admin page. After the last day there are 7 days of grace; after that only this page opens until you recharge. Parent and student portals keep working and no data is deleted.
+4. In the last 7 days you see a reminder on every admin page. After the last day there are 7 days of grace; after that only this page opens for you until you recharge. Teachers can go on with attendance, marks, homework and lessons, and the principal can still decide leave, assign substitutes and mark staff attendance. Parent and student portals keep working and no data is deleted.
 
 ## Who can do it
 

@@ -9,6 +9,7 @@ import {
   createSubject,
 } from "@/modules/academics-school";
 import { shiftDay } from "@/modules/attendance";
+import { contextWhenBlocked } from "@/modules/maintenance/gate";
 import { resolveAccess } from "@/modules/identity-access/access";
 import {
   assignRoleUnchecked,
@@ -485,6 +486,71 @@ describe("substitutes", () => {
         tomorrow,
       ),
     ).toBe(false);
+  });
+
+  it("goes on while the institute is blocked, and the substitute is told by whoever assigns them (Phase 113)", async () => {
+    const coordinator = await member(
+      ids.alpha!,
+      "coordinator-cover@example.in",
+      "branch_coordinator",
+    );
+    // Neither has `tasks.manage`: the block takes it from the principal, and a coordinator never had it.
+    for (const [i, who] of [
+      contextWhenBlocked(principal),
+      contextWhenBlocked(coordinator),
+    ].entries()) {
+      expect(who.permissions.has("tasks.manage")).toBe(false);
+      expect(who.permissions.has("fees.read")).toBe(false);
+      const day = shiftDay(TODAY, 1 + 7 * (i + 1));
+      const { id } = await requestLeave(
+        handle.db,
+        contextWhenBlocked(teacherA),
+        { typeId: ids.duty!, startsOn: day, reason: "Unwell" },
+      );
+      await decideLeave(handle.db, who, { leaveId: id, decision: "approve" });
+      const cover = (await leaveCover(handle.db, who, id))!;
+      const group = cover.groups.find((g) => g.subjectId === ids.maths)!;
+      expect(
+        (
+          await substituteChoices(
+            handle.db,
+            who,
+            cover.leave,
+            group.branchProgramId,
+          )
+        ).map((c) => c.id),
+      ).toEqual([ids.staffB]);
+      await assignSubstitute(handle.db, who, {
+        leaveId: id,
+        groupKey: group.key,
+        substituteStaffId: ids.staffB!,
+      });
+      expect(
+        await canTeachGroup(
+          handle.db,
+          contextWhenBlocked(teacherB),
+          { sectionId: ids.secA! },
+          day,
+        ),
+      ).toBe(true);
+      expect(
+        await sql(
+          "select title, created_by_user_id from tasks where assignee_membership_id = $1 and due_on = $2",
+          [teacherB.membershipId, day],
+        ),
+      ).toEqual([
+        {
+          title: `Cover Class 5 A Mathematics, ${day} to ${day}`,
+          created_by_user_id: who.userId,
+        },
+      ]);
+      await markStaffAttendance(handle.db, who, {
+        staffId: ids.staffB!,
+        day: shiftDay(TODAY, -30 - i),
+        status: "present",
+      });
+      await cancelLeave(handle.db, who, id);
+    }
   });
 
   it("rejected leave grants nothing; substitutes outside the leave or for one's own leave are refused", async () => {

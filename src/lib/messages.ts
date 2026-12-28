@@ -5826,14 +5826,14 @@ export const messages = {
     endedOnHi:
       "रिचार्ज {date} को खत्म हो गया। {blocks} से admin site बंद हो जाएगी, जब तक रिचार्ज न हो।",
     blockedSince:
-      "Ended on {date}. The admin site is blocked until you recharge. Your data is safe and nothing is deleted. Parents and students can still use their portals.",
+      "Ended on {date}. The admin site is blocked until you recharge. Your data is safe and nothing is deleted. Teachers can go on with their classes, leave and substitutes can still be arranged, and parents and students can still use their portals.",
     blockedSinceHi:
-      "रिचार्ज {date} को खत्म हो गया। रिचार्ज होने तक admin site बंद है। आपका data सुरक्षित है, कुछ भी delete नहीं हुआ है।",
+      "रिचार्ज {date} को खत्म हो गया। रिचार्ज होने तक admin site बंद है। आपका data सुरक्षित है, कुछ भी delete नहीं हुआ है। Teachers की classes चलती रहेंगी, और छुट्टी व substitute का काम भी होता रहेगा।",
     notStarted: "Institute OS support will activate your first recharge.",
     stacking:
       "A new recharge adds on after the current one ends, so you never lose days by recharging early.",
     graceRule:
-      "After the last day you get 7 days of grace. After that, only this page opens until you recharge.",
+      "After the last day you get 7 days of grace. After that, only this page opens for you until you recharge. Teachers can go on with their classes, and leave and substitutes can still be arranged.",
     plans: "Recharge amounts",
     monthsLabel: "{n} {n|month|months}",
     monthOne: "1 month",
@@ -5902,9 +5902,29 @@ export const messages = {
         "Institute OS recharge ended on {date}. The admin site will be blocked from {blocks} unless you recharge.",
       graceOwnerHi: "रिचार्ज खत्म हो गया है। {blocks} से admin site बंद हो जाएगी।",
       graceStaff:
-        "Institute OS recharge has ended. The admin site will be blocked from {blocks}. Please tell the institute owner.",
+        "Institute OS recharge has ended. The office pages will be blocked from {blocks}; classes will go on. Please tell the institute owner.",
+      blockedTeacher:
+        "Institute OS recharge is pending. Your classes are not affected.",
+      blockedTeacherHi:
+        "Institute OS का रिचार्ज बाकी है। आपकी classes पर कोई असर नहीं है।",
+      blockedCover:
+        "Institute OS recharge is pending. You can still decide leave, assign substitutes and mark staff attendance.",
+      blockedCoverHi:
+        "Institute OS का रिचार्ज बाकी है। छुट्टी मंज़ूर करना, substitute लगाना और staff की हाज़िरी चालू है।",
       open: "Open Maintenance",
     },
+    closedCoverTitle: "Office pages are closed for now",
+    closedCover:
+      "They open again after the institute's recharge. So that every class has a teacher, leave, substitutes and staff attendance stay open.",
+    closedCoverHi:
+      "संस्थान के रिचार्ज के बाद ये पेज फिर खुलेंगे। हर class में teacher रहे, इसलिए छुट्टी, substitute और staff की हाज़िरी के पेज खुले हैं।",
+    openLeave: "Open leave and substitutes",
+    closedTitle: "This page is closed for now",
+    closedTeacher:
+      "It opens again after the institute's recharge. Attendance, marks, homework, lessons and your timetable work as usual.",
+    closedTeacherHi:
+      "संस्थान के रिचार्ज के बाद यह पेज फिर खुलेगा। हाज़िरी, marks, homework, lessons और आपका timetable पहले की तरह चल रहे हैं।",
+    backToClasses: "Back to the dashboard",
     blockedStaff:
       "Institute OS recharge has ended, so the admin site is blocked. Please ask the institute owner to recharge. Nothing is deleted.",
     blockedStaffHi:

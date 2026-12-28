@@ -6,6 +6,7 @@ import {
   rechargeEndsOn,
   rechargePricePaise,
 } from "@/modules/maintenance";
+import { PERMISSION_KEYS } from "@/modules/identity-access/permissions";
 import { maintenanceBlocks } from "@/modules/maintenance/gate";
 
 describe("Phase 57.1: maintenance recharge rules", () => {
@@ -78,13 +79,20 @@ describe("Phase 57.1: maintenance recharge rules", () => {
   });
 
   it("when blocked, refuses the admin site but keeps families and the maintenance page open", () => {
-    expect(maintenanceBlocks("blocked", "fees.read")).toBe(true);
-    expect(maintenanceBlocks("blocked", "portal.admin.access")).toBe(true);
-    expect(maintenanceBlocks("blocked", "maintenance.view")).toBe(false);
-    expect(maintenanceBlocks("blocked", "portal.parent.access")).toBe(false);
-    expect(maintenanceBlocks("blocked", "portal.student.access")).toBe(false);
-    expect(maintenanceBlocks("grace", "fees.read")).toBe(false);
-    expect(maintenanceBlocks("not_started", "fees.read")).toBe(false);
-    expect(maintenanceBlocks(null, "fees.read")).toBe(false);
+    const owner = new Set(PERMISSION_KEYS);
+    expect(maintenanceBlocks("blocked", "fees.read", owner)).toBe(true);
+    expect(maintenanceBlocks("blocked", "portal.admin.access", owner)).toBe(
+      true,
+    );
+    expect(maintenanceBlocks("blocked", "maintenance.view", owner)).toBe(false);
+    expect(maintenanceBlocks("blocked", "portal.parent.access", owner)).toBe(
+      false,
+    );
+    expect(maintenanceBlocks("blocked", "portal.student.access", owner)).toBe(
+      false,
+    );
+    expect(maintenanceBlocks("grace", "fees.read", owner)).toBe(false);
+    expect(maintenanceBlocks("not_started", "fees.read", owner)).toBe(false);
+    expect(maintenanceBlocks(null, "fees.read", owner)).toBe(false);
   });
 });
