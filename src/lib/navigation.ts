@@ -66,6 +66,7 @@ const SECTIONS: Record<Role, Section[]> = {
     { slug: "costs", label: n.costs },
     { slug: "support", label: n.support },
     { slug: "fees", label: n.fees },
+    { slug: "salary", label: n.salary },
     { slug: "tasks", label: n.tasks },
     { slug: "messages", label: n.messages },
     { slug: "requests", label: n.requests },
@@ -166,7 +167,7 @@ const ADMIN_GROUPS: [key: string, label: string, slugs: string[]][] = [
       "impact",
     ],
   ],
-  ["money", g.money, ["fees", "costs"]],
+  ["money", g.money, ["fees", "salary", "costs"]],
   [
     "communication",
     g.communication,

@@ -1,10 +1,15 @@
 # Implementation status
 
+2026-12-28: Salary, part 1 (setup) done in code, waits for the owner's review, migration `0110_salary_setup` (ADR-0109):
+`salary.read` and `salary.manage` for the owner and the accountant; `/admin/salary` lists all staff with or without a salary; a
+page per person with the monthly amount, pay day, allowances, deductions and the whole history. Tests: `salary-setup.test.ts`,
+`salary.test.tsx`. Not done: the monthly run, advances and slips (parts 2 and 3).
+
 2026-12-28: Staff types and emergency contact done in code, waits for the owner's review, migration `0109_staff_types`
 (ADR-0108): a staff type on each record (fixed list, own words for "Other"), a type column and filter on the Staff list, and an
 emergency contact seen only by the person and by `staff.read` holders in the home branch. The staff form keeps a dropdown's
 choice after a refused save. Tests: `staff-types.test.ts` (unit and integration), `staff-form.test.tsx`. Not done: salary
-(planned in ADR-0108).
+(ADR-0109).
 
 2026-12-28: Phase 109 (verify many guardians) done in code, waits for the owner's review, no migration: `/admin/guardians/verify`
 lists unverified guardians with class and day added, with filters and search; ticked ones are verified together, each with its

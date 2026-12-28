@@ -20,7 +20,7 @@ does, or whom to call for them.
    assistant do not. Changing it needs `staff.manage`. The activity log names the changed fields, never the values.
    A unit test names the only files that may mention the contact, so a new list, export or assistant tool cannot add it unseen.
 
-## Next: salary (not built)
+## Next: salary (planned here, built in ADR-0109)
 
 - `salary.read` and `salary.manage`, given to the owner and accountant templates only. Teachers never see another
   person's salary. Staff see only their own slip.

@@ -1,6 +1,7 @@
 import {
   Activity,
   BadgeIndianRupee,
+  Banknote,
   Bell,
   BookOpen,
   Boxes,
@@ -89,6 +90,7 @@ const ICONS: Record<string, LucideIcon> = {
   costs: Wallet,
   support: CircleHelp,
   fees: BadgeIndianRupee,
+  salary: Banknote,
   tasks: ListChecks,
   messages: MessageSquare,
   requests: Inbox,

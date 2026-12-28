@@ -174,6 +174,8 @@ Phase 07 added the four `branches.*` and `programs.*` rows (see ADR-0006). Phase
 | `support.view_all`              | ✓     |           |            |                     |                    |         |        |         |
 | `ptm.attend`                    | ✓     | ✓         |            |                     | ✓                  | ✓       |        |         |
 | `ptm.manage`                    | ✓     | ✓         |            |                     | ✓                  |         |        |         |
+| `salary.read`                   | ✓     |           | ✓          |                     |                    |         |        |         |
+| `salary.manage`                 | ✓     |           | ✓          |                     |                    |         |        |         |
 | `leave.request`                 | ✓     | ✓         | ✓          | ✓                   | ✓                  | ✓       |        |         |
 | `leave.decide`                  | ✓     | ✓         |            |                     | ✓                  |         |        |         |
 | `staff_attendance.mark`         | ✓     | ✓         |            |                     | ✓                  |         |        |         |

@@ -102,6 +102,7 @@ export const HELP_TOPICS = [
   "fee-reports",
   "refunds",
   "expenses-cashbook",
+  "salary",
   "online-payments",
   "tasks",
   "approvals",

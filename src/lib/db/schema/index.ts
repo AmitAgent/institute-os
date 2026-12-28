@@ -66,3 +66,4 @@ export * from "./provider-business";
 export * from "./partnership";
 export * from "./carryon-promo";
 export * from "./promo-sources";
+export * from "./salary";

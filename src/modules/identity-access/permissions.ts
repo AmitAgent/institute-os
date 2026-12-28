@@ -261,6 +261,16 @@ export const PERMISSIONS = {
     description:
       "Set up expense categories and void an expense recorded by mistake, with a reason.",
   },
+  "salary.read": {
+    module: "salary",
+    description:
+      "See what the staff of your branches earn: salaries, advances and payments.",
+  },
+  "salary.manage": {
+    module: "salary",
+    description:
+      "Set salaries, give advances and pay salaries in your branches. Never set your own salary.",
+  },
   "leave.request": {
     module: "leave",
     description: "Ask for your own leave and mark your own attendance.",
@@ -624,6 +634,7 @@ export const ADMIN_SECTION_PERMISSIONS: Readonly<
   homework: "homework.read",
   timetable: "timetable.read",
   fees: "fees.read",
+  salary: "salary.read",
   messages: "messages.read",
   // Everyone in the admin portal has their own tasks; managing others' needs tasks.manage (checked by the services).
   tasks: "portal.admin.access",

@@ -74,6 +74,7 @@ export type HelpTopic =
   | "fee-reports"
   | "refunds"
   | "expenses-cashbook"
+  | "salary"
   | "online-payments"
   | "tasks"
   | "approvals"
@@ -1512,6 +1513,16 @@ export const SCREENS: readonly Screen[] = [
     {
       filters: ["from", "to"],
     },
+  ),
+  s("salary", "/admin/salary", "Salary", "वेतन", "salary.read", "salary"),
+  s(
+    "salary-staff",
+    "/admin/salary/[staffId]",
+    "Staff salary",
+    "स्टाफ का वेतन",
+    "salary.read",
+    "salary",
+    { record: { staffId: "staff" } },
   ),
   s(
     "online-payments",
