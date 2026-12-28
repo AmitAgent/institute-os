@@ -1093,6 +1093,7 @@ export const messages = {
       "Verify this guardian's link to a student first. Only a verified guardian can be given a login.",
     portalActive: "Signs in as {email}.",
     portalEmailLabel: "Guardian's email",
+    portalStudentEmailLabel: "Student's own email",
     portalEmailHint:
       "They will get an email with a link to choose their password. The link works once, for one hour. You never see their password.",
     portalCreate: "Create portal access",
@@ -1776,7 +1777,7 @@ export const messages = {
       "No fee account yet. Ask someone with fee permissions to open it.",
     scheduleOneTime: "One time",
     scheduleEveryMonth: "Every month",
-    scheduleEveryMonths: "Every {n} months",
+    scheduleEveryMonths: "Every {n} {n|month|months}",
     dueOnDay: "due on day {day}",
     scheduleKindOneTime: "One time",
     scheduleKindRecurring: "Repeats",
@@ -1946,8 +1947,9 @@ export const messages = {
     reportShow: "Show",
     collectionsHeading: "Collections",
     collectionsRange: "From {from} to {to} (dates in {zone})",
-    collectionsTotal: "{count} payments, {amount}",
-    reversedInRange: "Left out: {count} reversed payments, {amount}.",
+    collectionsTotal: "{count} {count|payment|payments}, {amount}",
+    reversedInRange:
+      "Left out: {count} reversed {count|payment|payments}, {amount}.",
     dailyHeading: "By day",
     methodHeading: "By payment method",
     monthlyHeading: "By month",
@@ -4283,7 +4285,7 @@ export const messages = {
     reconTotals:
       "Received {received} · settled {settled} · gateway fees and tax {fees} · not settled yet {pending} · amount differences {diff}",
     reconUnknown:
-      "The gateway also settled {count} payments that were not started here. Check them on the gateway's dashboard.",
+      "The gateway also settled {count} {count|payment that was|payments that were} not started here. Check {count|it|them} on the gateway's dashboard.",
     reconError: "The gateway's settlement report could not be read ({code}).",
     colReceived: "Received",
     colSettled: "Settled",
@@ -5400,7 +5402,7 @@ export const messages = {
       grace: "Ended: grace period",
       blocked: "Blocked: recharge needed",
     },
-    validTill: "Valid till {date} · {days} days left",
+    validTill: "Valid till {date} · {days} {days|day|days} left",
     validTillOne: "Valid till {date} · last day today",
     endedOn:
       "Ended on {date}. The admin site will be blocked from {blocks} unless you recharge.",
@@ -5416,7 +5418,7 @@ export const messages = {
     graceRule:
       "After the last day you get 7 days of grace. After that, only this page opens until you recharge.",
     plans: "Recharge amounts",
-    monthsLabel: "{n} months",
+    monthsLabel: "{n} {n|month|months}",
     monthOne: "1 month",
     payNow: "Pay {amount} by UPI",
     howToPay: "How to recharge",
@@ -5476,7 +5478,7 @@ export const messages = {
     cancelled: "Cancelled: {note}",
     banner: {
       endingSoonOwner:
-        "Institute OS recharge ends on {date} ({days} days left). Recharge to keep everything running.",
+        "Institute OS recharge ends on {date} ({days} {days|day|days} left). Recharge to keep everything running.",
       endingSoonOwnerHi:
         "Institute OS रिचार्ज {date} को खत्म होगा। समय पर रिचार्ज करें।",
       graceOwner:
