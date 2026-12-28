@@ -12,6 +12,7 @@ import {
   StaffPairForm,
 } from "@/components/staff/staff-forms";
 import { Alert } from "@/components/ui/alert";
+import { ButtonLink } from "@/components/ui/button";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { listPairOptions } from "@/modules/academics-school";
@@ -107,7 +108,17 @@ export default async function StaffProfilePage({
           {m.backToStaff}
         </Link>
       ) : null}
-      <PageHeader title={person.fullName} />
+      <PageHeader
+        title={person.fullName}
+        actions={
+          can(access, "salary.read") &&
+          canAccessBranch(access, person.homeBranchId) ? (
+            <ButtonLink variant="secondary" href={`/admin/salary/${person.id}`}>
+              {messages.salary.profileLink}
+            </ButtonLink>
+          ) : null
+        }
+      />
       {person.archivedAt ? (
         <Alert variant="info">{m.archivedNote}</Alert>
       ) : null}

@@ -771,6 +771,13 @@
       "when": 1798455151852,
       "tag": "0109_staff_types",
       "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "7",
+      "when": 1798456535808,
+      "tag": "0110_salary_setup",
+      "breakpoints": true
     }
   ]
 }
