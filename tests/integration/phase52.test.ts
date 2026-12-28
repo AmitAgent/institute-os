@@ -706,6 +706,10 @@ describe("Phase 52: every tool runs on the real schema", () => {
   for (const tool of ASSISTANT_TOOL_NAMES) {
     it(`${tool}: answered for the owner, scoped or refused for a teacher, in Hindi and English`, async () => {
       const reply = JSON.stringify({ tool, args: SAMPLE[tool] });
+      // ADR-0108: no tool gives a staff member's emergency contact, not even to the owner.
+      await sql(
+        "update staff set emergency_contact_name = 'Zubeida Emergency', emergency_contact_phone = '90909 80808'",
+      );
       const own = await ask(owner, `${tool} please`, reply);
       expect(own.status, everything(own)).toBe("answer");
       expect(own.language).toBe("en");
@@ -715,6 +719,8 @@ describe("Phase 52: every tool runs on the real schema", () => {
       expect(hindi.parts[0]!.status).not.toBe("refused");
       const teacher = await ask(teacherA, `${tool} please`, reply);
       expect(["answer", "refused"]).toContain(teacher.status);
+      for (const answer of [own, hindi, teacher])
+        expect(everything(answer)).not.toMatch(/Zubeida|90909/);
     });
   }
 

@@ -1,5 +1,5 @@
 "use client";
-import { useId } from "react";
+import { useId, useState } from "react";
 import {
   ActionForm,
   fieldError,
@@ -20,6 +20,11 @@ export type StaffFormValues = {
   subjectExpertise: string;
   joinedOn: string;
   leftOn: string;
+  staffType: string;
+  staffTypeOther: string;
+  emergencyContactName: string;
+  emergencyContactRelation: string;
+  emergencyContactPhone: string;
 };
 
 const EMPTY: StaffFormValues = {
@@ -29,6 +34,11 @@ const EMPTY: StaffFormValues = {
   subjectExpertise: "",
   joinedOn: "",
   leftOn: "",
+  staffType: "",
+  staffTypeOther: "",
+  emergencyContactName: "",
+  emergencyContactRelation: "",
+  emergencyContactPhone: "",
 };
 
 function Select({
@@ -40,6 +50,7 @@ function Select({
   placeholder,
   error,
   required = true,
+  onChange,
 }: {
   label: string;
   hint?: string;
@@ -49,6 +60,7 @@ function Select({
   placeholder: string;
   error?: string;
   required?: boolean;
+  onChange?: (value: string) => void;
 }) {
   const id = useId();
   const describedBy =
@@ -65,11 +77,14 @@ function Select({
           {hint}
         </p>
       ) : null}
+      {/* The key: after a refused save React resets a select to its first default, so it needs a new one to keep the choice. */}
       <select
+        key={value}
         id={id}
         name={name}
         required={required}
         defaultValue={value}
+        onChange={onChange && ((event) => onChange(event.target.value))}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
         className="min-h-11 rounded-control border border-line-strong bg-surface px-3 text-base text-ink"
@@ -90,17 +105,60 @@ function Select({
   );
 }
 
-/** Add a staff member, or (with `staffId`) edit one. Identity and employment facts only: no HR or pay fields. */
+/** The type, and for "Other" only, the institute's own words for the work: the service drops them for any other type. */
+function StaffTypeFields({
+  types,
+  type,
+  other,
+  typeError,
+  otherError,
+}: {
+  types: Option[];
+  type: string;
+  other: string;
+  typeError?: string;
+  otherError?: string;
+}) {
+  const [chosen, setChosen] = useState(type);
+  return (
+    <>
+      <Select
+        label={m.staffType}
+        name="staffType"
+        options={types}
+        placeholder={m.chooseType}
+        required={false}
+        value={type}
+        onChange={setChosen}
+        error={typeError}
+      />
+      {chosen === "other" ? (
+        <FormField
+          label={m.staffTypeOther}
+          name="staffTypeOther"
+          autoComplete="off"
+          maxLength={60}
+          defaultValue={other}
+          error={otherError}
+        />
+      ) : null}
+    </>
+  );
+}
+
+/** Add a staff member, or (with `staffId`) edit one. Identity, employment and emergency contact: no pay fields. */
 export function StaffForm({
   action,
   branches,
   statuses,
+  types,
   staffId,
   current = EMPTY,
 }: {
   action: FormAction;
   branches: Option[];
   statuses: Option[];
+  types: Option[];
   staffId?: string;
   current?: StaffFormValues;
 }) {
@@ -125,6 +183,13 @@ export function StaffForm({
             maxLength={100}
             defaultValue={fieldValue(state, "fullName", current.fullName)}
             error={fieldError(state, "fullName")}
+          />
+          <StaffTypeFields
+            types={types}
+            type={fieldValue(state, "staffType", current.staffType)}
+            other={fieldValue(state, "staffTypeOther", current.staffTypeOther)}
+            typeError={fieldError(state, "staffType")}
+            otherError={fieldError(state, "staffTypeOther")}
           />
           <Select
             label={m.homeBranch}
@@ -175,6 +240,28 @@ export function StaffForm({
             defaultValue={fieldValue(state, "leftOn", current.leftOn)}
             error={fieldError(state, "leftOn")}
           />
+          <fieldset className="flex flex-col gap-4">
+            <legend className="font-semibold">{m.emergencyHeading}</legend>
+            <p className="text-sm text-ink-muted">{m.emergencyHint}</p>
+            {(
+              [
+                ["emergencyContactName", m.emergencyName, 100, "text"],
+                ["emergencyContactRelation", m.emergencyRelation, 50, "text"],
+                ["emergencyContactPhone", m.emergencyPhone, 20, "tel"],
+              ] as const
+            ).map(([name, label, maxLength, type]) => (
+              <FormField
+                key={name}
+                label={label}
+                name={name}
+                type={type}
+                autoComplete="off"
+                maxLength={maxLength}
+                defaultValue={fieldValue(state, name, current[name])}
+                error={fieldError(state, name)}
+              />
+            ))}
+          </fieldset>
         </>
       )}
     </ActionForm>

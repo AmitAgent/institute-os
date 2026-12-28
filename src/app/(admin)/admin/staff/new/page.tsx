@@ -7,6 +7,7 @@ import { requirePermission } from "@/modules/identity-access/context";
 import {
   employmentStatusOptions,
   listStaffBranchOptions,
+  staffTypeOptions,
 } from "@/modules/staff";
 import { createStaffAction } from "../actions";
 
@@ -30,6 +31,7 @@ export default async function NewStaffPage() {
           action={createStaffAction}
           branches={branches.map((b) => ({ value: b.id, label: b.name }))}
           statuses={employmentStatusOptions}
+          types={staffTypeOptions}
         />
       )}
     </div>

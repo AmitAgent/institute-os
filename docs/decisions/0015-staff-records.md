@@ -15,7 +15,7 @@ seeing everyone else's.
 1. **One `staff` row per person per institute (migration 0014).** It holds the name, the employment status (`active`,
    `on_leave`, `left`), free-text subject expertise, optional joining and leaving dates, a home branch and an optional
    account link. There is no payroll, salary, bank, leave, HR document or emergency contact field. Those are excluded
-   from Phase 14 and need their own access rules later.
+   from Phase 14 and need their own access rules later. (ADR-0108 added the emergency contact, with its access rules.)
 2. **The home branch decides branch scope.** Someone limited to some branches sees and changes only staff whose home
    branch is one of theirs. Moving a record to another branch needs access to both branches. Where a person actually
    teaches is an assignment (14B.1) and does not change who can see the identity record.

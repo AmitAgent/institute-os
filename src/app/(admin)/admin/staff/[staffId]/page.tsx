@@ -29,6 +29,8 @@ import {
   listStaffAssignments,
   listStaffBranchOptions,
   listTeacherAssignments,
+  staffTypeLabel,
+  staffTypeOptions,
 } from "@/modules/staff";
 import {
   assignStaffPairAction,
@@ -123,6 +125,7 @@ export default async function StaffProfilePage({
             staffId={person.id}
             branches={branches.map((b) => ({ value: b.id, label: b.name }))}
             statuses={employmentStatusOptions}
+            types={staffTypeOptions}
             current={{
               fullName: person.fullName,
               homeBranchId: person.homeBranchId,
@@ -130,11 +133,18 @@ export default async function StaffProfilePage({
               subjectExpertise: person.subjectExpertise ?? "",
               joinedOn: person.joinedOn ?? "",
               leftOn: person.leftOn ?? "",
+              staffType: person.staffType ?? "",
+              staffTypeOther: person.staffTypeOther ?? "",
+              emergencyContactName: person.emergencyContactName ?? "",
+              emergencyContactRelation: person.emergencyContactRelation ?? "",
+              emergencyContactPhone: person.emergencyContactPhone ?? "",
             }}
           />
         ) : (
           <>
             <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[14rem_1fr]">
+              <dt className="font-medium">{m.colType}</dt>
+              <dd>{staffTypeLabel(person.staffType, person.staffTypeOther)}</dd>
               <dt className="font-medium">{m.homeBranch}</dt>
               <dd>{person.homeBranchName}</dd>
               <dt className="font-medium">{m.employmentStatus}</dt>
@@ -147,6 +157,20 @@ export default async function StaffProfilePage({
                 <>
                   <dt className="font-medium">{m.leftOn}</dt>
                   <dd>{formatStaffDate(person.leftOn)}</dd>
+                </>
+              ) : null}
+              {person.emergencyContactName ? (
+                <>
+                  <dt className="font-medium">{m.emergencyLabel}</dt>
+                  <dd>
+                    {[
+                      person.emergencyContactName,
+                      person.emergencyContactRelation,
+                      person.emergencyContactPhone,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </dd>
                 </>
               ) : null}
             </dl>
