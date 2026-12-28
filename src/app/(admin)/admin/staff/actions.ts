@@ -32,6 +32,11 @@ function staffFromForm(form: FormData): StaffInput {
     subjectExpertise: formText(form, "subjectExpertise") ?? "",
     joinedOn: formText(form, "joinedOn") ?? "",
     leftOn: formText(form, "leftOn") ?? "",
+    staffType: (formText(form, "staffType") ?? "") as StaffInput["staffType"],
+    staffTypeOther: formText(form, "staffTypeOther") ?? "",
+    emergencyContactName: formText(form, "emergencyContactName") ?? "",
+    emergencyContactRelation: formText(form, "emergencyContactRelation") ?? "",
+    emergencyContactPhone: formText(form, "emergencyContactPhone") ?? "",
   };
 }
 

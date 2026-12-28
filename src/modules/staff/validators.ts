@@ -1,8 +1,11 @@
 import { z } from "zod";
 import {
   EMPLOYMENT_STATUSES,
+  STAFF_TYPES,
   TEACHER_ASSIGNMENT_KINDS,
 } from "@/lib/db/schema/staff";
+import { messages } from "@/lib/messages";
+import { phone } from "@/modules/students/validators";
 
 export const isoDate = z
   .string()
@@ -26,8 +29,9 @@ const optional = <T extends z.ZodType>(inner: T) =>
   );
 
 /**
- * One staff record (Phase 14A). Only identity and employment facts: no payroll, salary, leave, HR documents or
- * emergency contacts (README §12, excluded from Phase 14). A leaving date only makes sense for someone who has left.
+ * One staff record (Phase 14A). Identity and employment facts, the designation and an emergency contact (ADR-0108): no
+ * payroll, salary or HR documents. A leaving date only makes sense for someone who has left. The emergency contact is
+ * all empty, or has at least a name and a phone number.
  */
 export const staffSchema = z
   .object({
@@ -43,8 +47,38 @@ export const staffSchema = z
     ),
     joinedOn: optional(isoDate),
     leftOn: optional(isoDate),
+    staffType: optional(z.enum(STAFF_TYPES, messages.staff.typeInvalid)),
+    staffTypeOther: optional(
+      z.string().trim().max(60, "Use at most 60 characters."),
+    ),
+    emergencyContactName: optional(
+      z.string().trim().max(100, "Use at most 100 characters."),
+    ),
+    emergencyContactRelation: optional(
+      z.string().trim().max(50, "Use at most 50 characters."),
+    ),
+    emergencyContactPhone: optional(phone),
   })
   .superRefine((data, ctx) => {
+    const hasContact = Boolean(
+      data.emergencyContactName ||
+      data.emergencyContactRelation ||
+      data.emergencyContactPhone,
+    );
+    if (hasContact && !data.emergencyContactName) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["emergencyContactName"],
+        message: messages.staff.emergencyNameNeeded,
+      });
+    }
+    if (hasContact && !data.emergencyContactPhone) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["emergencyContactPhone"],
+        message: messages.staff.emergencyPhoneNeeded,
+      });
+    }
     if (data.leftOn && data.employmentStatus !== "left") {
       ctx.addIssue({
         code: "custom",

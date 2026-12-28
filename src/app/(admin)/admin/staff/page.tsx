@@ -7,16 +7,34 @@ import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { requirePermission } from "@/modules/identity-access/context";
 import { can, hasAllBranches } from "@/modules/identity-access/policy";
-import { EMPLOYMENT_STATUS_LABELS, listStaff } from "@/modules/staff";
+import {
+  EMPLOYMENT_STATUS_LABELS,
+  listStaff,
+  parseStaffType,
+  staffTypeLabel,
+  staffTypeOptions,
+  type StaffType,
+} from "@/modules/staff";
 import { parsePage } from "@/modules/students/format";
 import { parseSearch } from "@/modules/students/validators";
 
 const m = messages.staff;
 
-type SearchParams = Promise<{ q?: string; page?: string; archived?: string }>;
+type SearchParams = Promise<{
+  q?: string;
+  page?: string;
+  archived?: string;
+  type?: string;
+}>;
 
-const href = (q: string | null, page: number, archived: boolean) => {
+const href = (
+  q: string | null,
+  page: number,
+  archived: boolean,
+  type: StaffType | undefined,
+) => {
   const query = new URLSearchParams();
+  if (type) query.set("type", type);
   if (q) query.set("q", q);
   if (archived) query.set("archived", "1");
   if (page > 1) query.set("page", String(page));
@@ -33,10 +51,12 @@ export default async function StaffPage({
   const params = await searchParams;
   const q = parseSearch(params.q);
   const archived = params.archived === "1";
+  const type = parseStaffType(params.type);
   const list = await listStaff(getDb(), access, {
     ...(q ? { search: q } : {}),
     page: parsePage(params.page),
     includeArchived: archived,
+    staffType: type,
   });
   const canCreate = can(access, "staff.manage");
 
@@ -71,12 +91,34 @@ export default async function StaffPage({
               className="min-h-11 w-64 max-w-full rounded-control border border-line-strong bg-surface px-3 text-base text-ink"
             />
           </div>
+          <div className="flex flex-col gap-1">
+            <label
+              htmlFor="staff-type"
+              className="text-sm font-medium text-ink"
+            >
+              {m.filterType}
+            </label>
+            <select
+              key={type ?? ""}
+              id="staff-type"
+              name="type"
+              defaultValue={type ?? ""}
+              className="min-h-11 rounded-control border border-line-strong bg-surface px-3 text-base text-ink"
+            >
+              <option value="">{m.allTypes}</option>
+              {staffTypeOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </div>
           <button type="submit" className={buttonClass("secondary")}>
             {m.searchButton}
           </button>
           {q ? (
             <Link
-              href={href(null, 1, archived)}
+              href={href(null, 1, archived, type)}
               className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
             >
               {m.clearSearch}
@@ -84,7 +126,7 @@ export default async function StaffPage({
           ) : null}
         </form>
         <Link
-          href={href(q, 1, !archived)}
+          href={href(q, 1, !archived, type)}
           className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
         >
           {archived ? m.hideArchived : m.showArchived}
@@ -100,13 +142,14 @@ export default async function StaffPage({
         caption={m.title}
         headers={[
           m.colName,
+          m.colType,
           m.colBranch,
           m.colStatus,
           m.colExpertise,
           m.colAccount,
           "",
         ]}
-        emptyTitle={q ? m.noSearchMatches : m.noStaff}
+        emptyTitle={q || type ? m.noSearchMatches : m.noStaff}
         rows={list.items.map((person) => [
           <span key="n" className="font-medium">
             {person.fullName}
@@ -116,6 +159,7 @@ export default async function StaffPage({
               </span>
             ) : null}
           </span>,
+          staffTypeLabel(person.staffType, person.staffTypeOther),
           person.homeBranchName,
           EMPLOYMENT_STATUS_LABELS[person.employmentStatus],
           person.subjectExpertise ?? "—",
@@ -135,7 +179,7 @@ export default async function StaffPage({
         <nav className="flex gap-4" aria-label={m.title}>
           {list.page > 1 ? (
             <Link
-              href={href(q, list.page - 1, archived)}
+              href={href(q, list.page - 1, archived, type)}
               className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
             >
               {m.previousPage}
@@ -143,7 +187,7 @@ export default async function StaffPage({
           ) : null}
           {list.hasNext ? (
             <Link
-              href={href(q, list.page + 1, archived)}
+              href={href(q, list.page + 1, archived, type)}
               className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
             >
               {m.nextPage}

@@ -75,7 +75,7 @@ describe("staff validation (Phase 14A)", () => {
       }).success,
     ).toBe(true);
   });
-  it("has no payroll or HR fields", () => {
+  it("has no payroll or salary fields", () => {
     const keys = Object.keys(staffSchema.shape);
     expect(keys.sort()).toEqual(
       [
@@ -85,6 +85,11 @@ describe("staff validation (Phase 14A)", () => {
         "joinedOn",
         "leftOn",
         "subjectExpertise",
+        "staffType",
+        "staffTypeOther",
+        "emergencyContactName",
+        "emergencyContactRelation",
+        "emergencyContactPhone",
       ].sort(),
     );
   });

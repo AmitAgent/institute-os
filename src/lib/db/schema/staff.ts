@@ -29,10 +29,31 @@ import { tenantIdColumn } from "./tenancy";
 export const EMPLOYMENT_STATUSES = ["active", "on_leave", "left"] as const;
 export type EmploymentStatus = (typeof EMPLOYMENT_STATUSES)[number];
 
+/** Designations (ADR-0108). A fixed list; "other" may carry the institute's own words in `staff_type_other`. */
+export const STAFF_TYPES = [
+  "teacher",
+  "principal",
+  "vice_principal",
+  "accountant",
+  "office_staff",
+  "receptionist",
+  "librarian",
+  "lab_assistant",
+  "driver",
+  "conductor",
+  "security_guard",
+  "peon_helper",
+  "cook",
+  "cleaner",
+  "other",
+] as const;
+export type StaffType = (typeof STAFF_TYPES)[number];
+
 /**
  * Staff identity (Phase 14A, README §12.1, ADR-0015). Who the person is, never what they teach: teaching and branch
  * assignments with date ranges are separate tables (Phase 14B.1). The home branch decides which branch-limited
- * colleagues see the record. No payroll, salary, leave, HR documents or emergency contacts (excluded from Phase 14).
+ * colleagues see the record. No payroll, salary or HR documents. The designation and the emergency contact came later
+ * (ADR-0108); the emergency contact is personal data, returned only with the single record.
  *
  * `membership_id` optionally links the record to a person's sign-in in THIS institute: the composite key makes a link
  * to another institute's membership impossible, and the unique key allows one staff record per membership.
@@ -50,6 +71,11 @@ export const staff = pgTable(
     joinedOn: date("joined_on", { mode: "string" }),
     leftOn: date("left_on", { mode: "string" }),
     membershipId: uuid("membership_id"),
+    staffType: text("staff_type").$type<StaffType>(),
+    staffTypeOther: text("staff_type_other"),
+    emergencyContactName: text("emergency_contact_name"),
+    emergencyContactRelation: text("emergency_contact_relation"),
+    emergencyContactPhone: text("emergency_contact_phone"),
     archivedAt: archivedAtColumn(),
     createdAt: createdAtColumn(),
     updatedAt: updatedAtColumn(),
@@ -79,6 +105,25 @@ export const staff = pgTable(
     check(
       "staff_subject_expertise_valid",
       sql`${t.subjectExpertise} IS NULL OR (btrim(${t.subjectExpertise}) <> '' AND char_length(${t.subjectExpertise}) <= 200)`,
+    ),
+    check(
+      "staff_type_valid",
+      sql`${t.staffType} IS NULL OR ${t.staffType} IN ('teacher', 'principal', 'vice_principal', 'accountant',
+        'office_staff', 'receptionist', 'librarian', 'lab_assistant', 'driver', 'conductor', 'security_guard',
+        'peon_helper', 'cook', 'cleaner', 'other')`,
+    ),
+    check(
+      "staff_type_other_valid",
+      sql`${t.staffTypeOther} IS NULL OR (${t.staffType} IS NOT DISTINCT FROM 'other'
+        AND btrim(${t.staffTypeOther}) <> '' AND char_length(${t.staffTypeOther}) <= 60)`,
+    ),
+    check(
+      "staff_emergency_contact_valid",
+      sql`(${t.emergencyContactName} IS NULL) = (${t.emergencyContactPhone} IS NULL)
+        AND (${t.emergencyContactRelation} IS NULL OR ${t.emergencyContactName} IS NOT NULL)
+        AND (${t.emergencyContactName} IS NULL OR (btrim(${t.emergencyContactName}) <> '' AND char_length(${t.emergencyContactName}) <= 100))
+        AND (${t.emergencyContactRelation} IS NULL OR (btrim(${t.emergencyContactRelation}) <> '' AND char_length(${t.emergencyContactRelation}) <= 50))
+        AND (${t.emergencyContactPhone} IS NULL OR (btrim(${t.emergencyContactPhone}) <> '' AND char_length(${t.emergencyContactPhone}) <= 20))`,
     ),
     check(
       "staff_dates_order",

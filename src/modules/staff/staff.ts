@@ -1,6 +1,6 @@
 import { and, asc, eq, ilike, isNull, or, sql, type SQL } from "drizzle-orm";
 import { schema, type Database } from "@/lib/db";
-import type { EmploymentStatus } from "@/lib/db/schema/staff";
+import type { EmploymentStatus, StaffType } from "@/lib/db/schema/staff";
 import { writeAuditLog, type DbTransaction } from "@/modules/audit";
 import {
   auditBase,
@@ -37,6 +37,8 @@ import { idSchema, staffSchema, type StaffInput } from "./validators";
  *   nothing else, without `staff.read`.
  * - Changing needs `staff.manage` and access to the home branch (old and new, when it moves).
  * - The institute always comes from the access context. Archiving hides and deletes nothing.
+ * - The emergency contact comes only from `getStaff` (the person, or `staff.read` in the home branch), never from a
+ *   list (ADR-0108).
  * - The activity log names which fields changed, never their values: staff details are personal data.
  */
 export type StaffListItem = {
@@ -47,6 +49,8 @@ export type StaffListItem = {
   homeBranchName: string;
   linked: boolean;
   archivedAt: Date | null;
+  staffType: StaffType | null;
+  staffTypeOther: string | null;
 };
 
 export type StaffList = {
@@ -72,6 +76,11 @@ export type StaffDetail = {
   joinedOn: string | null;
   leftOn: string | null;
   archivedAt: Date | null;
+  staffType: StaffType | null;
+  staffTypeOther: string | null;
+  emergencyContactName: string | null;
+  emergencyContactRelation: string | null;
+  emergencyContactPhone: string | null;
   account: StaffAccount | null;
   /** True when this record is linked to the person looking at it. */
   isOwn: boolean;
@@ -96,7 +105,12 @@ const branchJoin = and(eq(b.tenantId, s.tenantId), eq(b.id, s.homeBranchId));
 export async function listStaff(
   db: Database,
   context: AccessContext,
-  options: { search?: string; page?: number; includeArchived?: boolean } = {},
+  options: {
+    search?: string;
+    page?: number;
+    includeArchived?: boolean;
+    staffType?: StaffType | undefined;
+  } = {},
 ): Promise<StaffList> {
   assertCan(context, "staff.read");
   const page = normalisePage(options.page);
@@ -110,6 +124,8 @@ export async function listStaff(
       homeBranchName: b.name,
       membershipId: s.membershipId,
       archivedAt: s.archivedAt,
+      staffType: s.staffType,
+      staffTypeOther: s.staffTypeOther,
     })
     .from(s)
     .innerJoin(b, branchJoin)
@@ -118,6 +134,7 @@ export async function listStaff(
         eq(s.tenantId, context.tenantId),
         branchVisibility(context, s.homeBranchId),
         options.includeArchived ? undefined : isNull(s.archivedAt),
+        options.staffType ? eq(s.staffType, options.staffType) : undefined,
         search ? ilike(s.fullName, containsPattern(search)) : undefined,
       ),
     )
@@ -162,6 +179,11 @@ export async function getStaff(
       leftOn: s.leftOn,
       archivedAt: s.archivedAt,
       membershipId: s.membershipId,
+      staffType: s.staffType,
+      staffTypeOther: s.staffTypeOther,
+      emergencyContactName: s.emergencyContactName,
+      emergencyContactRelation: s.emergencyContactRelation,
+      emergencyContactPhone: s.emergencyContactPhone,
       accountName: u.name,
       accountEmail: u.email,
       membershipStatus: m.status,
@@ -278,6 +300,12 @@ const toColumns = (data: ReturnType<typeof staffSchema.parse>) => ({
   subjectExpertise: data.subjectExpertise ?? null,
   joinedOn: data.joinedOn ?? null,
   leftOn: data.leftOn ?? null,
+  staffType: data.staffType ?? null,
+  staffTypeOther:
+    data.staffType === "other" ? (data.staffTypeOther ?? null) : null,
+  emergencyContactName: data.emergencyContactName ?? null,
+  emergencyContactRelation: data.emergencyContactRelation ?? null,
+  emergencyContactPhone: data.emergencyContactPhone ?? null,
 });
 
 export async function createStaff(
@@ -326,6 +354,11 @@ export async function updateStaff(
       subjectExpertise: current.subjectExpertise,
       joinedOn: current.joinedOn,
       leftOn: current.leftOn,
+      staffType: current.staffType,
+      staffTypeOther: current.staffTypeOther,
+      emergencyContactName: current.emergencyContactName,
+      emergencyContactRelation: current.emergencyContactRelation,
+      emergencyContactPhone: current.emergencyContactPhone,
     };
     const fields = changedFields(before, data);
     if (fields.length === 0) return { change: "none" as const };

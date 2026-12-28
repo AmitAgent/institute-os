@@ -37,7 +37,9 @@ await canTeachGroup(db, context, { batchId, subjectId });
 
 ## Rules to keep
 
-- Do not add pay, bank, leave, HR documents or emergency contacts to `staff`. They need their own tables and access rules.
+- Do not add pay, bank, leave or HR documents to `staff`. They need their own tables and access rules.
+- The emergency contact is on the row (ADR-0108) and only `getStaff` returns it. Never add it to a list, an export or the
+  assistant: `staff-types.test.ts` (unit) names the files that may mention it.
 - Branch scope comes from `home_branch_id` (`branchVisibility`, `canAccessBranch`). Moving a record checks both branches.
 - The activity log gets field names, never values (`changedFields`).
 - Archive instead of delete. A unit test checks that the service never deletes.
