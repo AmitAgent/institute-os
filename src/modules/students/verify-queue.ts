@@ -12,7 +12,11 @@ import {
 } from "@/modules/identity-access/policy";
 import { formatDateOfBirth, RELATIONSHIP_LABELS } from "./format";
 import { normalisePage } from "./shared";
-import { currentGroupsOf, phoneSearchDigits } from "./student-list";
+import {
+  currentGroupsOf,
+  phoneSearchDigits,
+  type CurrentGroup,
+} from "./student-list";
 import { parseSearch, verificationMethodSchema } from "./validators";
 
 /**
@@ -37,7 +41,7 @@ export type VerifyQuery = {
   search?: string;
   page?: number;
 };
-type Choice = { value: string; label: string; count: number };
+export type Choice = { value: string; label: string; count: number };
 export type VerifyRow = {
   linkId: string;
   guardianId: string;
@@ -80,8 +84,8 @@ export async function countUnverifiedGuardians(
 
 const digitsOf = (text: string) => text.replace(/\D/g, "");
 
-/** Counts how many rows carry each value, in the order the values are first met. */
-function tally(values: { value: string; label: string }[]): Choice[] {
+/** For the access list (./guardian-access) too. Counts how many rows carry each value, in the order the values are first met. */
+export function tally(values: { value: string; label: string }[]): Choice[] {
   const found = new Map<string, Choice>();
   for (const { value, label } of values) {
     const choice = found.get(value);
@@ -89,6 +93,17 @@ function tally(values: { value: string; label: string }[]): Choice[] {
     else found.set(value, { value, label, count: 1 });
   }
   return [...found.values()];
+}
+
+/** Names of classes and batches for a filter. Two branches can each have a "5 A": then the branch is part of the name. */
+export function groupLabels(groups: CurrentGroup[]) {
+  const idsByLabel = new Map<string, Set<string>>();
+  for (const x of groups)
+    idsByLabel.set(x.label, (idsByLabel.get(x.label) ?? new Set()).add(x.id));
+  return (x: CurrentGroup): string =>
+    idsByLabel.get(x.label)!.size > 1
+      ? `${x.label} (${x.branchName})`
+      : x.label;
 }
 
 export async function listUnverifiedGuardians(
@@ -153,21 +168,15 @@ export async function listUnverifiedGuardians(
   const pages = Math.max(1, Math.ceil(found.length / VERIFY_PAGE_SIZE));
   const page = Math.min(normalisePage(query.page), pages);
 
-  // Two branches can each have a "5 A": then the branch is part of the name.
   const linksOf = new Map<string, number>();
   for (const link of links)
     linksOf.set(link.studentId, (linksOf.get(link.studentId) ?? 0) + 1);
-  const idsByLabel = new Map<string, Set<string>>();
-  for (const x of groups)
-    idsByLabel.set(x.label, (idsByLabel.get(x.label) ?? new Set()).add(x.id));
+  const labelOf = groupLabels(groups);
   const choices = tally(
     groups.flatMap((x) =>
       Array.from({ length: linksOf.get(x.studentId) ?? 0 }, () => ({
         value: x.id,
-        label:
-          idsByLabel.get(x.label)!.size > 1
-            ? `${x.label} (${x.branchName})`
-            : x.label,
+        label: labelOf(x),
       })),
     ),
   );

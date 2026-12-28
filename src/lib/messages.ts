@@ -1151,6 +1151,94 @@ export const messages = {
       },
     },
   },
+  guardianAccess: {
+    tabs: "Guardians",
+    tabVerify: "To verify",
+    tabAccess: "Logins and messages",
+    intro:
+      "Verified guardians: make their parent logins, send the invitations, and record who agreed to messages. Each step is separate.",
+    status: "Show",
+    everyone: "All verified guardians",
+    statuses: {
+      no_login: "No login yet",
+      waiting: "Login made, invite not sent",
+      invited: "Invited",
+      no_email: "Email missing or shared",
+      no_messages: "No message permission",
+    },
+    search: "Guardian, student or phone",
+    found: "{count} {count|guardian|guardians}",
+    ticked: "{count} ticked",
+    tickOne: "Tick {guardian}",
+    colGuardian: "Guardian",
+    colStudents: "Students",
+    colLogin: "Login",
+    colMessages: "Messages",
+    student: "{name} ({groups})",
+    login: {
+      none: "No login yet",
+      no_email: "No email",
+      shared_email: "Same email as another guardian",
+      waiting: "Login made, invite not sent",
+      invited: "Invited",
+    },
+    sees: "May see: {areas}",
+    seesNothing: "May see: nothing yet",
+    message: {
+      yes: "Agreed",
+      no: "No permission",
+      stopped: "Switched off earlier",
+    },
+    noEmail: "No email recorded",
+    noneYet: "No verified guardians yet",
+    noMatches: "No verified guardian matches these filters",
+    makeLogins: "Make logins",
+    sendInvites: "Send invites",
+    recordAgreed: "Record message permission",
+    withCount: "{action} ({count})",
+    loginTitle: "Make {count} parent {count|login|logins}?",
+    loginText:
+      "No email is sent now. Parents hear about it only when you press Send invites.",
+    loginAreas: "What may they see?",
+    loginAreasHint:
+      "For children where nothing is chosen yet. What you already chose for a child stays as it is.",
+    loginConfirm: "Yes, make {count} {count|login|logins}",
+    loginDone: "Logins made: {count}. No email was sent.",
+    skippedTitle: "No login was made for:",
+    skipped: "{name}: {reason}",
+    reasons: {
+      no_email: "no email is recorded",
+      shared_email: "another guardian has the same email",
+      unavailable:
+        "this email already belongs to someone here; use the guardian's own page",
+      changed: "changed by someone else in the meantime",
+      failed: "something went wrong; try again",
+    },
+    inviteTitle: "Send {count} {count|invite|invites} by email?",
+    inviteText:
+      "Each parent gets one email now with a link to choose a password. The link works once, for 7 days. An email cannot be called back.",
+    inviteConfirm: "Yes, send {count} {count|invite|invites}",
+    inviteDone: "Invites sent: {count}.",
+    inviteFailed:
+      'Not sent: {count}. These guardians still show "invite not sent", so you can try again.',
+    inviteNotConfigured:
+      "No email service is set up on this server, so no invite was sent.",
+    agreedTitle:
+      "Record message permission for {count} {count|guardian|guardians}?",
+    agreedText:
+      "Only for parents who already agreed. Guardians you did not tick get no messages. Your name, the time and how they agreed go in the activity log.",
+    agreedCheckbox: "Parent agreed to messages (admission form / in person)",
+    agreedHow: "How did they agree?",
+    choose: "Choose…",
+    how: { admission_form: "On the admission form", in_person: "In person" },
+    agreedConfirm: "Yes, {count} {count|parent|parents} agreed",
+    agreedDone:
+      "Message permission recorded for {count} {count|guardian|guardians}.",
+    agreedSkipped:
+      "Left as they were: {count}. Someone changed them in the meantime.",
+    working: "Please wait…",
+    failed: "Something went wrong. Load the page again to see what was done.",
+  },
   verifyGuardians: {
     title: "Verify guardians",
     intro:
@@ -1181,7 +1269,7 @@ export const messages = {
     confirmText:
       "They are the guardians of {students} {students|student|students}. Your name and the time go in the activity log.",
     confirmAfter:
-      "What a guardian may see, and whether they agreed to messages, stays as it is on each student's page.",
+      "No login is made and nothing is sent. What a guardian may see, and whether they agreed to messages, does not change.",
     confirm: "Yes, mark {guardians} verified",
     saving: "Saving…",
     done: "Verified: {count}.",
@@ -1398,6 +1486,14 @@ export const messages = {
     resetMail: {
       subject: "{institute}: choose your password",
       text: "Open this link to choose your password for {institute}:\n\n{link}\n\nThe link works once, for one hour. If you did not ask for this, you can ignore this email.\n\n{institute} का नया पासवर्ड चुनने के लिए ऊपर दिया गया लिंक खोलें। लिंक एक बार और एक घंटे तक काम करता है। अगर आपने यह नहीं माँगा है, तो इस ईमेल को छोड़ दें।\n",
+    },
+    inviteMail: {
+      subject: "{institute}: your parent portal login",
+      text: '{institute} has made a parent portal login for you with this email address. There you can see what the institute shares about your child.\n\nOpen this link to choose your password:\n\n{link}\n\nThe link works once, for 7 days. After that, open {signIn} and press "Forgot your password?".\n\nIf you do not know this institute, you can ignore this email.\n\n{institute} ने आपके लिए parent portal का login बनाया है। अपना पासवर्ड चुनने के लिए ऊपर दिया गया लिंक खोलें। लिंक एक बार और 7 दिन तक काम करता है। अगर आप इस संस्थान को नहीं जानते, तो इस ईमेल को छोड़ दें।\n',
+    },
+    inviteKnownMail: {
+      subject: "{institute}: your parent portal login",
+      text: '{institute} has opened its parent portal for you with this email address. There you can see what the institute shares about your child.\n\nSign in here with the password you already use:\n\n{signIn}\n\nIf you forgot it, press "Forgot your password?" there. If you do not know this institute, you can ignore this email.\n\n{institute} ने आपके लिए parent portal खोला है। ऊपर दिए गए लिंक पर अपने मौजूदा पासवर्ड से sign in करें। अगर आप इस संस्थान को नहीं जानते, तो इस ईमेल को छोड़ दें।\n',
     },
     resetButton: "Save new password",
     saving: "Saving…",

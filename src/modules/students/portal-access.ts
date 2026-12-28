@@ -1,7 +1,8 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { schema, type Database } from "@/lib/db";
-import { writeAuditLog } from "@/modules/audit";
+import type { GuardianAccessArea } from "@/lib/db/schema/students";
+import { writeAuditLog, writeAuditLogs } from "@/modules/audit";
 import { isUniqueViolation } from "@/modules/academics-school/shared";
 import {
   grantParentPortalMembership,
@@ -131,6 +132,12 @@ export async function createGuardianPortalAccess(
   accounts: PortalAccounts,
   guardianId: string,
   input: { email: string },
+  /**
+   * For many at once (./guardian-access): no email is sent now, `areas` is what the guardian may see of a child for whom
+   * nothing was chosen yet, and an account that already belongs to somebody in this institute is refused, because
+   * nobody typed this address for this guardian.
+   */
+  later?: { areas: GuardianAccessArea[] },
 ): Promise<{ change: "created" }> {
   assertCanAcrossAllBranches(context, "guardians.portal");
   const { email } = createSchema.parse(input);
@@ -156,6 +163,7 @@ export async function createGuardianPortalAccess(
         eq(memberships.userId, user.id),
       ),
     );
+  if (existing && later) throw new PortalAccountUnavailableError();
   if (existing) {
     const [other] = await db
       .select({ id: g.id })
@@ -194,10 +202,46 @@ export async function createGuardianPortalAccess(
       action: "guardian.portal_access_created",
       resourceType: "guardian",
       resourceId: guardian.id,
-      newValues: { membershipId, accountCreated: user.created },
+      newValues: {
+        membershipId,
+        accountCreated: user.created,
+        ...(later ? { invite: "later" } : {}),
+      },
     });
+    if (later && later.areas.length > 0) {
+      const l = schema.studentGuardians;
+      const opened = await tx
+        .update(l)
+        .set({ permittedAccess: later.areas })
+        .where(
+          and(
+            eq(l.tenantId, context.tenantId),
+            eq(l.guardianId, guardian.id),
+            eq(l.verificationStatus, "verified"),
+            eq(l.accessStatus, "active"),
+            eq(l.permittedAccess, []),
+          ),
+        )
+        .returning({ id: l.id });
+      await writeAuditLogs(
+        tx,
+        opened.map(({ id }) => ({
+          tenantId: context.tenantId,
+          actorUserId: context.userId,
+          source: "app" as const,
+          requestId: context.requestId ?? null,
+          action: "student_guardian.updated",
+          resourceType: "student_guardian",
+          resourceId: id,
+          newValues: {
+            changedFields: ["permittedAccess"],
+            permittedAccess: later.areas,
+          },
+        })),
+      );
+    }
   });
-  await accounts.sendSetupLink(email);
+  if (!later) await accounts.sendSetupLink(email);
   return { change: "created" };
 }
 

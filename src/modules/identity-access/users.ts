@@ -1,5 +1,7 @@
+import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import type { Auth } from "./auth";
+import type { InviteMailer, InviteResult } from "./mailer";
 import { emailSchema, nameSchema, passwordSchema } from "./password-policy";
 
 export class UserAlreadyExistsError extends Error {
@@ -104,6 +106,49 @@ export function createPortalAccounts(auth: Auth) {
           email: emailSchema.parse(email),
           redirectTo: "/reset-password",
         },
+      });
+    },
+  };
+}
+
+/** An invitation is opened in the evening or at the weekend, so its link lasts longer than the hour of a reset. */
+export const INVITE_TTL_DAYS = 7;
+
+export type PortalInviter = {
+  send(person: { userId: string; email: string }): Promise<InviteResult>;
+};
+
+/**
+ * Sends one invitation to the parent portal and says whether it went out (Phase 112, ADR-0107). A person without a
+ * password gets a link to choose one: the same single-use token as a reset. Someone who already has a password is only
+ * told to sign in: a link that lasts for days must never open an account that is in use.
+ */
+export function createPortalInviter(
+  auth: Auth,
+  mailer: InviteMailer,
+  institute: { origin: string; name: string },
+): PortalInviter {
+  return {
+    async send({ userId, email }) {
+      const { internalAdapter } = await auth.$context;
+      const known = (await internalAdapter.findAccounts(userId)).some(
+        (account) => account.providerId === "credential" && account.password,
+      );
+      let setupUrl: string | null = null;
+      if (!known) {
+        const token = randomBytes(24).toString("base64url");
+        await internalAdapter.createVerificationValue({
+          identifier: `reset-password:${token}`,
+          value: userId,
+          expiresAt: new Date(Date.now() + INVITE_TTL_DAYS * 86_400_000),
+        });
+        setupUrl = `${institute.origin}/reset-password?token=${token}`;
+      }
+      return mailer.sendInvite({
+        to: email,
+        institute: institute.name,
+        signInUrl: `${institute.origin}/sign-in`,
+        setupUrl,
       });
     },
   };

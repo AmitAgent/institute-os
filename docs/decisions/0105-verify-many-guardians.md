@@ -18,6 +18,6 @@ verify them, and until then no parent gets messages or a login.
 3. **At most one page (50) at a time, and a confirmation with the count.** Staff should have looked at the names they confirm.
 4. **Revoked links are not here.** Verifying one gives access back; that stays a decision on the student's page.
 5. **Nothing else happens.** No message, no login. What a guardian may see and the consent to messages stay as they were.
-   For imported guardians both start empty, so they still have to be set on the student's page.
+   For imported guardians both start empty; the owner sets them for many at once in a separate step (ADR-0107).
 6. **The search is not in the page address,** so a parent's phone does not stay in the history of an office computer.
 7. A link that somebody else changed in the meantime is left alone, and the page says so.

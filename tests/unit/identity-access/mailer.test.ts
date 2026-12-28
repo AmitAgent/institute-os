@@ -122,6 +122,37 @@ describe("Resend mailer (ADR-0099)", () => {
     }
   });
 
+  it("an invitation says whether it went out, and holds a password link only when there is one", async () => {
+    const invite = {
+      to: "parent@example.in",
+      institute: "Sunrise",
+      signInUrl: "https://sunrise.example.in/sign-in",
+    };
+    const setupUrl = "https://sunrise.example.in/reset-password?token=t0k";
+    const fetch = answers(
+      Response.json({ id: "1" }),
+      Response.json({ id: "2" }),
+      failure(403, "validation_error"),
+    );
+    const send = mailer(fetch);
+    expect(await send.sendInvite({ ...invite, setupUrl })).toBe("sent");
+    expect(await send.sendInvite({ ...invite, setupUrl: null })).toBe("sent");
+    expect(await send.sendInvite({ ...invite, setupUrl })).toBe("failed");
+    const texts = fetch.mock.calls.map(
+      ([, init]) => (JSON.parse(String(init!.body)) as { text: string }).text,
+    );
+    expect(texts[0]).toContain(setupUrl);
+    expect(texts[1]).toContain(invite.signInUrl);
+    expect(texts[1]).not.toContain("token");
+    for (const text of texts) expect(text).not.toMatch(/[{}]/);
+    expect(
+      await createUnconfiguredMailer(vi.fn()).sendInvite({
+        ...invite,
+        setupUrl,
+      }),
+    ).toBe("not_configured");
+  });
+
   it("needs a sender and a key", () => {
     const base = {
       DATABASE_URL: "postgresql://u:p@localhost:5432/x",

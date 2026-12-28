@@ -10,10 +10,11 @@
 2. Link verify करें, वे क्या देख सकते हैं और मैसेज पा सकते हैं या नहीं, चुनें।
 3. Import के बाद: Verify guardians दबाएँ, कक्षा चुनें, जिन्हें जाँच लिया है उन पर टिक करें और एक साथ verified करें।
 4. ज़रूरत हो तो portal sign-in बनाएँ।
+5. एक साथ बहुतों के लिए: Verify guardians खोलें, फिर Logins and messages। अभिभावकों पर टिक करके Make logins दबाएँ, फिर तैयार होने पर Send invites। मैसेज की अनुमति केवल उनके लिए दर्ज करें जो पहले ही सहमत हो चुके हैं।
 
 ## कौन कर सकता है
 
-देखने के लिए guardians.read; बदलने के लिए guardians.manage; verify करने के लिए सभी शाखाओं में guardians.verify (owner और principal)।
+देखने के लिए guardians.read; बदलने के लिए guardians.manage; verify करने के लिए सभी शाखाओं में guardians.verify (owner और principal)। एक साथ बहुतों के login, invite और मैसेज की अनुमति: guardians.onboard (owner)।
 
 ## जुड़ी सेटिंग
 

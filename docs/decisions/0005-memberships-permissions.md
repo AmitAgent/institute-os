@@ -115,6 +115,7 @@ Phase 07 added the four `branches.*` and `programs.*` rows (see ADR-0006). Phase
 | `guardians.manage`              | ✓     |           |            | ✓                   |                    |         |        |         |
 | `guardians.verify`              | ✓     | ✓         |            |                     |                    |         |        |         |
 | `guardians.portal`              | ✓     | ✓         |            |                     |                    |         |        |         |
+| `guardians.onboard`             | ✓     |           |            |                     |                    |         |        |         |
 | `students.portal`               | ✓     | ✓         |            |                     |                    |         |        |         |
 | `attendance.read`               | ✓     | ✓         |            |                     | ✓                  | ✓       |        |         |
 | `attendance.manage`             | ✓     |           |            |                     | ✓                  | ✓       |        |         |

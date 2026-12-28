@@ -1,63 +1,17 @@
 "use client";
 import Link from "next/link";
-import { useId, useRef, useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { FormField } from "@/components/ui/form-field";
 import { DataTable } from "@/components/ui/table";
 import { messages } from "@/lib/messages";
 import { fill } from "@/lib/text";
 import type { VerifyQuery, VerifyQueue } from "@/modules/students/verify-queue";
+import { Choice, GuardianFilters } from "./guardian-filters";
 
 const m = messages.verifyGuardians;
 const EVERYONE: VerifyQuery = {};
-type Option = { value: string; label: string; count?: number };
-
-/** A class whose last guardian was just verified stays in its filter, with 0, for as long as it is chosen. */
-const withChosen = (options: Option[], chosen: Option | undefined) =>
-  !chosen || options.some((o) => o.value === chosen.value)
-    ? options
-    : [...options, { ...chosen, count: 0 }];
-
-function Choice({
-  label,
-  every,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  every: string;
-  value: string;
-  options: Option[];
-  onChange: (value: string) => void;
-}) {
-  const id = useId();
-  return (
-    <div className="flex w-full flex-col gap-1 sm:w-60">
-      <label htmlFor={id} className="text-sm font-medium">
-        {label}
-      </label>
-      <select
-        id={id}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="min-h-11 w-full rounded-control border border-line-strong bg-surface px-3 text-base text-ink"
-      >
-        <option value="">{every}</option>
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.count === undefined
-              ? o.label
-              : fill(m.choice, { label: o.label, count: o.count })}
-          </option>
-        ))}
-      </select>
-    </div>
-  );
-}
-
 /** The unverified guardians: filter, tick, confirm (Phase 109). Ticks count for the page on the screen only. */
 export function VerifyGuardians({
   first,
@@ -75,8 +29,6 @@ export function VerifyGuardians({
 }) {
   const [queue, setQueue] = useState(first);
   const [query, setQuery] = useState<VerifyQuery>(EVERYONE);
-  const [search, setSearch] = useState("");
-  const [picked, setPicked] = useState<{ group?: Option; added?: Option }>({});
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   const [asking, setAsking] = useState(false);
   const [method, setMethod] = useState("");
@@ -126,67 +78,13 @@ export function VerifyGuardians({
 
   return (
     <>
-      <div className="flex flex-wrap items-end gap-3">
-        <Choice
-          label={m.group}
-          every={m.allGroups}
-          value={query.group ?? ""}
-          options={withChosen(queue.groups, picked.group)}
-          onChange={(group) => {
-            setPicked({
-              ...picked,
-              group: queue.groups.find((o) => o.value === group),
-            });
-            show({ ...query, group, page: 1 });
-          }}
-        />
-        <Choice
-          label={m.added}
-          every={m.allDays}
-          value={query.added ?? ""}
-          options={withChosen(queue.days, picked.added)}
-          onChange={(added) => {
-            setPicked({
-              ...picked,
-              added: queue.days.find((o) => o.value === added),
-            });
-            show({ ...query, added, page: 1 });
-          }}
-        />
-        <form
-          className="flex w-full flex-wrap items-end gap-2 sm:w-auto"
-          onSubmit={(event) => {
-            event.preventDefault();
-            show({ ...query, search, page: 1 });
-          }}
-        >
-          <div className="w-full sm:w-60">
-            <FormField
-              label={m.search}
-              type="search"
-              maxLength={100}
-              autoComplete="off"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          </div>
-          <Button type="submit" variant="secondary">
-            {m.searchButton}
-          </Button>
-          {filtered ? (
-            <Button
-              variant="ghost"
-              onClick={() => {
-                setSearch("");
-                setPicked({});
-                show(EVERYONE);
-              }}
-            >
-              {m.clear}
-            </Button>
-          ) : null}
-        </form>
-      </div>
+      <GuardianFilters
+        groups={queue.groups}
+        days={queue.days}
+        query={query}
+        searchLabel={m.search}
+        onChange={(next) => show({ ...next, page: 1 })}
+      />
 
       <div className="flex flex-col gap-3">
         <div aria-live="polite">
