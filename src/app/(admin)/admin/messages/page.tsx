@@ -4,12 +4,14 @@ import Link from "next/link";
 import {
   NotificationSettingsForm,
   RemindersApprovalForm,
+  ReminderTimingForm,
   WithdrawOptOutForm,
 } from "@/components/messages/message-forms";
 import { Alert } from "@/components/ui/alert";
 import { Table } from "@/components/ui/table";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
+import { fill } from "@/lib/text";
 import { requirePermission } from "@/modules/identity-access/context";
 import { can } from "@/modules/identity-access/policy";
 import {
@@ -20,6 +22,7 @@ import { formatDate } from "@/modules/students/format";
 import { requireTenant } from "@/modules/tenancy/current";
 import {
   saveSettingsAction,
+  saveReminderTimingAction,
   setRemindersApprovedAction,
   withdrawOptOutAction,
 } from "./actions";
@@ -116,6 +119,20 @@ export default async function MessagesPage() {
           <Alert variant="info">{m.remindersOff}</Alert>
         )}
         <p className="text-sm text-ink-muted">{m.remindersWording}</p>
+        {canManage ? (
+          <ReminderTimingForm
+            action={saveReminderTimingAction}
+            every={settings.reminderEvery}
+            firstAfterDays={settings.reminderFirstAfterDays}
+          />
+        ) : (
+          <p>
+            {fill(m.timingNow, {
+              count: settings.reminderFirstAfterDays,
+              every: messages.monthlyBills.every[settings.reminderEvery],
+            })}
+          </p>
+        )}
         {canManage ? (
           <RemindersApprovalForm
             action={setRemindersApprovedAction}

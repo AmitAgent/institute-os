@@ -812,6 +812,7 @@ export const OFFICE_TOOLS: Record<string, ScreenTool> = {
       };
     },
   },
+  "monthly-bills": formOnly("make the bills of a month"),
   invoices: {
     run: async (e) =>
       list(

@@ -1848,6 +1848,89 @@ export const messages = {
     myProfileNone:
       "Your sign-in is not linked to a staff record yet. Ask the institute owner to link it.",
   },
+  monthlyBills: {
+    title: "Monthly bills",
+    intro:
+      "Make the bills of a whole month at once, or let the app do it on a day you choose. A student never gets two bills for one month.",
+    link: "Monthly bills",
+    makeHeading: "Generate bills for a month",
+    month: "Month",
+    check: "Check this month",
+    checking: "Checking…",
+    toMake: "{month}: {count} {count|bill|bills} to make, {total} in all",
+    nothingToMake: "{month}: no bills to make",
+    already: "{count} {count|student already has|students already have} a bill",
+    cancelled:
+      "{count} {count|student whose bill was|students whose bills were} cancelled: make a new one on the fee account if needed",
+    nothingDue:
+      "{count} {count|student has|students have} no fee due in this month",
+    dueBefore:
+      "{count} of these bills would be overdue at once: their due date has already passed.",
+    colGroup: "Class or course",
+    colBranch: "Branch",
+    colStudents: "Students",
+    colTotal: "Total",
+    noGroup: "No class or batch",
+    make: "Make {count} {count|bill|bills}",
+    confirmTitle: "Make {count} {count|bill|bills} for {month}?",
+    confirmText:
+      "{total} in all. Parents who may see fees will see the bills in the parent portal at once. No message is sent. A wrong bill can only be cancelled one by one, with a reason.",
+    confirm: "Yes, make the bills",
+    making: "Making the bills…",
+    done: "Made {count} {count|bill|bills} for {month}, {total} in all.",
+    changed:
+      "Something changed since you looked, so no bill was made. Look at the new numbers and try again.",
+    failed: "Something went wrong. No bill was made. Please try again.",
+    loadFailed: "The month could not be checked. Please try again.",
+    onlyManage: "You can see this but not make bills.",
+    seeBills: "See the bills of {month}",
+    noFeeTitle: "No fee set: {count} {count|student|students}",
+    noFeeText:
+      "No fee structure fits these students in {month}, so they get no bill. Add a fee for their class or course.",
+    noFeeNone: "Every student has a fee.",
+    addFee: "Add a fee",
+    noFeeGroup: "{label}: {count}",
+    showStudents: "Show the students",
+    conflictTitle: "Two fees clash: {count} {count|student|students}",
+    conflictText:
+      "Two fees of the same kind fit these students equally well, so they get no bill. Narrow or archive one of them.",
+    colStudent: "Student",
+    colAdmission: "Admission number",
+    colHead: "Fee",
+    more: "And {count} more.",
+    autoHeading: "Automatic bills",
+    autoIntro:
+      "On the chosen day of every month the app makes that month's bills for all branches, the same as the button above. No message is sent. Students who join after that day are billed with the button.",
+    autoOn: "On. The next bills are made on {date}.",
+    autoOff: "Off. Bills are made only with the button.",
+    autoSwitch: "Make the bills automatically every month",
+    day: "Day of the month (1 to 28)",
+    dayHint: "Choose a day on or before the day your fees are due.",
+    save: "Save",
+    saving: "Saving…",
+    saved: "Saved.",
+    ownerOnly: "Only the institute owner can change this.",
+    remindersHeading: "Reminders for unpaid bills",
+    remindersOn:
+      "On. First reminder {count} {count|day|days} after the due date, then {every}.",
+    remindersOff: "Off. Nobody is reminded.",
+    remindersLink: "Reminder settings",
+    every: {
+      week: "every week",
+      two_weeks: "every 2 weeks",
+      month: "every month",
+    },
+    runsHeading: "Bills made so far",
+    colWhen: "When",
+    colMonth: "Month",
+    colHow: "How",
+    colBills: "Bills",
+    colLeftOut: "Left out",
+    automatic: "Automatic",
+    byHand: "By {name}",
+    leftOut: "{noFee} without a fee, {conflicts} with a clash",
+    noRuns: "No month has been billed here yet",
+  },
   fees: {
     title: "Fees",
     intro:
@@ -4800,7 +4883,20 @@ export const messages = {
     remindersApprovedNoChannel:
       "Approved on {date}, but no channel is turned on above, so nothing is sent.",
     remindersWording:
-      'The wording: "{amount} is due for {student} on invoice {invoice} (due {date}). If you have already paid, please ignore this message." On WhatsApp the approved template\'s wording is used. At most one reminder a week per overdue invoice, never in quiet hours.',
+      'The wording: "{amount} is due for {student} on invoice {invoice} (due {date}). If you have already paid, please ignore this message." On WhatsApp the approved template\'s wording is used. Never in quiet hours.',
+    reminderEvery: "How often",
+    reminderIntervals: {
+      week: "Every week",
+      two_weeks: "Every 2 weeks",
+      month: "Every month",
+    },
+    reminderFirst: "First reminder, days after the due date",
+    reminderFirstHint:
+      "From 1 to 60. The next ones follow for as long as the bill is unpaid.",
+    saveTiming: "Save timing",
+    savingTiming: "Saving…",
+    timingNow:
+      "First reminder {count} {count|day|days} after the due date, then {every}.",
     approveReminders: "Approve fee reminders",
     approvingReminders: "Approving…",
     withdrawReminders: "Withdraw approval",

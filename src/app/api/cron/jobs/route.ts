@@ -8,6 +8,7 @@ import { raiseOverdueFollowUpTasks } from "@/modules/education/interventions";
 import { queueWeeklyLearningNotes } from "@/modules/education/learning-notes";
 import { purgeExpiredAttempts } from "@/modules/education/practice";
 import { sweepPendingAutoDistributions } from "@/modules/examinations/distribution";
+import { runAutomaticBilling } from "@/modules/finance/bills";
 import { sendAllGatewayRefunds } from "@/modules/finance/online";
 import { queueRemindersForApprovedInstitutes } from "@/modules/notifications/reminders";
 import { recordHeartbeat } from "@/modules/operations/health";
@@ -40,6 +41,8 @@ async function handlePOST(request: Request) {
       { error: "unauthorized" },
       { status: 401, headers: noStore },
     );
+  // This month's bills, only for institutes whose owner switched them on, on the day they chose (Phase 110).
+  const feeBills = await runAutomaticBilling(getDb());
   // Fee reminders (Phase 26B) are queued only for institutes whose owner approved them and turned them on.
   const remindersQueued = await queueRemindersForApprovedInstitutes(getDb());
   // Automatic result notifications whose publish request ended before queuing them (Phase 40).
@@ -74,6 +77,8 @@ async function handlePOST(request: Request) {
   });
   // Monitoring (Phase 58): `npm run ops:check` alerts when this stops arriving.
   await recordHeartbeat(getDb(), "cron.jobs", {
+    feeBills: feeBills.bills,
+    feeBillsFailed: feeBills.failed,
     remindersQueued,
     resultsQueued,
     attemptsErased,
@@ -88,6 +93,7 @@ async function handlePOST(request: Request) {
   return Response.json(
     {
       ...summary,
+      feeBills,
       remindersQueued,
       resultsQueued,
       gatewayRefunds,

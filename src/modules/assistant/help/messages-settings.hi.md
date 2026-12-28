@@ -8,7 +8,7 @@
 
 1. हर event को WhatsApp या email के लिए चालू करें।
 2. Quiet hours तय करें।
-3. फीस reminders मंज़ूर करें।
+3. फीस reminders मंज़ूर करें। कितनी बार (हर हफ़्ते, हर 2 हफ़्ते, हर महीने) और due date के कितने दिन बाद पहला reminder जाए, चुनें।
 4. Absence messages कैसे जाएँ, चुनें।
 
 ## कौन कर सकता है

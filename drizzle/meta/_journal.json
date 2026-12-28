@@ -750,6 +750,13 @@
       "when": 1798404984576,
       "tag": "0106_student_import",
       "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1798435472351,
+      "tag": "0107_fee_automation",
+      "breakpoints": true
     }
   ]
 }

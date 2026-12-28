@@ -265,6 +265,10 @@ export type AbsenceMode = (typeof ABSENCE_MODES)[number];
  * Institute-level notification settings (Phase 26A): default quiet hours (a guardian's own saved quiet hours take
  * precedence) and the owner's approval of fee reminders. One row per institute; none means the defaults.
  */
+export const REMINDER_INTERVALS = ["week", "two_weeks", "month"] as const;
+export type ReminderInterval = (typeof REMINDER_INTERVALS)[number];
+export const MAX_FIRST_REMINDER_DAYS = 60;
+
 export const notificationSettings = pgTable(
   "notification_settings",
   {
@@ -276,6 +280,14 @@ export const notificationSettings = pgTable(
     remindersApprovedByUserId: uuid("reminders_approved_by_user_id").references(
       () => users.id,
     ),
+    /** Phase 110: how often an unpaid bill is reminded, and how many days after its due date the first one goes. */
+    reminderEvery: text("reminder_every")
+      .$type<ReminderInterval>()
+      .notNull()
+      .default("week"),
+    reminderFirstAfterDays: integer("reminder_first_after_days")
+      .notNull()
+      .default(1),
     /** Phase 39: `off` sends nothing, `button` adds the register button, `auto` also queues on submit. */
     absenceMode: text("absence_mode")
       .$type<AbsenceMode>()
@@ -296,6 +308,10 @@ export const notificationSettings = pgTable(
     check(
       "notification_settings_absence_mode_valid",
       sql`${t.absenceMode} IN ('off', 'button', 'auto')`,
+    ),
+    check(
+      "notification_settings_reminder_valid",
+      sql`${t.reminderEvery} IN ('week', 'two_weeks', 'month') AND ${t.reminderFirstAfterDays} BETWEEN 1 AND 60`,
     ),
     check(
       "notification_settings_approval_valid",

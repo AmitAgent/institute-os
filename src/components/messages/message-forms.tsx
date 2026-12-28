@@ -1,4 +1,5 @@
 "use client";
+import { useId } from "react";
 import {
   ActionForm,
   fieldError,
@@ -6,6 +7,7 @@ import {
   type FormAction,
 } from "@/components/organisation/action-form";
 import { FormField } from "@/components/ui/form-field";
+import type { ReminderInterval } from "@/lib/db/schema/notifications";
 import { messages } from "@/lib/messages";
 
 const m = messages.messageCentre;
@@ -210,6 +212,71 @@ export function RemindersApprovalForm({
     >
       {() => (
         <input type="hidden" name="approved" value={approved ? "no" : "yes"} />
+      )}
+    </ActionForm>
+  );
+}
+
+/** How often unpaid bills are reminded, and when the first reminder goes (Phase 110). */
+export function ReminderTimingForm({
+  action,
+  every,
+  firstAfterDays,
+}: {
+  action: FormAction;
+  every: ReminderInterval;
+  firstAfterDays: number;
+}) {
+  const id = useId();
+  return (
+    <ActionForm
+      action={action}
+      submitLabel={m.saveTiming}
+      pendingLabel={m.savingTiming}
+      variant="secondary"
+      className="flex max-w-sm flex-col gap-3"
+    >
+      {(state) => (
+        <>
+          <div className="flex flex-col gap-1">
+            <label htmlFor={id} className="text-sm font-medium text-ink">
+              {m.reminderEvery}
+            </label>
+            <select
+              id={id}
+              name="every"
+              defaultValue={fieldValue(state, "every", every)}
+              className="min-h-11 w-full rounded-control border border-line-strong bg-surface px-3 text-base text-ink"
+            >
+              {(
+                Object.entries(m.reminderIntervals) as [
+                  ReminderInterval,
+                  string,
+                ][]
+              ).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <FormField
+            label={m.reminderFirst}
+            hint={m.reminderFirstHint}
+            name="firstAfterDays"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={60}
+            required
+            defaultValue={fieldValue(
+              state,
+              "firstAfterDays",
+              String(firstAfterDays),
+            )}
+            error={fieldError(state, "firstAfterDays")}
+          />
+        </>
       )}
     </ActionForm>
   );

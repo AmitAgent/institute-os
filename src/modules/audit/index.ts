@@ -15,7 +15,7 @@ export type DbExecutor = Database | DbTransaction;
 
 export type AuditEntry = {
   tenantId: string;
-  /** The signed-in person, or null when a setup script made the change. */
+  /** The signed-in person, or null when a setup script or a scheduled run made the change. */
   actorUserId: string | null;
   source: "app" | "script";
   action: string;

@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   bigint,
+  boolean,
   check,
   date,
   timestamp,
@@ -944,5 +945,73 @@ export const receiptLines = pgTable(
         paymentAllocations.amountPaise,
       ],
     }),
+  ],
+);
+
+/**
+ * Billing a whole month (Phase 110, ADR-0106). The owner's switch for automatic bills and the day of the month they are
+ * made. No row: off.
+ */
+export const feeBillingSettings = pgTable(
+  "fee_billing_settings",
+  {
+    tenantId: uuid("tenant_id")
+      .primaryKey()
+      .references(() => tenants.id),
+    automatic: boolean("automatic").notNull().default(false),
+    /** 1 to 28, so that every month has it. */
+    billingDay: integer("billing_day").notNull(),
+    /** The first month the automatic run may bill: switching on never bills a day that has passed. */
+    firstMonth: date("first_month", { mode: "string" }).notNull(),
+    updatedByUserId: uuid("updated_by_user_id")
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAtColumn(),
+    updatedAt: updatedAtColumn(),
+  },
+  (t) => [
+    check(
+      "fee_billing_settings_valid",
+      sql`${t.billingDay} BETWEEN 1 AND 28 AND extract(day from ${t.firstMonth}) = 1`,
+    ),
+  ],
+);
+
+export const BILLING_RUN_KINDS = ["automatic", "manual"] as const;
+export type BillingRunKind = (typeof BILLING_RUN_KINDS)[number];
+
+/**
+ * One time a whole month was billed (Phase 110). Written in the same transaction as its invoices and never changed
+ * (trigger). At most one automatic run exists per month, so a month is never billed automatically twice.
+ */
+export const feeBillingRuns = pgTable(
+  "fee_billing_runs",
+  {
+    id: idColumn(),
+    tenantId: tenantIdColumn(),
+    kind: text("kind").$type<BillingRunKind>().notNull(),
+    periodMonth: date("period_month", { mode: "string" }).notNull(),
+    /** Who pressed the button; for an automatic run, who switched it on. */
+    startedByUserId: uuid("started_by_user_id")
+      .notNull()
+      .references(() => users.id),
+    invoices: integer("invoices").notNull(),
+    totalPaise: bigint("total_paise", { mode: "number" }).notNull(),
+    /** Students left out because no fee is set for them, or two fees clash. */
+    noFee: integer("no_fee").notNull(),
+    conflicts: integer("conflicts").notNull(),
+    createdAt: createdAtColumn(),
+  },
+  (t) => [
+    unique("fee_billing_runs_tenant_id_id_key").on(t.tenantId, t.id),
+    uniqueIndex("fee_billing_runs_one_automatic_key")
+      .on(t.tenantId, t.periodMonth)
+      .where(sql`${t.kind} = 'automatic'`),
+    index("fee_billing_runs_tenant_created_idx").on(t.tenantId, t.createdAt),
+    check(
+      "fee_billing_runs_valid",
+      sql`${t.kind} IN ('automatic', 'manual') AND extract(day from ${t.periodMonth}) = 1
+        AND ${t.invoices} >= 0 AND ${t.totalPaise} >= 0 AND ${t.noFee} >= 0 AND ${t.conflicts} >= 0`,
+    ),
   ],
 );

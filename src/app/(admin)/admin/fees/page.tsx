@@ -71,6 +71,12 @@ export default async function FeesPage({
           {m.invoicesLink}
         </Link>
         <Link
+          href="/admin/fees/bills"
+          className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
+        >
+          {messages.monthlyBills.link}
+        </Link>
+        <Link
           href="/admin/fees/payments"
           className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
         >
