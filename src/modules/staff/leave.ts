@@ -148,6 +148,7 @@ const leaveTypeSchema = z.object({
       .refine((n) => Number.isInteger(n * 2), "Use whole or half days.")
       .nullable(),
   ),
+  paid: z.boolean().default(true),
 });
 
 export async function createLeaveType(
@@ -167,6 +168,7 @@ export async function createLeaveType(
           data.yearlyAllowanceDays === null
             ? null
             : data.yearlyAllowanceDays * 2,
+        paid: data.paid,
       })
       .onConflictDoNothing()
       .returning({ id: lt.id });
@@ -190,6 +192,38 @@ export async function createLeaveType(
       newValues: data,
     });
     return row;
+  });
+}
+
+/** Whether days of this type are paid. It counts for salaries not paid yet (ADR-0109). Audited. */
+export async function setLeaveTypePaid(
+  db: Database,
+  context: AccessContext,
+  input: { typeId: string; paid: boolean },
+): Promise<void> {
+  assertCan(context, "leave.decide");
+  const id = idSchema.safeParse(input.typeId);
+  if (!id.success) throw new LeaveError("type");
+  await db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(lt)
+      .set({ paid: input.paid })
+      .where(
+        and(
+          eq(lt.tenantId, context.tenantId),
+          eq(lt.id, id.data),
+          ne(lt.paid, input.paid),
+        ),
+      )
+      .returning({ id: lt.id });
+    if (!row) return;
+    await writeAuditLog(tx, {
+      ...auditBase(context),
+      action: "leave_type.paid_changed",
+      resourceType: "leave_type",
+      resourceId: row.id,
+      newValues: { paid: input.paid },
+    });
   });
 }
 
@@ -227,6 +261,7 @@ export type LeaveTypeView = {
   id: string;
   name: string;
   yearlyAllowanceHalves: number | null;
+  paid: boolean;
 };
 
 export async function listLeaveTypes(
@@ -240,6 +275,7 @@ export async function listLeaveTypes(
       id: lt.id,
       name: lt.name,
       yearlyAllowanceHalves: lt.yearlyAllowanceHalves,
+      paid: lt.paid,
     })
     .from(lt)
     .where(and(eq(lt.tenantId, context.tenantId), isNull(lt.archivedAt)))

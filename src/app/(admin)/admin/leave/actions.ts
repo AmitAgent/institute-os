@@ -20,6 +20,7 @@ import {
   cancelLeave,
   CoverNoticeError,
   createLeaveType,
+  setLeaveTypePaid,
   decideLeave,
   LeaveError,
   markStaffAttendance,
@@ -117,11 +118,30 @@ export async function createLeaveTypeAction(
     await createLeaveType(getDb(), access, {
       name: text(form, "name"),
       yearlyAllowanceDays: text(form, "allowance"),
+      paid: form.get("paid") !== null,
     });
   } catch (error) {
     return failure(error, form);
   }
   return done(m.addType);
+}
+
+export async function setLeaveTypePaidAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("leave.decide");
+  await refuseWhileBlocked();
+  const paid = text(form, "paid") === "yes";
+  try {
+    await setLeaveTypePaid(getDb(), access, {
+      typeId: text(form, "typeId"),
+      paid,
+    });
+  } catch (error) {
+    return failure(error, form);
+  }
+  return done(paid ? m.makePaid : m.makeUnpaid);
 }
 
 export async function archiveLeaveTypeAction(

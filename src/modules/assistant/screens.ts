@@ -1516,6 +1516,14 @@ export const SCREENS: readonly Screen[] = [
   ),
   s("salary", "/admin/salary", "Salary", "वेतन", "salary.read", "salary"),
   s(
+    "salary-pay",
+    "/admin/salary/pay",
+    "Pay salaries",
+    "वेतन देना",
+    "salary.read",
+    "salary",
+  ),
+  s(
     "salary-staff",
     "/admin/salary/[staffId]",
     "Staff salary",

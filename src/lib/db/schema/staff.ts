@@ -224,6 +224,8 @@ export const leaveTypes = pgTable(
     tenantId: tenantIdColumn(),
     name: text("name").notNull(),
     yearlyAllowanceHalves: integer("yearly_allowance_halves"),
+    /** Unpaid leave takes a day's share off the salary (ADR-0109). */
+    paid: boolean("paid").notNull().default(true),
     archivedAt: archivedAtColumn(),
     createdAt: createdAtColumn(),
     updatedAt: updatedAtColumn(),

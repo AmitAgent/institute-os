@@ -65,7 +65,9 @@ export type SalarySetup = {
   netPaise: number;
 };
 
-const period = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, m.chooseMonth);
+export const monthSchema = z
+  .string()
+  .regex(/^\d{4}-(0[1-9]|1[0-2])$/, m.chooseMonth);
 const itemSchema = z.object({
   kind: z.enum(schema.SALARY_ITEM_KINDS),
   name: z.string().trim().min(1, m.itemName).max(60, m.itemNameLong),
@@ -73,7 +75,7 @@ const itemSchema = z.object({
 });
 const setupSchema = z.object({
   staffId: idSchema,
-  from: period,
+  from: monthSchema,
   monthly: amountSchema,
   payDay: z.coerce
     .number(m.payDayInvalid)
@@ -261,7 +263,7 @@ export async function getStaffSalary(
   ]);
   const by = new Map(made.map((x) => [x.id, x]));
   const current = list.find((x) => x.from <= month);
-  const { membershipId, archivedAt, ...shown } = person;
+  const { membershipId, archivedAt, branchId: _branch, ...shown } = person;
   return {
     ...shown,
     history: list.map((x, i) => ({
@@ -282,7 +284,7 @@ export async function getStaffSalary(
 }
 
 /** Your own salary is set by someone else, unless you decide who has access anyway (the owner). */
-const maySet = (context: AccessContext, membershipId: string | null) =>
+export const maySet = (context: AccessContext, membershipId: string | null) =>
   can(context, "salary.manage") &&
   (membershipId !== context.membershipId || can(context, "roles.manage"));
 
@@ -296,6 +298,7 @@ export async function visiblePerson(
   const [row] = await db
     .select({
       ...personColumns,
+      branchId: s.homeBranchId,
       membershipId: s.membershipId,
       archivedAt: s.archivedAt,
     })
@@ -309,6 +312,19 @@ export async function visiblePerson(
       ),
     );
   return row ?? null;
+}
+
+/** One change at a time to a person's salary, advances and payments: pressing a button twice cannot do it twice. */
+export async function lockPerson(
+  tx: DbExecutor,
+  tenantId: string,
+  staffId: string,
+): Promise<void> {
+  await tx
+    .select({ id: s.id })
+    .from(s)
+    .where(and(eq(s.tenantId, tenantId), eq(s.id, staffId)))
+    .for("update");
 }
 
 export type SaveSetupResult = { id: string; status: "saved" | "same" };
@@ -338,12 +354,7 @@ export async function saveSalarySetup(
     const month = (await institutionToday(tx, tenantId)).slice(0, 7);
     if (monthNumber(data.from) > monthNumber(month) + MAX_MONTHS_AHEAD)
       throw new SalaryError("too_far_ahead");
-    // One change at a time for a person, so that corrections are numbered in order.
-    await tx
-      .select({ id: s.id })
-      .from(s)
-      .where(and(eq(s.tenantId, tenantId), eq(s.id, person.staffId)))
-      .for("update");
+    await lockPerson(tx, tenantId, person.staffId);
     const before = (
       await setupsForMonth(tx, tenantId, data.from, [person.staffId])
     ).get(person.staffId);

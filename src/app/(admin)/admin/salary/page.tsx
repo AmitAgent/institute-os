@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { ButtonLink } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatGrid, StatTile } from "@/components/ui/stat-tile";
 import { DataTable } from "@/components/ui/table";
@@ -31,7 +32,11 @@ export default async function SalaryPage() {
   const total = addPaise(...set.map((r) => r.current!.netPaise));
   return (
     <div className="flex flex-col gap-stack">
-      <PageHeader title={m.title} description={m.intro} />
+      <PageHeader
+        title={m.title}
+        description={m.intro}
+        actions={<ButtonLink href="/admin/salary/pay">{m.run.link}</ButtonLink>}
+      />
       {!hasAllBranches(access) ? (
         <Alert variant="info">{m.limitedNote}</Alert>
       ) : null}

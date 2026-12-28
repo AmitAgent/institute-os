@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   bigint,
+  boolean,
   check,
   date,
   foreignKey,
@@ -208,6 +209,8 @@ export const expenses = pgTable(
     payee: text("payee"),
     note: text("note"),
     billFileId: uuid("bill_file_id"),
+    /** A salary or a salary advance: only for people with `salary.read`, and voided on the Salary pages (ADR-0109). */
+    salary: boolean("salary").notNull().default(false),
     idempotencyKey: text("idempotency_key").notNull(),
     recordedByUserId: uuid("recorded_by_user_id")
       .notNull()

@@ -182,6 +182,15 @@ export function LeaveTypeForm({ action }: { action: FormAction }) {
             defaultValue={fieldValue(state, "allowance", "")}
             error={fieldError(state, "yearlyAllowanceDays")}
           />
+          <label className="flex min-h-11 items-center gap-3 font-medium">
+            <input
+              type="checkbox"
+              name="paid"
+              defaultChecked
+              className="size-5 shrink-0"
+            />
+            {m.paidType}
+          </label>
         </>
       )}
     </ActionForm>

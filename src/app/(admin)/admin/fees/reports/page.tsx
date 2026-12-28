@@ -346,6 +346,11 @@ export default async function FinanceReportsPage({
         <h2 id="money-out-heading" className="text-lg font-semibold">
           {mo.monthlyTitle}
         </h2>
+        {can(access, "expenses.read") && !can(access, "salary.read") ? (
+          <p className="text-sm text-ink-muted">
+            {messages.salary.leftOutNote}
+          </p>
+        ) : null}
         {can(access, "fees.export") ? (
           <a
             href={`/admin/fees/export?report=money-out&from=${months.from}&to=${months.to}`}

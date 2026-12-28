@@ -33,6 +33,7 @@ import {
   decideLeaveAction,
   markStaffAttendanceAction,
   requestLeaveAction,
+  setLeaveTypePaidAction,
 } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -283,7 +284,14 @@ export default async function LeavePage({
                       {t.yearlyAllowanceHalves !== null
                         ? ` (${fill(m.days, { n: t.yearlyAllowanceHalves / 2 })})`
                         : ""}
+                      {" · "}
+                      {t.paid ? m.paidLabel : m.unpaidLabel}
                     </span>
+                    <ButtonForm
+                      action={setLeaveTypePaidAction}
+                      hidden={{ typeId: t.id, paid: t.paid ? "no" : "yes" }}
+                      label={t.paid ? m.makeUnpaid : m.makePaid}
+                    />
                     <ButtonForm
                       action={archiveLeaveTypeAction}
                       hidden={{ typeId: t.id }}

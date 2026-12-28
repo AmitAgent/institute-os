@@ -778,6 +778,13 @@
       "when": 1798456535808,
       "tag": "0110_salary_setup",
       "breakpoints": true
+    },
+    {
+      "idx": 111,
+      "version": "7",
+      "when": 1798456950702,
+      "tag": "0111_salary_run",
+      "breakpoints": true
     }
   ]
 }
