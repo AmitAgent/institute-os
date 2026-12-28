@@ -27,6 +27,7 @@ import {
   type BillWriter,
   type PlannedAccount,
 } from "./billing";
+import { openMissingFeeAccounts } from "./accounts";
 import { FeePeriodInvalidError } from "./errors";
 import { MAX_MONTHS_AHEAD, todayInInstitute } from "./invoices";
 import { addPaise } from "./money";
@@ -62,6 +63,13 @@ export type LeftOutStudent = {
   /** For two fees that clash: the fee head. */
   feeHeadName: string | null;
 };
+export type StudentWithoutAccount = {
+  enrollmentId: string;
+  studentId: string;
+  studentName: string;
+  admissionNumber: string | null;
+  branchName: string;
+};
 export type MonthPreview = {
   period: string;
   /** Bills that would be made. */
@@ -75,6 +83,8 @@ export type MonthPreview = {
   /** Students whose bill for this month was cancelled: not made again here. */
   cancelled: number;
   nothingDue: number;
+  /** Active students with no fee account: nothing can bill them until it is opened. */
+  noAccount: { count: number; students: StudentWithoutAccount[] };
   noFee: { count: number; groups: BillGroup[]; students: LeftOutStudent[] };
   conflicts: { count: number; students: LeftOutStudent[] };
 };
@@ -88,26 +98,61 @@ const totalOf = (planned: PlannedAccount[]) =>
     0,
   );
 
-/** Active fee accounts this person may bill, always in the same order, so that two runs lock them alike. */
-async function accountIdsFor(
+/**
+ * The ACTIVE ENROLLMENTS this person may bill, never only the fee accounts: a student without an account must be seen,
+ * not skipped. The accounts are always in the same order, so that two runs lock them alike.
+ */
+async function billable(
   db: DbExecutor,
   tenantId: string,
   context: AccessContext | null,
-): Promise<string[]> {
+): Promise<{ accountIds: string[]; withoutAccount: string[] }> {
   const e = schema.studentEnrollments;
   const rows = await db
-    .select({ id: fa.id })
-    .from(fa)
-    .innerJoin(e, and(eq(e.tenantId, fa.tenantId), eq(e.id, fa.enrollmentId)))
+    .select({ enrollmentId: e.id, accountId: fa.id })
+    .from(e)
+    .leftJoin(fa, and(eq(fa.tenantId, e.tenantId), eq(fa.enrollmentId, e.id)))
     .where(
       and(
-        eq(fa.tenantId, tenantId),
+        eq(e.tenantId, tenantId),
         eq(e.status, "active"),
-        context ? branchVisibility(context, fa.branchId) : undefined,
+        context ? branchVisibility(context, e.branchId) : undefined,
       ),
     )
-    .orderBy(asc(fa.id));
-  return rows.map((row) => row.id);
+    .orderBy(asc(fa.id), asc(e.id));
+  return {
+    accountIds: rows.flatMap((row) => (row.accountId ? [row.accountId] : [])),
+    withoutAccount: rows.flatMap((row) =>
+      row.accountId ? [] : [row.enrollmentId],
+    ),
+  };
+}
+
+async function studentsWithoutAccount(
+  db: DbExecutor,
+  tenantId: string,
+  enrollmentIds: string[],
+  branchNames: Map<string, string>,
+): Promise<StudentWithoutAccount[]> {
+  if (enrollmentIds.length === 0) return [];
+  const e = schema.studentEnrollments;
+  const s = schema.students;
+  const rows = await db
+    .select({
+      enrollmentId: e.id,
+      studentId: s.id,
+      studentName: s.fullName,
+      admissionNumber: s.admissionNumber,
+      branchId: e.branchId,
+    })
+    .from(e)
+    .innerJoin(s, and(eq(s.tenantId, e.tenantId), eq(s.id, e.studentId)))
+    .where(and(eq(e.tenantId, tenantId), inArray(e.id, enrollmentIds)))
+    .orderBy(asc(s.fullName), asc(e.id));
+  return rows.map(({ branchId, ...row }) => ({
+    ...row,
+    branchName: branchNames.get(branchId) ?? "",
+  }));
 }
 
 async function checkedPeriod(
@@ -207,14 +252,11 @@ export async function previewMonth(
   assertCan(context, "fees.read");
   const { tenantId } = context;
   const { period, today } = await checkedPeriod(db, tenantId, month);
+  const { accountIds, withoutAccount } = await billable(db, tenantId, context);
   const [planned, branches] = await Promise.all([
-    planBills(
-      db,
-      tenantId,
-      period,
-      await accountIdsFor(db, tenantId, context),
-      { timezone: await tenantTimezone(db, tenantId) },
-    ),
+    planBills(db, tenantId, period, accountIds, {
+      timezone: await tenantTimezone(db, tenantId),
+    }),
     db
       .select({ id: schema.branches.id, name: schema.branches.name })
       .from(schema.branches)
@@ -241,6 +283,15 @@ export async function previewMonth(
     already: of("existing").length,
     cancelled: of("due").length - due.length,
     nothingDue: of("nothing_due").length,
+    noAccount: {
+      count: withoutAccount.length,
+      students: await studentsWithoutAccount(
+        db,
+        tenantId,
+        withoutAccount.slice(0, STUDENTS_SHOWN),
+        branchNames,
+      ),
+    },
     noFee: {
       count: noFee.length,
       groups: groupUp(noFee, branchNames),
@@ -265,8 +316,12 @@ async function lockAndPlan(
   tenantId: string,
   period: string,
   context: AccessContext | null,
-): Promise<PlannedAccount[]> {
-  const ids = await accountIdsFor(tx, tenantId, context);
+): Promise<{ planned: PlannedAccount[]; noAccount: number }> {
+  const { accountIds: ids, withoutAccount } = await billable(
+    tx,
+    tenantId,
+    context,
+  );
   for (let i = 0; i < ids.length; i += 1000)
     await tx
       .select({ id: fa.id })
@@ -276,10 +331,11 @@ async function lockAndPlan(
       )
       .orderBy(asc(fa.id))
       .for("update");
-  return planBills(tx, tenantId, period, ids, {
+  const planned = await planBills(tx, tenantId, period, ids, {
     timezone: await tenantTimezone(tx, tenantId),
     lock: true,
   });
+  return { planned, noAccount: withoutAccount.length };
 }
 
 async function writeRun(
@@ -288,6 +344,7 @@ async function writeRun(
   kind: "automatic" | "manual",
   period: string,
   planned: PlannedAccount[],
+  accounts: { accountsOpened: number; noAccount: number },
 ): Promise<{ count: number; totalPaise: number }> {
   const runId = randomUUID();
   const due = planned.filter(isNew);
@@ -297,6 +354,7 @@ async function writeRun(
     totalPaise: totalOf(due),
     noFee: planned.filter((x) => x.plan.kind === "no_fee").length,
     conflicts: planned.filter((x) => x.plan.kind === "conflict").length,
+    ...accounts,
   };
   await tx.insert(runs).values({
     id: runId,
@@ -336,7 +394,12 @@ export async function generateBills(
   const { period } = await checkedPeriod(db, tenantId, input.period);
   return db.transaction(async (tx) => {
     await lockBilling(tx, tenantId);
-    const planned = await lockAndPlan(tx, tenantId, period, context);
+    const { planned, noAccount } = await lockAndPlan(
+      tx,
+      tenantId,
+      period,
+      context,
+    );
     const due = planned.filter(isNew);
     if (
       due.length === 0 ||
@@ -350,8 +413,40 @@ export async function generateBills(
       "manual",
       period,
       planned,
+      { accountsOpened: 0, noAccount },
     );
     return { status: "done" as const, ...made };
+  });
+}
+
+export type RepairResult =
+  | { status: "done"; count: number }
+  /** Not the number the person saw any more: nothing was opened. */
+  | { status: "changed" };
+
+/**
+ * Opens the missing fee accounts of active students (`fees.manage`, in the person's branches), so that they can be
+ * billed. `seen` is the number the person confirmed. Makes no bill.
+ */
+export async function repairFeeAccounts(
+  db: Database,
+  context: AccessContext,
+  seen: number,
+): Promise<RepairResult> {
+  assertCan(context, "fees.manage");
+  const { tenantId } = context;
+  return db.transaction(async (tx) => {
+    await lockBilling(tx, tenantId);
+    const { withoutAccount } = await billable(tx, tenantId, context);
+    if (withoutAccount.length === 0 || withoutAccount.length !== seen)
+      return { status: "changed" as const };
+    const count = await openMissingFeeAccounts(
+      tx,
+      tenantId,
+      writerBase(context).audit,
+      branchVisibility(context, schema.studentEnrollments.branchId),
+    );
+    return { status: "done" as const, count };
   });
 }
 
@@ -468,26 +563,32 @@ export async function saveBillingAutomation(
 /**
  * The scheduled run: for every institute that switched it on, this month's bills once the billing day has come. If the
  * server was off that day, they are made the next time it runs in the same month. A month is billed automatically once:
- * students who join later are billed with the button. One institute's failure does not stop the others.
+ * students who join later are billed with the button. Missing fee accounts are opened first, in the same transaction. One institute's failure does not stop the others.
  */
 export async function runAutomaticBilling(
   db: Database,
   /** For tests: the day in the institute. */
   day?: string,
-): Promise<{ institutes: number; bills: number; failed: number }> {
+): Promise<{
+  institutes: number;
+  bills: number;
+  accountsOpened: number;
+  failed: number;
+}> {
   const t = schema.tenants;
   const on = await db
     .select({ tenantId: settings.tenantId })
     .from(settings)
     .innerJoin(t, eq(t.id, settings.tenantId))
     .where(and(eq(settings.automatic, true), eq(t.status, "active")));
-  const result = { institutes: 0, bills: 0, failed: 0 };
+  const result = { institutes: 0, bills: 0, accountsOpened: 0, failed: 0 };
   for (const { tenantId } of on)
     try {
       const made = await billThisMonth(db, tenantId, day);
       if (made === null) continue;
       result.institutes += 1;
-      result.bills += made;
+      result.bills += made.bills;
+      result.accountsOpened += made.accountsOpened;
     } catch (error) {
       // The kind only: a database error can carry amounts.
       console.error("[fee-billing] run failed", safeErrorSummary(error));
@@ -500,7 +601,7 @@ async function billThisMonth(
   db: Database,
   tenantId: string,
   day: string | undefined,
-): Promise<number | null> {
+): Promise<{ bills: number; accountsOpened: number } | null> {
   const today = day ?? (await todayInInstitute(db, tenantId));
   const period = today.slice(0, 7);
   const ready = async (tx: DbExecutor) => {
@@ -532,19 +633,31 @@ async function billThisMonth(
     await lockBilling(tx, tenantId);
     const row = await ready(tx);
     if (!row) return null;
-    const planned = await lockAndPlan(tx, tenantId, period, null);
+    const audit = {
+      actorUserId: null,
+      source: "script",
+      requestId: null,
+    } as const;
+    const accountsOpened = await openMissingFeeAccounts(tx, tenantId, audit);
+    const { planned, noAccount } = await lockAndPlan(
+      tx,
+      tenantId,
+      period,
+      null,
+    );
     const made = await writeRun(
       tx,
       {
         tenantId,
         issuedByUserId: row.updatedByUserId,
-        audit: { actorUserId: null, source: "script", requestId: null },
+        audit,
       },
       "automatic",
       period,
       planned,
+      { accountsOpened, noAccount },
     );
-    return made.count;
+    return { bills: made.count, accountsOpened };
   });
 }
 
@@ -557,6 +670,10 @@ export type BillingRunView = {
   totalPaise: number;
   noFee: number;
   conflicts: number;
+  /** Missing fee accounts this run opened before billing. */
+  accountsOpened: number;
+  /** Students left out because they have no fee account. */
+  noAccount: number;
   createdAt: Date;
 };
 
@@ -578,6 +695,8 @@ export async function listBillingRuns(
       totalPaise: runs.totalPaise,
       noFee: runs.noFee,
       conflicts: runs.conflicts,
+      accountsOpened: runs.accountsOpened,
+      noAccount: runs.noAccount,
       createdAt: runs.createdAt,
     })
     .from(runs)

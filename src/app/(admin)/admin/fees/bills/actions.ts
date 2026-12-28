@@ -6,9 +6,11 @@ import { safeErrorSummary } from "@/modules/admissions/safe-log";
 import {
   generateBills,
   previewMonth,
+  repairFeeAccounts,
   saveBillingAutomation,
   type GenerateBillsResult,
   type MonthPreview,
+  type RepairResult,
 } from "@/modules/finance";
 import { requirePermission } from "@/modules/identity-access/context";
 import {
@@ -51,6 +53,20 @@ export async function generateBillsAction(
     return result;
   } catch (error) {
     console.error("[fee-billing] generate failed", safeErrorSummary(error));
+    return null;
+  }
+}
+
+export async function repairAccountsAction(
+  seen: number,
+): Promise<RepairResult | null> {
+  const access = await requirePermission("fees.manage");
+  try {
+    const result = await repairFeeAccounts(getDb(), access, Number(seen));
+    if (result.status === "done") revalidatePath("/admin", "layout");
+    return result;
+  } catch (error) {
+    console.error("[fee-billing] repair failed", safeErrorSummary(error));
     return null;
   }
 }

@@ -757,6 +757,13 @@
       "when": 1798435472351,
       "tag": "0107_fee_automation",
       "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "7",
+      "when": 1798449034818,
+      "tag": "0108_fee_run_accounts",
+      "breakpoints": true
     }
   ]
 }

@@ -1000,6 +1000,10 @@ export const feeBillingRuns = pgTable(
     /** Students left out because no fee is set for them, or two fees clash. */
     noFee: integer("no_fee").notNull(),
     conflicts: integer("conflicts").notNull(),
+    /** Missing fee accounts an automatic run opened before it billed. */
+    accountsOpened: integer("accounts_opened").notNull().default(0),
+    /** Active students a run left out because they had no fee account. */
+    noAccount: integer("no_account").notNull().default(0),
     createdAt: createdAtColumn(),
   },
   (t) => [
@@ -1012,6 +1016,10 @@ export const feeBillingRuns = pgTable(
       "fee_billing_runs_valid",
       sql`${t.kind} IN ('automatic', 'manual') AND extract(day from ${t.periodMonth}) = 1
         AND ${t.invoices} >= 0 AND ${t.totalPaise} >= 0 AND ${t.noFee} >= 0 AND ${t.conflicts} >= 0`,
+    ),
+    check(
+      "fee_billing_runs_accounts_valid",
+      sql`${t.accountsOpened} >= 0 AND ${t.noAccount} >= 0`,
     ),
   ],
 );

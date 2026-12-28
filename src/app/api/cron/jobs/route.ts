@@ -78,6 +78,7 @@ async function handlePOST(request: Request) {
   // Monitoring (Phase 58): `npm run ops:check` alerts when this stops arriving.
   await recordHeartbeat(getDb(), "cron.jobs", {
     feeBills: feeBills.bills,
+    feeAccountsOpened: feeBills.accountsOpened,
     feeBillsFailed: feeBills.failed,
     remindersQueued,
     resultsQueued,

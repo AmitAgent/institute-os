@@ -185,6 +185,11 @@ describe("fee accounts (Phase 15B)", () => {
       ),
     );
     expect(inserts).toEqual(["src/modules/students/enrollments.ts"]);
+    // Nor may a script write enrollments itself: 50 students once had no fee account, and so no bill (Phase 110).
+    const byHand = [...walk("src"), ...walk("scripts")].filter((f) =>
+      /insert\s+into\s+"?student_enrollments/i.test(read(f)),
+    );
+    expect(byHand).toEqual([]);
   });
   it("accounts are read with fees.read and repaired with fees.manage, never changed or logged", () => {
     const source = read("src/modules/finance/accounts.ts");

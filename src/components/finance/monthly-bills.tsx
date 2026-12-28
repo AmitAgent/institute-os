@@ -18,6 +18,7 @@ import { fill } from "@/lib/text";
 import type {
   GenerateBillsResult,
   MonthPreview,
+  RepairResult,
 } from "@/modules/finance/bills";
 import { formatPeriod } from "@/modules/finance/format";
 import { formatPaise } from "@/modules/finance/money";
@@ -77,6 +78,7 @@ export function MonthlyBills({
   canAddFee,
   preview,
   generate,
+  repair,
 }: {
   first: MonthPreview;
   canMake: boolean;
@@ -86,10 +88,11 @@ export function MonthlyBills({
     period: string,
     seen: { count: number; totalPaise: number },
   ) => Promise<GenerateBillsResult | null>;
+  repair: (seen: number) => Promise<RepairResult | null>;
 }) {
   const [month, setMonth] = useState(first.period);
   const [seen, setSeen] = useState(first);
-  const [asking, setAsking] = useState(false);
+  const [asking, setAsking] = useState<"make" | "repair" | null>(null);
   const [note, setNote] = useState<{
     kind: "success" | "error" | "warning";
     text: string;
@@ -110,7 +113,7 @@ export function MonthlyBills({
         count: seen.count,
         totalPaise: seen.totalPaise,
       }).catch(() => null);
-      setAsking(false);
+      setAsking(null);
       setNote(
         !result
           ? { kind: "error", text: m.failed }
@@ -123,6 +126,20 @@ export function MonthlyBills({
                   total: formatPaise(result.totalPaise),
                 }),
               },
+      );
+      await look(seen.period);
+      requestAnimationFrame(() => answer.current?.focus());
+    });
+  const open = () =>
+    start(async () => {
+      const result = await repair(seen.noAccount.count).catch(() => null);
+      setAsking(null);
+      setNote(
+        !result
+          ? { kind: "error", text: m.repairFailed }
+          : result.status === "changed"
+            ? { kind: "warning", text: m.repairChanged }
+            : { kind: "success", text: counted(m.repaired, result.count) },
       );
       await look(seen.period);
       requestAnimationFrame(() => answer.current?.focus());
@@ -204,7 +221,7 @@ export function MonthlyBills({
               disabled={pending}
               onClick={() => {
                 setNote(null);
-                setAsking(true);
+                setAsking("make");
               }}
             >
               {counted(m.make, seen.count)}
@@ -224,12 +241,62 @@ export function MonthlyBills({
         </div>
       </Card>
 
+      {seen.noAccount.count > 0 ? (
+        <Card title={counted(m.noAccountTitle, seen.noAccount.count)}>
+          <Alert variant="warning">{m.noAccountText}</Alert>
+          {canMake ? (
+            <Button
+              variant="secondary"
+              className="self-start"
+              disabled={pending}
+              onClick={() => {
+                setNote(null);
+                setAsking("repair");
+              }}
+            >
+              {counted(m.repair, seen.noAccount.count)}
+            </Button>
+          ) : null}
+          <details>
+            <summary className="inline-flex min-h-11 cursor-pointer items-center font-medium text-brand underline underline-offset-4">
+              {m.showStudents}
+            </summary>
+            <DataTable
+              caption={counted(m.noAccountTitle, seen.noAccount.count)}
+              titleColumns={2}
+              headers={[m.colStudent, m.colBranch, m.colAdmission]}
+              rows={seen.noAccount.students.map((x) => [
+                <Link
+                  key="s"
+                  href={`/admin/students/${x.studentId}`}
+                  className="inline-flex min-h-11 items-center font-medium text-brand underline underline-offset-4"
+                >
+                  {x.studentName}
+                </Link>,
+                x.branchName,
+                x.admissionNumber ?? "–",
+              ])}
+            />
+            {seen.noAccount.count > seen.noAccount.students.length ? (
+              <p>
+                {counted(
+                  m.more,
+                  seen.noAccount.count - seen.noAccount.students.length,
+                )}
+              </p>
+            ) : null}
+          </details>
+        </Card>
+      ) : null}
+
       <Card
         title={counted(m.noFeeTitle, seen.noFee.count)}
         description={
           seen.noFee.count > 0
             ? fill(m.noFeeText, { month: name })
-            : m.noFeeNone
+            : seen.noAccount.count > 0
+              ? m.noFeeNoneOfAccounts
+              : m.noFeeNone
         }
       >
         {seen.noFee.count > 0 ? (
@@ -282,14 +349,31 @@ export function MonthlyBills({
       ) : null}
 
       <Dialog
-        open={asking}
-        onClose={() => setAsking(false)}
+        open={asking === "make"}
+        onClose={() => setAsking(null)}
         title={counted(m.confirmTitle, seen.count, { month: name })}
       >
         <div className="flex flex-col gap-4 text-base">
           <p>{fill(m.confirmText, { total })}</p>
+          {seen.noAccount.count > 0 ? (
+            <Alert variant="warning">
+              {counted(m.confirmNoAccount, seen.noAccount.count)}
+            </Alert>
+          ) : null}
           <Button className="self-start" disabled={pending} onClick={make}>
             {pending ? m.making : m.confirm}
+          </Button>
+        </div>
+      </Dialog>
+      <Dialog
+        open={asking === "repair"}
+        onClose={() => setAsking(null)}
+        title={counted(m.repairTitle, seen.noAccount.count)}
+      >
+        <div className="flex flex-col gap-4 text-base">
+          <p>{m.repairText}</p>
+          <Button className="self-start" disabled={pending} onClick={open}>
+            {pending ? m.repairing : m.repairConfirm}
           </Button>
         </div>
       </Dialog>

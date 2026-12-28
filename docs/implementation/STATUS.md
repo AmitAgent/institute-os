@@ -19,9 +19,10 @@ age-band message; the student's login form asks for the student's email. The two
 phone or the institute is set to Hindi, with a button for the other language; the logo on the iPhone icon is as big as on
 Android (ADR-0103). Tests: `pwa.test.tsx`, `pwa-routes.test.ts`. Not done: trying it on real phones.
 
-2026-12-28: Phase 110 (monthly bills) done in code, waits for the owner's review, migration 0107: `/admin/fees/bills` previews and
+2026-12-28: Phase 110 (monthly bills) done in code, waits for the owner's review, migrations 0107 and 0108: `/admin/fees/bills` previews and
 makes a whole month's bills in one transaction and lists students with no fee set; the owner can switch on automatic bills and
-choose the day (job route); reminders go every week, 2 weeks or month, the first N days after the due date (ADR-0106). Tests:
+choose the day (job route); reminders go every week, 2 weeks or month, the first N days after the due date; active students
+with no fee account are shown and repaired, and the automatic run repairs them first (ADR-0106). Tests:
 `phase110.test.ts`, `monthly-bills.test.tsx`.
 
 2026-12-28: Phase 107 (temporary permissions start at once) done in code, no migration: a grant's start time comes from the

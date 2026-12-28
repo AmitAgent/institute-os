@@ -15,6 +15,7 @@ import {
   getBillingAutomation,
   listBillingRuns,
   previewMonth,
+  repairFeeAccounts,
   runAutomaticBilling,
   saveBillingAutomation,
   updateFeeStructure,
@@ -364,7 +365,12 @@ describe("automatic bills", () => {
       billingDay: 1,
       nextOn: null,
     });
-    expect(await run(day)).toEqual({ institutes: 0, bills: 0, failed: 0 });
+    expect(await run(day)).toEqual({
+      institutes: 0,
+      bills: 0,
+      accountsOpened: 0,
+      failed: 0,
+    });
     for (const who of [w.ctx.accountant, w.ctx.principal, w.ctx.teacherA])
       await expect(save(true, 5, who)).rejects.toBeInstanceOf(
         AccessDeniedError,
@@ -436,6 +442,7 @@ describe("automatic bills", () => {
     expect(await run(`${period}-20`)).toEqual({
       institutes: 1,
       bills: 0,
+      accountsOpened: 0,
       failed: 1,
     });
     expect(await invoices()).toBe(before);
@@ -443,6 +450,7 @@ describe("automatic bills", () => {
     expect(await run(`${period}-20`)).toEqual({
       institutes: 1,
       bills: 6,
+      accountsOpened: 0,
       failed: 0,
     });
   });
@@ -568,5 +576,146 @@ describe("reminder timing", () => {
       [accountId, w.ctx.owner.userId, `${month}-01`],
     );
     expect(await queue(1)).toBe(3);
+  });
+});
+
+describe("active students without a fee account", () => {
+  /** Enrolled by a script that wrote the tables itself, as really happened: active, in a class, with no fee account. */
+  async function enrolBehindTheApp(name: string) {
+    const { tenantId, userId } = w.ctx.owner;
+    const [student] = await w.sql<{ id: string }>(
+      "insert into students (tenant_id, full_name) values ($1, $2) returning id",
+      [tenantId, name],
+    );
+    const [enrollment] = await w.sql<{ id: string }>(
+      "insert into student_enrollments (tenant_id, student_id, branch_program_id, branch_id, activated_by_user_id) values ($1, $2, $3, $4, $5) returning id",
+      [tenantId, student!.id, w.ids.pNorth, w.ids.north, userId],
+    );
+    await w.sql(
+      `insert into enrollment_placements (tenant_id, enrollment_id, branch_program_id, branch_id, academic_year_id, class_id, section_id, placed_by_user_id)
+       select p.tenant_id, $1, p.branch_program_id, p.branch_id, p.academic_year_id, p.class_id, p.section_id, $2
+       from enrollment_placements p join student_enrollments e on e.id = p.enrollment_id join students s on s.id = e.student_id
+       where s.full_name = 'Bill A' and p.ended_at is null`,
+      [enrollment!.id, userId],
+    );
+    return enrollment!.id;
+  }
+  const accounts = () =>
+    n("fee_accounts where tenant_id = $1", [w.ctx.owner.tenantId]);
+
+  it("are shown in the preview, repaired after a confirmation, and then billed", async () => {
+    // Everyone who has an account is billed first, so that what is left is only about the missing accounts.
+    if ((await look()).count > 0) expect((await make()).status).toBe("done");
+    const hidden = [
+      await enrolBehindTheApp("Hidden H"),
+      await enrolBehindTheApp("Hidden I"),
+    ];
+    const seen = await look();
+    expect(seen).toMatchObject({ count: 0, noAccount: { count: 2 } });
+    expect(seen.noAccount.students.map((s) => s.studentName)).toEqual([
+      "Hidden H",
+      "Hidden I",
+    ]);
+
+    // Only who may make bills, only in their branches, and only the number they saw.
+    const before = await accounts();
+    await expect(
+      repairFeeAccounts(db(), w.ctx.principal, 2),
+    ).rejects.toBeInstanceOf(AccessDeniedError);
+    const south = {
+      ...w.ctx.accountant,
+      branchScope: {
+        kind: "limited" as const,
+        branchIds: new Set([w.ids.south!]),
+      },
+    };
+    expect((await look(month, south)).noAccount.count).toBe(0);
+    for (const [who, count] of [
+      [south, 2],
+      [w.ctx.ownerBeta, 2],
+      [w.ctx.accountant, 1],
+    ] as const)
+      expect(await repairFeeAccounts(db(), who, count)).toEqual({
+        status: "changed",
+      });
+    expect(await accounts()).toBe(before);
+
+    // Two people press Repair together: each account is opened once.
+    const both = await Promise.all([
+      repairFeeAccounts(db(), w.ctx.accountant, 2),
+      repairFeeAccounts(db(), w.ctx.accountant, 2),
+    ]);
+    expect(both.map((r) => r.status).sort()).toEqual(["changed", "done"]);
+    expect(await accounts()).toBe(before + 2);
+    expect(
+      await w.sql(
+        "select actor_user_id, source from audit_logs where action = 'fee_account.opened' and new_values->>'enrollmentId' = any($1)",
+        [hidden],
+      ),
+    ).toEqual(
+      hidden.map(() => ({
+        actor_user_id: w.ctx.accountant.userId,
+        source: "app",
+      })),
+    );
+
+    // 1,200 tuition and 500 admission each.
+    expect(await look()).toMatchObject({
+      count: 2,
+      totalPaise: 340_000,
+      noAccount: { count: 0 },
+    });
+    expect(await make()).toMatchObject({ status: "done", count: 2 });
+  });
+
+  it("a bill run without a repair says how many it left out", async () => {
+    await enrolBehindTheApp("Hidden J");
+    const period = nextMonth(month);
+    expect(await make(period)).toMatchObject({ status: "done" });
+    const [last] = await listBillingRuns(db(), w.ctx.owner);
+    expect(last).toMatchObject({ period, noAccount: 1, accountsOpened: 0 });
+  });
+
+  it("the automatic run opens the accounts first, bills everyone, and reports it", async () => {
+    const { owner } = w.ctx;
+    const period = nextMonth(month, 5);
+    const missing = await enrolBehindTheApp("Hidden K");
+    await saveBillingAutomation(db(), owner, {
+      automatic: true,
+      billingDay: 5,
+    });
+    await w.sql("update fee_billing_settings set first_month = $1", [
+      `${period}-01`,
+    ]);
+    const active = await n(
+      "student_enrollments where tenant_id = $1 and status = 'active'",
+      [owner.tenantId],
+    );
+    // Hidden J from the test before, and Hidden K.
+    expect(await runAutomaticBilling(db(), `${period}-05`)).toMatchObject({
+      accountsOpened: 2,
+      failed: 0,
+    });
+    const [last] = await listBillingRuns(db(), owner);
+    expect(last).toMatchObject({
+      kind: "automatic",
+      period,
+      accountsOpened: 2,
+      noAccount: 0,
+    });
+    // Nobody is unaccounted for: billed, or named as a clash or without a fee.
+    expect(last!.invoices + last!.conflicts + last!.noFee).toBe(active);
+    expect(
+      await w.sql(
+        "select actor_user_id, source from audit_logs where action = 'fee_account.opened' and new_values->>'enrollmentId' = $1",
+        [missing],
+      ),
+    ).toEqual([{ actor_user_id: null, source: "script" }]);
+    expect(
+      await n(
+        "fee_invoices i join fee_accounts fa on fa.id = i.fee_account_id where fa.enrollment_id = $1 and i.period_month = $2",
+        [missing, `${period}-01`],
+      ),
+    ).toBe(1);
   });
 });

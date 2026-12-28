@@ -1888,6 +1888,25 @@ export const messages = {
     noFeeText:
       "No fee structure fits these students in {month}, so they get no bill. Add a fee for their class or course.",
     noFeeNone: "Every student has a fee.",
+    noFeeNoneOfAccounts:
+      "Every student with a fee account has a fee. Repair the missing fee accounts to check the others.",
+    noAccountTitle: "{count} {count|student has|students have} no fee account",
+    noAccountText:
+      "These students are active but cannot be billed until their fee account is opened. Repair opens the missing accounts. It makes no bill and does not change any other student.",
+    repair: "Repair {count} fee {count|account|accounts}",
+    repairTitle: "Open {count} missing fee {count|account|accounts}?",
+    repairText:
+      "Each student gets an empty fee account. No bill is made. The activity log keeps who did it.",
+    repairConfirm: "Yes, open them",
+    repairing: "Opening…",
+    repaired:
+      "Opened {count} fee {count|account|accounts}. Look at the bills to make again below.",
+    repairChanged:
+      "The number changed since you looked, so nothing was opened. Look at the new number and try again.",
+    repairFailed:
+      "Something went wrong. No fee account was opened. Please try again.",
+    confirmNoAccount:
+      "{count} {count|student has|students have} no fee account and will not get a bill. Repair them first to include them.",
     addFee: "Add a fee",
     noFeeGroup: "{label}: {count}",
     showStudents: "Show the students",
@@ -1900,7 +1919,7 @@ export const messages = {
     more: "And {count} more.",
     autoHeading: "Automatic bills",
     autoIntro:
-      "On the chosen day of every month the app makes that month's bills for all branches, the same as the button above. No message is sent. Students who join after that day are billed with the button.",
+      "On the chosen day of every month the app makes that month's bills for all branches, the same as the button above. If a student has no fee account, it is opened first. No message is sent. Students who join after that day are billed with the button.",
     autoOn: "On. The next bills are made on {date}.",
     autoOff: "Off. Bills are made only with the button.",
     autoSwitch: "Make the bills automatically every month",
@@ -1925,10 +1944,13 @@ export const messages = {
     colMonth: "Month",
     colHow: "How",
     colBills: "Bills",
-    colLeftOut: "Left out",
+    colNotes: "Notes",
     automatic: "Automatic",
     byHand: "By {name}",
-    leftOut: "{noFee} without a fee, {conflicts} with a clash",
+    runOpened: "{count} missing fee {count|account|accounts} opened first",
+    runNoAccount: "{count} {count|student|students} left out: no fee account",
+    runNoFee: "{count} {count|student|students} left out: no fee set",
+    runConflicts: "{count} {count|student|students} left out: two fees clash",
     noRuns: "No month has been billed here yet",
   },
   fees: {

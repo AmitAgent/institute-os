@@ -30,6 +30,14 @@ class has no fee was noticed by nobody. Fee reminders went every week from the f
 8. **Two mistakes in reminders corrected:** with more than 200 unpaid bills only the oldest 200 were ever reminded; and a
    written-off amount was still asked for.
 
+9. **It starts from active enrollments, not from fee accounts.** A demo script had written 50 enrollments straight into the
+   database without their fee accounts; the preview began at the accounts, so it did not see those students and said that
+   every student had a fee. Now the preview counts active students with **no fee account** on their own and names them.
+   "Repair" (`fees.manage`, the person's branches, the number confirmed, an activity-log entry per account) opens the
+   missing accounts and makes no bill. The automatic run opens them first, in the same transaction, then bills. Every run
+   keeps how many accounts it opened and how many students it left out for having none (migration 0108). The app itself
+   always opens the account with the enrollment (ADR-0017).
+
 ## Not in this decision
 
 A message to parents when a bill is made, late fees, part months, one reminder for all of a family's bills, and catching up a

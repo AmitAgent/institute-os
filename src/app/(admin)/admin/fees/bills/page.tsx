@@ -28,6 +28,7 @@ import { requireTenant } from "@/modules/tenancy/current";
 import {
   generateBillsAction,
   previewMonthAction,
+  repairAccountsAction,
   saveAutomationAction,
 } from "./actions";
 
@@ -65,6 +66,7 @@ export default async function MonthlyBillsPage() {
         canAddFee={can(access, "fees.configure")}
         preview={previewMonthAction}
         generate={generateBillsAction}
+        repair={repairAccountsAction}
       />
 
       <Card title={m.autoHeading} description={m.autoIntro}>
@@ -113,7 +115,7 @@ export default async function MonthlyBillsPage() {
               m.colHow,
               m.colBills,
               m.colTotal,
-              m.colLeftOut,
+              m.colNotes,
               m.colWhen,
             ]}
             emptyTitle={m.noRuns}
@@ -126,12 +128,17 @@ export default async function MonthlyBillsPage() {
               <span key="t" className="num whitespace-nowrap">
                 {formatPaise(run.totalPaise)}
               </span>,
-              run.noFee + run.conflicts > 0
-                ? fill(m.leftOut, {
-                    noFee: run.noFee,
-                    conflicts: run.conflicts,
-                  })
-                : "–",
+              (
+                [
+                  [m.runOpened, run.accountsOpened],
+                  [m.runNoAccount, run.noAccount],
+                  [m.runNoFee, run.noFee],
+                  [m.runConflicts, run.conflicts],
+                ] as const
+              )
+                .filter(([, count]) => count > 0)
+                .map(([text, count]) => fill(text, { count }))
+                .join(". ") || "–",
               formatDate(run.createdAt, timezone),
             ])}
           />

@@ -9,7 +9,8 @@ Bills per fee account with due dates. Paid, part paid, overdue or cancelled with
 1. Filter by month or status.
 2. Open an invoice to see payments against it.
 3. Monthly bills: check a month, see who has no fee set, then make all its bills at once.
-4. The owner can switch on automatic bills there and choose the day.
+4. If it says students have no fee account, press Repair, then make the bills.
+5. The owner can switch on automatic bills there and choose the day.
 
 ## Who can do it
 
