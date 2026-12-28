@@ -604,7 +604,8 @@ describe("Phase 49: online fee payment", () => {
     });
     expect(report.totals.notSettled).toBe(2);
     expect(report.unknownToUs).toBe(1);
-    expect(JSON.stringify(report)).not.toMatch(/pay_elsewhere|777/);
+    // The foreign payment's id and its exact amount; "777" alone can also be part of a random id.
+    expect(JSON.stringify(report)).not.toMatch(/pay_elsewhere|:777[,}]/);
   });
 
   it("another institute sees none of it; the wrong role is refused", async () => {
