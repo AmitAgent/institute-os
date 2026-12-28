@@ -9,6 +9,9 @@ guardians, links, enrollments, fee accounts and classes or batches in one transa
 examination ("Unit Test 2 — 12 sheets waiting"), opened to see the sheets, with filters by class or batch and by status.
 Tests: `review-queue.test.tsx`, `phase22.test.ts`.
 
+2026-12-28: Phase 111 (private number search) done: a student search with a digit in it stays out of the page address, in the top bar
+and on the Students page (ADR-0009 addendum). No migration. Test: `private-search.test.tsx`.
+
 2026-12-28: Phase 105 (small fixes) done in code, no migration: counts read right for one ("1 lesson"; `{count|lesson|lessons}`
 in `messages.ts`, filled by `src/lib/text.ts`); class lists go 1, 2, … 10; coverage lists every class a reader is responsible
 for, with or without a timetable, and an owner who teaches can record without one; the "later phase" pages are gone; clearer

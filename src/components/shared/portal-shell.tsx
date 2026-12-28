@@ -2,6 +2,7 @@ import { CircleUserRound, Search } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { SignOutButton } from "@/components/auth/sign-out-button";
+import { StudentSearchForm } from "@/components/students/student-search-form";
 import { cn } from "@/lib/cn";
 import { messages } from "@/lib/messages";
 import { quickNav, type NavItem, type Role, type Work } from "@/lib/navigation";
@@ -69,11 +70,7 @@ export function PortalShell({
           />
           {search ? (
             <>
-              <form
-                role="search"
-                action="/admin/students"
-                className="mx-auto hidden w-full max-w-md md:block"
-              >
+              <StudentSearchForm className="mx-auto hidden w-full max-w-md md:block">
                 <label className="relative block">
                   <span className="sr-only">{m.search}</span>
                   <Search
@@ -84,11 +81,12 @@ export function PortalShell({
                     name="q"
                     type="search"
                     maxLength={100}
+                    autoComplete="off"
                     placeholder={m.searchHint}
                     className="min-h-11 w-full rounded-control border border-line-strong bg-surface pr-3 pl-9 text-base text-ink placeholder:text-ink-muted"
                   />
                 </label>
-              </form>
+              </StudentSearchForm>
               <Link
                 href="/admin/students"
                 aria-label={m.search}

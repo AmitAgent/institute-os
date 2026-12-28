@@ -1174,6 +1174,8 @@ export const messages = {
     listSearch: "Search by name or admission number",
     listSearchWithPhone: "Search by name, admission number or guardian's phone",
     noListMatches: "No student matches that search.",
+    searching: "Searching…",
+    searchFailed: "The search did not work. Please try again.",
     colGroup: "Class or batch",
     colAdmissionNumber: "Admission number",
     colGuardian: "Guardian",
