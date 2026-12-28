@@ -1061,7 +1061,10 @@ export const messages = {
     cancel: "Choose another file",
     doneTitle: "Imported: {students}",
     doneNext:
-      "Next: verify the guardians on each student's page. Only a verified guardian can get messages or a parent portal login.",
+      "Next: verify the guardians. Only a verified guardian can get messages or a parent portal login.",
+    doneNextAsk:
+      "Next: ask the institute owner or the principal to verify the guardians. Only a verified guardian can get messages or a parent portal login.",
+    verifyGuardians: "Verify the guardians",
     seeStudents: "See the students",
     another: "Import another file",
     columns: {
@@ -1147,6 +1150,137 @@ export const messages = {
         email: "sunita@example.com",
       },
     },
+  },
+  guardianAccess: {
+    tabs: "Guardians",
+    tabVerify: "To verify",
+    tabAccess: "Logins and messages",
+    intro:
+      "Verified guardians: make their parent logins, send the invitations, and record who agreed to messages. Each step is separate.",
+    status: "Show",
+    everyone: "All verified guardians",
+    statuses: {
+      no_login: "No login yet",
+      waiting: "Login made, invite not sent",
+      invited: "Invited",
+      no_email: "Email missing or shared",
+      no_messages: "No message permission",
+    },
+    search: "Guardian, student or phone",
+    found: "{count} {count|guardian|guardians}",
+    ticked: "{count} ticked",
+    tickOne: "Tick {guardian}",
+    colGuardian: "Guardian",
+    colStudents: "Students",
+    colLogin: "Login",
+    colMessages: "Messages",
+    student: "{name} ({groups})",
+    login: {
+      none: "No login yet",
+      no_email: "No email",
+      shared_email: "Same email as another guardian",
+      waiting: "Login made, invite not sent",
+      invited: "Invited",
+    },
+    sees: "May see: {areas}",
+    seesNothing: "May see: nothing yet",
+    message: {
+      yes: "Agreed",
+      no: "No permission",
+      stopped: "Switched off earlier",
+    },
+    noEmail: "No email recorded",
+    noneYet: "No verified guardians yet",
+    noMatches: "No verified guardian matches these filters",
+    makeLogins: "Make logins",
+    sendInvites: "Send invites",
+    recordAgreed: "Record message permission",
+    withCount: "{action} ({count})",
+    loginTitle: "Make {count} parent {count|login|logins}?",
+    loginText:
+      "No email is sent now. Parents hear about it only when you press Send invites.",
+    loginAreas: "What may they see?",
+    loginAreasHint:
+      "For children where nothing is chosen yet. What you already chose for a child stays as it is.",
+    loginConfirm: "Yes, make {count} {count|login|logins}",
+    loginDone: "Logins made: {count}. No email was sent.",
+    skippedTitle: "No login was made for:",
+    skipped: "{name}: {reason}",
+    reasons: {
+      no_email: "no email is recorded",
+      shared_email: "another guardian has the same email",
+      unavailable:
+        "this email already belongs to someone here; use the guardian's own page",
+      changed: "changed by someone else in the meantime",
+      failed: "something went wrong; try again",
+    },
+    inviteTitle: "Send {count} {count|invite|invites} by email?",
+    inviteText:
+      "Each parent gets one email now with a link to choose a password. The link works once, for 7 days. An email cannot be called back.",
+    inviteConfirm: "Yes, send {count} {count|invite|invites}",
+    inviteDone: "Invites sent: {count}.",
+    inviteFailed:
+      'Not sent: {count}. These guardians still show "invite not sent", so you can try again.',
+    inviteNotConfigured:
+      "No email service is set up on this server, so no invite was sent.",
+    agreedTitle:
+      "Record message permission for {count} {count|guardian|guardians}?",
+    agreedText:
+      "Only for parents who already agreed. Guardians you did not tick get no messages. Your name, the time and how they agreed go in the activity log.",
+    agreedCheckbox: "Parent agreed to messages (admission form / in person)",
+    agreedHow: "How did they agree?",
+    choose: "Choose…",
+    how: { admission_form: "On the admission form", in_person: "In person" },
+    agreedConfirm: "Yes, {count} {count|parent|parents} agreed",
+    agreedDone:
+      "Message permission recorded for {count} {count|guardian|guardians}.",
+    agreedSkipped:
+      "Left as they were: {count}. Someone changed them in the meantime.",
+    working: "Please wait…",
+    failed: "Something went wrong. Load the page again to see what was done.",
+  },
+  verifyGuardians: {
+    title: "Verify guardians",
+    intro:
+      "Guardians who are not verified yet. Tick the ones you checked and mark them verified. Nothing is sent and no login is made.",
+    open: "Verify guardians ({count})",
+    notAllowed:
+      "Verifying many guardians at once needs permission to verify guardians in all branches. Ask the institute owner.",
+    group: "Class or batch",
+    allGroups: "All classes and batches",
+    added: "Added or imported on",
+    allDays: "Any day",
+    choice: "{label} ({count})",
+    search: "Student, guardian or phone",
+    searchButton: "Search",
+    clear: "Clear filters",
+    colStudent: "Student",
+    colGroup: "Class or batch",
+    colGuardian: "Guardian",
+    colAdded: "Added on",
+    found: "{count} {count|guardian link|guardian links} to verify",
+    onPage: "Page {page} of {pages}",
+    tickAll: "Tick all on this page ({count})",
+    tickOne: "Tick {guardian}, guardian of {student}",
+    mark: "Mark verified",
+    markCount: "Mark verified ({count})",
+    confirmTitle:
+      "Mark {guardians} {guardians|guardian|guardians} as verified?",
+    confirmText:
+      "They are the guardians of {students} {students|student|students}. Your name and the time go in the activity log.",
+    confirmAfter:
+      "No login is made and nothing is sent. What a guardian may see, and whether they agreed to messages, does not change.",
+    confirm: "Yes, mark {guardians} verified",
+    saving: "Saving…",
+    done: "Verified: {count}.",
+    doneSome:
+      "Verified: {count}. The others had already been changed by someone else.",
+    failed: "Something went wrong. Nothing was changed. Please try again.",
+    loadFailed: "The list could not be loaded. Please try again.",
+    noneLeft: "Every guardian is verified",
+    noMatches: "No unverified guardian matches these filters",
+    previous: "Previous",
+    next: "Next",
   },
   students: {
     // Shared
@@ -1354,6 +1488,14 @@ export const messages = {
     resetMail: {
       subject: "{institute}: choose your password",
       text: "Open this link to choose your password for {institute}:\n\n{link}\n\nThe link works once, for one hour. If you did not ask for this, you can ignore this email.\n\n{institute} का नया पासवर्ड चुनने के लिए ऊपर दिया गया लिंक खोलें। लिंक एक बार और एक घंटे तक काम करता है। अगर आपने यह नहीं माँगा है, तो इस ईमेल को छोड़ दें।\n",
+    },
+    inviteMail: {
+      subject: "{institute}: your parent portal login",
+      text: '{institute} has made a parent portal login for you with this email address. There you can see what the institute shares about your child.\n\nOpen this link to choose your password:\n\n{link}\n\nThe link works once, for 7 days. After that, open {signIn} and press "Forgot your password?".\n\nIf you do not know this institute, you can ignore this email.\n\n{institute} ने आपके लिए parent portal का login बनाया है। अपना पासवर्ड चुनने के लिए ऊपर दिया गया लिंक खोलें। लिंक एक बार और 7 दिन तक काम करता है। अगर आप इस संस्थान को नहीं जानते, तो इस ईमेल को छोड़ दें।\n',
+    },
+    inviteKnownMail: {
+      subject: "{institute}: your parent portal login",
+      text: '{institute} has opened its parent portal for you with this email address. There you can see what the institute shares about your child.\n\nSign in here with the password you already use:\n\n{signIn}\n\nIf you forgot it, press "Forgot your password?" there. If you do not know this institute, you can ignore this email.\n\n{institute} ने आपके लिए parent portal खोला है। ऊपर दिए गए लिंक पर अपने मौजूदा पासवर्ड से sign in करें। अगर आप इस संस्थान को नहीं जानते, तो इस ईमेल को छोड़ दें।\n',
     },
     resetButton: "Save new password",
     saving: "Saving…",
@@ -1849,6 +1991,111 @@ export const messages = {
       "This course has no subjects yet. Link subjects to the course first.",
     myProfileNone:
       "Your sign-in is not linked to a staff record yet. Ask the institute owner to link it.",
+  },
+  monthlyBills: {
+    title: "Monthly bills",
+    intro:
+      "Make the bills of a whole month at once, or let the app do it on a day you choose. A student never gets two bills for one month.",
+    link: "Monthly bills",
+    makeHeading: "Generate bills for a month",
+    month: "Month",
+    check: "Check this month",
+    checking: "Checking…",
+    toMake: "{month}: {count} {count|bill|bills} to make, {total} in all",
+    nothingToMake: "{month}: no bills to make",
+    already: "{count} {count|student already has|students already have} a bill",
+    cancelled:
+      "{count} {count|student whose bill was|students whose bills were} cancelled: make a new one on the fee account if needed",
+    nothingDue:
+      "{count} {count|student has|students have} no fee due in this month",
+    dueBefore:
+      "{count} of these bills would be overdue at once: their due date has already passed.",
+    colGroup: "Class or course",
+    colBranch: "Branch",
+    colStudents: "Students",
+    colTotal: "Total",
+    noGroup: "No class or batch",
+    make: "Make {count} {count|bill|bills}",
+    confirmTitle: "Make {count} {count|bill|bills} for {month}?",
+    confirmText:
+      "{total} in all. Parents who may see fees will see the bills in the parent portal at once. No message is sent. A wrong bill can only be cancelled one by one, with a reason.",
+    confirm: "Yes, make the bills",
+    making: "Making the bills…",
+    done: "Made {count} {count|bill|bills} for {month}, {total} in all.",
+    changed:
+      "Something changed since you looked, so no bill was made. Look at the new numbers and try again.",
+    failed: "Something went wrong. No bill was made. Please try again.",
+    loadFailed: "The month could not be checked. Please try again.",
+    onlyManage: "You can see this but not make bills.",
+    seeBills: "See the bills of {month}",
+    noFeeTitle: "No fee set: {count} {count|student|students}",
+    noFeeText:
+      "No fee structure fits these students in {month}, so they get no bill. Add a fee for their class or course.",
+    noFeeNone: "Every student has a fee.",
+    noFeeNoneOfAccounts:
+      "Every student with a fee account has a fee. Repair the missing fee accounts to check the others.",
+    noAccountTitle: "{count} {count|student has|students have} no fee account",
+    noAccountText:
+      "These students are active but cannot be billed until their fee account is opened. Repair opens the missing accounts. It makes no bill and does not change any other student.",
+    repair: "Repair {count} fee {count|account|accounts}",
+    repairTitle: "Open {count} missing fee {count|account|accounts}?",
+    repairText:
+      "Each student gets an empty fee account. No bill is made. The activity log keeps who did it.",
+    repairConfirm: "Yes, open them",
+    repairing: "Opening…",
+    repaired:
+      "Opened {count} fee {count|account|accounts}. Look at the bills to make again below.",
+    repairChanged:
+      "The number changed since you looked, so nothing was opened. Look at the new number and try again.",
+    repairFailed:
+      "Something went wrong. No fee account was opened. Please try again.",
+    confirmNoAccount:
+      "{count} {count|student has|students have} no fee account and will not get a bill. Repair them first to include them.",
+    addFee: "Add a fee",
+    noFeeGroup: "{label}: {count}",
+    showStudents: "Show the students",
+    conflictTitle: "Two fees clash: {count} {count|student|students}",
+    conflictText:
+      "Two fees of the same kind fit these students equally well, so they get no bill. Narrow or archive one of them.",
+    colStudent: "Student",
+    colAdmission: "Admission number",
+    colHead: "Fee",
+    more: "And {count} more.",
+    autoHeading: "Automatic bills",
+    autoIntro:
+      "On the chosen day of every month the app makes that month's bills for all branches, the same as the button above. If a student has no fee account, it is opened first. No message is sent. Students who join after that day are billed with the button.",
+    autoOn: "On. The next bills are made on {date}.",
+    autoOff: "Off. Bills are made only with the button.",
+    autoSwitch: "Make the bills automatically every month",
+    day: "Day of the month (1 to 28)",
+    dayHint: "Choose a day on or before the day your fees are due.",
+    save: "Save",
+    saving: "Saving…",
+    saved: "Saved.",
+    ownerOnly: "Only the institute owner can change this.",
+    remindersHeading: "Reminders for unpaid bills",
+    remindersOn:
+      "On. First reminder {count} {count|day|days} after the due date, then {every}.",
+    remindersOff: "Off. Nobody is reminded.",
+    remindersLink: "Reminder settings",
+    every: {
+      week: "every week",
+      two_weeks: "every 2 weeks",
+      month: "every month",
+    },
+    runsHeading: "Bills made so far",
+    colWhen: "When",
+    colMonth: "Month",
+    colHow: "How",
+    colBills: "Bills",
+    colNotes: "Notes",
+    automatic: "Automatic",
+    byHand: "By {name}",
+    runOpened: "{count} missing fee {count|account|accounts} opened first",
+    runNoAccount: "{count} {count|student|students} left out: no fee account",
+    runNoFee: "{count} {count|student|students} left out: no fee set",
+    runConflicts: "{count} {count|student|students} left out: two fees clash",
+    noRuns: "No month has been billed here yet",
   },
   fees: {
     title: "Fees",
@@ -4802,7 +5049,20 @@ export const messages = {
     remindersApprovedNoChannel:
       "Approved on {date}, but no channel is turned on above, so nothing is sent.",
     remindersWording:
-      'The wording: "{amount} is due for {student} on invoice {invoice} (due {date}). If you have already paid, please ignore this message." On WhatsApp the approved template\'s wording is used. At most one reminder a week per overdue invoice, never in quiet hours.',
+      'The wording: "{amount} is due for {student} on invoice {invoice} (due {date}). If you have already paid, please ignore this message." On WhatsApp the approved template\'s wording is used. Never in quiet hours.',
+    reminderEvery: "How often",
+    reminderIntervals: {
+      week: "Every week",
+      two_weeks: "Every 2 weeks",
+      month: "Every month",
+    },
+    reminderFirst: "First reminder, days after the due date",
+    reminderFirstHint:
+      "From 1 to 60. The next ones follow for as long as the bill is unpaid.",
+    saveTiming: "Save timing",
+    savingTiming: "Saving…",
+    timingNow:
+      "First reminder {count} {count|day|days} after the due date, then {every}.",
     approveReminders: "Approve fee reminders",
     approvingReminders: "Approving…",
     withdrawReminders: "Withdraw approval",

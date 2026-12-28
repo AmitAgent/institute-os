@@ -185,6 +185,11 @@ describe("fee accounts (Phase 15B)", () => {
       ),
     );
     expect(inserts).toEqual(["src/modules/students/enrollments.ts"]);
+    // Nor may a script write enrollments itself: 50 students once had no fee account, and so no bill (Phase 110).
+    const byHand = [...walk("src"), ...walk("scripts")].filter((f) =>
+      /insert\s+into\s+"?student_enrollments/i.test(read(f)),
+    );
+    expect(byHand).toEqual([]);
   });
   it("accounts are read with fees.read and repaired with fees.manage, never changed or logged", () => {
     const source = read("src/modules/finance/accounts.ts");
@@ -207,7 +212,10 @@ describe("invoices (Phase 16A)", () => {
     expect(generate.slice(0, 300)).toContain(
       'assertCan(context, "fees.manage")',
     );
-    expect(generate).toMatch(/\.for\("update", \{ of: fa \}\)/);
+    // The account is locked before anything is worked out for it (Phase 110: the rules live in billing.ts).
+    expect(generate).toMatch(
+      /\.from\(fa\)[\s\S]{0,120}\.for\("update"\);[\s\S]{0,300}planBills\(tx, tenantId, period, \[account\.id\], \{\s*timezone,\s*lock: true/,
+    );
     for (const name of [
       "getFeeInvoice",
       "listFeeInvoicesForAccount",
@@ -225,6 +233,30 @@ describe("invoices (Phase 16A)", () => {
     expect(source).not.toMatch(/\.update\(|\.delete\(|console\.\w+\(/);
     expect(source).not.toMatch(/parseFloat|toFixed|Math\.round/);
     expect(source).not.toMatch(/totalPaise:\s*sql/);
+  });
+});
+
+describe("billing a whole month (Phase 110)", () => {
+  const core = read("src/modules/finance/billing.ts");
+  const bills = read("src/modules/finance/bills.ts");
+  it("one set of rules writes every bill, without changing one or using floating-point money", () => {
+    expect(core).not.toMatch(/\.update\(|\.delete\(|console\.\w+\(/);
+    expect(core + bills).not.toMatch(/parseFloat|toFixed|Math\.round/);
+    expect(bills).not.toMatch(/insert\(schema\.feeInvoices|\.delete\(/);
+  });
+  it("checks permission first", () => {
+    for (const [name, check] of [
+      ["previewMonth", 'assertCan(context, "fees.read")'],
+      ["generateBills", 'assertCan(context, "fees.manage")'],
+      [
+        "saveBillingAutomation",
+        'assertCanAcrossAllBranches(context, "fees.configure")',
+      ],
+    ] as const) {
+      const at = bills.indexOf(`export async function ${name}`);
+      expect(at, name).toBeGreaterThan(-1);
+      expect(bills.slice(at, at + 400), name).toContain(check);
+    }
   });
 });
 

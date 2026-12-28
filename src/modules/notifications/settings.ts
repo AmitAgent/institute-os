@@ -10,6 +10,7 @@ import {
   type NotificationChannel,
   type NotificationEvent,
   type OptOutChannel,
+  type ReminderInterval,
 } from "@/lib/db/schema/notifications";
 import { writeAuditLog, type DbExecutor } from "@/modules/audit";
 import { auditBase } from "@/modules/academics-school/shared";
@@ -38,6 +39,8 @@ export type InstituteNotificationSettings = {
   quietHoursEnd: string;
   remindersApprovedAt: Date | null;
   absenceMode: AbsenceMode;
+  reminderEvery: ReminderInterval;
+  reminderFirstAfterDays: number;
   switches: Switches;
   saved: boolean;
 };
@@ -63,6 +66,8 @@ export async function loadInstituteSettings(
     quietHoursEnd: row ? hhmm(row.quietHoursEnd) : "07:00",
     remindersApprovedAt: row?.remindersApprovedAt ?? null,
     absenceMode: row?.absenceMode ?? "off",
+    reminderEvery: row?.reminderEvery ?? "week",
+    reminderFirstAfterDays: row?.reminderFirstAfterDays ?? 3,
     switches,
     saved: !!row,
   };

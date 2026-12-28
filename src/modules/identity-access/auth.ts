@@ -2,6 +2,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { createAuthMiddleware, isAPIError } from "better-auth/api";
 import { twoFactor } from "better-auth/plugins";
+import { and, eq, like } from "drizzle-orm";
 import { getDb, schema, type Database } from "@/lib/db";
 import { getEnv } from "@/lib/env";
 import { activeInstituteDomains } from "@/modules/tenancy/domains";
@@ -84,6 +85,17 @@ export function createAuth(config: AuthConfig) {
       maxPasswordLength: MAX_PASSWORD_LENGTH,
       resetPasswordTokenExpiresIn: RESET_TOKEN_TTL_SECONDS,
       revokeSessionsOnPasswordReset: true,
+      // Any other link still open for this person stops working: an invitation (./users) lasts for days.
+      onPasswordReset: async ({ user }) => {
+        await db
+          .delete(schema.verifications)
+          .where(
+            and(
+              eq(schema.verifications.value, user.id),
+              like(schema.verifications.identifier, "reset-password:%"),
+            ),
+          );
+      },
       sendResetPassword: async ({ user, url, token }) => {
         const institute = await currentInstitute?.();
         if (institute === null) return;
@@ -209,7 +221,7 @@ export function createTenantOriginLoader(
 }
 
 /** The institute of the current request's host. Loaded on use: scripts import this file outside Next.js. */
-async function requestInstitute() {
+export async function requestInstitute() {
   const [{ getCurrentTenantResult }, { headers }] = await Promise.all([
     import("@/modules/tenancy/current"),
     import("next/headers"),

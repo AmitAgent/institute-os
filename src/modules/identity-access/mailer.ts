@@ -14,17 +14,36 @@ export type PasswordResetMail = {
   institute?: string;
 };
 
+/** An invitation to the parent portal (Phase 112). `setupUrl` is null for a person who already has a password. */
+export type InviteMail = {
+  to: string;
+  institute: string;
+  signInUrl: string;
+  setupUrl: string | null;
+};
+/** Unlike a reset, the sender is told: staff must know which invitations did not go out. */
+export type InviteResult = "sent" | "failed" | "not_configured";
+
 export interface Mailer {
   sendPasswordReset(mail: PasswordResetMail): Promise<void>;
+}
+
+/** Apart from `Mailer`: the sign-in system sends resets only and never an invitation. */
+export interface InviteMailer {
+  sendInvite(mail: InviteMail): Promise<InviteResult>;
 }
 
 /** Prints the reset link to the server console. Local and test only: the link contains a live token. */
 export function createDevMailer(
   log: (line: string) => void = console.info,
-): Mailer {
+): Mailer & InviteMailer {
   return {
     async sendPasswordReset({ to, resetUrl }) {
       log(`[dev mailer] Password reset for ${to}: ${resetUrl}`);
+    },
+    async sendInvite({ to, setupUrl, signInUrl }) {
+      log(`[dev mailer] Invitation for ${to}: ${setupUrl ?? signInUrl}`);
+      return "sent";
     },
   };
 }
@@ -36,12 +55,15 @@ export function createDevMailer(
  */
 export function createUnconfiguredMailer(
   log: (line: string) => void = console.warn,
-): Mailer {
+): Mailer & InviteMailer {
   return {
     async sendPasswordReset() {
       log(
         "[mailer] A password reset was requested but no email provider is configured; nothing was sent.",
       );
+    },
+    async sendInvite() {
+      return "not_configured";
     },
   };
 }
@@ -55,31 +77,49 @@ const RETRY_AFTER_MS = 2_000;
 export function createResendMailer(
   config: ResendConfig & { from: string; retryAfterMs?: number },
   log: (line: string) => void = console.error,
-): Mailer {
+): Mailer & InviteMailer {
+  const deliver = async (
+    to: string,
+    institute: string,
+    m: { subject: string; text: string },
+    links: Record<string, string>,
+  ): Promise<boolean> => {
+    // Quotes, angle brackets and line breaks would change the From header.
+    const name = institute.replace(/["<>\\\p{Cc}]/gu, " ").trim();
+    let text = m.text.replaceAll("{institute}", () => name);
+    for (const [key, url] of Object.entries(links))
+      text = text.replaceAll(`{${key}}`, () => url);
+    const message = {
+      from: `"${name}" <${config.from}>`,
+      to,
+      subject: m.subject.replaceAll("{institute}", () => name),
+      text,
+    };
+    let result = await sendWithResend(config, message);
+    if (!result.ok && result.retryable) {
+      await new Promise((done) =>
+        setTimeout(done, config.retryAfterMs ?? RETRY_AFTER_MS),
+      );
+      result = await sendWithResend(config, message);
+    }
+    if (!result.ok)
+      log(JSON.stringify({ kind: "auth_mail_failed", code: result.code }));
+    return result.ok;
+  };
   return {
     async sendPasswordReset({ to, resetUrl, institute }) {
-      const m = messages.auth.resetMail;
-      // Quotes, angle brackets and line breaks would change the From header.
-      const name = (institute ?? "Institute OS")
-        .replace(/["<>\\\p{Cc}]/gu, " ")
-        .trim();
-      const message = {
-        from: `"${name}" <${config.from}>`,
+      await deliver(to, institute ?? "Institute OS", messages.auth.resetMail, {
+        link: resetUrl,
+      });
+    },
+    async sendInvite({ to, institute, setupUrl, signInUrl }) {
+      const sent = await deliver(
         to,
-        subject: m.subject.replaceAll("{institute}", () => name),
-        text: m.text
-          .replaceAll("{institute}", () => name)
-          .replace("{link}", () => resetUrl),
-      };
-      let result = await sendWithResend(config, message);
-      if (!result.ok && result.retryable) {
-        await new Promise((done) =>
-          setTimeout(done, config.retryAfterMs ?? RETRY_AFTER_MS),
-        );
-        result = await sendWithResend(config, message);
-      }
-      if (!result.ok)
-        log(JSON.stringify({ kind: "auth_mail_failed", code: result.code }));
+        institute,
+        setupUrl ? messages.auth.inviteMail : messages.auth.inviteKnownMail,
+        { ...(setupUrl ? { link: setupUrl } : {}), signIn: signInUrl },
+      );
+      return sent ? "sent" : "failed";
     },
   };
 }
@@ -93,7 +133,7 @@ export function createMailerForEnv(
     | "RESEND_API_KEY"
     | "RESEND_BASE_URL"
   >,
-): Mailer {
+): Mailer & InviteMailer {
   if (env.AUTH_EMAIL_DRIVER === "resend" && env.APP_ENV !== "test")
     return createResendMailer({
       apiKey: env.RESEND_API_KEY!,

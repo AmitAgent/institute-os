@@ -18,7 +18,11 @@ import {
   type ConcessionCategory,
   type ConcessionStatus,
 } from "@/lib/db/schema/finance";
-import { writeAuditLog, type DbTransaction } from "@/modules/audit";
+import {
+  writeAuditLog,
+  type DbExecutor,
+  type DbTransaction,
+} from "@/modules/audit";
 import { auditBase, branchVisibility } from "@/modules/academics-school/shared";
 import {
   AccessDeniedError,
@@ -678,18 +682,18 @@ export function concessionLines(
   return lines;
 }
 
-/** Approved concessions of one account that cover a month, for the given heads (inside the invoice transaction). */
+/** Approved concessions of these accounts that cover a month. `lock` holds them still for an invoice transaction. */
 export async function concessionRulesFor(
-  tx: DbTransaction,
+  db: DbExecutor,
   tenantId: string,
-  feeAccountId: string,
+  feeAccountIds: string[],
   periodMonth: string,
-  feeHeadIds: string[],
-): Promise<ConcessionRule[]> {
-  if (feeHeadIds.length === 0) return [];
-  const rows = await tx
+  lock: boolean,
+): Promise<(ConcessionRule & { feeAccountId: string })[]> {
+  const query = db
     .select({
       id: fc.id,
+      feeAccountId: fc.feeAccountId,
       feeHeadId: fc.feeHeadId,
       typeName: ct.name,
       basis: fc.basis,
@@ -701,14 +705,13 @@ export async function concessionRulesFor(
     .where(
       and(
         eq(fc.tenantId, tenantId),
-        eq(fc.feeAccountId, feeAccountId),
+        inArray(fc.feeAccountId, feeAccountIds),
         eq(fc.status, "approved"),
-        inArray(fc.feeHeadId, feeHeadIds),
         sql`${fc.fromMonth} <= ${periodMonth}::date`,
         sql`(${fc.toMonth} is null or ${fc.toMonth} >= ${periodMonth}::date)`,
       ),
     )
-    .orderBy(asc(fc.decidedAt), asc(fc.id))
-    .for("share", { of: fc });
+    .orderBy(asc(fc.decidedAt), asc(fc.id));
+  const rows = await (lock ? query.for("share", { of: fc }) : query);
   return rows.map((r) => ({ ...r, basis: r.basis as ConcessionBasis }));
 }

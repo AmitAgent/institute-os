@@ -14,7 +14,10 @@ import {
   withdrawOptOut,
   type Switches,
 } from "@/modules/notifications/settings";
-import { setRemindersApproved } from "@/modules/notifications/reminders";
+import {
+  saveReminderTiming,
+  setRemindersApproved,
+} from "@/modules/notifications/reminders";
 import { failureState } from "@/modules/organisation/action-errors";
 import {
   successState,
@@ -117,5 +120,22 @@ export async function setRemindersApprovedAction(
     return failureState(error, form);
   }
   revalidatePath("/admin/messages");
+  return successState(m.remindersSaved);
+}
+
+export async function saveReminderTimingAction(
+  _previous: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const access = await requirePermission("messages.manage");
+  try {
+    await saveReminderTiming(getDb(), access, {
+      every: formText(form, "every") ?? "",
+      firstAfterDays: formText(form, "firstAfterDays") ?? "",
+    });
+  } catch (error) {
+    return failureState(error, form);
+  }
+  revalidatePath("/admin", "layout");
   return successState(m.remindersSaved);
 }

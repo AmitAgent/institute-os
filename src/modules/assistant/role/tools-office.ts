@@ -503,6 +503,7 @@ export const OFFICE_TOOLS: Record<string, ScreenTool> = {
     },
   },
   "guardian-new": formOnly("add a guardian"),
+  "guardians-verify": formOnly("verify many guardians at once"),
   guardian: {
     record: "guardian name",
     contacts: true,
@@ -812,6 +813,7 @@ export const OFFICE_TOOLS: Record<string, ScreenTool> = {
       };
     },
   },
+  "monthly-bills": formOnly("make the bills of a month"),
   invoices: {
     run: async (e) =>
       list(

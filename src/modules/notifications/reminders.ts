@@ -1,6 +1,12 @@
 import { isNotNull, sql } from "drizzle-orm";
 import { schema, type Database } from "@/lib/db";
-import { NOTIFICATION_CHANNELS } from "@/lib/db/schema/notifications";
+import { z } from "zod";
+import {
+  MAX_FIRST_REMINDER_DAYS,
+  NOTIFICATION_CHANNELS,
+  REMINDER_INTERVALS,
+  type ReminderInterval,
+} from "@/lib/db/schema/notifications";
 import {
   enqueueJob,
   type ClaimedJob,
@@ -23,8 +29,8 @@ import { loadInstituteSettings } from "./settings";
  * wording (`approveReminders`) AND turns reminders on for a channel. Even then the resolver checks the approval again at
  * send time, so withdrawing approval stops reminders already queued.
  *
- * One reminder per overdue invoice per channel per week at most; an invoice paid or cancelled in the meantime is
- * skipped when its job runs.
+ * How often is the owner's choice (Phase 110, ADR-0106): once a week, every two weeks or once a month for each unpaid
+ * invoice and channel. An invoice paid, written off or cancelled in the meantime is skipped when its job runs.
  */
 const ns = schema.notificationSettings;
 
@@ -68,11 +74,73 @@ export async function setRemindersApproved(
   });
 }
 
-const WEEK_MS = 7 * 86_400_000;
+const timingSchema = z.object({
+  every: z.enum(REMINDER_INTERVALS),
+  firstAfterDays: z.coerce
+    .number({ error: "Enter a number of days from 1 to 60." })
+    .int("Enter a number of days from 1 to 60.")
+    .min(1, "Enter a number of days from 1 to 60.")
+    .max(MAX_FIRST_REMINDER_DAYS, "Enter a number of days from 1 to 60."),
+});
+
+/** How often, and how long after the due date (Phase 110; `messages.manage`). Audited. Does not switch reminders on. */
+export async function saveReminderTiming(
+  db: Database,
+  context: AccessContext,
+  input: { every: string; firstAfterDays: number | string },
+): Promise<void> {
+  assertCan(context, "messages.manage");
+  const data = timingSchema.parse(input);
+  await db.transaction(async (tx) => {
+    const before = await loadInstituteSettings(tx, context.tenantId);
+    const values = {
+      reminderEvery: data.every,
+      reminderFirstAfterDays: data.firstAfterDays,
+      updatedByUserId: context.userId,
+    };
+    await tx
+      .insert(ns)
+      .values({ tenantId: context.tenantId, ...values })
+      .onConflictDoUpdate({
+        target: ns.tenantId,
+        set: { ...values, updatedAt: new Date() },
+      });
+    await writeAuditLog(tx, {
+      ...auditBase(context),
+      action: "notification_reminders.timing_saved",
+      resourceType: "tenant",
+      resourceId: context.tenantId,
+      previousValues: {
+        every: before.reminderEvery,
+        firstAfterDays: before.reminderFirstAfterDays,
+      },
+      newValues: data,
+    });
+  });
+}
+
+const INTERVAL: Record<ReminderInterval, string> = {
+  week: "7 days",
+  two_weeks: "14 days",
+  month: "1 month",
+};
+
+/** SQL: what is still owed on invoice `i`: its items, less live payments and live write-offs. */
+const OWED = sql`(
+  (select coalesce(sum(it.amount_paise), 0) from fee_invoice_items it
+     where it.tenant_id = i.tenant_id and it.invoice_id = i.id)
+  - (select coalesce(sum(a.amount_paise), 0) from payment_allocations a
+     where a.tenant_id = i.tenant_id and a.invoice_id = i.id
+       and not exists (select 1 from payment_allocation_reversals ar
+                       where ar.tenant_id = a.tenant_id and ar.allocation_id = a.id))
+  - (select coalesce(sum(ad.amount_paise), 0) from fee_adjustments ad
+     where ad.tenant_id = i.tenant_id and ad.invoice_id = i.id and ad.reversed_at is null))`;
 
 /**
- * Queues reminder jobs for an institute's overdue invoices (unpaid balance, due before today, not cancelled). Does
- * nothing unless reminders are approved and on for a channel. Bounded per call. Returns how many jobs were created.
+ * Queues reminder jobs for an institute's unpaid invoices (not cancelled). Does nothing unless reminders are approved and
+ * on for a channel. The first goes the chosen number of days after the due date, the next ones a week, two weeks or a
+ * month after the last one on that channel. Days are the institute's. Bounded per call: the ones already reminded are
+ * left out by the query, so the next call goes on with the others. Returns how many jobs were created.
  */
 export async function queueDueReminders(
   db: Database,
@@ -85,36 +153,39 @@ export async function queueDueReminders(
   const channels = NOTIFICATION_CHANNELS.filter(
     (c) => settings.switches.reminder[c],
   );
-  if (channels.length === 0) return 0;
-  const due = await db.execute<{ id: string }>(sql`
-    select i.id
-    from fee_invoices i
-    join tenant_settings ts on ts.tenant_id = i.tenant_id
-    where i.tenant_id = ${tenantId}
-      and i.due_on < (${now.toISOString()}::timestamptz at time zone ts.timezone)::date
-      and not exists (select 1 from fee_invoice_cancellations c where c.tenant_id = i.tenant_id and c.invoice_id = i.id)
-      and (select coalesce(sum(it.amount_paise), 0) from fee_invoice_items it
-             where it.tenant_id = i.tenant_id and it.invoice_id = i.id)
-        > (select coalesce(sum(a.amount_paise), 0) from payment_allocations a
-             where a.tenant_id = i.tenant_id and a.invoice_id = i.id
-               and not exists (select 1 from payment_allocation_reversals ar
-                               where ar.tenant_id = a.tenant_id and ar.allocation_id = a.id))
-    order by i.due_on, i.id
-    limit ${limit}`);
-  const week = Math.floor(now.getTime() / WEEK_MS);
   let created = 0;
-  for (const { id } of due.rows)
-    for (const channel of channels) {
+  for (const channel of channels) {
+    // The key of a job holds its day. Jobs from before Phase 110 hold a week number: their day is when they were made.
+    const due = await db.execute<{ id: string; today: string }>(sql`
+      select i.id, d.today::text as today
+      from fee_invoices i
+      join tenant_settings ts on ts.tenant_id = i.tenant_id
+      cross join lateral (select (${now.toISOString()}::timestamptz at time zone ts.timezone)::date as today) d
+      where i.tenant_id = ${tenantId}
+        and i.due_on + ${settings.reminderFirstAfterDays}::int <= d.today
+        and not exists (select 1 from fee_invoice_cancellations c where c.tenant_id = i.tenant_id and c.invoice_id = i.id)
+        and ${OWED} > 0
+        and not exists (
+          select 1 from notification_jobs j
+          where j.tenant_id = i.tenant_id and j.event = 'reminder' and j.channel = ${channel}
+            and j.resource_type = 'fee_invoice' and j.resource_id = i.id
+            and (case when j.idempotency_key like '%:day:%' then split_part(j.idempotency_key, ':day:', 2)::date
+                      else (j.created_at at time zone ts.timezone)::date end)
+                + ${INTERVAL[settings.reminderEvery]}::interval > d.today)
+      order by i.due_on, i.id
+      limit ${limit}`);
+    for (const { id, today } of due.rows) {
       const result = await enqueueJob(db, {
         tenantId,
         event: "reminder",
         channel,
         resourceType: "fee_invoice",
         resourceId: id,
-        idempotencyKey: `invoice:${id}:week:${week}`,
+        idempotencyKey: `invoice:${id}:day:${today}`,
       });
       if (result.created) created += 1;
     }
+  }
   return created;
 }
 
@@ -152,18 +223,12 @@ async function loadInvoice(
     student_name: string;
     invoice_number: string;
     due_on: string;
-    total: string;
-    allocated: string;
+    owed: string;
     institute_name: string;
     cancelled: boolean;
   }>(sql`
     select e.student_id, s.full_name as student_name, i.invoice_number, i.due_on::text, t.name as institute_name,
-      (select coalesce(sum(it.amount_paise), 0) from fee_invoice_items it
-         where it.tenant_id = i.tenant_id and it.invoice_id = i.id)::text as total,
-      (select coalesce(sum(a.amount_paise), 0) from payment_allocations a
-         where a.tenant_id = i.tenant_id and a.invoice_id = i.id
-           and not exists (select 1 from payment_allocation_reversals ar
-                           where ar.tenant_id = a.tenant_id and ar.allocation_id = a.id))::text as allocated,
+      ${OWED}::text as owed,
       exists (select 1 from fee_invoice_cancellations c where c.tenant_id = i.tenant_id and c.invoice_id = i.id)
         as cancelled
     from fee_invoices i
@@ -179,7 +244,7 @@ async function loadInvoice(
     studentName: row.student_name,
     invoiceNumber: row.invoice_number,
     dueOn: row.due_on,
-    outstandingPaise: Number(row.total) - Number(row.allocated),
+    outstandingPaise: Number(row.owed),
     instituteName: row.institute_name,
     cancelled: row.cancelled,
   };

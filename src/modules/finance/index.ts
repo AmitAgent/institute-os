@@ -2,6 +2,8 @@
 export * from "./accounts";
 export * from "./configuration";
 export * from "./invoices";
+export * from "./bills";
+export { formatInvoiceNumber } from "./billing";
 export * from "./ledger";
 export * from "./allocations";
 export * from "./reversals";

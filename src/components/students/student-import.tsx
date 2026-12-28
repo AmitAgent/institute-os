@@ -42,8 +42,10 @@ function Summary({ summary }: { summary: ImportSummary }) {
  */
 export function StudentImport({
   action,
+  canVerify,
 }: {
   action: (form: FormData) => Promise<ImportResult>;
+  canVerify: boolean;
 }) {
   const [file, setFile] = useState<File | null>(null);
   const [result, setResult] = useState<ImportResult | null>(null);
@@ -197,9 +199,21 @@ export function StudentImport({
             )}
           >
             <Summary summary={result.summary} />
-            <Alert variant="info">{m.doneNext}</Alert>
+            <Alert variant="info">
+              {canVerify ? m.doneNext : m.doneNextAsk}
+            </Alert>
             <div className="flex flex-wrap gap-2">
-              <ButtonLink href="/admin/students">{m.seeStudents}</ButtonLink>
+              {canVerify ? (
+                <ButtonLink href="/admin/guardians/verify">
+                  {m.verifyGuardians}
+                </ButtonLink>
+              ) : null}
+              <ButtonLink
+                variant={canVerify ? "secondary" : "primary"}
+                href="/admin/students"
+              >
+                {m.seeStudents}
+              </ButtonLink>
               <Button variant="secondary" onClick={again}>
                 {m.another}
               </Button>

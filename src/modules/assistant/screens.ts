@@ -452,6 +452,14 @@ export const SCREENS: readonly Screen[] = [
     { filters: ["q"] },
   ),
   s(
+    "guardians-verify",
+    "/admin/guardians/verify",
+    "Verify guardians",
+    "अभिभावक verify करें",
+    "guardians.verify",
+    "guardians",
+  ),
+  s(
     "guardian-new",
     "/admin/guardians/new",
     "New guardian",
@@ -1414,6 +1422,14 @@ export const SCREENS: readonly Screen[] = [
     {
       record: { accountId: "feeAccount" },
     },
+  ),
+  s(
+    "monthly-bills",
+    "/admin/fees/bills",
+    "Monthly bills",
+    "महीने के बिल",
+    "fees.read",
+    "invoices",
   ),
   s(
     "invoices",
