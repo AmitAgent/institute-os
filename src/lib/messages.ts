@@ -1170,6 +1170,16 @@ export const messages = {
     colDob: "Date of birth",
     colPhone: "Phone",
     dobNotGiven: "Not given",
+    // The list of students
+    listSearch: "Search by name or admission number",
+    listSearchWithPhone: "Search by name, admission number or guardian's phone",
+    noListMatches: "No student matches that search.",
+    colGroup: "Class or batch",
+    colAdmissionNumber: "Admission number",
+    colGuardian: "Guardian",
+    noGroup: "No class or batch",
+    noAdmissionNumber: "Not given yet",
+    noGuardian: "No guardian",
     backToStudents: "All students",
     newStudentTitle: "Add a student",
     newStudentIntro:

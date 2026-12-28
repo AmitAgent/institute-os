@@ -10,7 +10,10 @@ import { requirePermission } from "@/modules/identity-access/context";
 import { can, hasAllBranches } from "@/modules/identity-access/policy";
 import { canImportStudents } from "@/modules/student-import";
 import { formatDateOfBirth, parsePage } from "@/modules/students/format";
-import { listStudents } from "@/modules/students/students";
+import {
+  canSeeStudentGuardians,
+  listStudentRows,
+} from "@/modules/students/student-list";
 import { parseSearch } from "@/modules/students/validators";
 
 const m = messages.students;
@@ -33,10 +36,11 @@ export default async function StudentsPage({
   const access = await requirePermission("students.read");
   const params = await searchParams;
   const q = parseSearch(params.q);
-  const list = await listStudents(getDb(), access, {
+  const list = await listStudentRows(getDb(), access, {
     ...(q ? { search: q } : {}),
     page: parsePage(params.page),
   });
+  const withGuardians = canSeeStudentGuardians(access);
   const canCreate = can(access, "students.manage") && hasAllBranches(access);
 
   return (
@@ -67,9 +71,9 @@ export default async function StudentsPage({
         action="/admin/students"
         className="flex flex-wrap items-end gap-2"
       >
-        <div className="flex w-full flex-col gap-1 sm:w-80">
+        <div className="flex w-full flex-col gap-1 sm:w-96">
           <label htmlFor="student-search" className="text-sm font-medium">
-            {m.searchLabel}
+            {withGuardians ? m.listSearchWithPhone : m.listSearch}
           </label>
           <Input
             id="student-search"
@@ -91,13 +95,55 @@ export default async function StudentsPage({
 
       <Table
         caption={m.studentsTitle}
-        headers={[m.colName, m.colDob, ""]}
-        emptyTitle={q ? m.noStudentMatches : m.noStudents}
+        headers={[
+          m.colName,
+          m.colGroup,
+          m.colAdmissionNumber,
+          m.colDob,
+          ...(withGuardians ? [m.colGuardian] : []),
+          "",
+        ]}
+        titleColumns={2}
+        emptyTitle={q ? m.noListMatches : m.noStudents}
         rows={list.items.map((student) => [
           <span key="n" className="font-medium">
             {student.fullName}
           </span>,
-          formatDateOfBirth(student.dateOfBirth),
+          student.groups.length > 0 ? (
+            student.groups.join(", ")
+          ) : (
+            <span key="g" className="text-ink-muted">
+              {m.noGroup}
+            </span>
+          ),
+          student.admissionNumber ? (
+            <span key="a" className="whitespace-nowrap">
+              {student.admissionNumber}
+            </span>
+          ) : (
+            <span key="a" className="text-ink-muted">
+              {m.noAdmissionNumber}
+            </span>
+          ),
+          <span key="d" className="whitespace-nowrap">
+            {formatDateOfBirth(student.dateOfBirth)}
+          </span>,
+          ...(withGuardians
+            ? [
+                student.guardian ? (
+                  <span key="p" className="flex flex-col">
+                    <span>{student.guardian.fullName}</span>
+                    <span className="whitespace-nowrap text-ink-muted">
+                      {student.guardian.phone}
+                    </span>
+                  </span>
+                ) : (
+                  <span key="p" className="text-ink-muted">
+                    {m.noGuardian}
+                  </span>
+                ),
+              ]
+            : []),
           <Link
             key="o"
             href={`/admin/students/${student.id}`}

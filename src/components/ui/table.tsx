@@ -7,18 +7,21 @@ const STICKY_FROM = 15;
 
 /**
  * The one table of the app: striped rows, headings that stay in view, and on a phone one card per row with the
- * heading beside each value. The roles are written out because `display: block` would otherwise remove them.
+ * heading beside each value. With `titleColumns`, the first cells share the card's first line, without headings: a
+ * name and its class, for example. The roles are written out because `display: block` would otherwise remove them.
  */
 export function DataTable({
   caption,
   headers,
   rows,
   emptyTitle,
+  titleColumns = 0,
 }: {
   caption: string;
   headers: string[];
   rows: ReactNode[][];
   emptyTitle?: string;
+  titleColumns?: number;
 }) {
   if (rows.length === 0) return <EmptyState title={emptyTitle} />;
   const long = rows.length > STICKY_FROM;
@@ -60,7 +63,8 @@ export function DataTable({
                 <td
                   key={j}
                   role="cell"
-                  data-label={headers[j] ?? ""}
+                  data-label={j < titleColumns ? "" : (headers[j] ?? "")}
+                  data-title={j < titleColumns ? "" : undefined}
                   className="max-sm:py-1 sm:px-3 sm:py-row"
                 >
                   {c}

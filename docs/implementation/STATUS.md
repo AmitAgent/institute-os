@@ -27,6 +27,10 @@ at first; that also made `phase27.test.ts` fail now and then.
 the removed CarryON parts; `live.sh start` first refreshes the demo's copy, its build and `institute_os_demo`, and refuses any
 other database. Guide: `docs/development/demo.md`. Tests: `demo-refresh.test.ts`.
 
+2026-12-28: Phase 108 (Students list) done in code, no migration: the list shows class or batch, admission number and a guardian
+with phone, and search also matches the admission number and, for staff who may see guardians, a guardian's phone (ADR-0009
+addendum). On a phone the name and class share one line. Tests: `placements.test.ts`, `student-list.test.ts`, `ui.test.tsx`.
+
 2026-12-28: Phase 100 (developer pages closed on servers) done in code, no migration: `/dev/*` answers 404 unless `APP_ENV` is
 `local` or `test`, and always in a production build (`src/lib/dev-pages.ts`; the middleware and each page check). Tests:
 `middleware.test.ts`.

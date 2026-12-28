@@ -42,6 +42,13 @@ import {
   createProgram,
   offerProgramAtBranch,
 } from "@/modules/organisation";
+import {
+  createBatch,
+  createCourse,
+  assignEnrollmentToBatch,
+} from "@/modules/academics-coaching";
+import { createGuardian } from "@/modules/students/guardians";
+import { listStudentRows } from "@/modules/students/student-list";
 import { setEnrollmentStatus } from "@/modules/students/enrollments";
 import { EnrollmentNotFoundError } from "@/modules/students/errors";
 import { templateClause } from "./template-db";
@@ -1313,5 +1320,190 @@ describe("what the database refuses on its own", () => {
       [p.placementId, owner.userId],
       /enrollment_placements_ended_consistent/,
     );
+  });
+});
+
+describe("the Students list (Phase 108)", () => {
+  const list = (search: string, who = owner) =>
+    listStudentRows(handle.db, who, { search });
+  const link = (
+    studentId: string,
+    fullName: string,
+    phone: string,
+    isPrimaryContact: boolean,
+  ) =>
+    createGuardian(
+      handle.db,
+      owner,
+      { fullName, phone },
+      {
+        studentId,
+        details: {
+          relationshipType: "mother",
+          isPrimaryContact,
+          mayReceiveMessages: false,
+          permittedAccess: [],
+        },
+      },
+    );
+  /** One student, in a class at the north school and a batch at the north coaching, with two guardians. */
+  async function listed(name: string, number: string, phones: string[]) {
+    const { classId, yearId, a } = await structure();
+    const { studentId, enrollmentId } = await makeEnrollment();
+    await sql(
+      "update students set full_name = $2, admission_number = $3 where id = $1",
+      [studentId, name, number],
+    );
+    await placeEnrollmentInSection(handle.db, owner, {
+      enrollmentId,
+      sectionId: a,
+    });
+    await link(studentId, `${name} Aunt`, phones[1]!, false);
+    await link(studentId, `${name} Mother`, phones[0]!, true);
+    const [c] = await sql<{ name: string }>(
+      "select name from school_classes where id = $1",
+      [classId],
+    );
+    return { studentId, enrollmentId, classId, yearId, group: `${c!.name} A` };
+  }
+  let one: Awaited<ReturnType<typeof listed>>;
+  beforeAll(async () => {
+    one = await listed("Listed Pupil", "LST/0042", [
+      "+91 98111 22333",
+      "070444 55666",
+    ]);
+  });
+
+  it("shows the class, the admission number and the primary guardian", async () => {
+    expect((await list("listed pupil")).items).toEqual([
+      {
+        id: one.studentId,
+        fullName: "Listed Pupil",
+        dateOfBirth: null,
+        admissionNumber: "LST/0042",
+        groups: [one.group],
+        guardian: {
+          fullName: "Listed Pupil Mother",
+          phone: "+91 98111 22333",
+        },
+      },
+    ]);
+  });
+
+  it("finds a student by admission number and by a guardian's phone, however it is typed", async () => {
+    for (const search of [
+      "lst/0042",
+      "0042",
+      "9811122333",
+      "+91 98111-22333",
+      "098111 22333",
+      "22333",
+    ])
+      expect(
+        (await list(search)).items.map((s) => s.id),
+        search,
+      ).toContain(one.studentId);
+    // The guardian whose number was typed is the one shown.
+    expect((await list("7044455666")).items[0]!.guardian!.fullName).toBe(
+      "Listed Pupil Aunt",
+    );
+    expect((await list("333")).items).toEqual([]);
+    expect((await list("%")).items).toEqual([]);
+  });
+
+  it("neither shows nor searches guardians for staff who may not see them", async () => {
+    for (const who of [teacher, accountant, principalNorth, assistantNorth]) {
+      const [row] = (await list("Listed Pupil", who)).items;
+      expect(row!.guardian).toBeNull();
+      expect((await list("9811122333", who)).items).toEqual([]);
+    }
+  });
+
+  it("does not find a student by the phone of a revoked guardian", async () => {
+    const two = await listed("Revoked Pupil", "LST/0043", [
+      "98222 33444",
+      "98222 33555",
+    ]);
+    await sql(
+      "update student_guardians set access_status = 'revoked', revoked_at = now(), revoked_by_user_id = $2 where student_id = $1 and is_primary_contact",
+      [two.studentId, owner.userId],
+    );
+    expect((await list("9822233444")).items).toEqual([]);
+    expect((await list("Revoked Pupil")).items[0]!.guardian!.fullName).toBe(
+      "Revoked Pupil Aunt",
+    );
+  });
+
+  it("shows every current group, only this branch's to branch staff, and none once the enrollment has ended", async () => {
+    const three = await listed("Two Places", "LST/0044", [
+      "98333 44555",
+      "98333 44666",
+    ]);
+    const south = await structure(ids.pSouthSchool);
+    const [e] = await sql<{ id: string }>(
+      "insert into student_enrollments (tenant_id, student_id, branch_program_id, branch_id, activated_by_user_id) values ($1, $2, $3, $4, $5) returning id",
+      [ids.alpha, three.studentId, ids.pSouthSchool, ids.south, owner.userId],
+    );
+    await placeEnrollmentInSection(handle.db, owner, {
+      enrollmentId: e!.id,
+      sectionId: south.b,
+    });
+    const course = await createCourse(handle.db, owner, {
+      branchProgramId: ids.pNorthCoaching,
+      name: "Listed Course",
+    });
+    const batch = await createBatch(handle.db, owner, {
+      courseId: course.id,
+      name: "Morning",
+      slots: [{ weekday: 1, startsAt: "17:00", endsAt: "18:00" }],
+    });
+    const [ce] = await sql<{ id: string }>(
+      "insert into student_enrollments (tenant_id, student_id, branch_program_id, branch_id, activated_by_user_id) values ($1, $2, $3, $4, $5) returning id",
+      [ids.alpha, three.studentId, ids.pNorthCoaching, ids.north, owner.userId],
+    );
+    await assignEnrollmentToBatch(handle.db, owner, {
+      enrollmentId: ce!.id,
+      batchId: batch.id,
+    });
+    const all = (await list("Two Places")).items[0]!.groups;
+    expect(all).toHaveLength(3);
+    expect(all[2]).toBe("Listed Course – Morning");
+    expect((await list("Two Places", assistantNorth)).items[0]!.groups).toEqual(
+      [three.group, "Listed Course – Morning"],
+    );
+    await setEnrollmentStatus(
+      handle.db,
+      owner,
+      three.enrollmentId,
+      "withdrawn",
+      "Left the school",
+    );
+    expect((await list("Two Places")).items[0]!.groups).not.toContain(
+      three.group,
+    );
+  });
+
+  it("shows this year's class when next year's is already set", async () => {
+    const four = await listed("Next Year", "LST/0045", [
+      "98444 55666",
+      "98444 55777",
+    ]);
+    const [now] = await sql<{ id: string }>(
+      "insert into academic_years (tenant_id, name, starts_on, ends_on) values ($1, 'Running year', current_date - 30, current_date + 300) returning id",
+      [ids.alpha],
+    );
+    const section = await makeSection(four.classId, now!.id, "Now");
+    await placeEnrollmentInSection(handle.db, owner, {
+      enrollmentId: four.enrollmentId,
+      sectionId: section,
+    });
+    expect((await list("Next Year")).items[0]!.groups).toEqual([
+      four.group.replace(/A$/, "Now"),
+    ]);
+  });
+
+  it("keeps institutes apart", async () => {
+    for (const search of ["Listed Pupil", "LST/0042", "9811122333"])
+      expect((await list(search, ownerBeta)).items).toEqual([]);
   });
 });

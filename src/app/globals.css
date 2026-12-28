@@ -208,6 +208,23 @@ summary.no-marker {
     gap: 0.75rem;
     align-items: baseline;
   }
+  /* The first line of a card: the name, and beside it what tells two people apart. */
+  .data-table tr:has(> [data-title]) {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 0.75rem;
+  }
+  .data-table tr > td:not([data-title]) {
+    flex: 0 0 100%;
+  }
+  .data-table tr > [data-title]:first-child {
+    flex: 1 1 0;
+    min-width: 45%;
+  }
+  .data-table tr > [data-title]:not(:first-child) {
+    max-width: 50%;
+    text-align: right;
+  }
   /* A badge or a button keeps its own width. */
   .data-table td[data-label]:not([data-label=""]) > * {
     justify-self: start;
