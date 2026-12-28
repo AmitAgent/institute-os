@@ -18,15 +18,32 @@ export async function issueAdmissionNumber(
   tx: DbTransaction,
   tenantId: string,
 ): Promise<string> {
+  return (await issueAdmissionNumbers(tx, tenantId, 1))[0]!;
+}
+
+/**
+ * The next `count` numbers, in order. `above`: numbers up to this one were given by the institute itself (the student
+ * import, Phase 104), so ours go on after it and can never be the same.
+ */
+export async function issueAdmissionNumbers(
+  tx: DbTransaction,
+  tenantId: string,
+  count: number,
+  above = 0,
+): Promise<string[]> {
+  const counter = schema.admissionNumberCounters;
   const [row] = await tx
-    .insert(schema.admissionNumberCounters)
-    .values({ tenantId, lastNumber: 1 })
+    .insert(counter)
+    .values({ tenantId, lastNumber: above + count })
     .onConflictDoUpdate({
-      target: schema.admissionNumberCounters.tenantId,
+      target: counter.tenantId,
       set: {
-        lastNumber: sql`${schema.admissionNumberCounters.lastNumber} + 1`,
+        lastNumber: sql`greatest(${counter.lastNumber}, ${above}::int) + ${count}::int`,
       },
     })
-    .returning({ sequence: schema.admissionNumberCounters.lastNumber });
-  return formatAdmissionNumber(row!.sequence);
+    .returning({ last: counter.lastNumber });
+  const first = row!.last - count + 1;
+  return Array.from({ length: count }, (_, i) =>
+    formatAdmissionNumber(first + i),
+  );
 }

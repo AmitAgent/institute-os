@@ -37,6 +37,7 @@ export async function createGuardianAction(
       {
         fullName: formText(form, "fullName") ?? "",
         phone: formText(form, "phone") ?? "",
+        email: formText(form, "email"),
       },
       studentId ? { studentId, details: linkDetailsFromForm(form) } : undefined,
     );
@@ -59,6 +60,7 @@ export async function updateGuardianAction(
     await updateGuardian(getDb(), access, formText(form, "guardianId") ?? "", {
       fullName: formText(form, "fullName") ?? "",
       phone: formText(form, "phone") ?? "",
+      email: formText(form, "email"),
     });
   } catch (error) {
     return studentFailureState(error, form);

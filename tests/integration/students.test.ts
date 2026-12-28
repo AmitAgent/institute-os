@@ -236,7 +236,7 @@ afterAll(async () => {
 });
 
 describe("student records", () => {
-  it("stores a student as a person with only a name and an optional date of birth", async () => {
+  it("stores a student as a person with only a name, and optionally a date of birth and a gender", async () => {
     const { id } = await createStudent(handle.db, owner, {
       fullName: "  Asha Kumari ",
       dateOfBirth: "2012-03-09",
@@ -255,6 +255,8 @@ describe("student records", () => {
         "created_at",
         "date_of_birth",
         "full_name",
+        // Phase 104, optional (ADR-0104).
+        "gender",
         "id",
         // Phase 47: the student's own sign-in, null until invited (ADR-0055).
         "membership_id",

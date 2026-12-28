@@ -25,6 +25,7 @@ export function GuardianForm({
   studentId,
   fullName = "",
   phone = "",
+  email = "",
   linkOptions,
   linkDefaults,
 }: {
@@ -33,6 +34,7 @@ export function GuardianForm({
   studentId?: string;
   fullName?: string;
   phone?: string;
+  email?: string;
   linkOptions?: LinkFieldOptions;
   linkDefaults?: LinkFieldValues;
 }) {
@@ -72,6 +74,17 @@ export function GuardianForm({
             maxLength={20}
             defaultValue={fieldValue(state, "phone", phone)}
             error={fieldError(state, "phone")}
+          />
+          <FormField
+            label={m.guardianEmail}
+            hint={m.guardianEmailHint}
+            name="email"
+            type="email"
+            inputMode="email"
+            autoComplete="off"
+            maxLength={254}
+            defaultValue={fieldValue(state, "email", email)}
+            error={fieldError(state, "email")}
           />
           {studentId && linkOptions && linkDefaults ? (
             <LinkFields

@@ -32,7 +32,7 @@ export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
 export const ONBOARDING_LINKS: Record<OnboardingStep, string> = {
   structure: "/admin/academics",
   staff: "/admin/staff",
-  students: "/admin/students/new",
+  students: "/admin/students/import",
   timetable: "/admin/timetable",
   syllabus: "/admin/timetable/syllabus",
   parent_channels: "/admin/messages",

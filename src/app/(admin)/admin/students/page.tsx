@@ -8,6 +8,7 @@ import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
 import { requirePermission } from "@/modules/identity-access/context";
 import { can, hasAllBranches } from "@/modules/identity-access/policy";
+import { canImportStudents } from "@/modules/student-import";
 import { formatDateOfBirth, parsePage } from "@/modules/students/format";
 import { listStudents } from "@/modules/students/students";
 import { parseSearch } from "@/modules/students/validators";
@@ -45,7 +46,14 @@ export default async function StudentsPage({
         description={m.studentsIntro}
         actions={
           canCreate ? (
-            <ButtonLink href="/admin/students/new">{m.newStudent}</ButtonLink>
+            <>
+              {canImportStudents(access) ? (
+                <ButtonLink variant="secondary" href="/admin/students/import">
+                  {messages.studentImport.open}
+                </ButtonLink>
+              ) : null}
+              <ButtonLink href="/admin/students/new">{m.newStudent}</ButtonLink>
+            </>
           ) : null
         }
       />

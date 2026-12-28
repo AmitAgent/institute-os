@@ -28,7 +28,7 @@ import { tenantIdColumn } from "./tenancy";
  *    is VERIFIED and NOT REVOKED. A phone number is never a key: it is not unique, and sharing one never links or
  *    merges anyone.
  *
- * Minimum child data: a name and an optional date of birth. Nothing else is collected in this phase.
+ * Minimum child data: a name, and optionally a date of birth and a gender (Phase 104, ADR-0104).
  */
 export const GUARDIAN_RELATIONSHIPS = [
   "mother",
@@ -64,6 +64,10 @@ export const GUARDIAN_ACCESS_AREAS = [
 ] as const;
 export type GuardianAccessArea = (typeof GUARDIAN_ACCESS_AREAS)[number];
 
+/** As the institute records it. Optional (Phase 104, ADR-0104). */
+export const GENDERS = ["female", "male", "other"] as const;
+export type Gender = (typeof GENDERS)[number];
+
 const sqlList = (values: readonly string[]) =>
   sql.raw(values.map((value) => `'${value}'`).join(", "));
 
@@ -75,6 +79,8 @@ export const students = pgTable(
     fullName: text("full_name").notNull(),
     /** Optional. Not an identity key: two children can share a date of birth and a name. */
     dateOfBirth: date("date_of_birth", { mode: "string" }),
+    /** NULL means not recorded. */
+    gender: text("gender").$type<Gender>(),
     /**
      * The institute's own number for this person (Phase 11, ADR-0010). NULL until the first enrollment is
      * activated; then issued once and never changed. One number per student identity, shared by every
@@ -112,6 +118,10 @@ export const students = pgTable(
       sql`btrim(${t.fullName}) <> '' AND char_length(${t.fullName}) <= 100`,
     ),
     check(
+      "students_gender_valid",
+      sql`${t.gender} IS NULL OR ${t.gender} IN (${sqlList(GENDERS)})`,
+    ),
+    check(
       "students_date_of_birth_valid",
       sql`${t.dateOfBirth} IS NULL OR ${t.dateOfBirth} >= DATE '1990-01-01'`,
     ),
@@ -126,6 +136,8 @@ export const guardians = pgTable(
     fullName: text("full_name").notNull(),
     /** A contact number. NOT unique and never used to find, link or merge people (README §7.3, §14.2). */
     phone: text("phone").notNull(),
+    /** To reach this person, and to fill in the parent-portal invitation. It gives no access by itself (ADR-0104). */
+    email: text("email"),
     /**
      * The guardian's parent-portal account, as a membership of THIS institute (Phase 19A.1, ADR-0024). Null = no
      * portal access. The composite key keeps it inside the institute; one guardian per membership.
@@ -146,6 +158,10 @@ export const guardians = pgTable(
     check(
       "guardians_full_name_valid",
       sql`btrim(${t.fullName}) <> '' AND char_length(${t.fullName}) <= 100`,
+    ),
+    check(
+      "guardians_email_valid",
+      sql`${t.email} IS NULL OR (${t.email} = lower(${t.email}) AND ${t.email} ~ '^[^[:space:]@]+@[^[:space:]@]+[.][^[:space:]@]+$' AND char_length(${t.email}) <= 254)`,
     ),
     check("guardians_phone_valid", sql`${t.phone} ~ '^[0-9+()\\-\\s]{7,20}$'`),
   ],

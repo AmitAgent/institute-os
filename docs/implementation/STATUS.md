@@ -1,5 +1,10 @@
 # Implementation status
 
+2026-12-28: Phase 104 (student import) done in code: ADR-0104, migration `0106_student_import` (student's gender, guardian's
+email). `/admin/students/import`: a list to download, a check that shows every wrong row and saves nothing, then students,
+guardians, links, enrollments, fee accounts and classes or batches in one transaction, at most 2,000 rows. Tests:
+`student-import.test.ts`, `phase104.test.ts`. Not done: trying it with a real school's list.
+
 2026-12-28: Phase 106 (exams "Waiting for you") done in code, no migration: waiting mark sheets are listed under their
 examination ("Unit Test 2 — 12 sheets waiting"), opened to see the sheets, with filters by class or batch and by status.
 Tests: `review-queue.test.tsx`, `phase22.test.ts`.

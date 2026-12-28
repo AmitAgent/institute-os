@@ -743,6 +743,13 @@
       "when": 1798387937840,
       "tag": "0105_pay_overdue",
       "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1798404984576,
+      "tag": "0106_student_import",
+      "breakpoints": true
     }
   ]
 }

@@ -93,6 +93,7 @@ export default async function GuardianDetailPage({
             guardianId={guardian.id}
             fullName={guardian.fullName}
             phone={guardian.phone}
+            email={guardian.email ?? ""}
           />
         ) : (
           <>
@@ -108,6 +109,12 @@ export default async function GuardianDetailPage({
                   {guardian.phone}
                 </a>
               </dd>
+              {guardian.email ? (
+                <>
+                  <dt className="font-medium">{m.colEmail}</dt>
+                  <dd className="break-words">{guardian.email}</dd>
+                </>
+              ) : null}
             </dl>
             <Alert variant="info">{m.guardianReadOnly}</Alert>
           </>
@@ -139,6 +146,7 @@ export default async function GuardianDetailPage({
               <CreatePortalAccessForm
                 action={createPortalAccessAction}
                 guardianId={guardian.id}
+                email={guardian.email ?? ""}
               />
             </>
           ) : (

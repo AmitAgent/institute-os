@@ -235,6 +235,7 @@ export default async function StudentDetailPage({
             studentId={student.id}
             fullName={student.fullName}
             dateOfBirth={student.dateOfBirth ?? ""}
+            gender={student.gender ?? ""}
           />
         ) : (
           <>
@@ -243,6 +244,12 @@ export default async function StudentDetailPage({
               <dd>{student.fullName}</dd>
               <dt className="font-medium">{m.colDob}</dt>
               <dd>{formatDateOfBirth(student.dateOfBirth)}</dd>
+              {student.gender ? (
+                <>
+                  <dt className="font-medium">{m.colGender}</dt>
+                  <dd>{m.genders[student.gender]}</dd>
+                </>
+              ) : null}
             </dl>
             <Alert variant="info">{m.studentReadOnly}</Alert>
           </>

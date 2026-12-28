@@ -1010,6 +1010,144 @@ export const messages = {
     permissionNeeded:
       "Changing an enrollment needs permission to manage enrollments.",
   },
+  studentImport: {
+    title: "Import students from Excel",
+    intro:
+      "Bring in the whole student list at once. Nothing is saved until you have seen the check and pressed Import.",
+    open: "Import from Excel",
+    notAllowed:
+      "To import students you need to work in all branches and be allowed to add students and guardians and to enroll them. Ask the institute owner.",
+    stepTemplate: "1. Fill in the list",
+    templateText:
+      "Download the list, fill in one row for each student, and save it. You can also use your own Excel file if it has the same headings.",
+    downloadXlsx: "Download Excel list",
+    downloadCsv: "Download CSV list",
+    limits: "Up to {max} students in one file, at most 5 MB.",
+    noGroups:
+      "There are no classes or batches yet. Add them under Academics first: every student goes into one.",
+    groupsIntro: "Write the class or batch as in this list.",
+    groupsYear: "Classes of {year}. Write the class or batch as in this list.",
+    groupsHeading: "Names of your classes and batches",
+    stepUpload: "2. Check the file",
+    file: "Excel (.xlsx) or CSV file",
+    check: "Check the file",
+    checking: "Checking…",
+    chooseFile: "Choose a file first.",
+    failed: "Something went wrong. Nothing was saved. Please try again.",
+    problemsTitle: "Rows to correct: {bad} of {total}",
+    problemsText:
+      "Nothing was saved. Correct these rows in your file, save it, and check it again.",
+    problemsMore:
+      "More rows to correct: {count}. Correct these first, then check again.",
+    colRow: "Row in the file",
+    colStudent: "Student",
+    colProblem: "What to correct",
+    colGroup: "Class or batch",
+    colCount: "Students",
+    colGuardian: "Guardian",
+    colPhone: "Phone",
+    colDob: "Date of birth",
+    noName: "No name",
+    stepConfirm: "3. Import",
+    readyTitle: "The file is ready: {students}",
+    students: "{count} {count|student|students}",
+    newGuardians: "{count} new {count|guardian|guardians}",
+    knownGuardians: "{count} {count|guardian|guardians} already in your list",
+    sampleHeading: "The first rows, as they were read",
+    whatHappens:
+      "Each student gets an admission number if the file has none, an enrollment in the class or batch, and a fee account without charges. No login is made and no message is sent.",
+    confirm: "Import {students}",
+    importing: "Importing…",
+    cancel: "Choose another file",
+    doneTitle: "Imported: {students}",
+    doneNext:
+      "Next: verify the guardians on each student's page. Only a verified guardian can get messages or a parent portal login.",
+    seeStudents: "See the students",
+    another: "Import another file",
+    columns: {
+      studentName: "Student name",
+      dateOfBirth: "Date of birth",
+      gender: "Gender",
+      group: "Class and section or batch",
+      admissionNumber: "Admission number",
+      guardianName: "Guardian name",
+      relation: "Relation",
+      phone: "Phone",
+      email: "Email",
+    },
+    fileProblems: {
+      empty: "The file is empty.",
+      too_big: "The file is too big. Keep only the student list in it.",
+      old_excel:
+        "This is an old Excel file (.xls) or it has a password. In Excel choose Save As, then “Excel Workbook (.xlsx)”, without a password.",
+      not_a_sheet: "This file cannot be read. Use an .xlsx or .csv file.",
+      encoding:
+        "The letters in this CSV file cannot be read. In Excel choose Save As, then “CSV UTF-8”, or use .xlsx.",
+    },
+    noHeadings:
+      "The headings were not found. The first row needs the headings of the downloaded list, such as “Student name” and “Phone”.",
+    missingColumns: "These columns are missing: {columns}.",
+    noRows: "There are no students below the headings.",
+    tooManyRows:
+      "Students in the file: {count}. At most {max} fit in one import: split the file.",
+    problems: {
+      empty: "{column} is empty.",
+      name: "“{value}” cannot be a name: at most 100 characters.",
+      dateOfBirth:
+        "Date of birth “{value}” is not a real date. Write day/month/year, for example 30/06/2014.",
+      gender: "Gender “{value}”: write Female, Male or Other.",
+      relation:
+        "Relation “{value}”: write Mother, Father, Grandparent, Other relative or Legal guardian.",
+      phone: "Phone “{value}” is not a complete number: write 10 digits.",
+      email: "Email “{value}” is not complete. Correct it or leave it empty.",
+      admissionNumberLong: "The admission number has more than 32 characters.",
+      admissionNumberTwice:
+        "Admission number {value} is also in row {row} of this file.",
+      admissionNumberUsed:
+        "Admission number {value} already belongs to a student here.",
+      admissionNumberTooHigh:
+        "Admission number {value} is too high for our own ADM series. Check it for a typing mistake.",
+      studentTwice:
+        "The same name and date of birth are also in row {row} of this file.",
+      studentHere: "This student is already in the institute.",
+      groupUnknown: "There is no class or batch “{value}”.",
+      groupUnclear: "“{value}” can mean more than one: {options}.",
+      groupFull: "{group} is full. Free seats: {free}.",
+    },
+    template: {
+      studentsSheet: "Students",
+      helpSheet: "How to fill in",
+      groupsSheet: "Classes and batches",
+      groupsHeading: "Write the class or batch like this",
+      column: "Column",
+      howTo: "How to fill it in",
+      example: "Example",
+      help: {
+        studentName: "Full name.",
+        dateOfBirth: "Day/month/year.",
+        gender: "Female, Male or Other.",
+        group: "As in the sheet “Classes and batches”.",
+        admissionNumber:
+          "Optional. Your own number. Left empty, the app gives the next one.",
+        guardianName:
+          "Full name. For brothers and sisters write the same name and phone: they get one guardian.",
+        relation:
+          "Mother, Father, Grandparent, Other relative or Legal guardian.",
+        phone: "The guardian's 10-digit mobile number.",
+        email: "Optional. The guardian's email, for the parent portal later.",
+      },
+      examples: {
+        studentName: "Asha Verma",
+        dateOfBirth: "30/06/2014",
+        gender: "Female",
+        admissionNumber: "2024/117",
+        guardianName: "Sunita Verma",
+        relation: "Mother",
+        phone: "9876543210",
+        email: "sunita@example.com",
+      },
+    },
+  },
   students: {
     // Shared
     limitedNote:
@@ -1024,8 +1162,7 @@ export const messages = {
     notFoundGuardian: "That guardian was not found.",
     // Students
     studentsTitle: "Students",
-    studentsIntro:
-      "One record for each child, whatever they study. A student record holds a name and a date of birth. Admission and enrollment come later.",
+    studentsIntro: "One record for each child, whatever they study.",
     newStudent: "Add a student",
     noStudents: "No students yet.",
     noStudentMatches: "No student matches that name.",
@@ -1036,10 +1173,14 @@ export const messages = {
     backToStudents: "All students",
     newStudentTitle: "Add a student",
     newStudentIntro:
-      "Only a name and an optional date of birth are kept. Add the guardians on the next screen.",
+      "Only a name is needed. Add the guardians on the next screen.",
     fullName: "Full name",
     dateOfBirth: "Date of birth (optional)",
     dateOfBirthHint: "Year-month-day, for example 2014-06-30.",
+    gender: "Gender (optional)",
+    genderNone: "Not recorded",
+    genders: { female: "Female", male: "Male", other: "Other" },
+    colGender: "Gender",
     createStudent: "Add student",
     creatingStudent: "Adding…",
     saveStudent: "Save changes",
@@ -1082,6 +1223,10 @@ export const messages = {
     phone: "Phone number",
     phoneHint:
       "Used only to reach this person. It does not identify them: two guardians can share a number.",
+    guardianEmail: "Email (optional)",
+    guardianEmailHint:
+      "To reach this person. It gives no access: the parent portal login is a separate step.",
+    colEmail: "Email",
     createGuardian: "Add guardian",
     creatingGuardian: "Adding…",
     saveGuardian: "Save changes",
@@ -6090,7 +6235,7 @@ export const messages = {
       },
       students: {
         name: "Students",
-        hint: "Admit the students, or enter them with their guardians.",
+        hint: "Import the student list from Excel, or admit students one by one.",
       },
       timetable: {
         name: "Timetable",

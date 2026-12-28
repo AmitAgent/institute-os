@@ -1,6 +1,8 @@
 import { z } from "zod";
+import { emailSchema } from "@/modules/identity-access/password-policy";
 import {
   ACCESS_STATUSES,
+  GENDERS,
   GUARDIAN_ACCESS_AREAS,
   GUARDIAN_RELATIONSHIPS,
   VERIFICATION_METHODS,
@@ -70,9 +72,25 @@ export const dateOfBirth = z
   )
   .transform((value) => (value ? value : null));
 
+/** Empty means "not recorded". Not sent at all means "leave it as it is". */
+export const gender = z
+  .union([z.enum(GENDERS), z.literal("")], { error: "Choose from the list." })
+  .transform((value) => (value === "" ? null : value));
+export const guardianEmail = z
+  .string()
+  .trim()
+  .transform((value, ctx) => {
+    if (value === "") return null;
+    const parsed = emailSchema.safeParse(value);
+    if (parsed.success) return parsed.data;
+    ctx.addIssue("Enter a complete email address, or leave it empty.");
+    return z.NEVER;
+  });
+
 export const studentInputSchema = z.object({
   fullName: personName("the student's full name"),
   dateOfBirth,
+  gender: gender.optional(),
 });
 export type StudentInput = z.input<typeof studentInputSchema>;
 export type StudentData = z.output<typeof studentInputSchema>;
@@ -80,6 +98,7 @@ export type StudentData = z.output<typeof studentInputSchema>;
 export const guardianInputSchema = z.object({
   fullName: personName("the guardian's full name"),
   phone,
+  email: guardianEmail.optional(),
 });
 export type GuardianInput = z.input<typeof guardianInputSchema>;
 export type GuardianData = z.output<typeof guardianInputSchema>;
