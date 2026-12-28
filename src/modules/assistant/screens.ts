@@ -509,6 +509,14 @@ export const SCREENS: readonly Screen[] = [
     admin,
     "staff",
   ),
+  s(
+    "my-salary",
+    "/admin/staff/me/salary",
+    "My salary slips",
+    "मेरी वेतन पर्चियाँ",
+    admin,
+    "salary",
+  ),
   s("leave", "/admin/leave", "Leave", "छुट्टी", "leave.request", "leave"),
   s(
     "leave-request",

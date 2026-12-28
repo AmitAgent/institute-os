@@ -1,5 +1,9 @@
 # Implementation status
 
+2026-12-28: Salary, part 3 (salary slip) done in code, waits for the owner's review, no migration (ADR-0109): a PDF slip in
+English and Hindi for each paid salary; staff with a sign-in find only their own under "My salary slips". Tests:
+`salary-slip.test.ts` (unit and database).
+
 2026-12-28: Salary, part 2 (monthly run and advances) done in code, waits for the owner's review, migration `0111_salary_run`
 (ADR-0109): `/admin/salary/pay` works a month out from attendance and approved leave, by the owner's rule for an unpaid day;
 each payment is posted to Expenses once; advances are taken back in instalments; people without `salary.read` do not see

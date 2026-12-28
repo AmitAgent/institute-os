@@ -268,6 +268,15 @@ export default async function StaffSalaryPage({
                     ? ` · ${m.run.voided}: ${x.voidReason}`
                     : ""}
                 </p>
+                {x.voidReason === null ? (
+                  <a
+                    href={`/admin/salary/slips/${x.id}`}
+                    className="inline-flex min-h-11 items-center self-start font-medium text-brand underline underline-offset-4"
+                  >
+                    {m.slip.download}
+                    <span className="sr-only"> {formatPeriod(x.month)}</span>
+                  </a>
+                ) : null}
                 {manage && x.voidReason === null ? (
                   <VoidForm
                     action={voidSalaryAction}

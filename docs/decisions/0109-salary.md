@@ -69,3 +69,12 @@ Salaries were worked out on paper and typed into Expenses. ADR-0108 set the dire
 - The assistant leaves them out of the expense list it reads, and can only give totals (by category, the cashbook) to people
   with `salary.read`.
 - Salaries paid here must not also be typed into Expenses: they would count twice.
+
+### 7. The salary slip
+
+- A PDF in English and Hindi, made on demand from the stored salary, like a fee receipt, and kept nowhere. The same salary
+  always prints the same amounts. A voided salary has no slip.
+- **Two doors:** the office downloads any slip with `salary.read` in its branch. Everyone with a staff sign-in has "My salary
+  slips", which reads only the staff record linked to that sign-in; another person's slip answers "not found" there, even to
+  someone who may see it in the office. The staff member is never taken from the address.
+- Each download is in the activity log, without an amount. Both doors are closed while the institute is blocked.
