@@ -71,3 +71,8 @@ adds new permissions to an existing **owner** role only. An institute whose othe
 
 - The Students page shows each student's class or batch, admission number and one guardian to call, and its search also matches the admission number and a guardian's phone (from 4 digits). A phone still never links, merges or grants anything: it only finds a row in a list staff can already read.
 - Guardian names and phones there need `guardians.read` in all branches, as on the student's own page. For anyone else the column is missing and the phone is not searched, so a search cannot show whose number it is. The Guardians page still searches by name only.
+
+## Addendum (numbers stay out of the address, Phase 111)
+
+- A student search with a digit in it can be a parent's phone or an admission number. It is never put in a page address, where it would stay in the browser history of a shared office computer and in server logs. The top bar and the Students page keep it in the memory of the open tab, ask for the results with a POST, and show `?by=number` in the address. Back returns to the results; a reload or signing out forgets the number. The boxes also ask the browser not to remember what was typed.
+- A name is searched as before, in the address. An old address with a number in it is not used: it opens the full list.
