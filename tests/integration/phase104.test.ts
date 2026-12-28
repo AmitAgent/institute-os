@@ -385,7 +385,12 @@ describe("the import", () => {
 
   it("pressing import twice at the same moment imports once", async () => {
     const bytes = file(row({ name: "Double Click" }));
-    const results = await Promise.all([importAll(bytes), importAll(bytes)]);
+    // Checked once, then two imports: a second check could already see the first one's student.
+    const ready = await previewImport(w.handle.db, w.ctx.owner, bytes);
+    if (ready.status !== "ready") throw new Error(JSON.stringify(ready));
+    const press = () =>
+      importStudents(w.handle.db, w.ctx.owner, bytes, ready.fingerprint);
+    const results = await Promise.all([press(), press()]);
     expect(results.map((r) => r.status).sort()).toEqual(["done", "problems"]);
   });
 

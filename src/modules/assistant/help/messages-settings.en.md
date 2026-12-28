@@ -8,7 +8,7 @@ WhatsApp and email switches per event (receipts, reminders, absence, results, cl
 
 1. Turn each event on for WhatsApp or email.
 2. Set quiet hours.
-3. Approve fee reminders.
+3. Approve fee reminders. Choose how often (every week, every 2 weeks, every month) and how many days after the due date the first one goes.
 4. Choose how absence messages are sent.
 
 ## Who can do it

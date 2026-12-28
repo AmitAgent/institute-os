@@ -1,8 +1,9 @@
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, sql, type SQL } from "drizzle-orm";
 import { schema, type Database } from "@/lib/db";
 import {
   writeAuditLog,
   writeAuditLogs,
+  type AuditEntry,
   type DbExecutor,
   type DbTransaction,
 } from "@/modules/audit";
@@ -21,6 +22,7 @@ import { idSchema } from "./validators";
  * - `openFeeAccount` runs INSIDE the enrollment-activation transaction (students/enrollments.ts), so an enrollment
  *   never exists without its account and a failure rolls both back. It is idempotent.
  * - `ensureFeeAccount` repairs one enrollment from a screen or script (`fees.manage`, branch-scoped).
+ * - `openMissingFeeAccounts` repairs every active enrollment of one institute that has none, for the monthly bills.
  * - `backfillFeeAccounts` is the same SQL migration 0017 ran, for scripts and tests. It is idempotent.
  * - Reading needs `fees.read` and shows the person's branches only. Nothing here logs; balances arrive in Phase 16.
  */
@@ -128,6 +130,58 @@ export async function ensureFeeAccount(
     }
     return openFeeAccount(tx, context, row);
   });
+}
+
+/**
+ * Opens the account of every ACTIVE enrollment that has none, in one institute, with an activity-log entry each (Phase
+ * 110). Such enrollments were written by something other than this app. `branches` limits it to a person's branches. The
+ * caller has checked `fees.manage`, or is the automatic billing run. Idempotent; returns how many it opened.
+ */
+export async function openMissingFeeAccounts(
+  tx: DbTransaction,
+  tenantId: string,
+  audit: Pick<AuditEntry, "actorUserId" | "source" | "requestId">,
+  branches?: SQL,
+): Promise<number> {
+  const missing = await tx
+    .select({
+      enrollmentId: e.id,
+      branchProgramId: e.branchProgramId,
+      branchId: e.branchId,
+      openedAt: e.activatedAt,
+    })
+    .from(e)
+    .leftJoin(fa, and(eq(fa.tenantId, e.tenantId), eq(fa.enrollmentId, e.id)))
+    .where(
+      and(
+        eq(e.tenantId, tenantId),
+        eq(e.status, "active"),
+        isNull(fa.id),
+        branches,
+      ),
+    )
+    .orderBy(asc(e.id));
+  let opened = 0;
+  for (let i = 0; i < missing.length; i += 500) {
+    const created = await tx
+      .insert(fa)
+      .values(missing.slice(i, i + 500).map((row) => ({ tenantId, ...row })))
+      .onConflictDoNothing({ target: [fa.tenantId, fa.enrollmentId] })
+      .returning({ id: fa.id, enrollmentId: fa.enrollmentId });
+    await writeAuditLogs(
+      tx,
+      created.map((row) => ({
+        ...audit,
+        tenantId,
+        action: "fee_account.opened",
+        resourceType: "fee_account",
+        resourceId: row.id,
+        newValues: { enrollmentId: row.enrollmentId, repair: true },
+      })),
+    );
+    opened += created.length;
+  }
+  return opened;
 }
 
 /**

@@ -1416,6 +1416,14 @@ export const SCREENS: readonly Screen[] = [
     },
   ),
   s(
+    "monthly-bills",
+    "/admin/fees/bills",
+    "Monthly bills",
+    "महीने के बिल",
+    "fees.read",
+    "invoices",
+  ),
+  s(
     "invoices",
     "/admin/fees/invoices",
     "Invoices",

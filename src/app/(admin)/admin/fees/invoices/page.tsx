@@ -1,4 +1,4 @@
-import { buttonClass } from "@/components/ui/button";
+import { ButtonLink, buttonClass } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { InvoicesTable } from "@/components/finance/invoice-parts";
 import { Alert } from "@/components/ui/alert";
@@ -39,6 +39,11 @@ export default async function InvoicesPage({
         back={{ href: "/admin/fees", label: m.backToFees }}
         title={m.invoicesTitle}
         description={m.invoicesIntro}
+        actions={
+          <ButtonLink variant="secondary" href="/admin/fees/bills">
+            {messages.monthlyBills.link}
+          </ButtonLink>
+        }
       />
       {!hasAllBranches(access) ? (
         <Alert variant="info">{m.limitedNote}</Alert>
