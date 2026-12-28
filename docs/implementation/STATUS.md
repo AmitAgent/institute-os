@@ -1,9 +1,5 @@
 # Implementation status
 
-2026-12-28: Phase 113 (a maintenance block never stops teaching) done in code, waits for the owner's review, no migration:
-while the institute is blocked, people who teach keep the permissions in `TEACHING_PERMISSIONS` and only those; the owner and
-the office see the recharge page as before (ADR-0062, amendment 3). Tests: `maintenance-teaching.test.tsx`.
-
 2026-12-28: Phase 104 (student import) done in code: ADR-0104, migration `0106_student_import` (student's gender, guardian's
 email). `/admin/students/import`: a list to download, a check that shows every wrong row and saves nothing, then students,
 guardians, links, enrollments, fee accounts and classes or batches in one transaction, at most 2,000 rows. Tests:
@@ -15,6 +11,10 @@ Tests: `review-queue.test.tsx`, `phase22.test.ts`.
 
 2026-12-28: Phase 111 (private number search) done: a student search with a digit in it stays out of the page address, in the top bar
 and on the Students page (ADR-0009 addendum). No migration. Test: `private-search.test.tsx`.
+
+2026-12-28: Phase 113 (a maintenance block never stops teaching) done in code, waits for the owner's review, no migration:
+while the institute is blocked, people who teach keep the permissions in `TEACHING_PERMISSIONS` and only those; the owner and
+the office see the recharge page as before (ADR-0062, amendment 3). Tests: `maintenance-teaching.test.tsx`.
 
 2026-12-28: Phase 105 (small fixes) done in code, no migration: counts read right for one ("1 lesson"; `{count|lesson|lessons}`
 in `messages.ts`, filled by `src/lib/text.ts`); class lists go 1, 2, … 10; coverage lists every class a reader is responsible
