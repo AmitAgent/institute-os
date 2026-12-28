@@ -67,7 +67,7 @@ export async function loadInstituteSettings(
     remindersApprovedAt: row?.remindersApprovedAt ?? null,
     absenceMode: row?.absenceMode ?? "off",
     reminderEvery: row?.reminderEvery ?? "week",
-    reminderFirstAfterDays: row?.reminderFirstAfterDays ?? 1,
+    reminderFirstAfterDays: row?.reminderFirstAfterDays ?? 3,
     switches,
     saved: !!row,
   };

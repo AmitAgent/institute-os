@@ -26,7 +26,7 @@ CREATE TABLE "fee_billing_settings" (
 );
 --> statement-breakpoint
 ALTER TABLE "notification_settings" ADD COLUMN "reminder_every" text DEFAULT 'week' NOT NULL;--> statement-breakpoint
-ALTER TABLE "notification_settings" ADD COLUMN "reminder_first_after_days" integer DEFAULT 1 NOT NULL;--> statement-breakpoint
+ALTER TABLE "notification_settings" ADD COLUMN "reminder_first_after_days" integer DEFAULT 3 NOT NULL;--> statement-breakpoint
 ALTER TABLE "fee_billing_runs" ADD CONSTRAINT "fee_billing_runs_tenant_id_tenants_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."tenants"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "fee_billing_runs" ADD CONSTRAINT "fee_billing_runs_started_by_user_id_users_id_fk" FOREIGN KEY ("started_by_user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "fee_billing_settings" ADD CONSTRAINT "fee_billing_settings_tenant_id_tenants_id_fk" FOREIGN KEY ("tenant_id") REFERENCES "public"."tenants"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint

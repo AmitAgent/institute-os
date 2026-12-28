@@ -24,7 +24,8 @@ class has no fee was noticed by nobody. Fee reminders went every week from the f
 6. **Who made an automatic bill:** the invoice is recorded under the owner who switched it on; the activity log says it was a
    scheduled run (no person). `fee_billing_runs` lists every run with its counts and is never changed.
 7. **Reminders:** every week, every 2 weeks or every month for each unpaid bill, the first one N days (1 to 60) after the due
-   date. The default is what it was: every week, from day 1. The owner's approval and the switches are still needed. A change
+   date. The default is every week, the first one 3 days after the due date (owner's
+   decision; it was day 1). The owner's approval and the switches are still needed. A change
    of timing counts from the last reminder, so it never sends two close together.
 8. **Two mistakes in reminders corrected:** with more than 200 unpaid bills only the oldest 200 were ever reminded; and a
    written-off amount was still asked for.

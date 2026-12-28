@@ -287,7 +287,7 @@ export const notificationSettings = pgTable(
       .default("week"),
     reminderFirstAfterDays: integer("reminder_first_after_days")
       .notNull()
-      .default(1),
+      .default(3),
     /** Phase 39: `off` sends nothing, `button` adds the register button, `auto` also queues on submit. */
     absenceMode: text("absence_mode")
       .$type<AbsenceMode>()
