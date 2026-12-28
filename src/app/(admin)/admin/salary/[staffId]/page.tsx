@@ -116,7 +116,8 @@ export default async function StaffSalaryPage({
             key={latest?.id ?? "new"}
             action={saveSalaryAction}
             staffId={person.staffId}
-            month={month}
+            // A raise that is still to come is corrected in its own month.
+            month={latest && latest.from > month ? latest.from : month}
             {...(latest
               ? {
                   monthly: paiseToInput(latest.monthlyPaise),
