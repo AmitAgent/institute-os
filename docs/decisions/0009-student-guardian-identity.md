@@ -66,3 +66,8 @@ adds new permissions to an existing **owner** role only. An institute whose othe
 
 - A phone number is still not unique: two different people may share one. But the SAME name with the SAME phone number (compared by the last 10 digits, ignoring case, spaces and a country code) is one person typed twice, so creating it again is refused and staff are told to link the existing guardian instead.
 - A student must keep at least one guardian whose link is verified and not revoked. Revoking the last such link is refused until another guardian has access. Withdrawing consent to receive messages is a guardian's choice and is never blocked; the student page shows a warning when nobody with access can receive messages.
+
+## Addendum (finding a student by phone, Phase 108)
+
+- The Students page shows each student's class or batch, admission number and one guardian to call, and its search also matches the admission number and a guardian's phone (from 4 digits). A phone still never links, merges or grants anything: it only finds a row in a list staff can already read.
+- Guardian names and phones there need `guardians.read` in all branches, as on the student's own page. For anyone else the column is missing and the phone is not searched, so a search cannot show whose number it is. The Guardians page still searches by name only.

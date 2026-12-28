@@ -48,6 +48,29 @@ test("table shows headers and rows, and an empty state with no rows", () => {
   expect(screen.getByText("Nothing here yet")).toBeTruthy();
 });
 
+test("the title columns of a table keep their column headings but show no label on a phone's card", () => {
+  render(
+    <Table
+      caption="People"
+      headers={["Name", "Class", "Phone"]}
+      rows={[["Asha", "Nursery A", "98765"]]}
+      titleColumns={2}
+    />,
+  );
+  expect(screen.getByRole("columnheader", { name: "Class" })).toBeTruthy();
+  const cells = screen.getAllByRole("cell");
+  expect(cells.map((c) => c.getAttribute("data-label"))).toEqual([
+    "",
+    "",
+    "Phone",
+  ]);
+  expect(cells.map((c) => c.hasAttribute("data-title"))).toEqual([
+    true,
+    true,
+    false,
+  ]);
+});
+
 test("error state shows a retry button only when given a handler", () => {
   const onRetry = vi.fn();
   const { rerender } = render(<ErrorState />);

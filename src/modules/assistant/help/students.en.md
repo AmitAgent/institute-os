@@ -17,6 +17,7 @@ students.read to see; students.manage to change (every branch).
 ## Related settings
 
 - Guardian links must be verified before parents see anything.
+- The search also finds an admission number and, for staff who may see guardians, a guardian's phone (at least 4 digits).
 
 ## Open
 
