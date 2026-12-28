@@ -1,5 +1,5 @@
 import { DataTable } from "@/components/ui/table";
-import { buttonClass } from "@/components/ui/button";
+import { ButtonLink, buttonClass } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { RechargePayOnline } from "@/components/maintenance/recharge-pay-online";
@@ -23,6 +23,7 @@ import {
   type MaintenanceState,
   rechargePricePaise,
 } from "@/modules/maintenance";
+import { teachesWhileBlocked } from "@/modules/maintenance/gate";
 import { listRechargeOrders } from "@/modules/maintenance/online";
 import {
   confirmRechargeAction,
@@ -74,6 +75,17 @@ export default async function MaintenancePage() {
   const member = await requireMember({ nextPath: "/admin/maintenance" });
   if (!can(member, "maintenance.view")) {
     const status = await getRequestMaintenance();
+    if (status?.state === "blocked" && teachesWhileBlocked(member.permissions))
+      return (
+        <div className="flex max-w-2xl flex-col gap-3">
+          <PageHeader title={m.closedTitle} />
+          <p>{m.closedTeacher}</p>
+          <p lang="hi">{m.closedTeacherHi}</p>
+          <ButtonLink href="/admin" className="self-start">
+            {m.backToClasses}
+          </ButtonLink>
+        </div>
+      );
     if (status?.state === "blocked")
       return (
         <div className="flex max-w-2xl flex-col gap-3">

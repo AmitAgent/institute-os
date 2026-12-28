@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { ZodError } from "zod";
 import { getDb } from "@/lib/db";
 import { messages } from "@/lib/messages";
@@ -20,7 +21,11 @@ import {
 } from "@/modules/assistant";
 import type { RoleAskAction } from "@/components/assistant/role-assistant";
 import { answerRoleQuestion } from "@/components/assistant/role-action";
-import { requirePermission } from "@/modules/identity-access/context";
+import {
+  getRequestMaintenance,
+  MAINTENANCE_PATH,
+  requirePermission,
+} from "@/modules/identity-access/context";
 import { successState, type FormState } from "@/modules/organisation";
 
 const m = messages.assistant;
@@ -177,9 +182,10 @@ export async function setRoleSettingsAction(
 }
 
 /** A teacher's question (Phase 91). The service checks the switch, the person's classes and every screen again. */
-export const askTeacherAssistantAction: RoleAskAction = async (input) =>
-  answerRoleQuestion(
-    await requirePermission("portal.admin.access"),
-    "teacher",
-    input,
-  );
+export const askTeacherAssistantAction: RoleAskAction = async (input) => {
+  const access = await requirePermission("portal.admin.access");
+  // Teaching goes on while the institute is blocked; the assistant does not (ADR-0062).
+  if ((await getRequestMaintenance())?.state === "blocked")
+    redirect(MAINTENANCE_PATH);
+  return answerRoleQuestion(access, "teacher", input);
+};
