@@ -11,6 +11,7 @@ import {
   listImportGroups,
   MAX_IMPORT_ROWS,
 } from "@/modules/student-import";
+import { canVerifyGuardians } from "@/modules/students/verify-queue";
 import { studentImportAction } from "./actions";
 
 const m = messages.studentImport;
@@ -74,7 +75,10 @@ export default async function StudentImportPage() {
               </ul>
             </details>
           </Card>
-          <StudentImport action={studentImportAction} />
+          <StudentImport
+            action={studentImportAction}
+            canVerify={canVerifyGuardians(access)}
+          />
         </>
       )}
     </div>

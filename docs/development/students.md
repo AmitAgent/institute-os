@@ -41,6 +41,8 @@ Design and reasons: `docs/decisions/0009-student-guardian-identity.md`.
 
 - Guardians sign in with **email + password**. Staff with `guardians.portal` (owner, principal; every branch) enter the
   email on the guardian page. The guardian gets a one-time setup link (the password-reset link) and chooses a password.
+- For many at once: `guardian-access.ts` (Phase 112, ADR-0107, `guardians.onboard`). Logins are made without an email; the
+  invitation is a separate step. "Invited" is read from the activity log, there is no column for it.
 - Only a guardian with a verified, active link to a student can be given access. `guardians.membership_id` is the only
   link between a signed-in person and a guardian; never take a guardian or student id from a request.
 - The account gets only the `parent` role. A removed membership is never reactivated.

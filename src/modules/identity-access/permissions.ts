@@ -86,6 +86,11 @@ export const PERMISSIONS = {
     description:
       "Give a guardian with a verified link a parent-portal login (by email), or take it away.",
   },
+  "guardians.onboard": {
+    module: "guardians",
+    description:
+      "For many verified guardians at once: make parent logins, send the invitations, and record that they agreed to messages.",
+  },
   "attendance.read": {
     module: "attendance",
     description: "View attendance.",

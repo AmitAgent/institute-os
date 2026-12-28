@@ -1,5 +1,13 @@
 # Implementation status
 
+2026-12-28: Phase 109 (verify many guardians) done in code, waits for the owner's review, no migration: `/admin/guardians/verify`
+lists unverified guardians with class and day added, with filters and search; ticked ones are verified together, each with its
+own activity-log entry (ADR-0105). Tests: `phase109.test.ts`, `verify-guardians.test.tsx`.
+
+2026-12-28: Phase 112 (parent logins and message permission in bulk) done in code, waits for the owner's review, no migration: a
+second view on `/admin/guardians/verify` makes logins for many verified guardians, sends the invitations only on "Send
+invites", and records that parents already agreed to messages (ADR-0107). Tests: `phase112.test.ts`, `guardian-access.test.tsx`.
+
 2026-12-28: Phase 104 (student import) done in code: ADR-0104, migration `0106_student_import` (student's gender, guardian's
 email). `/admin/students/import`: a list to download, a check that shows every wrong row and saves nothing, then students,
 guardians, links, enrollments, fee accounts and classes or batches in one transaction, at most 2,000 rows. Tests:
