@@ -9,6 +9,8 @@ Decisions: `docs/decisions/0109-salary.md`.
 | `src/modules/salary/calculate.ts`       | Pure: days that cost pay, and the amounts                             |
 | `src/modules/salary/run.ts`             | `salaryMonth` (look), `paySalary`, `voidSalary`, the rule for a day   |
 | `src/modules/salary/advances.ts`        | `giveAdvance`, `cancelAdvance`, balances                              |
+| `src/modules/salary/slips.ts`           | Who may read which slip: `officeSlip`, `mySlip`, `mySlips`            |
+| `src/modules/salary/slip-pdf.ts`        | The PDF; import it from route handlers only                           |
 | `src/app/(admin)/admin/salary/`         | The list, one person's page, thin `actions.ts`, `failure.ts`          |
 | `src/components/salary/salary-form.tsx` | The form with its allowance and deduction lines                       |
 
@@ -21,3 +23,4 @@ Decisions: `docs/decisions/0109-salary.md`.
 - Every query on `expenses` starts with `shownTo(context)` in `finance/expenses.ts`. Without it salaries show to the principal.
 - Take `lockPerson` before any change to a person's salary, advances or payments.
 - A new column on `expenses` must be added to the trigger `expenses_guard`.
+- Own slips come from the staff record linked to the sign-in, never from an id in the address.

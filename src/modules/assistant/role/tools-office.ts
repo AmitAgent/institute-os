@@ -815,6 +815,7 @@ export const OFFICE_TOOLS: Record<string, ScreenTool> = {
   },
   // Salaries are never read by the assistant (ADR-0109).
   salary: formOnly("see and set salaries"),
+  "my-salary": formOnly("download your own salary slips"),
   "salary-pay": formOnly("pay the salaries of a month"),
   "salary-staff": formOnly("set one staff member's salary"),
   "monthly-bills": formOnly("make the bills of a month"),

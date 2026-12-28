@@ -128,11 +128,21 @@ export default async function StaffProfilePage({
       <PageHeader
         title={person.fullName}
         actions={
-          seesSalary ? (
-            <ButtonLink variant="secondary" href={`/admin/salary/${person.id}`}>
-              {messages.salary.profileLink}
-            </ButtonLink>
-          ) : null
+          <>
+            {person.isOwn ? (
+              <ButtonLink variant="secondary" href="/admin/staff/me/salary">
+                {messages.salary.slip.mine}
+              </ButtonLink>
+            ) : null}
+            {seesSalary ? (
+              <ButtonLink
+                variant="secondary"
+                href={`/admin/salary/${person.id}`}
+              >
+                {messages.salary.profileLink}
+              </ButtonLink>
+            ) : null}
+          </>
         }
       />
       {person.archivedAt ? (

@@ -14,6 +14,8 @@ What each staff member earns: monthly amount, fixed allowances and deductions, p
 5. An advance is given on the person's salary page and taken back in instalments.
 6. Mark leave types as paid or unpaid on the Leave page. The owner sets what an unpaid day costs.
 
+7. Salary slip (PDF, English and Hindi): on the person's salary page. Your own: My staff profile, then My salary slips.
+
 ## Who can do it
 
 salary.read to see; salary.manage to change (owner and accountant). Nobody sets their own salary, except the owner.
@@ -22,3 +24,4 @@ salary.read to see; salary.manage to change (owner and accountant). Nobody sets 
 
 - [[salary]]
 - [[salary-pay]]
+- [[my-salary]]
